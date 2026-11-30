@@ -14,16 +14,17 @@ test('the menu bar has section tabs and search only', SERVER, async ({ page }) =
 });
 
 test(
-  'special offers show while an offer runs, and their dish can be added',
+  'offer banners show while an offer runs, and Order now opens the dish to add it',
   SERVER,
   async ({ page }) => {
     // Ordering needs a table: start from its QR, as a guest does.
     await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Special offers' })).toBeVisible();
-    await expect(page.getByText('Jollof Tuesday')).toBeVisible();
-    await expect(page.getByText('Happy hour drinks')).toBeVisible();
-    await page.getByRole('button', { name: 'Add Jollof & chicken to your order' }).first().click();
+    // Offers are banners at the top of the table menu too (Clarke, 30 Nov 2026).
+    await expect(page.getByText('Jollof Tuesday', { exact: true })).toBeVisible();
+    await expect(page.getByText('Happy hour drinks', { exact: true })).toBeAttached();
+    await page.getByRole('button', { name: 'Order Jollof & chicken now' }).click();
+    await page.getByRole('button', { name: /^Add to order · / }).click();
     await expect(page.getByText('1 View order')).toBeVisible();
     // A tab jumps to its section on the same page and is marked as the one being read.
     await page.getByRole('tab', { name: 'Drinks', exact: true }).click();
@@ -35,10 +36,10 @@ test(
   },
 );
 
-test('no offers, no section', SERVER, async ({ page }) => {
+test('no offers, no banners', SERVER, async ({ page }) => {
   await page.goto('/auntie-akos/menu', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('tab', { name: 'Fufu', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Special offers' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Order .+ now$/ })).toHaveCount(0);
 });
 
 test(

@@ -69,7 +69,8 @@ test('a Chowdeck order says where it came from and counts down to accept it', as
     window.history.pushState({}, '', '/owner/orders');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  const ticket = page.getByRole('button', { name: /^Chowdeck for Kofi, #\d+$/ });
+  // The platform is a tag on the ticket, and its label starts with it (Clarke, 30 Nov 2026).
+  const ticket = page.getByRole('button', { name: /^Chowdeck, Delivery · Kofi, #\d+$/ });
   await expect(ticket).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/^Accept in \d+ min$/)).toBeVisible();
   await shot(page, 'orders-chowdeck');

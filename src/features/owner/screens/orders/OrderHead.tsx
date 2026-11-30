@@ -8,7 +8,8 @@ import { Button } from '@/ui/Button';
 import { toast, ToneTag } from '../../kit';
 import { useNow } from '@/lib/useNow';
 import { acceptLeft } from './acceptBy';
-import { paidLabel } from './orderPlace';
+import { ChannelTag } from './ChannelTag';
+import { orderPlace, paidLabel } from './orderPlace';
 import { canPrint } from './orderTicket';
 import { usePrintTicket } from './usePrintTicket';
 
@@ -49,6 +50,7 @@ export function OrderHead({
   return (
     <View style={styles.head}>
       <View style={styles.row}>
+        <ChannelTag channel={orderPlace(order, t).channel} />
         <ToneTag label={t(statusKey(order))} tone={STAGE_TAG[order.status]} />
         <ToneTag label={paidLabel(order, t)} tone={PAID_TAG[order.paymentStatus]} />
         {deadline ? (

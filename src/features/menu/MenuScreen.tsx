@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ScrollView,
   StyleSheet,
@@ -28,7 +27,6 @@ import { ErrorState, LoadingState } from '@/ui/states';
 import { OfflineNote } from '@/ui/OfflineNote';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/ui/theme';
-import { SpecialOffers } from './SpecialOffers';
 import { DishDialog } from './DishDialog';
 import { MostOrdered } from './MostOrdered';
 import { PromoBanners } from './PromoBanners';
@@ -36,7 +34,6 @@ import { promoBanners } from './promoBanners';
 import { PANEL_MAX, useStoreLayout } from './storeLayout';
 import { MenuRowView } from './MenuRowView';
 import { CategoryCircles } from './CategoryCircles';
-import { specialOffers } from './specialOffers';
 import { canQuickAdd, searchItems } from '@/lib/dishLogic';
 import {
   activeSection,
@@ -57,8 +54,10 @@ import { canOrderHere, useAtTable } from '@/features/session';
  * its heading, as a list (the default) or a grid of photo cards. The bar jumps to a section and
  * follows the one being read; search looks across every section. Sold-out dishes go last.
  *
- * With a `hero` (the online-ordering page), the banner scrolls away and the tab bar stays.
- * Without one (a table guest's Menu page), there's a header with a back button.
+ * Both guest menus (the table's and the online page) are laid out like a storefront, as Plato
+ * separates its sections (Clarke, 30 Nov 2026): offer banners on the grey page, then Most ordered
+ * in its own white panel, then the full menu in another, 32 px of grey between them. The table
+ * menu's top bar is a back arrow and the venue's name; the online page brings its own.
  *
  * This is a normal scroll view, not FlashList. FlashList v2 asks the phone for the list's
  * size and then draws. On iPhone and Android that answer comes back as 0, so the menu never
@@ -76,7 +75,7 @@ export function MenuScreen({
 }: {
   slug: string;
   hero?: ReactNode;
-  /** The online page's fixed top bar. */
+  /** A fixed top bar. Missing: the table menu's back arrow and venue name. */
   topBar?: ReactNode;
   footer?: ReactNode;
   /** Search held by the page, when its field lives in the top bar. */
@@ -99,7 +98,7 @@ export function MenuScreen({
   const [current, setCurrent] = useState<string | null>(null);
   // Where each section's heading sits in the list, so the bar can jump to it and follow it.
   const headingY = useRef(new Map<string, number>());
-  // Online menu: the height of the sticky bar, which a jump must land below.
+  // The height of the sticky section bar, which a jump must land below.
   const [barHeight, setBarHeight] = useState(0);
   // After a tap on the bar, the picked section stays chosen while the list scrolls to it.
   const jumpingUntil = useRef(0);
@@ -108,14 +107,9 @@ export function MenuScreen({
   const [dishOpen, setDishOpen] = useState<string | null>(null);
   const query = search?.query ?? ownQuery;
   const [searchOpen, setSearchOpen] = useState(false);
-  // True once the banner block has scrolled off and the tab bar is held at the top.
-  const [pastHero, setPastHero] = useState(false);
-  const [heroHeight, setHeroHeight] = useState(0);
   const scrollRef = useRef<{
     scrollTo: (options: { y: number; animated?: boolean }) => void;
   } | null>(null);
-  const insets = useSafeAreaInsets();
-  const pinnedAt = insets.top + NAME_STRIP;
   const layout = useStoreLayout();
   // Search typed in the top bar starts the results from the top.
   useEffect(() => {
@@ -127,11 +121,11 @@ export function MenuScreen({
 
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
   const style = menuStyleOf(venue.data?.menuStyle);
-  // List or photo grid is the venue's choice (Customise > menu style), not the guest's.
-  // The online page (with a hero) is laid out like a storefront: square photo cards in a grid
-  // (Clarke, 2026-11-30). The table menu keeps the venue's own list or grid.
-  const store = Boolean(hero);
-  const view: MenuView = store ? 'grid' : style.layout;
+  // Every guest menu has the storefront panels and banners (Clarke, 30 Nov 2026).
+  const store = true;
+  // The online page shows photo cards; the table menu keeps the venue's own list or grid
+  // (Customise > menu style).
+  const view: MenuView = hero ? 'grid' : style.layout;
   // One page of the sections that are on now (a Brunch section only during brunch), food first.
   const sections = sectionsOnNow(menu.data.categories, new Date(now));
   const active =
@@ -145,8 +139,7 @@ export function MenuScreen({
   const searching = query.trim().length > 0;
   // Searching looks across every section; otherwise the whole menu, section by section.
   const shown = searching ? searchItems(visible, query) : visible;
-  // The online page shows offers as banners at the top; the table menu keeps the offers row.
-  const deals = searching || store ? [] : specialOffers(visible, offers.data?.items ?? [], now);
+  // Offers are banners at the top of both guest menus (Clarke, 30 Nov 2026).
   const banners = store && !searching ? promoBanners(visible, offers.data?.items ?? [], now) : [];
   const popular = searching ? [] : mostOrderedRow(menu.data.mostOrderedIds, visible);
   const columns = menuColumns(width, store);
@@ -173,10 +166,9 @@ export function MenuScreen({
   // A shorter section would otherwise leave you scrolled into blank space.
   const jumpTop = () => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    setPastHero(false);
   };
-  // On the online menu the bar is pinned inside the list, so a jump lands just below it.
-  const barOffset = hero ? barHeight : 0;
+  // The bar is pinned inside the list, so a jump lands just below it.
+  const barOffset = barHeight;
   const jumpTo = (id: string) => {
     setCurrent(id);
     jumpingUntil.current = Date.now() + JUMP_MS;
@@ -201,47 +193,46 @@ export function MenuScreen({
       onSection={jumpTo}
       allTab={false}
       chips={store}
-      hideSearch={store}
+      // Search sits in the online page's top bar; the table menu keeps it in this bar.
+      hideSearch={Boolean(search)}
       background={theme.white}
     />
   );
+  // Each part sits on its own white panel, centred on the grey page (Plato's separation).
+  const panel = [styles.panel, { backgroundColor: theme.white }];
+  const photos = visible.flatMap((d) => (d.photo ? [d.photo] : []));
   const listHeader = (
     <View style={styles.header}>
       <OfflineNote savedAt={menu.dataUpdatedAt} />
-      <PromoBanners banners={banners} onOpen={open} />
-      <MostOrdered
-        store={store}
-        dishes={popular}
-        currency={currency}
-        onOpen={open}
-        onAdd={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
-      />
-      <SpecialOffers
-        store={store}
-        offers={deals}
-        currency={currency}
-        onOpen={open}
-        onAdd={(deal) => (canOrder && canQuickAdd(deal.item) ? () => quickAdd(deal.item) : null)}
-      />
-      {store && !searching ? (
-        <CategoryCircles
-          sections={tabSections}
-          photoOf={(id) => visible.find((d) => d.categoryId === id && d.photo)?.photo ?? null}
-          count={visible.length}
-          active={active}
-          onSection={jumpTo}
-        />
+      <PromoBanners banners={banners} photos={photos} onOpen={open} />
+      {popular.length > 0 ? (
+        <View style={[panel, styles.box]}>
+          <MostOrdered
+            store={store}
+            dishes={popular}
+            currency={currency}
+            onOpen={open}
+            onAdd={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
+          />
+        </View>
       ) : null}
-      {searching ? (
-        <Text variant="title" style={styles.heading}>
-          {t('menu.results', { count: shown.length })}
-        </Text>
-      ) : null}
+      <View style={[panel, styles.boxTop]}>
+        {searching ? (
+          <Text variant="title" style={[styles.heading, styles.results]}>
+            {t('menu.results', { count: shown.length })}
+          </Text>
+        ) : (
+          <CategoryCircles
+            sections={tabSections}
+            photoOf={(id) => visible.find((d) => d.categoryId === id && d.photo)?.photo ?? null}
+            count={visible.length}
+            active={active}
+            onSection={jumpTo}
+          />
+        )}
+      </View>
     </View>
   );
-
-  // The online page: each block sits on one white panel, centred on the grey page (design canvas).
-  const panel = store ? [styles.panel, { backgroundColor: theme.white }] : null;
   const dishes =
     rows.length > 0
       ? rows.map((row) => (
@@ -266,10 +257,6 @@ export function MenuScreen({
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
-    if (hero && !store) {
-      const stuck = heroHeight > 0 && y >= heroHeight;
-      setPastHero((on) => (on === stuck ? on : stuck));
-    }
     // The bar follows the section being read: the last heading that has reached it. A short last
     // section can never reach the top, so at the very bottom the last section is the one.
     if (searching || Date.now() < jumpingUntil.current) return;
@@ -285,110 +272,79 @@ export function MenuScreen({
   };
 
   return (
-    <SafeScreen includeTop={!hero} background={store ? theme.bg : theme.white}>
-      {topBar}
-      {/* A table guest's menu: a back arrow and the venue's name, on white (design canvas). */}
-      {hero ? null : <PageHeader plain title={venue.data?.name ?? t('menu.title')} />}
+    <SafeScreen includeTop={!topBar} background={theme.bg}>
+      {topBar ?? (
+        // A table guest's menu: a back arrow and the venue's name, on white (design canvas).
+        <View style={{ backgroundColor: theme.white }}>
+          <PageHeader plain title={venue.data?.name ?? t('menu.title')} />
+        </View>
+      )}
       {storeNotice.banner ? <StoreNoticeBanner notice={storeNotice.banner} /> : null}
-      {hero ? null : controls}
       <ScrollView
         ref={(node) => {
           // The scroll view's own type is the native instance. Keep only the call we use.
           scrollRef.current = node ? { scrollTo: (options) => node.scrollTo(options) } : null;
         }}
         style={styles.fill}
-        contentContainerStyle={[
-          hero ? styles.scrollHero : styles.scroll,
-          store && { paddingHorizontal: layout.gutter, paddingBottom: 0 },
-        ]}
+        contentContainerStyle={{ paddingHorizontal: layout.gutter }}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         scrollEventThrottle={16}
         onScroll={onScroll}
-        // Child 0 is the banner block. Child 1 is the tab bar, so it stays under the venue name.
-        stickyHeaderIndices={hero ? [1] : undefined}
+        // Child 0 is the banners and Most ordered. Child 1 is the section bar, which stays on top.
+        stickyHeaderIndices={[1]}
       >
-        {hero ? (
-          <View
-            key="hero"
-            collapsable={false}
-            style={[panel, store && styles.panelTop, store && layout.wide && styles.panelTopWide]}
-            onLayout={(event) => {
-              const next = event.nativeEvent.layout.height;
-              setHeroHeight((height) => (height === next ? height : next));
-            }}
-          >
-            {hero}
-            {listHeader}
-          </View>
-        ) : (
-          <View key="header">{listHeader}</View>
-        )}
-        {hero ? (
-          <View
-            key="controls"
-            collapsable={false}
-            style={[{ backgroundColor: theme.white }, panel]}
-            onLayout={(event) => {
-              const next = event.nativeEvent.layout.height;
-              setBarHeight((height) => (height === next ? height : next));
-            }}
-          >
-            {pastHero ? (
-              <View style={[styles.nameInBar, { height: pinnedAt, paddingTop: insets.top }]}>
-                <Text variant="title" numberOfLines={1} accessibilityRole="header">
-                  {venue.data?.name ?? ''}
-                </Text>
-              </View>
-            ) : null}
-            {controls}
-          </View>
-        ) : null}
+        <View key="header" collapsable={false}>
+          {/* Outside the spaced group, so an empty slot (no order to follow) adds no gap. */}
+          {hero}
+          {listHeader}
+        </View>
+        <View
+          key="controls"
+          collapsable={false}
+          style={panel}
+          onLayout={(event) => {
+            const next = event.nativeEvent.layout.height;
+            setBarHeight((height) => (height === next ? height : next));
+          }}
+        >
+          {controls}
+        </View>
         {dishes}
-        {store ? (
-          <View
-            key="panel-end"
-            style={[panel, styles.panelEnd, layout.wide && styles.panelEndWide]}
-          />
-        ) : null}
-        {footer ? (
-          <View key="footer" style={{ marginHorizontal: -layout.gutter }}>
-            {footer}
-          </View>
-        ) : null}
+        <View key="panel-end" style={[panel, styles.boxEnd]} />
+        <View key="footer" style={{ marginHorizontal: -layout.gutter }}>
+          {footer ?? <View style={styles.tail} />}
+        </View>
       </ScrollView>
       {canOrder ? <MenuCartBar slug={slug} currency={currency} /> : null}
-      {store ? (
-        <DishDialog slug={slug} itemId={dishOpen} onClose={() => setDishOpen(null)} />
-      ) : null}
+      <DishDialog slug={slug} itemId={dishOpen} onClose={() => setDishOpen(null)} />
     </SafeScreen>
   );
 }
 
-// The slim strip with the venue's name that the tab bar stops under once the banner has gone.
-const NAME_STRIP = 44;
+// Plato's section seam: 8 px corners and 32 px of grey between panels (orderplato.com, 30 Nov 2026).
+const SEAM = 8;
+const GAP = 32;
 // Long enough for the jump to a section to finish before the bar follows the scroll again.
 const JUMP_MS = 800;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { paddingBottom: 120, paddingTop: tokens.space[3] },
-  scrollHero: { paddingBottom: 120 },
-  // The online page's white panel: centred, never wider than PANEL_MAX, rounded on desktop.
+  // A white panel: centred, never wider than PANEL_MAX. Plato's measure: 8 px corners, 32 px of
+  // grey between panels, panels edge to edge on phones.
   panel: { width: '100%', maxWidth: PANEL_MAX, alignSelf: 'center' },
-  panelTop: { borderTopLeftRadius: 16, borderTopRightRadius: 16, marginTop: tokens.space[3] },
-  panelTopWide: { marginTop: tokens.space[4] },
-  panelEnd: { height: tokens.space[6] },
-  panelEndWide: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
-    marginBottom: tokens.space[8],
+  box: { borderRadius: SEAM, paddingBottom: tokens.space[6] },
+  boxTop: { borderTopLeftRadius: SEAM, borderTopRightRadius: SEAM },
+  boxEnd: {
+    height: tokens.space[6],
+    borderBottomLeftRadius: SEAM,
+    borderBottomRightRadius: SEAM,
+    marginBottom: GAP,
   },
-  nameInBar: {
-    justifyContent: 'center',
-    paddingHorizontal: tokens.grid.mobile.margin,
-  },
-  header: { gap: tokens.space[3] },
+  results: { paddingTop: tokens.space[6] },
+  // Room under the last panel on the table menu, clear of the basket bar.
+  tail: { height: 96 },
+  header: { gap: GAP, paddingTop: tokens.space[4] },
   heading: {
     paddingHorizontal: tokens.grid.mobile.margin,
     paddingTop: tokens.space[2],
