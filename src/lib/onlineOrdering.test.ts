@@ -1,4 +1,4 @@
-import { checkFulfilment, deliveryQuote, onlineOrderingOf } from './onlineOrdering';
+import { checkFulfilment, deliveryQuote, onlineOrderingOf, shortOfMinimum } from './onlineOrdering';
 
 const delivery = {
   enabled: true,
@@ -96,7 +96,9 @@ describe('checkFulfilment', () => {
 
   test('a pin that is not a place on earth is refused', () => {
     const order = { type: 'delivery' as const, contact, address: 'House 4', location: near };
-    expect(checkFulfilment(settings, venuePin, { ...order, location: { lat: 999, lng: 0 } }, 5000)).toEqual({
+    expect(
+      checkFulfilment(settings, venuePin, { ...order, location: { lat: 999, lng: 0 } }, 5000),
+    ).toEqual({
       ok: false,
       code: 'missing_location',
     });
@@ -140,5 +142,47 @@ describe('checkFulfilment', () => {
         5000,
       ),
     ).toEqual({ ok: false, code: 'missing_contact' });
+  });
+});
+
+describe('minimum order', () => {
+  const contact = { name: 'Esi', phone: '+233241234567' };
+  const withMin = { ...settings, minimumOrderPesewas: 3000 };
+
+  test('food below the minimum is refused, for pickup and delivery alike', () => {
+    expect(checkFulfilment(withMin, null, { type: 'pickup', contact }, 2999)).toEqual({
+      ok: false,
+      code: 'below_minimum',
+    });
+    const delivery = {
+      type: 'delivery' as const,
+      contact,
+      address: 'House 4',
+      location: { lat: 5.576, lng: -0.1822 },
+    };
+    expect(checkFulfilment(withMin, { lat: 5.556, lng: -0.1822 }, delivery, 2999)).toEqual({
+      ok: false,
+      code: 'below_minimum',
+    });
+  });
+
+  test('food at the minimum goes through; no minimum, or 0, means any amount', () => {
+    expect(checkFulfilment(withMin, null, { type: 'pickup', contact }, 3000).ok).toBe(true);
+    expect(checkFulfilment(settings, null, { type: 'pickup', contact }, 1).ok).toBe(true);
+    expect(
+      checkFulfilment({ ...settings, minimumOrderPesewas: 0 }, null, { type: 'pickup', contact }, 1)
+        .ok,
+    ).toBe(true);
+  });
+
+  test('the minimum is kept when the settings are filled in', () => {
+    expect(onlineOrderingOf(withMin as never).minimumOrderPesewas).toBe(3000);
+  });
+
+  test('says how much more food is needed, never less than 0', () => {
+    expect(shortOfMinimum(withMin, 2500)).toBe(500);
+    expect(shortOfMinimum(withMin, 3000)).toBe(0);
+    expect(shortOfMinimum(withMin, 9000)).toBe(0);
+    expect(shortOfMinimum(settings, 100)).toBe(0);
   });
 });

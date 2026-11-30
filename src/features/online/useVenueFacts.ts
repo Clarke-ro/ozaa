@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Bike, Clock, Phone, ShoppingBag } from 'lucide-react-native';
+import { Bike, Clock, Phone, Receipt, ShoppingBag } from 'lucide-react-native';
 import type { VenuePublic } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
@@ -10,8 +10,8 @@ import { todayHours } from '@/lib/time';
 import type { SheetRowData } from './SheetRow';
 
 /**
- * The "Order info" rows of the side menu: pickup time, delivery fee, today's hours and a Call row
- * that rings the venue. Short values only; the full details are on the About page.
+ * The "Order info" rows of the side menu: pickup time, delivery fee, minimum order, today's hours
+ * and a Call row that rings the venue. Short values only; the full details are on the About page.
  */
 export function useVenueFacts(venue: VenuePublic): SheetRowData[] {
   const { t } = useTranslation();
@@ -43,6 +43,19 @@ export function useVenueFacts(venue: VenuePublic): SheetRowData[] {
                     ),
                   })
                 : t('online.free'),
+          },
+        ]
+      : []),
+    ...(ordering.enabled && (ordering.minimumOrderPesewas ?? 0) > 0
+      ? [
+          {
+            key: 'minimum',
+            icon: Receipt,
+            label: t('online.minimumOrder'),
+            value: formatMoney(
+              pesewas(ordering.minimumOrderPesewas ?? 0),
+              venue.currency ?? DEFAULT_CURRENCY,
+            ),
           },
         ]
       : []),

@@ -43,6 +43,8 @@ const ONLINE: Record<string, { ordering: OnlineOrdering; pin?: { lat: number; ln
         maxDistanceKm: 8,
         freeOverPesewas: 20000,
       },
+      // A minimum order on one sample venue, so the demo shows it (BUILD.md 5b.7).
+      minimumOrderPesewas: 3000,
     },
   },
   'bean-there': {

@@ -29,6 +29,7 @@ test('the page opens on the dishes; the side menu has the facts; checkout picks 
   await page.getByRole('button', { name: 'Open the menu' }).click();
   await expect(page.getByText('Hours today', { exact: true })).toBeVisible();
   await expect(page.getByText('20 min', { exact: true })).toBeVisible();
+  await expect(page.getByText('Minimum order', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: "About Mama's Kitchen" })).toBeVisible();
   await shot(page, 'side-menu');
   await page.getByRole('button', { name: 'Close the menu' }).last().click();
@@ -38,6 +39,9 @@ test('the page opens on the dishes; the side menu has the facts; checkout picks 
     .first()
     .click();
   await page.getByRole('button', { name: /^Your basket, 1 item$/ }).click();
+  // Mama's has a GH₵30 minimum order (sample data): one dish is short of it.
+  await expect(page.getByText(/more to reach the GH₵30 minimum order\.$/)).toBeVisible();
+  await shot(page, 'checkout-minimum');
   const delivery = page.getByRole('radio', { name: /Delivery/ });
   await delivery.click();
   await expect(delivery).toBeChecked();

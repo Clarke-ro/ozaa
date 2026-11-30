@@ -176,6 +176,7 @@ export function OrderScreen({ slug }: { slug: string }) {
                 check={check}
                 showErrors={tried}
                 currency={currency}
+                foodPesewas={food}
               />
             ) : null}
 

@@ -2697,6 +2697,7 @@
       "method": "Turn on pickup or delivery, or switch online orders off.",
       "prep": "Type the minutes as a whole number up to 240.",
       "minimumFee": "Type the lowest fee, like 10.00. Use 0 for none.",
+      "minimumOrder": "Type the minimum, like 30.00. Leave empty for none.",
       "perKm": "Type the fee per km, like 2.50. Use 0 for none.",
       "maxKm": "Type a distance from 0.5 to 50 km.",
       "freeOver": "Type an amount like 200.00, or leave it empty."
@@ -2715,6 +2716,8 @@
     "perKmShort": "Extra per km",
     "perKmHint": "Leave at 0 for one flat fee",
     "freeOverShort": "Free delivery over",
+    "minimumOrder": "Minimum order",
+    "minimumOrderHint": "For pickup and delivery. Leave empty for none",
     "upTo": "Deliver up to",
     "from": "From {{place}}"
   },
@@ -2748,6 +2751,7 @@
     "orderNow": "Order now",
     "orderNowA11y": "Order {{name}} now",
     "hoursToday": "Hours today",
+    "minimumOrder": "Minimum order",
     "orderInfo": "Order info",
     "more": "More",
     "language": "Language",
@@ -2784,6 +2788,7 @@
   "linkOrder": {
     "title": "How do you want it?",
     "how": "Pickup or delivery",
+    "minimum": "Add {{more}} more to reach the {{min}} minimum order.",
     "pickup": "Pickup",
     "delivery": "Delivery",
     "pickupOnly": "Pickup",
@@ -2813,6 +2818,7 @@
       "location": "Tap Use my location so we can work out the delivery fee.",
       "too_far": "You’re further than {{km}} km away, so we can’t deliver. Choose Pickup instead.",
       "tooFarShort": "You’re too far away for delivery. Choose Pickup instead.",
+      "minimum": "This order is under the minimum. Add a little more.",
       "unavailable": "Online orders aren’t open right now. Please order at the restaurant."
     },
     "status": {

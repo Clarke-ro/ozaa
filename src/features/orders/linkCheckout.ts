@@ -11,7 +11,7 @@ export type CheckoutDraft = {
   location: GeoPoint | null;
 };
 
-type Field = 'name' | 'phone' | 'address' | 'location' | 'too_far' | 'unavailable';
+type Field = 'name' | 'phone' | 'address' | 'location' | 'too_far' | 'minimum' | 'unavailable';
 export type CheckoutCheck =
   | { ok: true; fulfilment: OnlineFulfilment; deliveryFeePesewas: number; etaMinutes: number }
   | { ok: false; field: Field };
@@ -55,6 +55,8 @@ export function checkCheckout(
       return { ok: false, field: 'location' };
     case 'too_far':
       return { ok: false, field: 'too_far' };
+    case 'below_minimum':
+      return { ok: false, field: 'minimum' };
     default:
       return { ok: false, field: 'unavailable' };
   }
