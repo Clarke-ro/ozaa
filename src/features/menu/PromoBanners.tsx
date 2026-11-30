@@ -19,9 +19,42 @@ const WIDE_RATIO = 540 / 1240;
 const PHONE_RATIO = 295 / 358;
 
 /**
- * Sliding banners at the top of a guest menu, to advertise an offer or announce something: round
- * dish photos at the edges of a solid colour, the headline and Order now in the open middle. One
- * slide at a time, dots under it, arrows on desktop. Hidden when nothing is on.
+ * Where a plate sits: its size as a share of the banner's height, and how far in from a side as
+ * shares of the width (x) and height (y). Negative numbers let a plate run off the edge, as food
+ * photographed from above does. The words stay in the open middle.
+ */
+type Spot = {
+  size: number;
+  side: 'left' | 'right';
+  x: number;
+  edge: 'top' | 'bottom';
+  y: number;
+};
+const WIDE_SPOTS: Spot[] = [
+  { size: 0.6, side: 'left', x: -0.03, edge: 'top', y: -0.12 },
+  { size: 0.56, side: 'right', x: -0.04, edge: 'top', y: -0.1 },
+  { size: 0.42, side: 'left', x: 0.1, edge: 'bottom', y: -0.1 },
+  { size: 0.46, side: 'right', x: 0.08, edge: 'bottom', y: -0.14 },
+  // The small ones sit clear of the arrows at the middle of each side.
+  { size: 0.26, side: 'left', x: 0.075, edge: 'bottom', y: 0.3 },
+  { size: 0.24, side: 'right', x: 0.075, edge: 'bottom', y: 0.34 },
+];
+const PHONE_SPOTS: Spot[] = [
+  { size: 0.46, side: 'left', x: -0.08, edge: 'top', y: -0.12 },
+  { size: 0.44, side: 'right', x: -0.08, edge: 'top', y: -0.1 },
+  { size: 0.38, side: 'left', x: -0.05, edge: 'bottom', y: -0.12 },
+  { size: 0.4, side: 'right', x: 0.04, edge: 'bottom', y: -0.16 },
+];
+const placeOf = (spot: Spot, width: number, height: number) => ({
+  [spot.side]: Math.round(width * spot.x),
+  [spot.edge]: Math.round(height * spot.y),
+});
+
+/**
+ * Sliding banners at the top of a guest menu, to advertise an offer or announce something. Each is
+ * made from the venue's own dish photos: plates seen from above around the edges of a solid
+ * colour, with soft shadows, and the headline and Order now in the open middle (Clarke's banner
+ * examples, 30 Nov 2026). One slide at a time, dots under it, arrows on desktop.
  */
 export function PromoBanners({
   banners,
@@ -52,14 +85,18 @@ export function PromoBanners({
     t('online.until', {
       date: new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
     });
-  // Four round photos at the edges: the offer's dish first, then others from the menu.
-  const edgesFor = (banner: PromoBanner, n: number): Image[] => {
+  const spots = wide ? WIDE_SPOTS : PHONE_SPOTS;
+  // Plates around the edges: the offer's dish first and biggest, then others from the menu, each
+  // photo once. With fewer photos than spots, the smallest spots stay empty.
+  const platesFor = (banner: PromoBanner, n: number): Image[] => {
     const own = banner.item?.photo ? [banner.item.photo] : [];
     const rest = photos.filter((p) => p.url !== own[0]?.url);
-    const rotated = [...rest.slice(n % Math.max(rest.length, 1)), ...rest];
-    return [...own, ...rotated].slice(0, 4);
+    const start = n % Math.max(rest.length, 1);
+    const unique = [
+      ...new Map([...own, ...rest.slice(start), ...rest].map((p) => [p.url, p])).values(),
+    ];
+    return unique.slice(0, spots.length);
   };
-  const disc = Math.round(height * (wide ? 0.5 : 0.42));
 
   return (
     <View style={[styles.wrap, !wide && styles.wrapPhone]}>
@@ -81,13 +118,7 @@ export function PromoBanners({
           }}
         >
           {banners.map((banner, n) => {
-            const edges = edgesFor(banner, n);
-            const spots = [
-              { left: -disc * 0.3, top: -disc * 0.3 },
-              { right: -disc * 0.25, top: -disc * 0.2 },
-              { left: -disc * 0.2, bottom: -disc * 0.35 },
-              { right: disc * 0.2, bottom: -disc * 0.4 },
-            ];
+            const plates = platesFor(banner, n);
             return (
               <View
                 key={banner.id}
@@ -96,23 +127,29 @@ export function PromoBanners({
                   { width, height, backgroundColor: GROUNDS[n % GROUNDS.length] },
                 ]}
               >
-                {edges.map((photo, i) => (
-                  <View
-                    key={`${photo.url}-${i}`}
-                    style={[
-                      styles.disc,
-                      spots[i],
-                      { width: disc, height: disc, borderRadius: disc / 2 },
-                    ]}
-                  >
-                    <VenueImage
-                      url={photo.url}
-                      alt=""
-                      blurhash={photo.blurhash}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  </View>
-                ))}
+                {plates.map((photo, i) => {
+                  const spot = spots[i] as Spot;
+                  const size = Math.round(height * spot.size);
+                  return (
+                    <View
+                      key={`${photo.url}-${i}`}
+                      style={[
+                        styles.plate,
+                        placeOf(spot, width, height),
+                        { width: size, height: size, borderRadius: size / 2 },
+                      ]}
+                    >
+                      <View style={[styles.round, { borderRadius: size / 2 }]}>
+                        <VenueImage
+                          url={photo.url}
+                          alt=""
+                          blurhash={photo.blurhash}
+                          style={[StyleSheet.absoluteFill, styles.zoom]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
                 <View style={[styles.words, wide && styles.wordsWide]}>
                   <View style={[styles.tag, { backgroundColor: theme.fill }]}>
                     <Text variant="caption" style={[styles.tagText, { color: theme.onFill }]}>
@@ -230,7 +267,11 @@ const styles = StyleSheet.create({
   wrapPhone: { paddingHorizontal: tokens.space[4] },
   frame: { borderRadius: tokens.radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
   slide: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  disc: { position: 'absolute', overflow: 'hidden' },
+  // A soft shadow under each plate, as if it sits on the coloured table.
+  plate: { position: 'absolute', boxShadow: '0 14px 28px rgba(0, 0, 0, 0.35)' },
+  round: { flex: 1, overflow: 'hidden' },
+  // Zoomed in a little, so the plate fills the circle and the table around it is cut away.
+  zoom: { transform: [{ scale: 1.16 }] },
   words: {
     alignItems: 'center',
     gap: tokens.space[2],
