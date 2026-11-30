@@ -28,9 +28,21 @@ export default function VenueLayout() {
       {venue.data && !isPublished(venue.data) ? (
         <NotOpenState />
       ) : (
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}
-        />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+          {/* Checkout pages sit over the menu, so on desktop they can slide in from the right
+              (SidePanel). On phones each still fills the screen with its own background. */}
+          {['order', 'pay', 'status'].map((name) => (
+            <Stack.Screen
+              key={name}
+              name={name}
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          ))}
+        </Stack>
       )}
     </ThemeProvider>
   );
