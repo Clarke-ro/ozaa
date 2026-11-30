@@ -23,11 +23,11 @@ test('the page opens on the dishes; the side menu has the facts; checkout picks 
   await expect(page.getByText('Jollof Tuesday', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Order Jollof & chicken now' })).toBeVisible();
   // No banner block or info card on the page: the name is in the top bar only.
-  await expect(page.getByText('Hours', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Hours today', { exact: true })).toHaveCount(0);
   await shot(page, 'storefront');
 
   await page.getByRole('button', { name: 'Open the menu' }).click();
-  await expect(page.getByText('Hours', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hours today', { exact: true })).toBeVisible();
   await expect(page.getByText('20 min', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: "About Mama's Kitchen" })).toBeVisible();
   await shot(page, 'side-menu');
