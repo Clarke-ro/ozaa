@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The online page's new top (BUILD.md 5b.7, laid out like a storefront, Clarke 2026-11-30): a top
-// bar, the banner with the logo, the name and an info card, and Pickup or Delivery chosen up front
-// and carried into checkout. Mock only. Set SHOTS_DIR for screenshots.
+// The online page laid out like a storefront (design canvas, Clarke 30 Nov 2026): a top bar with
+// the venue's name, offer banners then the dishes, the venue's facts in the ☰ side menu, and
+// pickup or delivery chosen at checkout. Mock only. Set SHOTS_DIR for screenshots.
 const shots = process.env.SHOTS_DIR;
 
 async function shot(page: Page, name: string) {
@@ -11,24 +11,35 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${test.info().project.name}-${name}.png` });
 }
 
-test('pickup or delivery is chosen at the top and checkout opens on it', async ({ page }) => {
+test('the page opens on the dishes; the side menu has the facts; checkout picks the mode', async ({
+  page,
+}) => {
   await page.goto('/mamas-kitchen', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: "Mama's Kitchen" })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Most ordered' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByText('Hours', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: /About Mama's Kitchen/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Full menu' })).toBeVisible();
+  // The owner's offers are banners at the top; "Order now" opens the dish.
+  await expect(page.getByText('Jollof Tuesday', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Order Jollof & chicken now' })).toBeVisible();
+  // No banner block or info card on the page: the name is in the top bar only.
+  await expect(page.getByText('Hours', { exact: true })).toHaveCount(0);
   await shot(page, 'storefront');
 
-  const delivery = page.getByRole('radio', { name: /Delivery/ });
-  await delivery.click();
-  await expect(delivery).toBeChecked();
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  await expect(page.getByText('Hours', { exact: true })).toBeVisible();
+  await expect(page.getByText('20 min', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: "About Mama's Kitchen" })).toBeVisible();
+  await shot(page, 'side-menu');
+  await page.getByRole('button', { name: 'Close the menu' }).last().click();
 
   await page
     .getByRole('button', { name: /^Add .+ to your order$/ })
     .first()
     .click();
-  await page.getByRole('button', { name: /View order/ }).click();
-  await expect(page.getByRole('radio', { name: /Delivery/ })).toBeChecked();
+  await page.getByRole('button', { name: /^Your basket, 1 item$/ }).click();
+  const delivery = page.getByRole('radio', { name: /Delivery/ });
+  await delivery.click();
+  await expect(delivery).toBeChecked();
   await expect(page.getByRole('textbox', { name: /address/i }).first()).toBeVisible();
 });

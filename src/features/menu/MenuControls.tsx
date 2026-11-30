@@ -25,6 +25,7 @@ export function MenuControls({
   background,
   allTab = true,
   chips = false,
+  hideSearch = false,
 }: {
   query: string;
   onQuery: (text: string) => void;
@@ -45,6 +46,8 @@ export function MenuControls({
   allTab?: boolean;
   /** Sections as grey chips, the chosen one black: the online page's storefront look. */
   chips?: boolean;
+  /** The online page has search in its top bar instead. */
+  hideSearch?: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -67,7 +70,7 @@ export function MenuControls({
     <View
       style={[styles.bar, { backgroundColor: background ?? theme.bg, borderColor: theme.line }]}
     >
-      {searchOpen ? (
+      {searchOpen && !hideSearch ? (
         <View style={[styles.search, { backgroundColor: theme.wash }]}>
           <Search size={18} color={theme.muted} />
           <TextInput
@@ -94,7 +97,7 @@ export function MenuControls({
         </View>
       ) : null}
       <View style={styles.row}>
-        {searchOpen ? null : (
+        {searchOpen || hideSearch ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('menu.search')}
@@ -124,7 +127,7 @@ export function MenuControls({
             accessibilityRole="tablist"
             accessibilityLabel={t('menu.sectionsLabel')}
             style={styles.flex}
-            contentContainerStyle={styles.tabs}
+            contentContainerStyle={[styles.tabs, hideSearch && styles.tabsBare]}
           >
             {tabs.map((tab) => {
               const on = tab.id === active;
@@ -184,6 +187,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
   tabs: { paddingStart: tokens.grid.mobile.margin - tokens.space[2], paddingEnd: tokens.space[2] },
+  // With no search square in front, the first chip lines up with the titles above.
+  tabsBare: { paddingStart: tokens.grid.mobile.margin - 4 },
   tab: {
     minHeight: tokens.touchTarget,
     paddingHorizontal: tokens.space[2] + 2,

@@ -6,7 +6,8 @@ import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 import { DishTile, tileStyle } from './DishTile';
 import { MenuStrip } from './MenuStrip';
-import { StoreDishCard, useStoreCardWidth } from './StoreDishCard';
+import { StoreDishCard } from './StoreDishCard';
+import { useStoreLayout } from './storeLayout';
 import type { SpecialOffer } from './specialOffers';
 
 /**
@@ -30,7 +31,7 @@ export function SpecialOffers({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const cardWidth = useStoreCardWidth();
+  const { cardWidth } = useStoreLayout();
   if (offers.length === 0) return null;
   const mark = (
     <View style={[styles.badge, { backgroundColor: theme.fill }]}>

@@ -26,7 +26,6 @@ import { useTheme } from '@/ui/theme';
 import { EmptyOrder } from './EmptyOrder';
 import { LinkCheckoutCard } from './LinkCheckoutCard';
 import { orderMode } from './orderMode';
-import { chosenMode, useOrderMode } from './useOrderMode';
 import { checkCheckout, type CheckoutDraft } from './linkCheckout';
 import { OrderInstructions } from './OrderInstructions';
 import { OrderItemCard } from './OrderItemCard';
@@ -55,11 +54,8 @@ export function OrderScreen({ slug }: { slug: string }) {
     venue.data?.location.lat != null && venue.data.location.lng != null
       ? { lat: venue.data.location.lat, lng: venue.data.location.lng }
       : null;
-  // Pickup or Delivery as chosen at the top of the online page (BUILD.md 5b.7).
-  const chosen = useOrderMode((state) => chosenMode(state, slug));
-  const setMode = useOrderMode((state) => state.setMode);
   const [draft, setDraft] = useState<CheckoutDraft>({
-    type: chosen,
+    type: 'pickup',
     name: '',
     phone: '',
     address: '',
@@ -176,10 +172,7 @@ export function OrderScreen({ slug }: { slug: string }) {
               <LinkCheckoutCard
                 settings={ordering}
                 draft={{ ...draft, type }}
-                onDraft={(next) => {
-                  setDraft(next);
-                  setMode(slug, next.type);
-                }}
+                onDraft={setDraft}
                 check={check}
                 showErrors={tried}
                 currency={currency}

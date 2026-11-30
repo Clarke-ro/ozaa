@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Plus, UtensilsCrossed } from 'lucide-react-native';
 import type { MenuItem } from '@/lib/api/types';
@@ -8,15 +8,6 @@ import { VenueImage } from '@/ui/VenueImage';
 import { guestFont, useTheme } from '@/ui/theme';
 import { DishPrice } from './DishPrice';
 import { priceFrom } from './guestMenu';
-
-/**
- * A card's width in a sideways row: two and a bit on a phone, so the row reads as scrollable;
- * about a grid column's width on wide screens.
- */
-export function useStoreCardWidth(): number {
-  const { width } = useWindowDimensions();
-  return width >= 900 ? 220 : 168;
-}
 
 /**
  * One dish on the online page, laid out like a storefront grid (Clarke, 2026-11-30): a square
@@ -83,7 +74,7 @@ export function StoreDishCard({
                 styles.tag,
                 off
                   ? { color: theme.error, backgroundColor: theme.white }
-                  : { color: theme.badgeInk, backgroundColor: theme.tint },
+                  : { color: theme.badgeInk, backgroundColor: theme.white },
               ]}
             >
               {tag}

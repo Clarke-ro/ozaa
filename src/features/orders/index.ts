@@ -11,5 +11,3 @@ export {
   type StaffRole,
 } from './orderMachine';
 export { ModeSwitch } from './ModeSwitch';
-export { modeChoices, orderMode, type OrderMode } from './orderMode';
-export { chosenMode, useOrderMode } from './useOrderMode';

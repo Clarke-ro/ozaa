@@ -6,7 +6,6 @@ import { searchItems } from '@/lib/dishLogic';
 import { menuStyleOf, sortDishes } from '@/lib/menuStyle';
 import { useNow } from '@/lib/useNow';
 import { MenuControls, SpecialOffers, specialOffers } from '@/features/menu';
-import { OnlineHero } from '@/features/online';
 import { useOffers } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -108,16 +107,10 @@ function PhoneBody({
   return (
     <PhoneFrame label={t('ownerMenu.live.phone')}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {variant === 'online' ? (
-          // Share, language and Info would leave this screen. The picture stays; the dishes edit.
-          <View pointerEvents="none">
-            <OnlineHero venue={venue} topInset={tokens.space[3]} />
-          </View>
-        ) : (
-          <Text variant="title" style={styles.tableTitle}>
-            {venue.name}
-          </Text>
-        )}
+        {/* The online page has no banner any more: the venue's name sits in its top bar. */}
+        <Text variant="title" style={styles.tableTitle}>
+          {venue.name}
+        </Text>
         {variant === 'online' ? (
           <SpecialOffers
             offers={deals}

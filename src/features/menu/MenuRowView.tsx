@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -6,6 +6,7 @@ import { DishCard } from './DishCard';
 import { DishRow } from './DishRow';
 import type { MenuRow } from './menuRows';
 import { StoreDishCard } from './StoreDishCard';
+import { useStoreLayout } from './storeLayout';
 
 /**
  * One row of the guest menu: a section heading, a dish in the list, or a row of the grid. The
@@ -20,6 +21,7 @@ export function MenuRowView({
   addFor,
   backFor,
   onHeadingY,
+  style,
 }: {
   row: MenuRow<MenuItem>;
   store: boolean;
@@ -31,13 +33,16 @@ export function MenuRowView({
   backFor: (item: MenuItem) => string | null;
   /** Where a section heading sits, so the bar can jump to it and follow it. */
   onHeadingY: (sectionId: string, y: number) => void;
+  /** The online page's white panel behind the row. */
+  style?: StyleProp<ViewStyle>;
 }) {
+  const { heading } = useStoreLayout();
   if (row.type === 'heading') {
     return (
       <Text
         variant={store ? 'display-m' : 'title'}
         accessibilityRole="header"
-        style={[styles.heading, store && styles.storeHeading]}
+        style={[styles.heading, store && [styles.storeHeading, heading], style]}
         onLayout={(event) => onHeadingY(row.key.slice(2), event.nativeEvent.layout.y)}
       >
         {row.title}
@@ -46,7 +51,7 @@ export function MenuRowView({
   }
   if (row.type === 'dish') {
     return (
-      <View style={styles.pad}>
+      <View style={[styles.pad, style]}>
         <DishRow
           item={row.item}
           currency={currency}
@@ -58,7 +63,7 @@ export function MenuRowView({
     );
   }
   return (
-    <View style={[styles.pad, styles.gridRow, store && styles.storeRow]}>
+    <View style={[styles.pad, styles.gridRow, store && styles.storeRow, style]}>
       {row.items.map((item) => {
         const card = {
           item,
@@ -88,11 +93,12 @@ const styles = StyleSheet.create({
     paddingTop: tokens.space[2],
     marginBottom: tokens.space[3],
   },
-  storeHeading: { paddingTop: tokens.space[4] },
+  storeHeading: { paddingTop: tokens.space[6], marginBottom: 0, paddingBottom: tokens.space[4] },
   gridRow: { flexDirection: 'row', gap: tokens.space[3] },
   storeRow: {
     gap: tokens.space[4],
-    marginBottom: tokens.space[5],
+    marginBottom: 0,
+    paddingBottom: tokens.space[5],
     paddingHorizontal: tokens.grid.mobile.margin,
   },
   filler: { flex: 1 },

@@ -1,6 +1,6 @@
 import type { OnlineOrdering } from '@/lib/api/types';
 import { onlineOrderingOf } from '@/lib/onlineOrdering';
-import { modeChoices, orderMode } from './orderMode';
+import { orderMode } from './orderMode';
 
 const settings = (pickup: boolean, delivery: boolean, enabled = true): OnlineOrdering => {
   const base = onlineOrderingOf(null);
@@ -10,18 +10,6 @@ const settings = (pickup: boolean, delivery: boolean, enabled = true): OnlineOrd
     delivery: { ...base.delivery, enabled: delivery },
   };
 };
-
-describe('modeChoices', () => {
-  it('lists what the venue offers, pickup first', () => {
-    expect(modeChoices(settings(true, true))).toEqual(['pickup', 'delivery']);
-    expect(modeChoices(settings(false, true))).toEqual(['delivery']);
-    expect(modeChoices(settings(true, false))).toEqual(['pickup']);
-  });
-
-  it('is empty when online ordering is off', () => {
-    expect(modeChoices(settings(true, true, false))).toEqual([]);
-  });
-});
 
 describe('orderMode', () => {
   it('keeps the guest’s choice when both are on', () => {

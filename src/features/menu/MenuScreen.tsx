@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ScrollView,
@@ -30,6 +30,9 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/ui/theme';
 import { SpecialOffers } from './SpecialOffers';
 import { MostOrdered } from './MostOrdered';
+import { PromoBanners } from './PromoBanners';
+import { promoBanners } from './promoBanners';
+import { PANEL_MAX, useStoreLayout } from './storeLayout';
 import { MenuRowView } from './MenuRowView';
 import { CategoryCircles } from './CategoryCircles';
 import { specialOffers } from './specialOffers';
@@ -60,7 +63,24 @@ import { canOrderHere, useAtTable } from '@/features/session';
  * size and then draws. On iPhone and Android that answer comes back as 0, so the menu never
  * appears. The browser answers straight away, which is why the same screen showed on the web only.
  */
-export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
+/** The online page's search, which lives in its top bar. */
+export type MenuSearch = { query: string; onQuery: (text: string) => void };
+
+export function MenuScreen({
+  slug,
+  hero,
+  topBar,
+  footer,
+  search,
+}: {
+  slug: string;
+  hero?: ReactNode;
+  /** The online page's fixed top bar. */
+  topBar?: ReactNode;
+  footer?: ReactNode;
+  /** Search held by the page, when its field lives in the top bar. */
+  search?: MenuSearch;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
@@ -82,7 +102,8 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   const [barHeight, setBarHeight] = useState(0);
   // After a tap on the bar, the picked section stays chosen while the list scrolls to it.
   const jumpingUntil = useRef(0);
-  const [query, setQuery] = useState('');
+  const [ownQuery, setOwnQuery] = useState('');
+  const query = search?.query ?? ownQuery;
   const [searchOpen, setSearchOpen] = useState(false);
   // True once the banner block has scrolled off and the tab bar is held at the top.
   const [pastHero, setPastHero] = useState(false);
@@ -92,6 +113,11 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   } | null>(null);
   const insets = useSafeAreaInsets();
   const pinnedAt = insets.top + NAME_STRIP;
+  const layout = useStoreLayout();
+  // Search typed in the top bar starts the results from the top.
+  useEffect(() => {
+    if (search) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [search, search?.query]);
 
   if (menu.isLoading) return <LoadingState />;
   if (menu.isError || !menu.data) return <ErrorState onRetry={() => void menu.refetch()} />;
@@ -116,7 +142,9 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   const searching = query.trim().length > 0;
   // Searching looks across every section; otherwise the whole menu, section by section.
   const shown = searching ? searchItems(visible, query) : visible;
-  const deals = searching ? [] : specialOffers(visible, offers.data?.items ?? [], now);
+  // The online page shows offers as banners at the top; the table menu keeps the offers row.
+  const deals = searching || store ? [] : specialOffers(visible, offers.data?.items ?? [], now);
+  const banners = store && !searching ? promoBanners(visible, offers.data?.items ?? [], now) : [];
   const popular = searching ? [] : mostOrderedRow(menu.data.mostOrderedIds, visible);
   const columns = menuColumns(width, store);
   const rows = menuRows(shown, sections, { grouped: !searching, view, columns });
@@ -155,13 +183,14 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   };
   // A tab for every section with something in it: an empty one would jump nowhere.
   const tabSections = sections.filter((c) => visible.some((d) => d.categoryId === c.id));
+  const onQuery = (text: string) => {
+    (search?.onQuery ?? setOwnQuery)(text);
+    jumpTop();
+  };
   const controls = (
     <MenuControls
       query={query}
-      onQuery={(text) => {
-        setQuery(text);
-        jumpTop();
-      }}
+      onQuery={onQuery}
       searchOpen={searchOpen}
       onSearchOpen={setSearchOpen}
       sections={tabSections}
@@ -169,12 +198,14 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
       onSection={jumpTo}
       allTab={false}
       chips={store}
+      hideSearch={store}
       background={theme.white}
     />
   );
   const listHeader = (
     <View style={styles.header}>
       <OfflineNote savedAt={menu.dataUpdatedAt} />
+      <PromoBanners banners={banners} onOpen={open} />
       <MostOrdered
         store={store}
         dishes={popular}
@@ -194,6 +225,7 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
           sections={tabSections}
           photoOf={(id) => visible.find((d) => d.categoryId === id && d.photo)?.photo ?? null}
           count={visible.length}
+          active={active}
           onSection={jumpTo}
         />
       ) : null}
@@ -205,6 +237,8 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
     </View>
   );
 
+  // The online page: each block sits on one white panel, centred on the grey page (design canvas).
+  const panel = store ? [styles.panel, { backgroundColor: theme.white }] : null;
   const dishes =
     rows.length > 0
       ? rows.map((row) => (
@@ -218,17 +252,18 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
             addFor={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
             backFor={back}
             onHeadingY={(id, y) => headingY.current.set(id, y)}
+            style={panel}
           />
         ))
       : [
-          <Text key="empty" variant="body" style={[styles.empty, { color: theme.muted }]}>
+          <Text key="empty" variant="body" style={[styles.empty, { color: theme.muted }, panel]}>
             {searching ? t('menu.noMatch') : t('menu.empty')}
           </Text>,
         ];
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
-    if (hero) {
+    if (hero && !store) {
       const stuck = heroHeight > 0 && y >= heroHeight;
       setPastHero((on) => (on === stuck ? on : stuck));
     }
@@ -247,7 +282,8 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   };
 
   return (
-    <SafeScreen includeTop={!hero} background={theme.white}>
+    <SafeScreen includeTop={!hero} background={store ? theme.bg : theme.white}>
+      {topBar}
       {/* A table guest's menu: a back arrow and the venue's name, on white (design canvas). */}
       {hero ? null : <PageHeader plain title={venue.data?.name ?? t('menu.title')} />}
       {storeNotice.banner ? <StoreNoticeBanner notice={storeNotice.banner} /> : null}
@@ -260,7 +296,7 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
         style={styles.fill}
         contentContainerStyle={[
           hero ? styles.scrollHero : styles.scroll,
-          store && styles.storePage,
+          store && { paddingHorizontal: layout.gutter, paddingBottom: 0 },
         ]}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
@@ -273,6 +309,7 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
           <View
             key="hero"
             collapsable={false}
+            style={[panel, store && styles.panelTop, store && layout.wide && styles.panelTopWide]}
             onLayout={(event) => {
               const next = event.nativeEvent.layout.height;
               setHeroHeight((height) => (height === next ? height : next));
@@ -288,7 +325,7 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
           <View
             key="controls"
             collapsable={false}
-            style={{ backgroundColor: theme.white }}
+            style={[{ backgroundColor: theme.white }, panel]}
             onLayout={(event) => {
               const next = event.nativeEvent.layout.height;
               setBarHeight((height) => (height === next ? height : next));
@@ -305,6 +342,17 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
           </View>
         ) : null}
         {dishes}
+        {store ? (
+          <View
+            key="panel-end"
+            style={[panel, styles.panelEnd, layout.wide && styles.panelEndWide]}
+          />
+        ) : null}
+        {footer ? (
+          <View key="footer" style={{ marginHorizontal: -layout.gutter }}>
+            {footer}
+          </View>
+        ) : null}
       </ScrollView>
       {canOrder ? <MenuCartBar slug={slug} currency={currency} /> : null}
     </SafeScreen>
@@ -320,8 +368,16 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { paddingBottom: 120, paddingTop: tokens.space[3] },
   scrollHero: { paddingBottom: 120 },
-  // The online page sits in a centred column on wide screens, like a storefront.
-  storePage: { width: '100%', maxWidth: 1240, alignSelf: 'center' },
+  // The online page's white panel: centred, never wider than PANEL_MAX, rounded on desktop.
+  panel: { width: '100%', maxWidth: PANEL_MAX, alignSelf: 'center' },
+  panelTop: { borderTopLeftRadius: 16, borderTopRightRadius: 16, marginTop: tokens.space[3] },
+  panelTopWide: { marginTop: tokens.space[4] },
+  panelEnd: { height: tokens.space[6] },
+  panelEndWide: {
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    marginBottom: tokens.space[8],
+  },
   nameInBar: {
     justifyContent: 'center',
     paddingHorizontal: tokens.grid.mobile.margin,

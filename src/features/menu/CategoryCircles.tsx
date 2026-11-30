@@ -6,8 +6,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
 import { guestFont, useTheme } from '@/ui/theme';
-
-const SIZE = 88;
+import { useStoreLayout } from './storeLayout';
 
 /**
  * "Full menu" on the online page, laid out like a storefront (Clarke, 2026-11-30): the sections
@@ -18,19 +17,24 @@ export function CategoryCircles({
   sections,
   photoOf,
   count,
+  active,
   onSection,
 }: {
   sections: MenuCategory[];
   photoOf: (sectionId: string) => Image | null;
   count: number;
+  /** The section being read gets a ring in the venue colour. */
+  active: string;
   onSection: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { wide, heading } = useStoreLayout();
   if (sections.length === 0) return null;
+  const size = wide ? 96 : 76;
   return (
     <View style={styles.wrap}>
-      <Text variant="display-m" accessibilityRole="header" style={styles.pad}>
+      <Text variant="display-m" accessibilityRole="header" style={[styles.pad, heading]}>
         {t('menu.fullMenu')}
       </Text>
       <ScrollView
@@ -41,15 +45,32 @@ export function CategoryCircles({
       >
         {sections.map((section) => {
           const photo = photoOf(section.id);
+          const on = section.id === active;
           return (
             <Pressable
               key={section.id}
               accessibilityRole="button"
               accessibilityLabel={section.name.en}
+              accessibilityState={{ selected: on }}
               onPress={() => onSection(section.id)}
-              style={({ pressed }) => [styles.item, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [
+                styles.item,
+                { width: size + 8 },
+                pressed && { opacity: 0.7 },
+              ]}
             >
-              <View style={[styles.circle, { backgroundColor: theme.tint }]}>
+              <View
+                style={[
+                  styles.circle,
+                  {
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    backgroundColor: theme.tint,
+                  },
+                  on && { borderWidth: 3, borderColor: theme.fill },
+                ]}
+              >
                 {photo ? (
                   <VenueImage
                     url={photo.url}
@@ -76,14 +97,11 @@ export function CategoryCircles({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: tokens.space[3], paddingTop: tokens.space[4] },
+  wrap: { gap: tokens.space[4], paddingTop: tokens.space[6] },
   pad: { paddingHorizontal: tokens.grid.mobile.margin },
   row: { gap: tokens.space[3], paddingHorizontal: tokens.grid.mobile.margin },
-  item: { width: SIZE + 8, alignItems: 'center', gap: tokens.space[2] },
+  item: { alignItems: 'center', gap: tokens.space[2] },
   circle: {
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
