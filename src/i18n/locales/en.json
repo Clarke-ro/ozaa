@@ -2221,12 +2221,14 @@
     "steps": {
       "venue": "Venue",
       "tables": "Tables",
+      "menu": "Menu",
       "wifi": "Wi-Fi",
       "payments": "Payments"
     },
     "title": {
       "venue": "What is your venue called?",
       "tables": "How many tables?",
+      "menu": "What’s on your menu?",
       "wifi": "Your guest Wi-Fi",
       "payments": "How guests pay"
     },
@@ -2244,10 +2246,32 @@
     },
     "connect": "Connect Paystack",
     "skipForNow": "Skip for now",
+    "menu": {
+      "sections": "Sections",
+      "other": "Other",
+      "sectionName": "Section name",
+      "addSection": "Add section",
+      "dishes": "Dishes",
+      "dishName": "Dish name",
+      "dishNameHint": "Like Waakye special",
+      "price": "Price ({{currency}})",
+      "section": "Section",
+      "addDish": "Add dish",
+      "remove": "Remove {{name}}",
+      "later": "Photos, sizes and add-ons come later, in Menu.",
+      "err": {
+        "name": "Add the dish name.",
+        "price": "Type a price, like 45.00.",
+        "section": "Tick a section first."
+      }
+    },
     "summary": {
       "noName": "No name yet",
       "tables_one": "{{count}} table",
       "tables_other": "{{count}} tables",
+      "dishes_one": "{{count}} dish",
+      "dishes_other": "{{count}} dishes",
+      "noDishes": "No dishes yet",
       "notAdded": "Not added",
       "online": "Online and in person",
       "inPerson": "In person only"
