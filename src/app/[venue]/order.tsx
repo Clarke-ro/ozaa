@@ -1,7 +1,16 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { OrderScreen } from '@/features/orders';
+import { SidePanel } from '@/ui/SidePanel';
 
-export default function OrderRoute() {
+export default function Route() {
   const { venue } = useLocalSearchParams<{ venue: string }>();
-  return <OrderScreen slug={venue ?? ''} />;
+  const router = useRouter();
+  const slug = venue ?? '';
+  // Desktop: a panel over the menu; closing it goes back to the menu underneath.
+  const close = () => (router.canGoBack() ? router.back() : router.replace(`/${slug}`));
+  return (
+    <SidePanel onClose={close}>
+      <OrderScreen slug={slug} />
+    </SidePanel>
+  );
 }
