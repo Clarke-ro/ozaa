@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, CircleHelp, LogOut, Smartphone, Trash2, Users } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
+import { useOwnerLayout } from '../../chrome/layout';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { useSignOut } from '../../chrome/useSignOut';
 import { ownerKeys } from '../../data/keys';
@@ -21,6 +22,7 @@ export function SettingsScreen() {
   const role = useOwnerSession((state) => state.role) ?? 'owner';
   const venueId = useOwnerSession((state) => state.venueId);
   const endSession = useSignOut();
+  const { wide } = useOwnerLayout();
   const business = useQuery({
     queryKey: ownerKeys.business(),
     queryFn: () => api.ownerGetBusiness(),
@@ -103,9 +105,14 @@ export function SettingsScreen() {
   );
 
   return (
-    <OwnerPage title={t('owner.settings')} subtitle={t('ownerLead.settings')}>
+    // Wide screens: the settings sub-menu already lists the venue pages, so this page is just
+    // "Settings › Profile and preferences". Phones reach it from More and keep the links.
+    <OwnerPage
+      title={wide ? t('ownerChrome.profilePrefs') : t('owner.settings')}
+      subtitle={t('ownerLead.settings')}
+    >
       <ProfileSection place={location?.name} />
-      {mainSections}
+      {wide ? null : mainSections}
       <PrefsSection onLanguage={() => setSheet('language')} />
       {accountSections}
 

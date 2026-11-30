@@ -2639,7 +2639,13 @@
     "ownerButton": "{{name}}, {{role}}. Profile and settings",
     "locationCount_one": "{{count}} location",
     "locationCount_other": "{{count}} locations",
-    "setupPill": "Complete your setup · {{done}} of {{total}}"
+    "setupPill": "Complete your setup · {{done}} of {{total}}",
+    "settingsGroups": {
+      "venue": "Your venue",
+      "account": "Team and money",
+      "personal": "You"
+    },
+    "profilePrefs": "Profile and preferences"
   },
   "ownerSoon": {
     "title": "Coming soon",

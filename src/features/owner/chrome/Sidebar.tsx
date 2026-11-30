@@ -11,7 +11,7 @@ import { CravinsMark } from '../kit/CravinsMark';
 import { NavRow } from './NavRow';
 import { PlanBadge } from './PlanBadge';
 import { SidebarFooter } from './SidebarFooter';
-import { isCurrent, navGroups } from './nav';
+import { isCurrent, isSettingsPage, settingsHome, sidebarGroups } from './nav';
 import { useNavCounts } from './useNavCounts';
 import { useOwnerPrefs } from '../data/ownerPrefs';
 
@@ -20,7 +20,8 @@ const MARK = tokens.space[8];
 
 /**
  * Wide screens only. A light column on the card colour, split from the light orange page by a thin
- * line, with the pages in groups (main, sales, guests, venue, account). The open page sits in a
+ * line, with the daily pages in groups (main, sales, guests), then one Settings row for the venue
+ * and account pages, which list themselves in Settings' own sub-menu. The open page sits in a
  * pale orange pill. Folds to an icon rail (counts become dots), and remembers that choice. The
  * owner button at the foot opens profile and settings, where Help and sign out live.
  */
@@ -69,7 +70,7 @@ export function Sidebar() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
-        {navGroups(role).map(({ group, items }, index) => (
+        {sidebarGroups(role).map(({ group, items }, index) => (
           <View
             key={group}
             // Canvas: open, groups are split by their names alone; folded, by a thin line.
@@ -101,6 +102,16 @@ export function Sidebar() {
             ))}
           </View>
         ))}
+        {/* The venue and account pages live inside Settings, behind one row (Clarke, 30 Nov 2026). */}
+        <View style={[styles.group, styles.ruled, styles.settings, { borderTopColor: theme.wash }]}>
+          <NavRow
+            id="settings"
+            href={settingsHome(role)}
+            current={isSettingsPage(path)}
+            label={t('owner.settings')}
+            iconOnly={collapsed}
+          />
+        </View>
       </ScrollView>
 
       <SidebarFooter collapsed={collapsed} />
@@ -136,6 +147,7 @@ const styles = StyleSheet.create({
   list: { paddingTop: tokens.space[2], paddingBottom: tokens.space[4] },
   group: { gap: 2 },
   ruled: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: tokens.space[4] },
+  settings: { marginTop: tokens.space[4] },
   groupLabel: {
     fontFamily: fontFamily.strong,
     fontSize: tokens.owner.type.caps.size,

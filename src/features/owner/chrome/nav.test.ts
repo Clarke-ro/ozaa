@@ -1,4 +1,16 @@
-import { canOpen, isFocused, isTabRoot, moreGroups, navFor, navGroups, tabsFor } from './nav';
+import {
+  canOpen,
+  isFocused,
+  isSettingsPage,
+  isTabRoot,
+  moreGroups,
+  navFor,
+  navGroups,
+  settingsGroups,
+  settingsHome,
+  sidebarGroups,
+  tabsFor,
+} from './nav';
 
 test('kitchen only sees the order tickets, plus their own profile', () => {
   expect(navFor('kitchen').map((item) => item.id)).toEqual(['orders', 'settings']);
@@ -152,7 +164,7 @@ describe('sidebar groups', () => {
     expect(byGroup.sales).toEqual(['orders', 'sales', 'floor', 'calls', 'scan', 'promos']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
-    expect(byGroup.account).toEqual(['integrations', 'staff', 'devices', 'billing']);
+    expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
   });
 
   test('profile and settings sit behind the owner button, and in More on a phone', () => {
@@ -176,6 +188,44 @@ describe('sidebar groups', () => {
       expect(new Set(ids).size).toBe(ids.length);
       expect(ids.length).toBe(navFor(role).length);
     }
+  });
+});
+
+// Settings (Clarke, 30 Nov 2026, as Chowdeck): the venue and account pages leave the sidebar for
+// one Settings row; inside, a sub-menu lists them with your own profile last.
+describe('settings', () => {
+  test('the sidebar keeps the daily pages and ends on one Settings row', () => {
+    expect(sidebarGroups('owner').map((entry) => entry.group)).toEqual(['main', 'sales', 'guests']);
+  });
+
+  test('the sub-menu holds the venue, account and personal pages, in that order', () => {
+    const groups = settingsGroups('owner').map((entry) => [
+      entry.group,
+      entry.items.map((item) => item.id),
+    ]);
+    expect(groups).toEqual([
+      ['venue', ['business', 'branding', 'services', 'ordering', 'socials']],
+      ['account', ['staff', 'devices', 'integrations', 'billing']],
+      ['personal', ['settings']],
+    ]);
+  });
+
+  test('each role sees only its own settings pages, and Settings opens the first', () => {
+    expect(settingsHome('owner')).toBe('/owner/business');
+    expect(settingsHome('manager')).toBe('/owner/branding');
+    // A waiter only has their own profile.
+    expect(settingsGroups('waiter').flatMap((entry) => entry.items.map((i) => i.id))).toEqual([
+      'settings',
+    ]);
+    expect(settingsHome('waiter')).toBe('/owner/settings');
+  });
+
+  test('knows which pages are settings pages, nested ones too', () => {
+    expect(isSettingsPage('/owner/staff')).toBe(true);
+    expect(isSettingsPage('/owner/integrations/paystack')).toBe(true);
+    expect(isSettingsPage('/owner/settings')).toBe(true);
+    expect(isSettingsPage('/owner/menu')).toBe(false);
+    expect(isSettingsPage('/owner')).toBe(false);
   });
 });
 

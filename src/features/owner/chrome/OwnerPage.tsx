@@ -5,9 +5,12 @@ import { OfflineNote } from '@/ui/OfflineNote';
 import { useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { useOwnerLayout } from './layout';
-import { navFor } from './nav';
+import { usePathname } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { isSettingsPage, navFor } from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
+import { SettingsMenu } from './SettingsMenu';
 
 export { DeskWait, SkeletonBlock } from './DeskWait';
 
@@ -23,6 +26,8 @@ export function useGutter() {
  * row and its count do that job. Phones get a slim bar only when it holds a location switcher or
  * bell. Other phone pages start below the status bar, with no grey line under the title.
  * `width="form"` keeps settings and Today at a readable width; `wide` is for long lists.
+ * Settings pages on a wide screen get "Settings ›" before the title and the settings sub-menu on
+ * the left of the content (canvas "Owner Settings", Clarke, 30 Nov 2026).
  */
 export function OwnerPage({
   title,
@@ -65,7 +70,22 @@ export function OwnerPage({
   const { wide, gutter } = useOwnerLayout();
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
   const mayNotify = navFor(role).some((item) => item.id === 'notifications');
-  const frame = { maxWidth: tokens.owner.page[width] + gutter * 2, paddingHorizontal: gutter };
+  const { t } = useTranslation();
+  const path = usePathname();
+  const inSettings = wide && isSettingsPage(path);
+  // The sub-menu (220) and its gap (40) come on top of the page's own width.
+  const side = inSettings ? 220 + tokens.space[10] : 0;
+  const frame = {
+    maxWidth: tokens.owner.page[width] + side + gutter * 2,
+    paddingHorizontal: gutter,
+  };
+  const content = (
+    <>
+      {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
+      <OfflineNote />
+      <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
+    </>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -88,13 +108,18 @@ export function OwnerPage({
             bell={false}
             back={back}
             compact={compactTitle && !wide}
-            crumb={crumb}
+            crumb={crumb ?? (inSettings ? t('owner.settings') : undefined)}
           />
           {tabs}
         </View>
-        {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
-        <OfflineNote />
-        <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
+        {inSettings ? (
+          <View style={styles.split}>
+            <SettingsMenu />
+            <View style={styles.main}>{content}</View>
+          </View>
+        ) : (
+          content
+        )}
       </ScrollView>
       {footer}
     </KeyboardAvoidingView>
@@ -118,5 +143,7 @@ const styles = StyleSheet.create({
   },
   top: { gap: tokens.space[5] },
   body: { gap: tokens.space[5] },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[10] },
+  main: { flex: 1, minWidth: 0, gap: tokens.owner.controls.sectionGap },
   bodyWide: { gap: tokens.owner.controls.sectionGap },
 });
