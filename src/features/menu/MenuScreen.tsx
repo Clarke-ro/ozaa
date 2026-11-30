@@ -29,6 +29,7 @@ import { OfflineNote } from '@/ui/OfflineNote';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/ui/theme';
 import { SpecialOffers } from './SpecialOffers';
+import { DishDialog } from './DishDialog';
 import { MostOrdered } from './MostOrdered';
 import { PromoBanners } from './PromoBanners';
 import { promoBanners } from './promoBanners';
@@ -103,6 +104,8 @@ export function MenuScreen({
   // After a tap on the bar, the picked section stays chosen while the list scrolls to it.
   const jumpingUntil = useRef(0);
   const [ownQuery, setOwnQuery] = useState('');
+  // The online page opens a dish over the menu instead of on a page of its own.
+  const [dishOpen, setDishOpen] = useState<string | null>(null);
   const query = search?.query ?? ownQuery;
   const [searchOpen, setSearchOpen] = useState(false);
   // True once the banner block has scrolled off and the tab bar is held at the top.
@@ -165,7 +168,7 @@ export function MenuScreen({
       modifierOptionIds: [],
     });
   };
-  const open = (id: string) => router.push(`/${slug}/menu/${id}`);
+  const open = (id: string) => (store ? setDishOpen(id) : router.push(`/${slug}/menu/${id}`));
 
   // A shorter section would otherwise leave you scrolled into blank space.
   const jumpTop = () => {
@@ -355,6 +358,9 @@ export function MenuScreen({
         ) : null}
       </ScrollView>
       {canOrder ? <MenuCartBar slug={slug} currency={currency} /> : null}
+      {store ? (
+        <DishDialog slug={slug} itemId={dishOpen} onClose={() => setDishOpen(null)} />
+      ) : null}
     </SafeScreen>
   );
 }

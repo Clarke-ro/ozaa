@@ -43,3 +43,18 @@ test('the page opens on the dishes; the side menu has the facts; checkout picks 
   await expect(delivery).toBeChecked();
   await expect(page.getByRole('textbox', { name: /address/i }).first()).toBeVisible();
 });
+
+test('a dish opens over the menu, and Add puts it in the basket', async ({ page }) => {
+  await page.goto('/mamas-kitchen', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByRole('button', { name: 'Waakye special', exact: true })
+    .first()
+    .click({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Waakye special' })).toBeVisible();
+  // Still on the menu page: the dish opened over it, not on a page of its own.
+  await expect(page).toHaveURL(/\/mamas-kitchen$/);
+  await shot(page, 'dish');
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: /^Add to order · / }).click();
+  await expect(page.getByRole('button', { name: /^Your basket, 2 items$/ })).toBeVisible();
+});
