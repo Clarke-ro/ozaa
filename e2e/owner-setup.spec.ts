@@ -2,57 +2,52 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './signIn';
 import { SERVER } from './tags';
 
-// Setup: five short steps; the menu, Wi-Fi and online payments can be skipped, then a summary that
-// says what was set up. Guests can always pay in person, so skipping payments is fine.
+// Setup (Clarke, 30 Nov 2026, as Chowdeck's onboarding): a "Get started" checklist, and each step
+// opens on its own over it, one short question at a time. The menu, Wi-Fi and online payments can
+// be skipped: guests can always pay in person.
 
 test(
-  'owner setup: add a dish, skip Wi-Fi and payments, then see what was set up',
+  'owner setup: the checklist, the menu step in two parts, and payments skipped',
   SERVER,
   async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    // Akosua runs Auntie Akos, the sample with no Paystack yet, so the payments step offers to connect.
-    await signIn(page, 'Akosua');
-    // Setup isn't in the menu any more; the owner reaches it from "Complete your setup" or a link.
-    await page.getByRole('tab', { name: 'More', exact: true }).waitFor();
+    // Akosua runs Auntie Akos: set up except online payments, so she lands on the checklist.
+    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+    await signIn(page, 'Akosua', { wide });
+    // Setup isn't in the menu; the owner reaches it from "Complete your setup" or a link.
     await page.goto('/owner/setup', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByText('What is your venue called?')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /^Set up Auntie Akos/ })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText('4 of 5 done', { exact: true })).toBeVisible();
     // Setup stands alone: no tab bar to wander off into.
     await expect(page.getByRole('tab', { name: 'More', exact: true })).toHaveCount(0);
-    await page.screenshot({ path: 'test-results/setup-venue.png' });
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByText('How many tables?')).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({ path: 'test-results/setup-tables.png' });
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.screenshot({ path: 'test-results/setup-hub.png' });
 
-    // Menu (BUILD.md 5b.8): add one dish to a section the venue has, then move on.
-    await expect(page.getByText('What’s on your menu?')).toBeVisible({ timeout: 15_000 });
+    // Menu (BUILD.md 5b.8): two short parts, then Save closes it.
+    await page.getByRole('button', { name: 'Menu, Edit' }).click();
+    await expect(page.getByText('Which sections does your menu have?')).toBeVisible();
+    await expect(page.getByText('Menu · 1 of 2', { exact: true })).toBeVisible();
+    await page.screenshot({ path: 'test-results/setup-menu.png' });
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByText('Add a few dishes')).toBeVisible();
     await page.getByRole('textbox', { name: 'Dish name' }).fill('Red red');
     await page.getByRole('textbox', { name: /^Price/ }).fill('35');
     await page.getByRole('button', { name: 'Add dish' }).click();
     await expect(page.getByRole('button', { name: 'Remove Red red' })).toBeVisible();
-    await page.screenshot({ path: 'test-results/setup-menu.png' });
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.screenshot({ path: 'test-results/setup-dishes.png' });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Add a few dishes')).toHaveCount(0, { timeout: 15_000 });
 
-    await expect(page.getByText('Your guest Wi-Fi')).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({ path: 'test-results/setup-wifi.png' });
-    await page.getByRole('button', { name: 'Skip', exact: true }).click();
-
-    await expect(page.getByText('How guests pay')).toBeVisible({ timeout: 15_000 });
+    // Payments: connect Paystack, or skip for now and keep paying in person.
+    await page.getByRole('button', { name: 'Payments, Start' }).click();
+    await expect(page.getByText('How guests pay')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Connect Paystack' })).toBeVisible();
-    await page.screenshot({ path: 'test-results/setup-payments.png' });
-    await page.getByRole('button', { name: 'Skip for now', exact: true }).click();
-
-    await expect(page.getByText("You're ready")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: 'Payments, In person only' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Menu, \d+ dish(es)?$/ })).toBeVisible();
-    await page.screenshot({ path: 'test-results/setup-done.png' });
-
-    // A summary line goes back to its step.
-    await page.getByRole('button', { name: /^Wi-Fi, / }).click();
-    await expect(page.getByText('Your guest Wi-Fi')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(page.getByText('4 of 5 done', { exact: true })).toBeVisible();
 
     expect(errors).toEqual([]);
   },
