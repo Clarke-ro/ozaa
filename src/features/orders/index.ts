@@ -10,3 +10,4 @@ export {
   type OrderStatus,
   type StaffRole,
 } from './orderMachine';
+export { ModeSwitch } from './ModeSwitch';

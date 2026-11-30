@@ -23,11 +23,14 @@ test(
   async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/bean-there', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('link', { name: /About Bean There/ })).toBeVisible({
+    await expect(page.getByRole('tab', { name: 'Coffee', exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByRole('tab', { name: 'Coffee', exact: true })).toBeVisible();
+    // The venue's facts live in the ☰ side menu (Clarke, 2026-11-30).
+    await page.getByRole('button', { name: 'Open the menu' }).click();
+    await expect(page.getByRole('button', { name: /About Bean There/ })).toBeVisible();
     await expect(page.getByText('15 min', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Close the menu' }).last().click();
     // No table home here: the services list belongs to table guests.
     await expect(page.getByText('At your table')).toHaveCount(0);
     await page.screenshot({ path: 'test-results/online-menu.png' });

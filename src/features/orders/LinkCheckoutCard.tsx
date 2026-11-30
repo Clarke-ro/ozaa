@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { MapPin, ShieldCheck } from 'lucide-react-native';
 import type { OnlineOrdering } from '@/lib/api/types';
@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 import type { CheckoutCheck, CheckoutDraft } from './linkCheckout';
+import { ModeSwitch } from './ModeSwitch';
 
 /**
  * For guests who came from the menu link, not a table: pickup or delivery, who the order is for,
@@ -55,34 +56,15 @@ export function LinkCheckoutCard({
   return (
     <View style={styles.wrap}>
       {both ? (
-        <View
-          accessibilityRole="radiogroup"
-          accessibilityLabel={t('linkOrder.how')}
-          style={[styles.track, { backgroundColor: theme.track }]}
-        >
-          {(['pickup', 'delivery'] as const).map((type) => {
-            const on = draft.type === type;
-            return (
-              <Pressable
-                key={type}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                aria-checked={on}
-                onPress={() => set({ type })}
-                style={[styles.segment, on && [styles.segmentOn, { backgroundColor: theme.white }]]}
-              >
-                <Text variant="body-strong" style={{ color: on ? theme.text : theme.muted }}>
-                  {t(`linkOrder.${type}`)}
-                </Text>
-                {type === 'pickup' ? (
-                  <Text variant="caption" style={[styles.segmentSub, { color: theme.muted }]}>
-                    {t('online.pickupIn', { minutes: settings.pickup.prepMinutes })}
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
+        <ModeSwitch
+          value={draft.type}
+          onChange={(type) => set({ type })}
+          sub={(type) =>
+            type === 'pickup'
+              ? t('online.pickupIn', { minutes: settings.pickup.prepMinutes })
+              : null
+          }
+        />
       ) : (
         <Text variant="body-strong">
           {draft.type === 'pickup' ? t('linkOrder.pickupOnly') : t('linkOrder.deliveryOnly')}
@@ -222,16 +204,6 @@ function Input({
 
 const styles = StyleSheet.create({
   wrap: { gap: tokens.space[4] },
-  track: { flexDirection: 'row', padding: 4, borderRadius: tokens.radius.md, gap: 4 },
-  segment: {
-    flex: 1,
-    minHeight: 56,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentOn: { boxShadow: '0 1px 3px rgba(17, 17, 17, 0.12)' },
-  segmentSub: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   field: { gap: tokens.space[2] },
   label: { paddingStart: 4 },

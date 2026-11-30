@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MenuScreen } from '@/features/menu';
+import { onlineOrderingOf } from '@/lib/onlineOrdering';
+import { MenuScreen, useStoreLayout } from '@/features/menu';
 import { useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { ErrorState, LoadingState } from '@/ui/states';
+import { ClosedStrip } from './ClosedStrip';
+import { OnlineFooter } from './OnlineFooter';
 import { OnlineHero } from './OnlineHero';
+import { OnlineTopBar } from './OnlineTopBar';
 
 /**
  * The venue's own link (/slug): online ordering, menu first. Opening it ends any table visit at
@@ -14,6 +18,10 @@ import { OnlineHero } from './OnlineHero';
 export function OnlineMenuScreen({ slug }: { slug: string }) {
   const insets = useSafeAreaInsets();
   const venue = useVenue(slug);
+  const layout = useStoreLayout();
+  // The search field is in the top bar, so the page holds what is typed and the menu reads it.
+  const [query, setQuery] = useState('');
+  const search = useMemo(() => ({ query, onQuery: setQuery }), [query]);
   const startOnlineVisit = useGuestSession((state) => state.startOnlineVisit);
   // Only once the saved visit has been read back (a moment after start on phones), so the
   // change isn't undone by the old copy arriving later.
@@ -24,5 +32,25 @@ export function OnlineMenuScreen({ slug }: { slug: string }) {
 
   if (venue.isLoading) return <LoadingState />;
   if (venue.isError || !venue.data) return <ErrorState onRetry={() => void venue.refetch()} />;
-  return <MenuScreen slug={slug} hero={<OnlineHero venue={venue.data} topInset={insets.top} />} />;
+  const data = venue.data;
+  return (
+    <MenuScreen
+      slug={slug}
+      hero={<OnlineHero venue={data} />}
+      search={search}
+      topBar={
+        <>
+          <OnlineTopBar
+            venue={data}
+            topInset={insets.top}
+            wide={layout.wide}
+            search={search}
+            canOrder={onlineOrderingOf(data.onlineOrdering).enabled}
+          />
+          <ClosedStrip venue={data} gutter={layout.gutter} />
+        </>
+      }
+      footer={<OnlineFooter venue={data} />}
+    />
+  );
 }

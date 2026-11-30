@@ -1,4 +1,4 @@
-import { describeHours, hoursBox, timeAgo, type OpeningHours } from './time';
+import { describeHours, hoursBox, timeAgo, todayHours, type OpeningHours } from './time';
 
 const daily = (opens: string, closes: string): OpeningHours => ({
   timezone: 'Africa/Accra',
@@ -67,5 +67,35 @@ describe('timeAgo', () => {
 
   it('never goes negative when the phone clock is behind', () => {
     expect(timeAgo(ago(-60_000), now, t)).toBe('time.now');
+  });
+});
+
+describe('todayHours', () => {
+  // 2026-10-31 is a Saturday (index 5).
+  const saturday = new Date('2026-10-31T08:00:00Z');
+
+  test("gives today's opening hours", () => {
+    expect(todayHours(daily('09:00', '22:00'), saturday)).toBe('9 AM – 10 PM');
+  });
+
+  test('joins a split day', () => {
+    const hours = daily('09:00', '22:00');
+    hours.weekly[5] = [
+      { opens: '07:30', closes: '11:00' },
+      { opens: '17:00', closes: '23:00' },
+    ];
+    expect(todayHours(hours, saturday)).toBe('7:30 AM – 11 AM, 5 PM – 11 PM');
+  });
+
+  test('says closed on a day with no hours or a closed exception', () => {
+    const hours = daily('09:00', '22:00');
+    hours.weekly[5] = [];
+    expect(todayHours(hours, saturday)).toBe('Closed today');
+    expect(
+      todayHours(
+        { ...daily('09:00', '22:00'), exceptions: [{ date: '2026-10-31', closed: true }] },
+        saturday,
+      ),
+    ).toBe('Closed today');
   });
 });

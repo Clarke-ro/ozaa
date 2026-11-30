@@ -1,5 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PAYMENT_PAGE, SERVER } from './tags';
+
+// Your orders sits in the online page's ☰ side menu (Clarke, 2026-11-30).
+async function openYourOrders(page: Page) {
+  await page.getByRole('button', { name: 'Open the menu' }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Your orders' }).filter({ visible: true }).last().click();
+}
 
 // Online customers can follow their order, see notifications, and find past orders on this
 // phone, without an account (Clarke, 2026-11-16).
@@ -10,7 +16,7 @@ test(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/bean-there', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Your orders' }).click({ timeout: 15_000 });
+    await openYourOrders(page);
     await expect(page.getByText('No orders yet')).toBeVisible();
     await page.getByRole('button', { name: 'See the menu' }).click();
 
@@ -44,7 +50,7 @@ test(
     });
     await page.screenshot({ path: 'test-results/my-orders-strip.png' });
 
-    await page.getByRole('button', { name: 'Your orders' }).click();
+    await openYourOrders(page);
     await expect(page.getByText(/^Order #\d+$/).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('1 × Flat white', { exact: true })).toBeVisible();
     await page.screenshot({ path: 'test-results/my-orders.png', fullPage: true });

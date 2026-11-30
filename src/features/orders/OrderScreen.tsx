@@ -25,6 +25,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { EmptyOrder } from './EmptyOrder';
 import { LinkCheckoutCard } from './LinkCheckoutCard';
+import { orderMode } from './orderMode';
 import { checkCheckout, type CheckoutDraft } from './linkCheckout';
 import { OrderInstructions } from './OrderInstructions';
 import { OrderItemCard } from './OrderItemCard';
@@ -74,12 +75,7 @@ export function OrderScreen({ slug }: { slug: string }) {
   const place = venue.data?.name ?? '';
   const food = cartEstimate(lines);
   // Only offer what the venue offers; pickup first when both are on.
-  const type =
-    ordering.pickup.enabled && ordering.delivery.enabled
-      ? draft.type
-      : ordering.delivery.enabled
-        ? 'delivery'
-        : 'pickup';
+  const type = orderMode(draft.type, ordering);
   const check = checkCheckout({ ...draft, type }, ordering, venuePin, food);
   const fee = online && check.ok ? check.deliveryFeePesewas : 0;
   const canOrderHere = !online || ordering.enabled;

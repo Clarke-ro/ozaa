@@ -70,6 +70,17 @@ export function describeHours(hours: OpeningHours, now: Date): HoursLabel {
   return { open: false, text: opens ? `Closed · opens ${opens}` : 'Closed' };
 }
 
+/** Today's opening hours in the venue's clock: "9 AM – 10 PM", or "Closed today". */
+export function todayHours(hours: OpeningHours, now: Date): string {
+  const { date, weekday } = accraParts(now);
+  if (hours.exceptions?.some((item) => item.date === date && item.closed)) return 'Closed today';
+  const today = hours.weekly[weekday] ?? [];
+  if (today.length === 0) return 'Closed today';
+  return today
+    .map((interval) => `${clockLabel(interval.opens)} – ${clockLabel(interval.closes)}`)
+    .join(', ');
+}
+
 /**
  * "5 minutes ago", "3 hours ago", "2 days ago" from our own strings (en.json `time.*`).
  * Not Intl.RelativeTimeFormat: Hermes, the engine on phones, doesn't have it, and calling it
