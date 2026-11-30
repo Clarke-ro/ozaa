@@ -6,20 +6,27 @@ import type { PillTone } from '../../kit';
 /** Pill colour for how long a live ticket has waited (tones from ticketAge in desk/ops). */
 export const AGE_TONE = { ok: 'neutral', late: 'waiting', very_late: 'error' } as const;
 
+/** The platform an order came from, shown as a tag: null for a table order (its tile says it). */
+export type OrderTag = 'online' | 'chowdeck' | null;
+
 /**
- * Where an order goes, in words ("Table 3", "Pickup for Kofi") and as the short code on its tile
- * ("3", "PU"). Table orders show the table; menu-link orders say pickup or delivery, and who for;
- * Chowdeck orders say Chowdeck, and who for.
+ * Where an order goes, in words ("Table 3", "Delivery · Kofi") and as the short code on its tile
+ * ("3", "PU"), plus the platform it came from as a tag (Clarke, 30 Nov 2026: a tag is seen where
+ * a word in the line is skipped). A Chowdeck tag tells staff whose rider collects it.
  */
-export function orderPlace(order: Order, t: TFunction): { where: string; tile: string } {
-  // An outside channel says where it came from ("Chowdeck for Kofi"), so staff know whose rider
-  // collects it and whose app the customer is watching.
-  if (orderChannel(order) === 'chowdeck') {
+export function orderPlace(
+  order: Order,
+  t: TFunction,
+): { where: string; tile: string; channel: OrderTag } {
+  const kind = orderChannel(order);
+  const channel: OrderTag = kind === 'table' ? null : kind;
+  if (kind === 'chowdeck') {
     return {
       where: order.contact
-        ? t('ownerOrders.source.chowdeckFor', { name: order.contact.name })
-        : t('ownerOrders.source.chowdeck'),
+        ? t('ownerOrders.source.deliveryFor', { name: order.contact.name })
+        : t('ownerOrders.source.delivery'),
       tile: t('ownerOrders.source.chowdeckCode'),
+      channel,
     };
   }
   const where = order.tableCode
@@ -36,7 +43,7 @@ export function orderPlace(order: Order, t: TFunction): { where: string; tile: s
       : order.source === 'pickup'
         ? t('ownerOrders.source.pickupCode')
         : t('ownerOrders.takeawayCode'));
-  return { where, tile };
+  return { where, tile, channel };
 }
 
 /** "6 min", "Just now" or "2 h", for how long a live ticket has waited. */

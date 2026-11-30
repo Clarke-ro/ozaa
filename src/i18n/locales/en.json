@@ -1941,8 +1941,6 @@
       "pickupCode": "PU",
       "deliveryCode": "DL",
       "table": "Table",
-      "chowdeck": "Chowdeck",
-      "chowdeckFor": "Chowdeck for {{name}}",
       "chowdeckCode": "CD"
     },
     "call": "Call {{name}}",
@@ -2036,6 +2034,10 @@
       "left_other": "Accept in {{count}} min",
       "now": "Accept now",
       "late": "Too late to accept"
+    },
+    "channel": {
+      "online": "Online",
+      "chowdeck": "Chowdeck"
     }
   },
   "ownerCalls": {

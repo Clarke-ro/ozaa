@@ -14,6 +14,7 @@ import { cardStyle } from '../../kit';
 import { ticketAge } from '../../desk/ops';
 import { acceptLeft } from './acceptBy';
 import { OrderNote } from './OrderNote';
+import { ChannelTag } from './ChannelTag';
 import { orderPlace, paidLabel, waitedLabel } from './orderPlace';
 
 // Enough dishes to cook from at a glance; the rest are one tap away on the order's page.
@@ -66,7 +67,7 @@ export function OrderCard({
   const [hovered, setHovered] = useState(false);
   const live = order.status !== 'served' && order.status !== 'cancelled';
   const age = ticketAge(order.createdAt, now);
-  const { where } = orderPlace(order, t);
+  const { where, channel } = orderPlace(order, t);
   const time = new Date(order.createdAt).toLocaleTimeString(i18n.language, {
     hour: '2-digit',
     minute: '2-digit',
@@ -91,7 +92,11 @@ export function OrderCard({
     <View style={[cardStyle(theme), styles.card, compact && styles.compact]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${where}, #${order.number}`}
+        accessibilityLabel={
+          channel
+            ? `${t(`ownerOrders.channel.${channel}`)}, ${where}, #${order.number}`
+            : `${where}, #${order.number}`
+        }
         accessibilityHint={t('ownerOrders.openHint')}
         onPress={onOpen}
         onHoverIn={() => setHovered(true)}
@@ -104,6 +109,7 @@ export function OrderCard({
       >
         <View style={styles.head}>
           <View style={styles.flex}>
+            <ChannelTag channel={channel} />
             <Text style={[styles.where, compact && styles.whereSm]} numberOfLines={1}>
               {where}
             </Text>

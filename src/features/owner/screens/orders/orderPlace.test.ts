@@ -11,22 +11,27 @@ const t = ((key: string, values?: Record<string, string>) =>
       : key) as unknown as TFunction;
 const order = (over: Partial<Order>) => ({ tableCode: null, contact: null, ...over }) as Order;
 
-test('a Chowdeck order says Chowdeck, and who for', () => {
-  const chowdeck = order({
-    channel: 'chowdeck',
-    source: 'delivery',
-    contact: { name: 'Kofi', phone: '+233241234567' },
-  });
+const kofi = { name: 'Kofi', phone: '+233241234567' };
+
+test('a Chowdeck order says delivery and who for, with a Chowdeck tag', () => {
+  const chowdeck = order({ channel: 'chowdeck', source: 'delivery', contact: kofi });
   expect(orderPlace(chowdeck, t)).toEqual({
-    where: 'ownerOrders.source.chowdeckFor:Kofi',
+    where: 'ownerOrders.source.deliveryFor:Kofi',
     tile: 'ownerOrders.source.chowdeckCode',
+    channel: 'chowdeck',
   });
 });
 
-test('table and menu-link orders keep their words', () => {
-  expect(orderPlace(order({ tableCode: '3', source: 'table' }), t).where).toBe(
-    'ownerOrders.table:3',
-  );
+test('a menu-link order gets an Online tag; a table order has none', () => {
   const pickup = order({ source: 'pickup', contact: { name: 'Ama', phone: '+233241234567' } });
-  expect(orderPlace(pickup, t).where).toBe('ownerOrders.source.pickupFor:Ama');
+  expect(orderPlace(pickup, t)).toEqual({
+    where: 'ownerOrders.source.pickupFor:Ama',
+    tile: 'ownerOrders.source.pickupCode',
+    channel: 'online',
+  });
+  expect(orderPlace(order({ tableCode: '3', source: 'table' }), t)).toEqual({
+    where: 'ownerOrders.table:3',
+    tile: '3',
+    channel: null,
+  });
 });
