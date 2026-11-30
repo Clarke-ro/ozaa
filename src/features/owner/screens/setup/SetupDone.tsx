@@ -1,7 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, CreditCard, QrCode, Store, Wifi, type LucideIcon } from 'lucide-react-native';
+import {
+  CircleCheck,
+  CreditCard,
+  QrCode,
+  Store,
+  UtensilsCrossed,
+  Wifi,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -13,6 +21,7 @@ import type { Step, SummaryRow } from './setupFlow';
 const ICON: Record<Step, LucideIcon> = {
   venue: Store,
   tables: QrCode,
+  menu: UtensilsCrossed,
   wifi: Wifi,
   payments: CreditCard,
 };
@@ -33,6 +42,10 @@ export function SetupDone({ rows, onEdit }: { rows: SummaryRow[]; onEdit: (step:
         return row.value ?? t('ownerSetup.summary.noName');
       case 'tables':
         return t('ownerSetup.summary.tables', { count: row.value });
+      case 'menu':
+        return row.value > 0
+          ? t('ownerSetup.summary.dishes', { count: row.value })
+          : t('ownerSetup.summary.noDishes');
       case 'wifi':
         return row.value ?? t('ownerSetup.summary.notAdded');
       case 'payments':

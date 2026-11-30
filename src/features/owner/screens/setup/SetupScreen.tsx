@@ -20,11 +20,13 @@ import { SetupFrame } from './SetupFrame';
 import { SetupSteps } from './SetupSteps';
 import { TablesStep } from './TablesStep';
 import { WifiStep } from './WifiStep';
+import { MenuStep } from './MenuStep';
 import { STEPS, footerFor, setupSummary, type Step } from './setupFlow';
+import { SUGGESTED_SECTIONS, menuPlan, type SetupDish } from './setupMenu';
 
 /**
- * First-time setup in four short steps, then a summary. Each step saves before moving on.
- * Wi-Fi and online payments can be skipped: guests can always pay in person.
+ * First-time setup in five short steps, then a summary. Each step saves before moving on.
+ * The menu, Wi-Fi and online payments can be skipped: guests can always pay in person.
  */
 export function SetupScreen() {
   const { t } = useTranslation();
@@ -36,6 +38,13 @@ export function SetupScreen() {
     queryKey: ownerKeys.venue(venueId),
     queryFn: () => api.ownerGetVenue(venueId),
     enabled: on,
+  });
+  // The same menu cache the Menu page reads, keyed by the venue's slug.
+  const slug = venue.data?.slug ?? '';
+  const menu = useQuery({
+    queryKey: ownerKeys.menu(slug),
+    queryFn: () => api.getMenu(slug),
+    enabled: Boolean(slug),
   });
   const tables = useQuery({
     queryKey: ownerKeys.tables(venueId),
@@ -55,6 +64,9 @@ export function SetupScreen() {
   const [from, setFrom] = useState('1');
   const [to, setTo] = useState('10');
   const [wifiDraft, setWifi] = useState<WifiForm | null>(null);
+  // Menu step: ticked sections (null until touched: start from Mains and Drinks) and new dishes.
+  const [pickedDraft, setPicked] = useState<string[] | null>(null);
+  const [newDishes, setNewDishes] = useState<SetupDish[]>([]);
 
   const v = venue.data;
   const venueName = name ?? v?.name ?? '';
@@ -73,6 +85,11 @@ export function SetupScreen() {
     existing.map((x) => x.code),
   );
   const paystack = Boolean(payment.data?.paystack);
+  const categories = menu.data?.categories ?? [];
+  const ownSections = categories.map((c) => c.name.en ?? '').filter(Boolean);
+  const picked = pickedDraft ?? (ownSections.length ? [] : ['Mains', 'Drinks']);
+  const chips = [...new Set([...ownSections, ...SUGGESTED_SECTIONS, ...picked])];
+  const dishCount = menu.data?.items.length ?? 0;
   const current: Step | undefined = STEPS[step];
 
   const problem = (): string | null => {
@@ -91,6 +108,27 @@ export function SetupScreen() {
         });
       if (current === 'tables' && plan.codes.length)
         await api.ownerCreateTables(venueId, { codes: plan.codes });
+      if (current === 'menu') {
+        const plan = menuPlan(categories, picked, newDishes);
+        const ids = new Map(categories.map((c) => [(c.name.en ?? '').toLowerCase(), c.id]));
+        for (const section of plan.sections) {
+          const made = await api.ownerCreateCategory(venueId, {
+            name: { en: section.name },
+            kind: section.kind,
+            position: section.position,
+          });
+          ids.set(section.name.toLowerCase(), made.id);
+        }
+        for (const dish of plan.dishes) {
+          await api.ownerCreateItem(venueId, {
+            categoryId: ids.get(dish.section.toLowerCase()),
+            name: { en: dish.name },
+            pricePesewas: dish.pricePesewas as never,
+            available: true,
+          });
+        }
+        setNewDishes([]);
+      }
       if (current === 'wifi' && wifi.ssid.trim())
         await api.ownerUpdateVenue(venueId, { wifi: { ...wifi, ssid: wifi.ssid.trim() } });
     },
@@ -98,6 +136,7 @@ export function SetupScreen() {
       setShowErrors(false);
       void client.invalidateQueries({ queryKey: ownerKeys.venue(venueId) });
       void client.invalidateQueries({ queryKey: ownerKeys.tables(venueId) });
+      void client.invalidateQueries({ queryKey: ownerKeys.menu(slug) });
       setStep((s) => s + 1);
     },
     onError: () => toast.error(t('ownerKit.saveFailed')),
@@ -118,6 +157,7 @@ export function SetupScreen() {
     const rows = setupSummary({
       venueName: v?.name ?? '',
       tableCount: existing.length,
+      dishCount,
       wifiName: v?.wifi?.ssid ?? '',
       paystack,
     });
@@ -180,6 +220,18 @@ export function SetupScreen() {
               plan={plan}
               existing={existing.length}
               error={err}
+            />
+          ) : null}
+
+          {current === 'menu' ? (
+            <MenuStep
+              chips={chips}
+              existing={ownSections}
+              picked={picked}
+              onPicked={setPicked}
+              dishes={newDishes}
+              onDishes={setNewDishes}
+              currency={v?.currency ?? 'GHS'}
             />
           ) : null}
 
