@@ -3,13 +3,17 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { webhookUrlFor } from '@/lib/channels';
+import { env } from '@/lib/env';
 import { Field } from '../../kit';
+import { WebhookAddress } from './WebhookAddress';
 
 // Where owners find their keys in the Chowdeck vendor dashboard (Settings → Developers).
 const CHOWDECK_KEYS_URL = 'https://dashboard.chowdeck.com/settings/developers';
 
 /**
- * The three Chowdeck keys and Connect. Test keys only, like Paystack (AGENTS.md rule 5). The
+ * The webhook address first (Chowdeck asks for it when you make the keys), then the three
+ * Chowdeck keys and Connect. The address is the same one the server shows once connected. Test keys only, like Paystack (AGENTS.md rule 5). The
  * secrets live only in this form until they are sent; the server stores them sealed.
  */
 export function ChowdeckKeysForm({
@@ -38,6 +42,7 @@ export function ChowdeckKeysForm({
 
   return (
     <View style={styles.stack}>
+      <WebhookAddress url={webhookUrlFor(env.EXPO_PUBLIC_API_URL)} />
       <Field
         label={t('ownerChannels.reference')}
         value={merchantReference}
