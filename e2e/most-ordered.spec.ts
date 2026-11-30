@@ -17,9 +17,9 @@ test('the guest menu opens with the dishes ordered most, and one can be added', 
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   const heading = page.getByRole('heading', { name: 'Most ordered' });
   await expect(heading).toBeVisible();
-  // Above the offers, at the top of the menu.
-  const offers = page.getByRole('heading', { name: 'Special offers' });
-  expect((await heading.boundingBox())!.y).toBeLessThan((await offers.boundingBox())!.y);
+  // In its own panel, under the offer banners (Clarke, 30 Nov 2026).
+  const banner = page.getByText('Jollof Tuesday', { exact: true });
+  expect((await banner.boundingBox())!.y).toBeLessThan((await heading.boundingBox())!.y);
   await shot(page, 'most-ordered');
 
   await page.getByRole('button', { name: 'Add Sobolo to your order' }).first().click();
