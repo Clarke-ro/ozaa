@@ -1,54 +1,66 @@
-/** First-time setup: five short steps, then a summary. The screen turns keys into words. */
+/**
+ * Setup (Clarke, 30 Nov 2026, from the Chowdeck-style onboarding): a welcome, then a "Get
+ * started" checklist of five steps the owner does in any order. Each step opens on its own, one
+ * short question at a time. The screens turn these keys into words.
+ */
 export const STEPS = ['venue', 'tables', 'menu', 'wifi', 'payments'] as const;
 export type Step = (typeof STEPS)[number];
 
-export type Footer = {
-  back: boolean;
-  /** A plain button that moves on without saving. Its copy key, or null for none. */
-  skip: 'skip' | 'skipForNow' | null;
-  /** The one filled button. `connect` opens Integrations; the others save and move on. */
-  primary: 'next' | 'finish' | 'connect';
-};
+/** One screen inside a step. Only the menu has two: its sections, then a few dishes. */
+export type Part = 'venue' | 'tables' | 'sections' | 'dishes' | 'wifi' | 'payments';
 
-/**
- * The buttons under each step. The menu, Wi-Fi and online payments are optional, so they can be
- * skipped (dishes can be added later in Menu).
- * Guests can always pay in person, so payments without Paystack offers Connect or "skip for
- * now"; with Paystack already connected there is nothing to decide and it just finishes.
- */
-export function footerFor(step: Step, paystackConnected: boolean): Footer {
-  const back = step !== 'venue';
-  if (step === 'menu' || step === 'wifi') return { back, skip: 'skip', primary: 'next' };
-  if (step === 'payments')
-    return paystackConnected
-      ? { back, skip: null, primary: 'finish' }
-      : { back, skip: 'skipForNow', primary: 'connect' };
-  return { back, skip: null, primary: 'next' };
+export function partsOf(step: Step): Part[] {
+  return step === 'menu' ? ['sections', 'dishes'] : [step];
 }
 
-export type SummaryRow =
-  | { step: 'venue'; done: boolean; value: string | null }
-  | { step: 'tables'; done: boolean; value: number }
-  | { step: 'menu'; done: boolean; value: number }
-  | { step: 'wifi'; done: boolean; value: string | null }
-  | { step: 'payments'; done: true; value: 'online' | 'inPerson' };
-
-/** What the owner set up, one row per step, for the "You're ready" screen. */
-export function setupSummary(input: {
+export type SetupFacts = {
   venueName: string;
   tableCount: number;
   dishCount: number;
   wifiName: string;
   paystack: boolean;
-}): SummaryRow[] {
-  const name = input.venueName.trim();
-  const wifi = input.wifiName.trim();
-  return [
-    { step: 'venue', done: name.length > 0, value: name || null },
-    { step: 'tables', done: input.tableCount > 0, value: input.tableCount },
-    { step: 'menu', done: input.dishCount > 0, value: input.dishCount },
-    { step: 'wifi', done: wifi.length > 0, value: wifi || null },
-    // In person always works, so this row is never "missing"; online pay is the extra.
-    { step: 'payments', done: true, value: input.paystack ? 'online' : 'inPerson' },
-  ];
+};
+
+/** Each step, done or not, and how many are done, for the checklist and its progress bar. */
+export function checklist(facts: SetupFacts): {
+  items: { step: Step; done: boolean }[];
+  done: number;
+} {
+  const done: Record<Step, boolean> = {
+    venue: facts.venueName.trim().length > 0,
+    tables: facts.tableCount > 0,
+    menu: facts.dishCount > 0,
+    wifi: facts.wifiName.trim().length > 0,
+    // Guests can always pay in person; the step is done once online payments are connected.
+    payments: facts.paystack,
+  };
+  const items = STEPS.map((step) => ({ step, done: done[step] }));
+  return { items, done: items.filter((item) => item.done).length };
+}
+
+/** A new venue (none or only its name set) sees the welcome until the owner starts. */
+export function showWelcome(doneCount: number, started: boolean): boolean {
+  return !started && doneCount <= 1;
+}
+
+export type DialogFooter = {
+  back: boolean;
+  /** A plain button that closes the step without saving. */
+  skip: boolean;
+  /** The one filled button. `connect` opens Integrations; `done` just closes. */
+  primary: 'continue' | 'save' | 'connect' | 'done';
+};
+
+// The venue's name and tables are needed for table QR codes; the rest can wait.
+const OPTIONAL: readonly Step[] = ['menu', 'wifi', 'payments'];
+
+/** The buttons under one part of a step. */
+export function dialogFooter(step: Step, part: number, paystack: boolean): DialogFooter {
+  const last = part >= partsOf(step).length - 1;
+  const skip = OPTIONAL.includes(step) && part === 0;
+  if (step === 'payments')
+    return paystack
+      ? { back: false, skip: false, primary: 'done' }
+      : { back: false, skip: true, primary: 'connect' };
+  return { back: part > 0, skip, primary: last ? 'save' : 'continue' };
 }

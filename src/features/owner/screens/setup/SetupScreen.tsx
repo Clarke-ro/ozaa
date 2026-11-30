@@ -1,32 +1,31 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
-import { tokens } from '@/theme/tokens';
-import { Text } from '@/ui/Text';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
 import { planTables } from '../tables/planTables';
 import type { WifiForm } from '../services/WifiSection';
+import { MenuStep } from './MenuStep';
 import { PaymentsStep } from './PaymentsStep';
-import { SetupDone } from './SetupDone';
+import { SetupDialog } from './SetupDialog';
 import { SetupField } from './SetupField';
-import { SetupFooter } from './SetupFooter';
 import { SetupFrame } from './SetupFrame';
-import { SetupSteps } from './SetupSteps';
+import { SetupHub } from './SetupHub';
+import { SetupWelcome } from './SetupWelcome';
 import { TablesStep } from './TablesStep';
 import { WifiStep } from './WifiStep';
-import { MenuStep } from './MenuStep';
-import { STEPS, footerFor, setupSummary, type Step } from './setupFlow';
+import { checklist, dialogFooter, partsOf, showWelcome, type Step } from './setupFlow';
 import { SUGGESTED_SECTIONS, menuPlan, type SetupDish } from './setupMenu';
 
 /**
- * First-time setup in five short steps, then a summary. Each step saves before moving on.
- * The menu, Wi-Fi and online payments can be skipped: guests can always pay in person.
+ * Setup (Clarke, 30 Nov 2026, as Chowdeck's onboarding): a welcome for a new venue, then a "Get
+ * started" checklist. Each step opens on its own over the checklist, one short question at a
+ * time, and saves when it closes. The menu, Wi-Fi and online payments can be skipped: guests can
+ * always pay in person.
  */
 export function SetupScreen() {
   const { t } = useTranslation();
@@ -57,7 +56,9 @@ export function SetupScreen() {
     queryFn: () => api.ownerGetPaymentSettings(venueId),
     enabled: on,
   });
-  const [step, setStep] = useState(0);
+  const [started, setStarted] = useState(false);
+  // The step open over the checklist, and which of its parts is showing.
+  const [open, setOpen] = useState<{ step: Step; part: number } | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
@@ -89,8 +90,14 @@ export function SetupScreen() {
   const ownSections = categories.map((c) => c.name.en ?? '').filter(Boolean);
   const picked = pickedDraft ?? (ownSections.length ? [] : ['Mains', 'Drinks']);
   const chips = [...new Set([...ownSections, ...SUGGESTED_SECTIONS, ...picked])];
-  const dishCount = menu.data?.items.length ?? 0;
-  const current: Step | undefined = STEPS[step];
+  const progress = checklist({
+    venueName: v?.name ?? '',
+    tableCount: existing.length,
+    dishCount: menu.data?.items.length ?? 0,
+    wifiName: v?.wifi?.ssid ?? '',
+    paystack,
+  });
+  const current = open?.step;
 
   const problem = (): string | null => {
     if (current === 'venue') return venueName.trim() ? null : t('ownerSetup.err.name');
@@ -109,17 +116,17 @@ export function SetupScreen() {
       if (current === 'tables' && plan.codes.length)
         await api.ownerCreateTables(venueId, { codes: plan.codes });
       if (current === 'menu') {
-        const plan = menuPlan(categories, picked, newDishes);
+        const made = menuPlan(categories, picked, newDishes);
         const ids = new Map(categories.map((c) => [(c.name.en ?? '').toLowerCase(), c.id]));
-        for (const section of plan.sections) {
-          const made = await api.ownerCreateCategory(venueId, {
+        for (const section of made.sections) {
+          const created = await api.ownerCreateCategory(venueId, {
             name: { en: section.name },
             kind: section.kind,
             position: section.position,
           });
-          ids.set(section.name.toLowerCase(), made.id);
+          ids.set(section.name.toLowerCase(), created.id);
         }
-        for (const dish of plan.dishes) {
+        for (const dish of made.dishes) {
           await api.ownerCreateItem(venueId, {
             categoryId: ids.get(dish.section.toLowerCase()),
             name: { en: dish.name },
@@ -137,12 +144,24 @@ export function SetupScreen() {
       void client.invalidateQueries({ queryKey: ownerKeys.venue(venueId) });
       void client.invalidateQueries({ queryKey: ownerKeys.tables(venueId) });
       void client.invalidateQueries({ queryKey: ownerKeys.menu(slug) });
-      setStep((s) => s + 1);
+      setOpen(null);
     },
     onError: () => toast.error(t('ownerKit.saveFailed')),
   });
 
-  const next = () => {
+  const close = () => {
+    setShowErrors(false);
+    setOpen(null);
+  };
+  const primary = (kind: string) => {
+    if (!open) return;
+    if (kind === 'connect') {
+      setOpen(null);
+      router.push('/owner/integrations');
+      return;
+    }
+    if (kind === 'done') return close();
+    if (kind === 'continue') return setOpen({ ...open, part: open.part + 1 });
     const issue = problem();
     if (issue) {
       setShowErrors(true);
@@ -152,49 +171,44 @@ export function SetupScreen() {
     save.mutate();
   };
   const err = showErrors ? problem() : null;
+  const part = open ? partsOf(open.step)[open.part] : null;
+  const footer = open ? dialogFooter(open.step, open.part, paystack) : null;
+  const question = part
+    ? t(`ownerSetup.title.${part === 'sections' || part === 'dishes' ? part : open?.step}`)
+    : '';
 
-  if (!current) {
-    const rows = setupSummary({
-      venueName: v?.name ?? '',
-      tableCount: existing.length,
-      dishCount,
-      wifiName: v?.wifi?.ssid ?? '',
-      paystack,
-    });
-    return (
-      <SetupFrame>
-        <SetupDone rows={rows} onEdit={(target) => setStep(STEPS.indexOf(target))} />
-      </SetupFrame>
-    );
-  }
-
-  const footer = footerFor(current, paystack);
   return (
-    <SetupFrame
-      footer={
-        <SetupFooter
-          footer={footer}
-          busy={save.isPending}
-          onBack={() => setStep((s) => s - 1)}
-          onSkip={() => setStep((s) => s + 1)}
-          onPrimary={() =>
-            footer.primary === 'connect' ? router.push('/owner/integrations') : next()
-          }
-        />
-      }
-    >
-      <SetupSteps current={step} />
+    <SetupFrame>
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}
         onRetry={() => void venue.refetch()}
       >
-        <View style={styles.stack}>
-          <Text variant="display-m" accessibilityRole="header" style={styles.question}>
-            {t(`ownerSetup.title.${current}`)}
-          </Text>
-
-          {current === 'venue' ? (
+        {showWelcome(progress.done, started) ? (
+          <SetupWelcome onStart={() => setStarted(true)} />
+        ) : (
+          <SetupHub
+            venueName={v?.name ?? ''}
+            items={progress.items}
+            done={progress.done}
+            onOpen={(step) => setOpen({ step, part: 0 })}
+          />
+        )}
+      </DeskWait>
+      {open && footer && part ? (
+        <SetupDialog
+          step={t(`ownerSetup.steps.${open.step}`)}
+          part={open.part}
+          parts={partsOf(open.step).length}
+          question={question}
+          footer={footer}
+          busy={save.isPending}
+          onBack={() => setOpen({ ...open, part: open.part - 1 })}
+          onSkip={close}
+          onPrimary={() => primary(footer.primary)}
+          onClose={close}
+        >
+          {part === 'venue' ? (
             <>
               <SetupField
                 label={t('ownerSetup.venueName')}
@@ -210,8 +224,7 @@ export function SetupScreen() {
               />
             </>
           ) : null}
-
-          {current === 'tables' ? (
+          {part === 'tables' ? (
             <TablesStep
               from={from}
               to={to}
@@ -222,9 +235,9 @@ export function SetupScreen() {
               error={err}
             />
           ) : null}
-
-          {current === 'menu' ? (
+          {part === 'sections' || part === 'dishes' ? (
             <MenuStep
+              part={part}
               chips={chips}
               existing={ownSections}
               picked={picked}
@@ -234,19 +247,12 @@ export function SetupScreen() {
               currency={v?.currency ?? 'GHS'}
             />
           ) : null}
-
-          {current === 'wifi' ? (
+          {part === 'wifi' ? (
             <WifiStep value={wifi} onChange={(k, val) => setWifi({ ...wifi, [k]: val })} />
           ) : null}
-
-          {current === 'payments' ? <PaymentsStep paystack={paystack} /> : null}
-        </View>
-      </DeskWait>
+          {part === 'payments' ? <PaymentsStep paystack={paystack} /> : null}
+        </SetupDialog>
+      ) : null}
     </SetupFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  stack: { gap: tokens.space[4] },
-  question: { marginTop: tokens.space[2], marginBottom: tokens.space[1] },
-});

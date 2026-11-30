@@ -1,71 +1,79 @@
-import { footerFor, setupSummary } from './setupFlow';
+import { checklist, dialogFooter, partsOf, showWelcome } from './setupFlow';
 
-describe('footerFor', () => {
-  test('the first step has no Back and no Skip', () => {
-    expect(footerFor('venue', false)).toEqual({ back: false, skip: null, primary: 'next' });
+const none = { venueName: '', tableCount: 0, dishCount: 0, wifiName: '', paystack: false };
+
+describe('checklist', () => {
+  test('one row per step, in order, each done or not', () => {
+    const rows = checklist({ ...none, venueName: "Mama's Kitchen", tableCount: 10 });
+    expect(rows.items.map((r) => [r.step, r.done])).toEqual([
+      ['venue', true],
+      ['tables', true],
+      ['menu', false],
+      ['wifi', false],
+      ['payments', false],
+    ]);
+    expect(rows.done).toBe(2);
   });
 
-  test('the menu can be skipped: dishes can be added later in Menu', () => {
-    expect(footerFor('menu', false)).toEqual({ back: true, skip: 'skip', primary: 'next' });
-  });
-
-  test('Wi-Fi can be skipped', () => {
-    expect(footerFor('wifi', false)).toEqual({ back: true, skip: 'skip', primary: 'next' });
-  });
-
-  test('payments: connect Paystack, or skip for now and pay in person', () => {
-    expect(footerFor('payments', false)).toEqual({
-      back: true,
-      skip: 'skipForNow',
-      primary: 'connect',
+  test('payments is done once Paystack is connected; everything set means all done', () => {
+    const rows = checklist({
+      venueName: 'Bean There',
+      tableCount: 4,
+      dishCount: 3,
+      wifiName: 'BeanGuest',
+      paystack: true,
     });
+    expect(rows.done).toBe(5);
+    expect(rows.items.every((r) => r.done)).toBe(true);
   });
 
-  test('payments with Paystack already connected just finishes', () => {
-    expect(footerFor('payments', true)).toEqual({ back: true, skip: null, primary: 'finish' });
+  test('a blank name or Wi-Fi does not count', () => {
+    expect(checklist({ ...none, venueName: '  ', wifiName: ' ' }).done).toBe(0);
   });
 });
 
-describe('setupSummary', () => {
-  const base = {
-    venueName: "Mama's Kitchen",
-    tableCount: 10,
-    dishCount: 0,
-    wifiName: '',
-    paystack: false,
-  };
+describe('showWelcome', () => {
+  test('a new venue (one step or none) is welcomed until the owner starts', () => {
+    expect(showWelcome(0, false)).toBe(true);
+    expect(showWelcome(1, false)).toBe(true);
+    expect(showWelcome(1, true)).toBe(false);
+    expect(showWelcome(2, false)).toBe(false);
+  });
+});
 
-  test('one row per step, in step order', () => {
-    expect(setupSummary(base).map((row) => row.step)).toEqual([
-      'venue',
-      'tables',
-      'menu',
-      'wifi',
-      'payments',
-    ]);
+describe('partsOf', () => {
+  test('the menu comes in two short parts; the others in one', () => {
+    expect(partsOf('menu')).toEqual(['sections', 'dishes']);
+    expect(partsOf('wifi')).toEqual(['wifi']);
+  });
+});
+
+describe('dialogFooter', () => {
+  test('the first part of an optional step can be skipped; the last part saves', () => {
+    expect(dialogFooter('menu', 0, false)).toEqual({
+      back: false,
+      skip: true,
+      primary: 'continue',
+    });
+    expect(dialogFooter('menu', 1, false)).toEqual({ back: true, skip: false, primary: 'save' });
+    expect(dialogFooter('wifi', 0, false)).toEqual({ back: false, skip: true, primary: 'save' });
   });
 
-  test('says what is set, and marks what is still missing', () => {
-    const rows = setupSummary(base);
-    expect(rows[0]).toEqual({ step: 'venue', done: true, value: "Mama's Kitchen" });
-    expect(rows[1]).toEqual({ step: 'tables', done: true, value: 10 });
-    expect(rows[2]).toEqual({ step: 'menu', done: false, value: 0 });
-    expect(rows[3]).toEqual({ step: 'wifi', done: false, value: null });
-    // In person always works, so payments is never "missing"; online is the extra.
-    expect(rows[4]).toEqual({ step: 'payments', done: true, value: 'inPerson' });
+  test('the venue and tables have no Skip', () => {
+    expect(dialogFooter('venue', 0, false)).toEqual({ back: false, skip: false, primary: 'save' });
+    expect(dialogFooter('tables', 0, false).skip).toBe(false);
   });
 
-  test('with dishes, Wi-Fi and Paystack set, every row is done', () => {
-    const rows = setupSummary({ ...base, dishCount: 5, wifiName: 'MamasGuest', paystack: true });
-    expect(rows.every((row) => row.done)).toBe(true);
-    expect(rows[2]?.value).toBe(5);
-    expect(rows[3]?.value).toBe('MamasGuest');
-    expect(rows[4]?.value).toBe('online');
-  });
-
-  test('no name or no tables yet is not done', () => {
-    const rows = setupSummary({ ...base, venueName: '  ', tableCount: 0 });
-    expect(rows[0]?.done).toBe(false);
-    expect(rows[1]?.done).toBe(false);
+  test('payments connects Paystack, or is done when it already is', () => {
+    expect(dialogFooter('payments', 0, false)).toEqual({
+      back: false,
+      skip: true,
+      primary: 'connect',
+    });
+    expect(dialogFooter('payments', 0, true)).toEqual({
+      back: false,
+      skip: false,
+      primary: 'done',
+    });
   });
 });
