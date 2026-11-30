@@ -1,95 +1,80 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react-native';
 import type { VenuePublic } from '@/lib/api/types';
-import { onlineOrderingOf } from '@/lib/onlineOrdering';
-import { pesewas } from '@/lib/brand';
-import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
-import { hoursBox } from '@/lib/time';
+import { env } from '@/lib/env';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { guestFont, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
+import { onlineOrderingOf } from '@/lib/onlineOrdering';
 import { ActiveOrderStrip } from '@/features/history';
-import { InfoBoxes, ratingBox, type InfoBox } from '@/features/venue';
+import { modeChoices } from '@/features/orders';
+import { shareVenueLink } from '@/features/venue';
+import { ClosedStrip } from './ClosedStrip';
+import { ModeSwitchFor } from './ModeSwitchFor';
 import { OnlineBanner } from './OnlineBanner';
+import { OnlineTopBar } from './OnlineTopBar';
+import { VenueInfoCard } from './VenueInfoCard';
 
-// The white sheet rises over the banner's bottom edge by this much.
-const LIFT = tokens.radius.lg;
+/** From this width the name and the info card sit side by side. */
+const WIDE = 900;
 
 /**
- * The top of the online-ordering page (the venue's own link): the banner with its round buttons,
- * then a white sheet with the venue's name, an "Info ›" link to its details, and boxes for pickup
- * time, delivery and open hours (design canvas, Clarke 2026-11-23). It scrolls away; the menu
- * below is what customers came for.
+ * The top of the online page (the venue's own link), laid out like a storefront: a white top bar,
+ * a closed strip when closed, the banner with the round logo, then the name and description with
+ * the info card beside them (stacked on phones). Phones get the Pickup / Delivery switch here;
+ * wide screens have it in the top bar. It scrolls away; the menu below is what customers came for.
  */
 export function OnlineHero({ venue, topInset }: { venue: VenuePublic; topInset: number }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const router = useRouter();
-  const ordering = onlineOrderingOf(venue.onlineOrdering);
-  const hours = hoursBox(venue.hours, new Date());
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE;
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(id);
+  }, [copied]);
 
-  // Three boxes, as on the design canvas: the rating, how soon, and the hours.
-  const boxes: InfoBox[] = [
-    ...ratingBox(venue, t),
-    ...(ordering.enabled && ordering.pickup.enabled
-      ? [
-          {
-            key: 'pickup',
-            title: t('online.minutes', { minutes: ordering.pickup.prepMinutes }),
-            detail: t('online.pickupShort'),
-          },
-        ]
-      : []),
-    ...(ordering.enabled && ordering.delivery.enabled && !ordering.pickup.enabled
-      ? [
-          {
-            key: 'delivery',
-            title: t('online.delivery'),
-            detail:
-              ordering.delivery.minimumFeePesewas > 0
-                ? t('online.from', {
-                    amount: formatMoney(
-                      pesewas(ordering.delivery.minimumFeePesewas),
-                      venue.currency ?? DEFAULT_CURRENCY,
-                    ),
-                  })
-                : null,
-          },
-        ]
-      : []),
-    { key: 'hours', title: hours.title, detail: hours.detail, good: hours.open },
-  ];
+  const share = () => {
+    const origin = globalThis.location?.origin;
+    const base =
+      typeof origin === 'string' && origin.startsWith('http') ? origin : env.EXPO_PUBLIC_SITE_URL;
+    void shareVenueLink(`${base}/${venue.slug}`, venue.name).then((result) => {
+      if (result === 'copied') setCopied(true);
+    });
+  };
+  const bothModes = modeChoices(onlineOrderingOf(venue.onlineOrdering)).length === 2;
+  const description = venue.description[i18n.language as 'en'] ?? venue.description.en;
 
   return (
-    <View>
-      <OnlineBanner venue={venue} topInset={topInset} />
-
-      <View style={[styles.sheet, { backgroundColor: theme.white }]}>
-        <View style={styles.titleRow}>
-          <Text
-            variant="display-m"
-            accessibilityRole="header"
-            style={styles.name}
-            numberOfLines={2}
-          >
-            {venue.name}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t('online.infoLabel', { name: venue.name })}
-            onPress={() => router.push(`/${venue.slug}/about`)}
-            hitSlop={12}
-            style={styles.info}
-          >
-            <Text variant="body" style={[styles.strong, { color: theme.ink }]}>
-              {t('online.info')}
+    <View style={{ backgroundColor: theme.white }}>
+      <OnlineTopBar venue={venue} topInset={topInset} wide={wide} />
+      <ClosedStrip venue={venue} />
+      <View style={styles.body}>
+        <OnlineBanner venue={venue} wide={wide} />
+        <View style={[styles.about, wide && styles.aboutWide]}>
+          <View style={[styles.words, wide && styles.wordsWide]}>
+            <Text variant={wide ? 'display-l' : 'display-m'} accessibilityRole="header">
+              {venue.name}
             </Text>
-            <ChevronRight size={16} color={theme.ink} strokeWidth={2} />
-          </Pressable>
+            {description ? (
+              <Text variant="body" style={{ color: theme.muted }}>
+                {description}
+              </Text>
+            ) : null}
+            {wide ? null : <ModeSwitchFor venue={venue} />}
+          </View>
+          <View style={wide ? styles.cardWide : null}>
+            <VenueInfoCard venue={venue} onShare={share} showPickup={wide || !bothModes} />
+            {copied ? (
+              <Text variant="caption" style={[styles.copied, { color: theme.muted }]}>
+                {t('home.linkCopied')}
+              </Text>
+            ) : null}
+          </View>
         </View>
-        <InfoBoxes items={boxes} />
         <ActiveOrderStrip slug={venue.slug} />
       </View>
     </View>
@@ -97,17 +82,16 @@ export function OnlineHero({ venue, topInset }: { venue: VenuePublic; topInset: 
 }
 
 const styles = StyleSheet.create({
-  strong: { fontFamily: guestFont.strong },
-  sheet: {
-    marginTop: -LIFT,
-    borderTopLeftRadius: LIFT,
-    borderTopRightRadius: LIFT,
+  body: {
     paddingHorizontal: tokens.grid.mobile.margin,
     paddingTop: tokens.space[4],
     paddingBottom: tokens.space[4],
-    gap: tokens.space[3],
+    gap: tokens.space[5],
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
-  name: { flex: 1 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44 },
+  about: { gap: tokens.space[4] },
+  aboutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[8] },
+  words: { gap: tokens.space[3] },
+  wordsWide: { flex: 1, maxWidth: 720 },
+  cardWide: { width: 360, marginStart: 'auto' },
+  copied: { marginTop: tokens.space[2], textAlign: 'center' },
 });

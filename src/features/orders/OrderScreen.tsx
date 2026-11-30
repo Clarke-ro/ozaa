@@ -25,6 +25,8 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { EmptyOrder } from './EmptyOrder';
 import { LinkCheckoutCard } from './LinkCheckoutCard';
+import { orderMode } from './orderMode';
+import { chosenMode, useOrderMode } from './useOrderMode';
 import { checkCheckout, type CheckoutDraft } from './linkCheckout';
 import { OrderInstructions } from './OrderInstructions';
 import { OrderItemCard } from './OrderItemCard';
@@ -53,8 +55,11 @@ export function OrderScreen({ slug }: { slug: string }) {
     venue.data?.location.lat != null && venue.data.location.lng != null
       ? { lat: venue.data.location.lat, lng: venue.data.location.lng }
       : null;
+  // Pickup or Delivery as chosen at the top of the online page (BUILD.md 5b.7).
+  const chosen = useOrderMode((state) => chosenMode(state, slug));
+  const setMode = useOrderMode((state) => state.setMode);
   const [draft, setDraft] = useState<CheckoutDraft>({
-    type: 'pickup',
+    type: chosen,
     name: '',
     phone: '',
     address: '',
@@ -74,12 +79,7 @@ export function OrderScreen({ slug }: { slug: string }) {
   const place = venue.data?.name ?? '';
   const food = cartEstimate(lines);
   // Only offer what the venue offers; pickup first when both are on.
-  const type =
-    ordering.pickup.enabled && ordering.delivery.enabled
-      ? draft.type
-      : ordering.delivery.enabled
-        ? 'delivery'
-        : 'pickup';
+  const type = orderMode(draft.type, ordering);
   const check = checkCheckout({ ...draft, type }, ordering, venuePin, food);
   const fee = online && check.ok ? check.deliveryFeePesewas : 0;
   const canOrderHere = !online || ordering.enabled;
@@ -176,7 +176,10 @@ export function OrderScreen({ slug }: { slug: string }) {
               <LinkCheckoutCard
                 settings={ordering}
                 draft={{ ...draft, type }}
-                onDraft={setDraft}
+                onDraft={(next) => {
+                  setDraft(next);
+                  setMode(slug, next.type);
+                }}
                 check={check}
                 showErrors={tried}
                 currency={currency}

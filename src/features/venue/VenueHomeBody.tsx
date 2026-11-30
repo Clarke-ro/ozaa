@@ -9,6 +9,7 @@ import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
 import { guestFont, useTheme } from '@/ui/theme';
 import { canPayOnline } from '@/lib/payments';
+import { VenueLogo } from './VenueLogo';
 import { InfoBoxes, type InfoBox } from './InfoBoxes';
 import { ServiceGrid } from './ServiceGrid';
 
@@ -107,19 +108,7 @@ export function VenueHomeBody({
       <View style={[styles.sheet, { backgroundColor: theme.white }]}>
         <View style={styles.header}>
           <View style={styles.identity}>
-            <View style={[styles.logo, { backgroundColor: theme.fill }]}>
-              {venue.logo ? (
-                <VenueImage
-                  url={venue.logo.url}
-                  alt={venue.logo.alt ?? venue.name}
-                  style={styles.logoImage}
-                />
-              ) : (
-                <Text variant="body-strong" style={{ color: theme.onFill }}>
-                  {venue.initials ?? venue.name.slice(0, 2).toUpperCase()}
-                </Text>
-              )}
-            </View>
+            <VenueLogo venue={venue} size={LOGO} />
             <View style={styles.names}>
               <Text variant="display-m" accessibilityRole="header" numberOfLines={2}>
                 {venue.name}
@@ -227,15 +216,6 @@ const styles = StyleSheet.create({
     gap: tokens.space[4],
   },
   identity: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
-  logo: {
-    width: LOGO,
-    height: LOGO,
-    borderRadius: LOGO / 2,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoImage: { width: '100%', height: '100%' },
   names: { flex: 1, minWidth: 0 },
   bell: {
     width: BELL,

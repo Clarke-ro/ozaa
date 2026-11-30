@@ -69,3 +69,13 @@ export function mostOrderedRow<T extends { id: string; available: boolean }>(
   });
   return row.length >= MOST_ORDERED_MIN ? row : [];
 }
+
+/**
+ * How many dishes sit side by side in the grid. The online storefront fills wide screens with
+ * up to five (Clarke, 2026-11-30); the table menu stays at two or three.
+ */
+export function menuColumns(width: number, store: boolean): number {
+  if (store && width >= 1300) return 5;
+  if (store && width >= 1100) return 4;
+  return width >= 700 ? 3 : 2;
+}

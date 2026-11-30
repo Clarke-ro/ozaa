@@ -30,14 +30,20 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/ui/theme';
 import { SpecialOffers } from './SpecialOffers';
 import { MostOrdered } from './MostOrdered';
+import { MenuRowView } from './MenuRowView';
+import { CategoryCircles } from './CategoryCircles';
 import { specialOffers } from './specialOffers';
-import { DishCard } from './DishCard';
 import { canQuickAdd, searchItems } from '@/lib/dishLogic';
-import { activeSection, mostOrderedRow, sectionsOnNow, soldOutLast } from './guestMenu';
+import {
+  activeSection,
+  menuColumns,
+  mostOrderedRow,
+  sectionsOnNow,
+  soldOutLast,
+} from './guestMenu';
 import { MenuCartBar } from './MenuCartBar';
-import { DishRow } from './DishRow';
 import { MenuControls, type MenuView } from './MenuControls';
-import { menuRows, type MenuRow } from './menuRows';
+import { menuRows } from './menuRows';
 import { guestKeys } from '@/lib/queryKeys';
 import { StoreNoticeBanner, useLiveNotices } from '@/features/notices';
 import { canOrderHere, useAtTable } from '@/features/session';
@@ -93,7 +99,10 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
   const style = menuStyleOf(venue.data?.menuStyle);
   // List or photo grid is the venue's choice (Customise > menu style), not the guest's.
-  const view: MenuView = style.layout;
+  // The online page (with a hero) is laid out like a storefront: square photo cards in a grid
+  // (Clarke, 2026-11-30). The table menu keeps the venue's own list or grid.
+  const store = Boolean(hero);
+  const view: MenuView = store ? 'grid' : style.layout;
   // One page of the sections that are on now (a Brunch section only during brunch), food first.
   const sections = sectionsOnNow(menu.data.categories, new Date(now));
   const active =
@@ -109,7 +118,7 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
   const shown = searching ? searchItems(visible, query) : visible;
   const deals = searching ? [] : specialOffers(visible, offers.data?.items ?? [], now);
   const popular = searching ? [] : mostOrderedRow(menu.data.mostOrderedIds, visible);
-  const columns = width >= 700 ? 3 : 2;
+  const columns = menuColumns(width, store);
   const rows = menuRows(shown, sections, { grouped: !searching, view, columns });
   const timeZone = venue.data?.hours?.timezone ?? 'Africa/Accra';
   // "Back at 17:00" for a dish that is sold out for a while and comes back by itself.
@@ -144,6 +153,8 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
     if (y !== undefined)
       scrollRef.current?.scrollTo({ y: Math.max(0, y - barOffset), animated: true });
   };
+  // A tab for every section with something in it: an empty one would jump nowhere.
+  const tabSections = sections.filter((c) => visible.some((d) => d.categoryId === c.id));
   const controls = (
     <MenuControls
       query={query}
@@ -153,11 +164,11 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
       }}
       searchOpen={searchOpen}
       onSearchOpen={setSearchOpen}
-      // A tab for every section with something in it: an empty one would jump nowhere.
-      sections={sections.filter((c) => visible.some((d) => d.categoryId === c.id))}
+      sections={tabSections}
       active={active}
       onSection={jumpTo}
       allTab={false}
+      chips={store}
       background={theme.white}
     />
   );
@@ -165,17 +176,27 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
     <View style={styles.header}>
       <OfflineNote savedAt={menu.dataUpdatedAt} />
       <MostOrdered
+        store={store}
         dishes={popular}
         currency={currency}
         onOpen={open}
         onAdd={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
       />
       <SpecialOffers
+        store={store}
         offers={deals}
         currency={currency}
         onOpen={open}
         onAdd={(deal) => (canOrder && canQuickAdd(deal.item) ? () => quickAdd(deal.item) : null)}
       />
+      {store && !searching ? (
+        <CategoryCircles
+          sections={tabSections}
+          photoOf={(id) => visible.find((d) => d.categoryId === id && d.photo)?.photo ?? null}
+          count={visible.length}
+          onSection={jumpTo}
+        />
+      ) : null}
       {searching ? (
         <Text variant="title" style={styles.heading}>
           {t('menu.results', { count: shown.length })}
@@ -184,56 +205,21 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
     </View>
   );
 
-  const rowView = (row: MenuRow<(typeof shown)[number]>) => {
-    if (row.type === 'heading') {
-      return (
-        <Text
-          key={row.key}
-          variant="title"
-          accessibilityRole="header"
-          style={styles.heading}
-          onLayout={(event) => headingY.current.set(row.key.slice(2), event.nativeEvent.layout.y)}
-        >
-          {row.title}
-        </Text>
-      );
-    }
-    if (row.type === 'dish') {
-      return (
-        <View key={row.key} style={styles.pad}>
-          <DishRow
-            item={row.item}
-            currency={currency}
-            onOpen={() => open(row.item.id)}
-            onAdd={canOrder && canQuickAdd(row.item) ? () => quickAdd(row.item) : null}
-            back={back(row.item)}
-          />
-        </View>
-      );
-    }
-    return (
-      <View key={row.key} style={[styles.pad, styles.gridRow]}>
-        {row.items.map((item) => (
-          <DishCard
-            key={item.id}
-            item={item}
-            currency={currency}
-            onOpen={() => open(item.id)}
-            onAdd={canOrder && canQuickAdd(item) ? () => quickAdd(item) : null}
-            back={back(item)}
-          />
-        ))}
-        {/* Keep the last row's cards the same width as the rows above. */}
-        {Array.from({ length: columns - row.items.length }, (_, i) => (
-          <View key={`gap-${i}`} style={styles.filler} />
-        ))}
-      </View>
-    );
-  };
-
   const dishes =
     rows.length > 0
-      ? rows.map(rowView)
+      ? rows.map((row) => (
+          <MenuRowView
+            key={row.key}
+            row={row}
+            store={store}
+            columns={columns}
+            currency={currency}
+            onOpen={open}
+            addFor={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
+            backFor={back}
+            onHeadingY={(id, y) => headingY.current.set(id, y)}
+          />
+        ))
       : [
           <Text key="empty" variant="body" style={[styles.empty, { color: theme.muted }]}>
             {searching ? t('menu.noMatch') : t('menu.empty')}
@@ -272,7 +258,10 @@ export function MenuScreen({ slug, hero }: { slug: string; hero?: ReactNode }) {
           scrollRef.current = node ? { scrollTo: (options) => node.scrollTo(options) } : null;
         }}
         style={styles.fill}
-        contentContainerStyle={hero ? styles.scrollHero : styles.scroll}
+        contentContainerStyle={[
+          hero ? styles.scrollHero : styles.scroll,
+          store && styles.storePage,
+        ]}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         scrollEventThrottle={16}
@@ -331,12 +320,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { paddingBottom: 120, paddingTop: tokens.space[3] },
   scrollHero: { paddingBottom: 120 },
+  // The online page sits in a centred column on wide screens, like a storefront.
+  storePage: { width: '100%', maxWidth: 1240, alignSelf: 'center' },
   nameInBar: {
     justifyContent: 'center',
     paddingHorizontal: tokens.grid.mobile.margin,
   },
   header: { gap: tokens.space[3] },
-  pad: { paddingHorizontal: tokens.space[4], marginBottom: tokens.space[3] },
   heading: {
     paddingHorizontal: tokens.grid.mobile.margin,
     paddingTop: tokens.space[2],
@@ -347,6 +337,4 @@ const styles = StyleSheet.create({
     paddingTop: tokens.space[3],
     textAlign: 'center',
   },
-  gridRow: { flexDirection: 'row', gap: tokens.space[3] },
-  filler: { flex: 1 },
 });

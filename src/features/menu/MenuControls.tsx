@@ -24,6 +24,7 @@ export function MenuControls({
   onSection,
   background,
   allTab = true,
+  chips = false,
 }: {
   query: string;
   onQuery: (text: string) => void;
@@ -42,6 +43,8 @@ export function MenuControls({
    * tab. The owner's live preview still filters, and keeps it.
    */
   allTab?: boolean;
+  /** Sections as grey chips, the chosen one black: the online page's storefront look. */
+  chips?: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -134,18 +137,35 @@ export function MenuControls({
                   aria-selected={on}
                   onPress={() => onSection(tab.id)}
                   onLayout={(event) => tabX.current.set(tab.id, event.nativeEvent.layout.x)}
-                  style={styles.tab}
+                  style={chips ? styles.chipSlot : styles.tab}
                 >
-                  <Text
-                    variant="body"
-                    numberOfLines={1}
-                    style={[on ? styles.tabOn : null, { color: on ? theme.text : theme.muted }]}
-                  >
-                    {tab.label}
-                  </Text>
-                  <View
-                    style={[styles.underline, { backgroundColor: on ? theme.fill : 'transparent' }]}
-                  />
+                  {chips ? (
+                    <View style={[styles.chip, { backgroundColor: on ? theme.black : theme.wash }]}>
+                      <Text
+                        variant="caption"
+                        numberOfLines={1}
+                        style={[styles.tabOn, { color: on ? theme.white : theme.text }]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Text
+                        variant="body"
+                        numberOfLines={1}
+                        style={[on ? styles.tabOn : null, { color: on ? theme.text : theme.muted }]}
+                      >
+                        {tab.label}
+                      </Text>
+                      <View
+                        style={[
+                          styles.underline,
+                          { backgroundColor: on ? theme.fill : 'transparent' },
+                        ]}
+                      />
+                    </>
+                  )}
                 </Pressable>
               );
             })}
@@ -171,6 +191,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabOn: { fontFamily: guestFont.strong },
+  // A 44 px touch target around a 32 px chip.
+  chipSlot: { minHeight: tokens.touchTarget, justifyContent: 'center', paddingHorizontal: 4 },
+  chip: {
+    minHeight: 32,
+    paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.radius.md,
+    justifyContent: 'center',
+  },
   underline: {
     position: 'absolute',
     bottom: 0,

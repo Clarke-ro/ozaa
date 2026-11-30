@@ -1,5 +1,12 @@
 import type { MenuCategory, ModifierGroup } from '@/lib/api/types';
-import { activeSection, mostOrderedRow, priceFrom, sectionsOnNow, soldOutLast } from './guestMenu';
+import {
+  activeSection,
+  menuColumns,
+  mostOrderedRow,
+  priceFrom,
+  sectionsOnNow,
+  soldOutLast,
+} from './guestMenu';
 
 const NOW = new Date('2026-11-25T12:00:00.000Z'); // a Wednesday, noon in Accra
 const section = (id: string, over: Partial<MenuCategory> = {}): MenuCategory => ({
@@ -115,5 +122,15 @@ describe('mostOrderedRow', () => {
   it('is empty under three dishes, so a new venue gets no thin row', () => {
     expect(mostOrderedRow(['a', 'b', 'off'], shown)).toEqual([]);
     expect(mostOrderedRow(undefined, shown)).toEqual([]);
+  });
+});
+
+describe('menuColumns', () => {
+  it('gives the online storefront more columns as the screen widens', () => {
+    expect([390, 700, 1100, 1440].map((w) => menuColumns(w, true))).toEqual([2, 3, 4, 5]);
+  });
+
+  it('keeps the table menu at two or three', () => {
+    expect([390, 700, 1440].map((w) => menuColumns(w, false))).toEqual([2, 3, 3]);
   });
 });

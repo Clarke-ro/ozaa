@@ -7,17 +7,20 @@ import { Text } from '@/ui/Text';
 export function MenuStrip({
   title,
   mark,
+  big = false,
   children,
 }: {
   title: string;
   /** A small mark after the title, e.g. the offers' % badge. */
   mark?: ReactNode;
+  /** The online page's bigger section titles. */
+  big?: boolean;
   children: ReactNode;
 }) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, big && styles.sectionBig]}>
       <View style={styles.heading}>
-        <Text variant="title" accessibilityRole="header">
+        <Text variant={big ? 'display-m' : 'title'} accessibilityRole="header">
           {title}
         </Text>
         {mark}
@@ -36,6 +39,7 @@ export function MenuStrip({
 
 const styles = StyleSheet.create({
   section: { gap: tokens.space[3], paddingTop: tokens.space[2] },
+  sectionBig: { paddingTop: tokens.space[4] },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
