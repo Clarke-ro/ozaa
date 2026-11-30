@@ -1895,6 +1895,8 @@ export interface components {
                 /** @description Delivery is free when the food comes to at least this much. Null means never free. */
                 freeOverPesewas?: components["schemas"]["Pesewas"] | null;
             };
+            /** @description The least the food must come to, before delivery and fees, for a pickup or delivery order. Missing or 0 means no minimum. Below it the order fails with below_minimum. */
+            minimumOrderPesewas?: components["schemas"]["Pesewas"];
         };
         /** @description How the guest menu looks. Every field is optional; missing means the default shown. */
         MenuStyle: {
@@ -2317,7 +2319,7 @@ export interface components {
             note?: string;
             /** @description A promo code the guest typed. Fails with promo_not_valid when it doesn't apply now. Promos without a code apply on their own. */
             promoCode?: string;
-            /** @description Required for a menu-link order. Fails with online_ordering_off, method_off, too_far or no_venue_location when it can't be met. */
+            /** @description Required for a menu-link order. Fails with online_ordering_off, method_off, too_far, no_venue_location or below_minimum when it can't be met. */
             fulfilment?: components["schemas"]["OnlineFulfilment"];
         };
         /**
