@@ -8,7 +8,6 @@ import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { CravinsMark } from '../kit/CravinsMark';
-import { LocationSwitcher } from './LocationSwitcher';
 import { NavRow } from './NavRow';
 import { PlanBadge } from './PlanBadge';
 import { SidebarFooter } from './SidebarFooter';
@@ -68,7 +67,6 @@ export function Sidebar() {
           <Toggle size={20} color={theme.muted} />
         </Pressable>
       </View>
-      <LocationSwitcher variant={collapsed ? 'rail' : 'block'} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
         {navGroups(role).map(({ group, items }, index) => (

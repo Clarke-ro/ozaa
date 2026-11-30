@@ -34,9 +34,15 @@ export function OwnerPage({
   back,
   barStart,
   compactTitle,
+  crumb,
+  tabs,
   children,
 }: {
   title: string;
+  /** The page's group, grey before the title on wide screens ("Menu › Dishes"). */
+  crumb?: string;
+  /** Slim tabs under the title (PageTabs), for a page in several parts. */
+  tabs?: ReactNode;
   /** The grey line under the title. Wide screens only: phones keep the space for content. */
   subtitle?: string;
   /** The screen's single main action, shown on the right of the title. */
@@ -72,15 +78,20 @@ export function OwnerPage({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <PageHeader
-          title={title}
-          // Phones drop the grey line under the title: the title and the content say enough.
-          subtitle={wide ? subtitle : undefined}
-          action={action}
-          bell={false}
-          back={back}
-          compact={compactTitle && !wide}
-        />
+        {/* The tabs belong to the title, so they sit close under it. */}
+        <View style={styles.top}>
+          <PageHeader
+            title={title}
+            // Phones drop the grey line under the title: the title and the content say enough.
+            subtitle={wide ? subtitle : undefined}
+            action={action}
+            bell={false}
+            back={back}
+            compact={compactTitle && !wide}
+            crumb={crumb}
+          />
+          {tabs}
+        </View>
         {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
         <OfflineNote />
         <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
@@ -105,6 +116,7 @@ const styles = StyleSheet.create({
     paddingTop: tokens.owner.controls.pagePadding,
     gap: tokens.owner.controls.sectionGap,
   },
+  top: { gap: tokens.space[5] },
   body: { gap: tokens.space[5] },
   bodyWide: { gap: tokens.owner.controls.sectionGap },
 });
