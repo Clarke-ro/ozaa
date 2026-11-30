@@ -21,6 +21,8 @@ export function useChowdeckWords() {
         return t('ownerChannels.state.notSent');
       case 'sending':
         return t('ownerChannels.state.sending');
+      case 'queued':
+        return t('ownerChannels.state.queued');
       case 'sent':
         return t('ownerChannels.state.sent', { time: timeOf(state.at) });
       case 'changed':

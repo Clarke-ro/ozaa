@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -5,10 +6,12 @@ import { toMessageKey } from '@/lib/api/errors';
 import type { Channel, ChannelPatch, ChowdeckKeysInput } from '@/lib/api/types';
 import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
+import { SEND_WAIT_MS, stillSending } from './chowdeck';
 
 /**
  * The Chowdeck channel, the menu it publishes, and every change the card can make. While a send
- * is in progress the channel is asked again every 2 s, so the card shows when it is done.
+ * is in progress the channel is asked again every 2 s, so the card shows when it is done. After
+ * a minute it stops asking: the send is only queued (see SEND_WAIT_MS in chowdeck.ts).
  */
 export function useChowdeck(venueId: string) {
   const { t } = useTranslation();
@@ -19,8 +22,17 @@ export function useChowdeck(venueId: string) {
     queryFn: () => api.ownerListChannels(venueId),
     enabled: Boolean(venueId),
     refetchInterval: (query) =>
-      query.state.data?.channels[2]?.sync.state === 'pending' ? 2_000 : false,
+      stillSending(query.state.data?.channels[2]?.sync, Date.now()) ? 2_000 : false,
   });
+  // Draw once more when the minute ends, so Sending… turns into "waiting" even with no new data.
+  const sync = channels.data?.channels[2]?.sync;
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!stillSending(sync, Date.now()) || !sync?.at) return;
+    const left = Date.parse(sync.at) + SEND_WAIT_MS - Date.now();
+    const timer = setTimeout(() => redraw((n) => n + 1), left + 50);
+    return () => clearTimeout(timer);
+  }, [sync]);
   const venue = useQuery({
     queryKey: ownerKeys.venue(venueId),
     queryFn: () => api.ownerGetVenue(venueId),
