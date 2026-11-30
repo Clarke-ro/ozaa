@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import type { Channel, Menu } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
@@ -9,9 +8,10 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { Chips, Field, Segmented, toast } from '../../kit';
+import { Chips, Field, Segmented } from '../../kit';
 import { FormLabel } from '../menu/FormLabel';
 import { priceRuleFrom } from './chowdeck';
+import { WebhookAddress } from './WebhookAddress';
 
 const STEPS = ['10', '50', '100'] as const;
 
@@ -55,27 +55,9 @@ export function ChowdeckSettings({
       hidden.join() !== channel.hiddenItemIds.join());
   const webhook = channel.chowdeck?.webhookUrl ?? '';
 
-  const copy = async () => {
-    const ok = await Clipboard.setStringAsync(webhook);
-    if (ok) toast.success(t('ownerChannels.copied'));
-  };
-
   return (
     <View style={styles.stack}>
-      <View style={styles.block}>
-        <FormLabel>{t('ownerChannels.webhook')}</FormLabel>
-        <View style={styles.row}>
-          <Text selectable numberOfLines={1} style={[styles.url, { color: theme.text }]}>
-            {webhook}
-          </Text>
-          <Button
-            label={t('ownerChannels.copy')}
-            tone="secondary"
-            size="md"
-            onPress={() => void copy()}
-          />
-        </View>
-      </View>
+      <WebhookAddress url={webhook} />
 
       <View style={styles.pair}>
         <View style={styles.half}>
@@ -157,8 +139,6 @@ export function ChowdeckSettings({
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[5] },
   block: { gap: tokens.space[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
-  url: { flex: 1, minWidth: 0, fontSize: 14 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[4] },
   half: { flexGrow: 1, flexBasis: 200, minWidth: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },

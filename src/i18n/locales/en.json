@@ -3171,6 +3171,7 @@
       "off": "Off",
       "notSent": "Not sent yet",
       "sending": "Sending…",
+      "queued": "Waiting to send. Sending to Chowdeck isn’t live yet.",
       "sent": "Sent {{time}}",
       "changed": "Menu changed",
       "failed": "Didn’t send"

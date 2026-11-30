@@ -1,5 +1,5 @@
 import type { Channel } from '@/lib/api/types';
-import { chowdeckState, priceRuleFrom } from './chowdeck';
+import { chowdeckState, priceRuleFrom, stillSending, SEND_WAIT_MS } from './chowdeck';
 
 const connection = {
   mode: 'test' as const,
@@ -49,6 +49,7 @@ describe('chowdeckState', () => {
       chowdeckState(
         { ...on, sync: { state: 'pending', at, menuUpdatedAt: null, problems: [] } },
         MENU,
+        Date.parse(at) + 1_000,
       ),
     ).toEqual({ kind: 'sending' });
     expect(
@@ -72,5 +73,29 @@ describe('chowdeckState', () => {
         MENU,
       ),
     ).toEqual({ kind: 'changed', at });
+  });
+});
+
+describe('a send nobody finishes', () => {
+  const at = '2026-11-24T13:00:00.000Z';
+  const pending = { state: 'pending' as const, at, menuUpdatedAt: null, problems: [] };
+  const on = { ...base, chowdeck: connection, enabled: true, sync: pending };
+
+  test('pending for up to a minute is still sending', () => {
+    expect(stillSending(pending, Date.parse(at))).toBe(true);
+    expect(stillSending(pending, Date.parse(at) + SEND_WAIT_MS - 1)).toBe(true);
+  });
+  test('pending longer than that is waiting: no spinner, no more asking', () => {
+    expect(stillSending(pending, Date.parse(at) + SEND_WAIT_MS)).toBe(false);
+    expect(chowdeckState(on, MENU, Date.parse(at) + SEND_WAIT_MS)).toEqual({
+      kind: 'queued',
+      at,
+    });
+  });
+  test('only a pending send can be still sending', () => {
+    for (const state of ['off', 'synced', 'failed'] as const)
+      expect(stillSending({ ...pending, state }, Date.parse(at))).toBe(false);
+    expect(stillSending(undefined, Date.parse(at))).toBe(false);
+    expect(stillSending({ ...pending, at: null }, Date.parse(at))).toBe(false);
   });
 });
