@@ -65,3 +65,8 @@ test('too far is its own message, so the customer can switch to pickup', () => {
   };
   expect(checkCheckout(far, settings, pin, 5000)).toEqual({ ok: false, field: 'too_far' });
 });
+
+test('below the minimum order is its own message', () => {
+  const check = checkCheckout(draft, { ...settings, minimumOrderPesewas: 3000 }, pin, 2000);
+  expect(check).toEqual({ ok: false, field: 'minimum' });
+});

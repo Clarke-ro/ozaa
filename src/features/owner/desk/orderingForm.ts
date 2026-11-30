@@ -12,9 +12,11 @@ export type OrderingDraft = {
   perKm: string;
   maxKm: string;
   freeOver: string;
+  /** The least the food must come to, in cedis. Blank means no minimum (BUILD.md 5b.7). */
+  minimumOrder: string;
 };
 
-type Field = 'method' | 'prep' | 'minimumFee' | 'perKm' | 'maxKm' | 'freeOver';
+type Field = 'method' | 'prep' | 'minimumFee' | 'perKm' | 'maxKm' | 'freeOver' | 'minimumOrder';
 export type OrderingCheck = { ok: true; settings: OnlineOrdering } | { ok: false; field: Field };
 
 // The contract's limits.
@@ -35,6 +37,7 @@ export function orderingDraftOf(saved: OnlineOrdering | null | undefined): Order
     perKm: saved ? cedis(s.delivery.feePerKmPesewas) : '',
     maxKm: saved ? String(s.delivery.maxDistanceKm) : '',
     freeOver: s.delivery.freeOverPesewas == null ? '' : cedis(s.delivery.freeOverPesewas),
+    minimumOrder: s.minimumOrderPesewas ? cedis(s.minimumOrderPesewas) : '',
   };
 }
 
@@ -50,6 +53,13 @@ export function checkOrdering(draft: OrderingDraft): OrderingCheck {
   if (draft.enabled && !draft.pickupOn && !draft.deliveryOn) return { ok: false, field: 'method' };
   const prep = /^\d+$/.test(draft.prepMinutes.trim()) ? Number(draft.prepMinutes) : NaN;
   if (draft.pickupOn && !(prep >= 0 && prep <= PREP_MAX)) return { ok: false, field: 'prep' };
+
+  let minimumOrderPesewas = 0;
+  if (draft.minimumOrder.trim()) {
+    const value = money(draft.minimumOrder);
+    if (value === null) return { ok: false, field: 'minimumOrder' };
+    minimumOrderPesewas = value;
+  }
 
   let delivery = onlineOrderingOf(undefined).delivery;
   if (draft.deliveryOn) {
@@ -79,6 +89,12 @@ export function checkOrdering(draft: OrderingDraft): OrderingCheck {
       enabled: draft.enabled,
       pickup: { enabled: draft.pickupOn, prepMinutes: Number.isNaN(prep) ? 20 : prep },
       delivery,
+      ...(minimumOrderPesewas > 0
+        ? {
+            minimumOrderPesewas:
+              minimumOrderPesewas as OnlineOrdering['delivery']['minimumFeePesewas'],
+          }
+        : {}),
     },
   };
 }

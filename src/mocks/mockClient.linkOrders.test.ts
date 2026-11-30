@@ -116,3 +116,15 @@ test('a table order is unchanged: source table and no contact, even if one is se
   expect(placed.contact).toBeNull();
   expect(placed.tableCode).toBe('4');
 });
+
+test('an order below the minimum is refused; one that reaches it goes through', async () => {
+  const { api, venue, dish, order } = await linkGuest();
+  await api.ownerUpdateVenue(venue.id, {
+    onlineOrdering: { ...settings, minimumOrderPesewas: dish.pricePesewas + 1 },
+  });
+  expect(await codeOf(order({ fulfilment: { type: 'pickup', contact } }))).toBe('below_minimum');
+  await api.ownerUpdateVenue(venue.id, {
+    onlineOrdering: { ...settings, minimumOrderPesewas: dish.pricePesewas },
+  });
+  expect(await codeOf(order({ fulfilment: { type: 'pickup', contact } }))).toBe('ok');
+});

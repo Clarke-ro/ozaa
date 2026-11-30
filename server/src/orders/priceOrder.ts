@@ -112,8 +112,10 @@ export function priceOrder(input: {
       venue.location.lat != null && venue.location.lng != null
         ? { lat: venue.location.lat, lng: venue.location.lng }
         : null;
+    const settings = onlineOrderingOf(venue.onlineOrdering);
     const check = checkFulfilment(
-      onlineOrderingOf(venue.onlineOrdering),
+      // The minimum order is for customers ordering online; staff taking an order skip it.
+      input.counter ? { ...settings, minimumOrderPesewas: 0 } : settings,
       pin,
       body.fulfilment,
       subtotal,

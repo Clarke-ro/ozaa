@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../app.ts';
 import { expectContract } from '../contract/contract.ts';
-import { menuItems, orders, paymentSettings } from '../db/schema.ts';
+import { menuItems, orders, paymentSettings, venues } from '../db/schema.ts';
 import { seedSamples } from '../db/seedSamples.ts';
 import { testDb } from '../db/testDb.ts';
 import type { PaymentService } from '../payments.ts';
@@ -277,4 +277,37 @@ test('the menu ranks the dishes ordered most, and cancelled orders do not count'
   const menu = await call('GET', '/venues/mamas-kitchen/menu');
   expectContract('getMenu', 200, menu.json);
   assert.deepEqual(menu.json.mostOrderedIds, [b!.id, a!.id]);
+});
+
+test('a menu-link order below the minimum order is refused with below_minimum', async () => {
+  const { db, call, session } = await setup();
+  const [row] = await db.select().from(venues).where(eq(venues.slug, 'bean-there'));
+  const profile = row!.profile as { onlineOrdering: Record<string, unknown> };
+  const token = await session('bean-there');
+  const dish = (await call('GET', '/venues/bean-there/menu')).json.items[0];
+  const order = () =>
+    call(
+      'POST',
+      '/orders',
+      {
+        clientOrderId: randomUUID(),
+        lines: [{ menuItemId: dish.id, quantity: 1 }],
+        fulfilment: { type: 'pickup', contact: { name: 'Ama', phone: '+233241234567' } },
+      },
+      token,
+    );
+  const setMinimum = (minimumOrderPesewas: number) =>
+    db
+      .update(venues)
+      .set({
+        profile: { ...profile, onlineOrdering: { ...profile.onlineOrdering, minimumOrderPesewas } },
+      })
+      .where(eq(venues.id, row!.id));
+
+  await setMinimum(dish.pricePesewas + 1);
+  const short = await order();
+  expectContract('createOrder', 422, short.json);
+  assert.equal(short.json.code, 'below_minimum');
+  await setMinimum(dish.pricePesewas);
+  assert.equal((await order()).status, 201);
 });

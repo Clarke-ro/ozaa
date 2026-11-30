@@ -101,6 +101,22 @@ export function OnlineOrderingScreen() {
             value={f.enabled}
             onChange={(on) => draft.set('enabled', on)}
           />
+          {f.enabled ? (
+            <SectionBody>
+              <SettingRow
+                label={t('ownerOrdering.minimumOrder')}
+                hint={t('ownerOrdering.minimumOrderHint')}
+                error={error('minimumOrder')}
+              >
+                <MoneyInput
+                  label={t('ownerOrdering.minimumOrder')}
+                  currency={symbol}
+                  value={f.minimumOrder}
+                  onChange={(text) => draft.set('minimumOrder', text)}
+                />
+              </SettingRow>
+            </SectionBody>
+          ) : null}
         </Section>
 
         <View style={styles.methods}>

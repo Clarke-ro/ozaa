@@ -9,6 +9,7 @@ const draft = {
   perKm: '2.50',
   maxKm: '8',
   freeOver: '200',
+  minimumOrder: '',
 };
 
 test('a full form becomes the settings to save, in pesewas', () => {
@@ -68,4 +69,23 @@ test('the form fills from saved settings, or sensible blanks', () => {
     perKm: '2.50',
     freeOver: '200.00',
   });
+});
+
+test('a minimum order is saved in pesewas; blank or 0 means none', () => {
+  const saved = (minimumOrder: string) => {
+    const check = checkOrdering({ ...draft, minimumOrder });
+    return check.ok ? check.settings.minimumOrderPesewas : check.field;
+  };
+  expect(saved('30')).toBe(3000);
+  expect(saved('')).toBeUndefined();
+  expect(saved('0')).toBeUndefined();
+  expect(saved('abc')).toBe('minimumOrder');
+});
+
+test('a saved minimum order shows back in cedis', () => {
+  const settings = {
+    ...(checkOrdering(draft) as { settings: object }).settings,
+    minimumOrderPesewas: 2550,
+  };
+  expect(orderingDraftOf(settings as never).minimumOrder).toBe('25.50');
 });

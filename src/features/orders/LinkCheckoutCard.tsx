@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { MapPin, ShieldCheck } from 'lucide-react-native';
+import { Info, MapPin, ShieldCheck } from 'lucide-react-native';
 import type { OnlineOrdering } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { hereOnce } from '@/lib/here';
 import { formatMoney } from '@/lib/money';
+import { shortOfMinimum } from '@/lib/onlineOrdering';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -26,6 +27,7 @@ export function LinkCheckoutCard({
   check,
   showErrors,
   currency,
+  foodPesewas,
 }: {
   settings: OnlineOrdering;
   draft: CheckoutDraft;
@@ -33,6 +35,8 @@ export function LinkCheckoutCard({
   check: CheckoutCheck;
   showErrors: boolean;
   currency: string;
+  /** The food so far, before delivery: checked against the venue's minimum order. */
+  foodPesewas: number;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -53,8 +57,25 @@ export function LinkCheckoutCard({
     else setLocateError(here.reason);
   };
 
+  const short = shortOfMinimum(settings, foodPesewas);
+  const money = (amount: number) => formatMoney(pesewas(amount), currency);
+
   return (
     <View style={styles.wrap}>
+      {short > 0 ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={[styles.note, { backgroundColor: theme.warningTint }]}
+        >
+          <Info size={18} color={theme.warning} strokeWidth={2} />
+          <Text variant="caption" style={[styles.noteText, { color: theme.warning }]}>
+            {t('linkOrder.minimum', {
+              more: money(short),
+              min: money(settings.minimumOrderPesewas ?? 0),
+            })}
+          </Text>
+        </View>
+      ) : null}
       {both ? (
         <ModeSwitch
           value={draft.type}

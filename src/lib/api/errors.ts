@@ -31,6 +31,7 @@ export const MESSAGES: Record<string, string> = {
   missing_location: 'linkOrder.err.location',
   no_venue_location: 'linkOrder.err.unavailable',
   too_far: 'linkOrder.err.tooFarShort',
+  below_minimum: 'linkOrder.err.minimum',
   paystack_keys_invalid: 'ownerPay.err.paystack_keys_invalid',
   paystack_mode_mismatch: 'ownerPay.err.paystack_mode_mismatch',
   live_not_enabled: 'ownerPay.err.live_not_enabled',

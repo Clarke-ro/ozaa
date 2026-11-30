@@ -130,6 +130,8 @@ export function withSampleOnlineOrdering(venues: Record<string, VenuePublic>): v
       enabled: true,
       pickup: { enabled: true, prepMinutes: 20 },
       delivery: { ...delivery, enabled: true, freeOverPesewas: 20000 },
+      // A minimum order on one sample venue, so the demo shows it (BUILD.md 5b.7).
+      minimumOrderPesewas: 3000,
     };
   }
   const bean = venues['bean-there'];

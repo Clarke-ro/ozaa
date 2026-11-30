@@ -13,6 +13,7 @@ export function onlineOrderingOf(settings: OnlineOrdering | null | undefined): O
       maxDistanceKm: 5,
       freeOverPesewas: null,
     },
+    ...(settings?.minimumOrderPesewas ? { minimumOrderPesewas: settings.minimumOrderPesewas } : {}),
   };
 }
 
@@ -39,6 +40,16 @@ export function deliveryQuote(
   return { ok: true, feePesewas: Math.max(delivery.minimumFeePesewas, byDistance) };
 }
 
+/**
+ * How much more food a menu-link order needs to reach the venue's minimum order (BUILD.md 5b.7),
+ * in pesewas. 0 when there is no minimum or it is met. Counts food only: delivery and fees don't
+ * help reach it.
+ */
+export function shortOfMinimum(settings: OnlineOrdering, foodPesewas: number): number {
+  const minimum = settings.minimumOrderPesewas ?? 0;
+  return Math.max(0, minimum - foodPesewas);
+}
+
 export type FulfilmentCheck =
   | { ok: true; source: 'pickup' | 'delivery'; deliveryFeePesewas: number; etaMinutes: number }
   | {
@@ -50,7 +61,8 @@ export type FulfilmentCheck =
         | 'missing_address'
         | 'missing_location'
         | 'no_venue_location'
-        | 'too_far';
+        | 'too_far'
+        | 'below_minimum';
     };
 
 /**
@@ -66,6 +78,7 @@ export function checkFulfilment(
   if (!settings.enabled) return { ok: false, code: 'online_ordering_off' };
   if (!fulfilment.contact.name.trim() || !fulfilment.contact.phone)
     return { ok: false, code: 'missing_contact' };
+  if (shortOfMinimum(settings, foodPesewas) > 0) return { ok: false, code: 'below_minimum' };
   const eta = settings.pickup.prepMinutes;
   if (fulfilment.type === 'pickup') {
     if (!settings.pickup.enabled) return { ok: false, code: 'method_off' };

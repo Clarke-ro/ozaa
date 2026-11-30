@@ -65,6 +65,7 @@ export const onlineOrderingInput = z.object({
     maxDistanceKm: z.number().min(0.5).max(50),
     freeOverPesewas: pesewas.nullable().optional(),
   }),
+  minimumOrderPesewas: pesewas.optional(),
 });
 
 // The app sends both "2026-11-05T18:00:00Z" and a time with milliseconds.
