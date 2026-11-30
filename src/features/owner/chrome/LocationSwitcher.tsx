@@ -11,14 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-  Building2,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronsUpDown,
-  Plus,
-} from 'lucide-react-native';
+import { Building2, Check, ChevronDown, ChevronRight, Plus } from 'lucide-react-native';
 import { VenueImage } from '@/ui/VenueImage';
 import type { Location } from '@/lib/api/types';
 import { api } from '@/lib/api';
@@ -30,15 +23,27 @@ import { hapticSelection } from '@/lib/haptics';
 import { ownerKeys } from '../data/keys';
 
 /** The location's own logo, or its first letter on a grey tile when it has none. Never the Cravins mark. */
-function LocationLogo({ location, size }: { location: Location | undefined; size: number }) {
+function LocationLogo({
+  location,
+  size,
+  round,
+  fallbackName,
+}: {
+  location: Location | undefined;
+  size: number;
+  round?: boolean;
+  /** For the first letter when the location itself isn't known. */
+  fallbackName?: string;
+}) {
   const theme = useTheme();
-  const box = { width: size, height: size, borderRadius: tokens.radius.sm };
+  const box = { width: size, height: size, borderRadius: round ? size / 2 : tokens.radius.sm };
   if (location?.logo?.url) return <VenueImage url={location.logo.url} alt="" style={box} />;
+  const letterOf = location?.name || fallbackName;
   return (
     <View style={[box, styles.initial, { backgroundColor: theme.wash }]}>
-      {location ? (
+      {letterOf ? (
         <Text variant="body-strong" style={{ color: theme.text }}>
-          {location.name.charAt(0).toUpperCase()}
+          {letterOf.charAt(0).toUpperCase()}
         </Text>
       ) : (
         <Building2 size={16} color={theme.meta} />
@@ -50,9 +55,10 @@ function LocationLogo({ location, size }: { location: Location | undefined; size
 /**
  * Shows the active location. Tapping it drops one card over the page (nothing below moves) with a
  * pill per location, the current one ticked, then Add location and Manage locations.
- * `chip` sits in the Today panel; `block` heads the sidebar; `rail` is the folded sidebar (logo only).
+ * `chip` sits in the phone bar on Today; `pill` sits at the right of a page title on wide screens
+ * (name and area, then the logo, as in Clarke's Chowdeck screens).
  */
-export function LocationSwitcher({ variant }: { variant: 'chip' | 'block' | 'rail' }) {
+export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
@@ -79,15 +85,24 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'block' | 'rai
     queryKey: ownerKeys.business(),
     queryFn: () => api.ownerGetBusiness(),
   });
+  // The open venue itself, for when the business list doesn't hold it yet.
+  const venue = useQuery({
+    queryKey: ownerKeys.venue(venueId ?? ''),
+    queryFn: () => api.ownerGetVenue(venueId ?? ''),
+    enabled: Boolean(venueId),
+  });
   const locations = business.data?.locations ?? [];
   const active = locations.find((location) => location.id === venueId);
   // Never show a made-up venue name while loading.
-  const name = active?.name ?? (business.isPending ? '' : t('ownerKit.chooseLocation'));
-  const block = variant === 'block';
-  const rail = variant === 'rail';
+  const name =
+    active?.name ??
+    venue.data?.name ??
+    (business.isPending || venue.isPending ? '' : t('ownerKit.chooseLocation'));
+  const pill = variant === 'pill';
   const parts = splitLocationName(name);
   // Canvas: the venue on the first line, the area (from the name, else the city) under it.
-  const area = parts.area ?? active?.city ?? active?.address1 ?? null;
+  const area =
+    parts.area ?? active?.city ?? active?.address1 ?? (venue.data?.location.label || null);
   const count = t('ownerChrome.locationCount', { count: locations.length });
 
   return (
@@ -100,32 +115,26 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'block' | 'rai
         aria-expanded={open}
         onPress={openMenu}
         style={({ pressed }) => [
-          rail ? styles.rail : block ? styles.block : styles.chip,
+          pill ? styles.pill : styles.chip,
           {
             borderColor: open ? theme.text : theme.line,
             backgroundColor: pressed ? theme.wash : theme.surface,
           },
         ]}
       >
-        {block || rail ? (
-          <LocationLogo location={active} size={rail ? tokens.space[8] : tokens.space[8]} />
-        ) : (
-          <Building2 size={16} color={theme.text} />
-        )}
-        {rail ? null : (
-          <View style={block ? styles.blockCopy : styles.chipCopy}>
-            <Text variant="body-strong" numberOfLines={1} style={styles.name}>
-              {block ? parts.title : name}
+        {pill ? null : <Building2 size={16} color={theme.text} />}
+        <View style={pill ? styles.pillCopy : styles.chipCopy}>
+          <Text variant="body-strong" numberOfLines={1} style={styles.name}>
+            {pill ? parts.title : name}
+          </Text>
+          {pill && locations.length > 0 ? (
+            <Text variant="caption" numberOfLines={1} style={{ color: theme.meta }}>
+              {area ? `${area} · ${count}` : count}
             </Text>
-            {block && locations.length > 0 ? (
-              <Text variant="caption" numberOfLines={1} style={{ color: theme.meta }}>
-                {area ? `${area} · ${count}` : count}
-              </Text>
-            ) : null}
-          </View>
-        )}
-        {rail ? null : block ? (
-          <ChevronsUpDown size={18} color={theme.muted} />
+          ) : null}
+        </View>
+        {pill ? (
+          <LocationLogo location={active} size={tokens.space[8]} round fallbackName={name} />
         ) : (
           <ChevronDown size={16} color={theme.meta} />
         )}
@@ -240,25 +249,20 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   chipCopy: { flexShrink: 1 },
-  block: {
+  // The header pill: 6 px round the logo, 16 px before the words.
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tokens.space[2],
-    minHeight: 52,
-    padding: tokens.space[2],
-    borderRadius: tokens.radius.md,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  blockCopy: { flex: 1, minWidth: 0 },
-  rail: {
-    alignSelf: 'center',
-    minWidth: tokens.touchTarget,
+    gap: tokens.space[3],
+    maxWidth: 280,
     minHeight: tokens.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: tokens.radius.md,
+    paddingVertical: 6,
+    paddingLeft: tokens.space[4],
+    paddingRight: tokens.space[2],
+    borderRadius: tokens.radius.full,
+    borderWidth: 1,
   },
+  pillCopy: { flexShrink: 1, minWidth: 0 },
   initial: { alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: tokens.type.caption.size + 1 },
   // One card holds the menu; inside it each location is a pill the size of the location button.

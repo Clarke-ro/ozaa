@@ -12,14 +12,21 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${project ? `${project}-` : ''}${name}.png` });
 }
 
-async function openMenuAction(page: Page, action: string) {
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+// Wide screens show Change prices in the toolbar row; phones keep it in the ⋮ menu.
+async function openChangePrices(page: Page) {
+  if (isWide(page)) {
+    await page.getByRole('button', { name: 'Change prices', exact: true }).click();
+    return;
+  }
   await page.getByRole('button', { name: 'More menu actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: action, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Change prices', exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
   // Wide screens show the sidebar, where Today is a button, not a tab.
-  await signIn(page, 'Ama', { wide: (page.viewportSize()?.width ?? 0) >= 1024 });
+  await signIn(page, 'Ama', { wide: isWide(page) });
   await page.goto('/owner/menu', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: 'More menu actions', exact: true })).toBeVisible({
     timeout: 30_000,
@@ -27,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('add-on groups: add a shared group, then pick it on a dish', async ({ page }) => {
-  await openMenuAction(page, 'Add-on groups');
+  await page.getByRole('tab', { name: 'Add-ons', exact: true }).click();
   await expect(page.getByText('No groups yet.', { exact: true })).toBeVisible();
   await shot(page, 'library-empty');
 
@@ -36,10 +43,12 @@ test('add-on groups: add a shared group, then pick it on a dish', async ({ page 
   await page.getByRole('textbox', { name: 'Option', exact: true }).first().fill('Mild');
   await shot(page, 'library-edit');
   await page.getByRole('button', { name: 'Save group', exact: true }).click();
-  await expect(page.getByText('Spice level', { exact: true })).toBeVisible();
-  await expect(page.getByText('1 option · on 0 dishes')).toBeVisible();
+  // The sheet closes; the group is a row in the Add-ons table.
+  await expect(page.getByRole('button', { name: 'Spice level', exact: true })).toBeVisible();
+  await expect(page.getByText('1 option', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 dishes', { exact: true })).toBeVisible();
   await shot(page, 'library-list');
-  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Dishes', exact: true }).click();
 
   // The dish page offers the shared group.
   await page
@@ -54,7 +63,7 @@ test('add-on groups: add a shared group, then pick it on a dish', async ({ page 
 });
 
 test('change prices: every listed dish goes up by the percent', async ({ page }) => {
-  await openMenuAction(page, 'Change prices');
+  await openChangePrices(page);
   await page.getByRole('textbox', { name: 'Change by (%)', exact: true }).fill('10');
   await expect(page.getByText(/ becomes /)).toBeVisible();
   await shot(page, 'prices');

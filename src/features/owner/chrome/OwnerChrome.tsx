@@ -12,6 +12,7 @@ import { EmptyCard, ToastHost } from '../kit';
 import { useArrivalChime } from '../data/useArrivalChime';
 import { useOwnerLayout } from './layout';
 import { NavRow, useGoTo } from './NavRow';
+import { SetupPill } from './SetupPill';
 import { Sidebar } from './Sidebar';
 import { canOpen, isCurrent, isFocused, tabsFor } from './nav';
 import { useNavCounts } from './useNavCounts';
@@ -41,7 +42,10 @@ export function OwnerChrome({ children }: { children: ReactNode }) {
     >
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {wide && !focused ? <Sidebar /> : null}
-      <View style={styles.main}>{canOpen(role, path) ? children : <Blocked />}</View>
+      <View style={styles.main}>
+        {canOpen(role, path) ? children : <Blocked />}
+        {wide && !focused ? <SetupPill /> : null}
+      </View>
       {wide || focused ? null : <TabBar />}
       <ToastHost bottom={tabBarSpace} />
     </View>
