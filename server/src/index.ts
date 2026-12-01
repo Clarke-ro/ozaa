@@ -15,6 +15,9 @@ import { clerkAdmin } from './owner/clerkAdmin.ts';
 import { arkeselSender } from './sms/arkesel.ts';
 import { supabaseStorage } from './media/storage.ts';
 import { sentryReport } from './monitor.ts';
+import { chowdeckApi } from './connectors/chowdeck/client.ts';
+import { chowdeckConnector } from './connectors/chowdeck/connector.ts';
+import { runDueJobs } from './connectors/outbox.ts';
 
 const config = readConfig();
 const log = createLog();
@@ -28,6 +31,7 @@ process.on('unhandledRejection', (reason) => {
   report?.(error);
 });
 const { db, close } = connect(config.DATABASE_URL, config.DATABASE_POOL_MAX);
+const chowdeckKeys = venueChowdeck({ db, key: encryptionKey(config.ENCRYPTION_KEY) });
 // Each payment is charged with the Paystack key of the venue whose bill it is.
 const venueKeys = venuePaystack({
   db,
@@ -69,7 +73,7 @@ const app = createApp({
       : null,
     now: Date.now,
     venueKeys,
-    chowdeckKeys: venueChowdeck({ db, key: encryptionKey(config.ENCRYPTION_KEY) }),
+    chowdeckKeys,
     paystackClient: (secret) => paystackClient(secret),
     siteUrl: config.SITE_URL,
     clerkAdmin: config.CLERK_SECRET_KEY ? clerkAdmin(config.CLERK_SECRET_KEY) : null,
@@ -88,6 +92,7 @@ const app = createApp({
   ping: async () => {
     await db.execute(sql`select 1`);
   },
+  connectorsEnabled: config.CONNECTORS_ENABLED,
 });
 
 // Every minute, ask Paystack about payments still open after 5 minutes (BUILD.md 5.4), in case
@@ -116,8 +121,44 @@ const recheck = setInterval(() => {
 }, 60_000);
 recheck.unref();
 
+// With CONNECTORS_ENABLED, every 20 seconds send what outside channels are waiting for (accept,
+// ready, reject, menus). One round at a time; the logs carry counts only.
+const connectors = config.CONNECTORS_ENABLED
+  ? {
+      chowdeck: chowdeckConnector({ db, store: chowdeckKeys, api: chowdeckApi(), now: Date.now }),
+    }
+  : null;
+let sending = false;
+const outbox = connectors
+  ? setInterval(() => {
+      if (sending) return;
+      sending = true;
+      runDueJobs({ db, connectors, now: Date.now() })
+        .then((done) => {
+          if (done.sent + done.retrying + done.failed > 0)
+            log({ event: 'connector_jobs', ...done });
+        })
+        .catch((error: unknown) => {
+          log({
+            event: 'connector_jobs_failed',
+            name: error instanceof Error ? error.name : 'unknown',
+          });
+          report?.(error instanceof Error ? error : new Error('Connector outbox failed'));
+        })
+        .finally(() => {
+          sending = false;
+        });
+    }, 20_000)
+  : null;
+outbox?.unref();
+
 const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
-  log({ event: 'server_started', port, mode: 'paystack_test' });
+  log({
+    event: 'server_started',
+    port,
+    mode: 'paystack_test',
+    connectors: config.CONNECTORS_ENABLED,
+  });
 });
 
 // Heroku sends SIGTERM on every deploy and daily restart, then waits 30 s before killing the
@@ -126,6 +167,7 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
 process.once('SIGTERM', () => {
   log({ event: 'server_stopping' });
   clearInterval(recheck);
+  if (outbox) clearInterval(outbox);
   server.close(() => {
     void close().finally(() => process.exit(0));
   });

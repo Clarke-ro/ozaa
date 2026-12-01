@@ -97,7 +97,7 @@ type SaveInput = {
   priced: PricedOrder;
   now: number;
   /** An outside channel's order (Chowdeck, 5b.11): its channel, reference and accept-by time.
-   * Left out for table and online orders, whose channel comes from the source. */
+   * It is saved already paid, by that channel. Left out for table and online orders. */
   outside?: { channel: 'chowdeck'; externalRef: string; acceptBy: number | null };
 };
 
@@ -179,6 +179,10 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
       note: input.note?.trim() || null,
       deliveryAddress: p.deliveryAddress,
       etaMinutes: p.etaMinutes,
+      // An outside channel collected the money before the order reached us, so it arrives paid.
+      ...(input.outside
+        ? { paidPesewas: p.totalPesewas, paymentMethod: input.outside.channel, paidAt: at }
+        : {}),
       guestSessionId: input.guestSessionId,
       loyaltyMemberId: input.loyaltyMemberId ?? null,
       createdAt: at,

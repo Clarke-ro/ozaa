@@ -9,6 +9,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'server/src/shared');
 const FILES = {
   'src/lib/brand.ts': 'brand.ts',
+  'src/lib/phone.ts': 'phone.ts',
   'src/lib/money.ts': 'money.ts',
   'src/lib/dishRules.ts': 'dishRules.ts',
   'src/lib/mostOrdered.ts': 'mostOrdered.ts',

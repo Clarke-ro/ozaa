@@ -115,7 +115,7 @@ type Connector = {
 };
 ```
 
-The adapter reads the venue's sealed keys itself, so keys never sit in a job. Reading webhooks (`verifyChowdeckSignature`, `mapChowdeckOrder`) belongs to the adapter too (5b.11). Incoming orders from every channel are saved by the same `saveOrder`; an outside order passes its channel, reference and accept-by time.
+The adapter reads the venue's sealed keys itself, so keys never sit in a job. Chowdeck's adapter (5b.11) is in `server/src/connectors/chowdeck/`: `rules.ts` (signature check, menu body, reading a webhook order, what each event means), `client.ts` (the API calls), `connector.ts` (sends each job) and `webhook.ts` (`POST /v1/webhooks/chowdeck`). Incoming orders from every channel are saved by the same `saveOrder`; an outside order passes its channel, reference and accept-by time.
 
 - **Pure parts with tests first:** `channelMenu(menu, channel)` (price rule, hidden dishes, size split), `chowdeckPayload(channelMenu)`, `mapChowdeckOrder(payload)`, `chowdeckStatus(status)` and `verifyChowdeckSignature`.
 - **Keys:** the venue's Chowdeck secret key and webhook secret are sealed like its Paystack key (`server/src/secrets/sealed.ts`). They never reach the app.
