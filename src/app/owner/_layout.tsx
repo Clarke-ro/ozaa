@@ -1,3 +1,4 @@
+import '@/i18n/owner';
 import { useEffect, type ReactNode } from 'react';
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { useColorScheme } from 'react-native';

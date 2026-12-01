@@ -32,7 +32,10 @@ export async function signIn(page: Page, who: DemoStaff = 'Ama', options: { wide
   await expect(code).toBeVisible({ timeout: 30_000 });
   await code.fill(REAL_SERVER ? '424242' : '123456');
   await page.getByRole('button', { name: 'Enter', exact: true }).click();
-  await expect(
-    page.getByRole(options.wide ? 'button' : 'tab', { name: 'Today', exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  // Wide screens show Today in the sidebar (a button), phones in the tab bar. Unless a test says,
+  // work it out from the screen, so a test written for phones also runs on desktop.
+  const wide = options.wide ?? (page.viewportSize()?.width ?? 0) >= 1024;
+  await expect(page.getByRole(wide ? 'button' : 'tab', { name: 'Today', exact: true })).toBeVisible(
+    { timeout: 30_000 },
+  );
 }

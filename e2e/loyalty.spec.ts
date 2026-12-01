@@ -76,8 +76,12 @@ test('guest loyalty wallet card, earn history, claim code QR, and owner confirma
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('123456');
   await page.getByRole('button', { name: 'Enter' }).click();
-  // Owners have Loyalty as a tab.
-  await page.getByRole('tab', { name: 'Loyalty', exact: true }).click();
+  // Owners have Loyalty as a tab on phones, and in the sidebar on wide screens.
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  await page
+    .getByRole(wide ? 'button' : 'tab', { name: 'Loyalty', exact: true })
+    .first()
+    .click({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Stamp card' })).toBeVisible();
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/owner-loyalty-setup.png', fullPage: false });

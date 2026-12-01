@@ -80,10 +80,13 @@ test(
     await expect(page.getByText('Sales today').first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: 'test-results/pay-in-person-owner-today.png' });
 
-    // The old payout page is gone from the menu; payments are set up in Integrations.
-    await page.getByRole('tab', { name: 'More', exact: true }).click();
-    await expect(page.getByRole('button', { name: /^Payments/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Integrations/ }).first()).toBeVisible();
+    // The old payout page is gone from More; payments are set up in Integrations. Wide screens
+    // have no More tab: Floor is in the sidebar.
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      await page.getByRole('tab', { name: 'More', exact: true }).click();
+      await expect(page.getByRole('button', { name: /^Payments/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Integrations/ }).first()).toBeVisible();
+    }
     await page
       .getByRole('button', { name: /^Floor/ })
       .first()

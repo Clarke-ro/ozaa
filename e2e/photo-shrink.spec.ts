@@ -35,9 +35,13 @@ test('a big phone photo is shrunk to 1600 px before it is uploaded', async ({ pa
   await page.getByRole('button', { name: 'Send code', exact: true }).click();
   await page.getByRole('textbox', { name: 'Code', exact: true }).fill('123456');
   await page.getByRole('button', { name: 'Enter', exact: true }).click();
-  await expect(page.getByRole('tab', { name: 'Today', exact: true })).toBeVisible({
-    timeout: 15_000,
-  });
+  // Today is a tab on phones and a sidebar button on wide screens.
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  await expect(page.getByRole(wide ? 'button' : 'tab', { name: 'Today', exact: true })).toBeVisible(
+    {
+      timeout: 15_000,
+    },
+  );
   await page.evaluate(() => {
     history.pushState({}, '', '/owner/menu');
     dispatchEvent(new PopStateEvent('popstate'));
