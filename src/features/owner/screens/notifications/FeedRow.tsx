@@ -12,7 +12,7 @@ import {
 import type { OwnerNotification } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
+import { fontFamily, useTheme } from '@/ui/theme';
 import { useRowCard } from '../../kit';
 import { feedHref } from '../../data/useOwnerFeed';
 import { agoLabel } from './agoLabel';
@@ -29,13 +29,19 @@ const ICONS = {
  * One notification: a plain icon, what happened, when, and a dot while it's unread. Tapping marks
  * it read and opens the screen that deals with it. "Unread" is also said in words for screen readers.
  * `compact` is the one-line row on Today ("Needs you"): no icon, the title, then the time on the right.
+ * With `onSelect` (Notifications on a wide screen) a tap shows it in the panel beside the list
+ * instead of leaving the page; the shown row is shaded.
  */
 export function FeedRow({
   item,
   now,
   onOpen,
   compact,
+  onSelect,
+  selected,
 }: {
+  onSelect?: (item: OwnerNotification) => void;
+  selected?: boolean;
   item: OwnerNotification;
   now: number;
   onOpen: (item: OwnerNotification) => void;
@@ -50,22 +56,24 @@ export function FeedRow({
   const when = agoLabel(t, item.createdAt, now);
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole={onSelect ? 'button' : 'link'}
+      aria-pressed={onSelect ? Boolean(selected) : undefined}
       accessibilityLabel={[unread ? t('ownerNotes.unread') : null, item.title, item.detail, when]
         .filter(Boolean)
         .join(', ')}
       onPress={() => {
         onOpen(item);
-        router.push(feedHref(item) as Href);
+        if (onSelect) onSelect(item);
+        else router.push(feedHref(item) as Href);
       }}
       style={({ pressed }) => [
         styles.row,
         card,
         compact && styles.compact,
-        pressed && { backgroundColor: theme.wash },
+        (pressed || selected) && { backgroundColor: theme.wash },
       ]}
     >
-      {compact ? null : <Icon size={22} color={theme.text} />}
+      {compact ? null : <Icon size={20} color={theme.muted} />}
       {compact ? (
         <>
           <Text style={styles.compactTitle} numberOfLines={1}>
@@ -76,17 +84,18 @@ export function FeedRow({
           </Text>
         </>
       ) : (
+        // One weight for every title: the orange dot says unread, so the list reads calm.
         <View style={styles.copy}>
-          <Text variant={unread ? 'body-strong' : 'body'} numberOfLines={2}>
+          <Text style={styles.title} numberOfLines={2}>
             {item.title}
           </Text>
-          <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
+          <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
             {item.detail ? `${item.detail} · ${when}` : when}
           </Text>
         </View>
       )}
       {unread && !compact ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
-      <ChevronRight size={20} color={theme.muted} />
+      {onSelect ? null : <ChevronRight size={20} color={theme.muted} />}
     </Pressable>
   );
 }
@@ -109,5 +118,7 @@ const styles = StyleSheet.create({
   },
   compactWhen: { fontSize: 15, lineHeight: 20 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.regular },
+  detail: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.regular },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
