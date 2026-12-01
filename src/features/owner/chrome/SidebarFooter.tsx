@@ -10,15 +10,15 @@ import { useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { ownerKeys } from '../data/keys';
 import { useMe } from '../data/useMe';
-import { CravinsMark } from '../kit/CravinsMark';
 import { planById } from '../screens/billing/plans';
+import { OwnerAvatar } from './OwnerAvatar';
 import { useGoTo } from './NavRow';
 import { isCurrent } from './nav';
 
 /**
- * The card at the foot of the sidebar (sidebar draft B, Clarke, 1 Dec 2026): the Cravins mark, who
- * is signed in and the plan ("Free plan"), and the way to their profile and settings (Help and
- * sign out live there too). Folded, only the mark shows.
+ * The card at the foot of the sidebar (sidebar draft B, Clarke, 1 Dec 2026): the person's photo
+ * (or first letter), who is signed in and the plan ("Free plan"), and the way to their profile and
+ * settings (Help and sign out live there too). Folded, only the photo shows.
  */
 export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
   const theme = useTheme();
@@ -61,8 +61,7 @@ export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
           },
         ]}
       >
-        {/* The mark is in the "micro" logo tier (32 px or less, brand.md section 1). */}
-        <CravinsMark size={MARK} />
+        <OwnerAvatar url={me.data?.photo?.url ?? null} name={name} size={AVATAR} />
         {collapsed ? null : (
           <>
             <View style={styles.text}>
@@ -83,7 +82,7 @@ export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-const MARK = tokens.space[8];
+const AVATAR = tokens.space[8];
 
 const styles = StyleSheet.create({
   foot: { paddingTop: tokens.space[2], paddingBottom: tokens.space[2] },

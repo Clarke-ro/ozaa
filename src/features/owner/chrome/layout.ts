@@ -39,8 +39,8 @@ export function useOwnerLayout(): OwnerLayout {
 }
 
 /**
- * Sidebar draft B (Clarke, 1 Dec 2026): the sidebar sits on a warm grey one step darker than the
- * page, and each page is a rounded sheet beside it, so the two read as one surface. Text on it
- * stays above 4.5:1 (black, and the grey600 group names).
+ * Sidebar draft B: each page is a rounded grey sheet beside the sidebar. In light mode the sidebar
+ * is white (Clarke, 1 Dec 2026), so the sheet's grey and its edge set it apart. In dark mode it is
+ * a step darker than the page.
  */
-export const SHELL = { light: '#E9E9E4', dark: '#060607' } as const;
+export const SHELL = { light: '#FFFFFF', dark: '#060607' } as const;

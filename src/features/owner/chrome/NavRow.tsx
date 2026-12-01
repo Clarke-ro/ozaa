@@ -82,8 +82,8 @@ export function NavRow({
         compact ? styles.tab : styles.row,
         iconOnly && styles.iconOnly,
         !compact && (pressed || hovered) && { backgroundColor: theme.wash },
-        // The open page sits on a white pill, as the page sheet beside it.
-        !compact && current && { backgroundColor: theme.surface },
+        // The open page sits on a grey pill on the white sidebar.
+        !compact && current && { backgroundColor: theme.wash },
       ]}
     >
       <View>
