@@ -208,9 +208,13 @@ export async function menuOf(db: Db, venueId: string, now = Date.now()): Promise
     .select()
     .from(menuItems)
     .where(and(eq(menuItems.venueId, venueId), isNull(menuItems.deletedAt)));
+  const [version] = await db
+    .select({ at: venues.menuUpdatedAt })
+    .from(venues)
+    .where(eq(venues.id, venueId));
   return {
     venueId,
-    updatedAt: new Date().toISOString(),
+    updatedAt: (version?.at ?? new Date(now)).toISOString(),
     categories: categories.map((c): MenuCategory => ({
       id: c.id,
       name: c.name as MenuCategory['name'],

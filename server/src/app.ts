@@ -27,6 +27,7 @@ import { ownerLinkRoutes } from './routes/ownerLinks.ts';
 import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
+import { touchMenu } from './venues/menuVersion.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
 import { meRoutes } from './routes/me.ts';
 import { ownerOrderEntryRoutes } from './routes/ownerOrderEntry.ts';
@@ -199,6 +200,19 @@ export function createApp(deps: {
     app.use('/owner/*', async (c, next) => {
       await next();
       if (c.req.method !== 'GET' && c.res.status < 400) dashboardCache.clear();
+    });
+  }
+
+  // Every successful change to a venue's sections, dishes or add-on groups moves its menu version
+  // (Menu.updatedAt), so channels such as Chowdeck can tell they are out of date (BUILD.md 5b.9).
+  // One rule here instead of a call in each handler, so a new menu route can't forget it.
+  const owner = deps.owner;
+  if (owner) {
+    app.use('/owner/venues/:venueId/menu/*', async (c, next) => {
+      await next();
+      if (c.req.method !== 'GET' && c.res.status < 400) {
+        await touchMenu(owner.db, c.req.param('venueId'), owner.now());
+      }
     });
   }
 

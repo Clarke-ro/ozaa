@@ -47,6 +47,9 @@ export const venues = pgTable(
     tax: jsonb('tax'),
     // Owner only: where new-order alerts go on WhatsApp. Never sent to guests.
     whatsappAlerts: text('whatsapp_alerts'),
+    // The menu's version (Menu.updatedAt): moved on by every owner change to the menu, so a
+    // channel such as Chowdeck can tell it is out of date (BUILD.md 5b.9).
+    menuUpdatedAt: at('menu_updated_at').notNull().defaultNow(),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [check('venues_slug_shape', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`)],
