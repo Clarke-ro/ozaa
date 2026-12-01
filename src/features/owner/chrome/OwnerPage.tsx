@@ -25,7 +25,8 @@ export function useGutter() {
  * on the page colour. Wide screens have no bar above it and no bell: the sidebar's Notifications
  * row and its count do that job. Phones get a slim bar only when it holds a location switcher or
  * bell. Other phone pages start below the status bar, with no grey line under the title.
- * `width="form"` keeps settings and Today at a readable width; `wide` is for long lists.
+ * Every page uses the same column, the Orders page's 1240 px, so the margins match across the
+ * app (Clarke, 1 Dec 2026).
  * Settings pages on a wide screen get "Settings ›" before the title and slim tabs for the other
  * settings pages under it (Clarke, 30 Nov 2026).
  */
@@ -34,7 +35,6 @@ export function OwnerPage({
   subtitle,
   action,
   footer,
-  width = 'form',
   bell,
   back,
   barStart,
@@ -54,8 +54,6 @@ export function OwnerPage({
   action?: ReactNode;
   /** Pinned under the scroll area, e.g. a SaveBar. */
   footer?: ReactNode;
-  /** Column width from the canvas: form 900 (Today, Floor, Calls, settings), mid 1000 (Menu, Tables, Sales, Insights, Loyalty), wide 1240 (Orders). */
-  width?: 'form' | 'mid' | 'wide';
   /** Show the bell in the phone bar. Wide screens use the sidebar's Notifications row instead. */
   bell?: boolean;
   /** For a page opened from another page: a Back link above the title on wide screens. */
@@ -73,9 +71,7 @@ export function OwnerPage({
   const { t } = useTranslation();
   const path = usePathname();
   const inSettings = wide && isSettingsPage(path);
-  // Ten settings tabs need the 1000 px column to fit one row.
-  const column = inSettings && width === 'form' ? 'mid' : width;
-  const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
+  const frame = { maxWidth: tokens.owner.page.wide + gutter * 2, paddingHorizontal: gutter };
 
   return (
     <KeyboardAvoidingView

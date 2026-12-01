@@ -35,7 +35,6 @@ export function CustomersScreen() {
   const n = (v: number) => v.toLocaleString(i18n.language);
   return (
     <OwnerPage
-      width="mid"
       title={t('owner.customers')}
       subtitle={t('ownerLead.customers')}
       action={

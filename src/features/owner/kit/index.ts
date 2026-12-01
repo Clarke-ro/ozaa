@@ -26,7 +26,6 @@ export { cardStyle } from './cardStyle';
 export { FigureCard, type Trend } from './FigureCard';
 export { PeriodSelect } from './PeriodSelect';
 export { RowMenu, type RowAction } from './RowMenu';
-export { PlainTable, type TableColumn } from './PlainTable';
 export { SearchBox } from './SearchBox';
 export { downloadCsv } from './downloadCsv';
 export { FigureRow, type Figure } from './FigureRow';

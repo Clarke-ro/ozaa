@@ -22,7 +22,6 @@ export function OrderStageScreen({ stage }: { stage: BoardColumn }) {
   return (
     <OwnerPage
       title={t(`ownerOrders.stageTitle.${stage}`)}
-      width="wide"
       back={{ label: t('owner.orders'), onPress: () => router.back() }}
     >
       <DeskWait

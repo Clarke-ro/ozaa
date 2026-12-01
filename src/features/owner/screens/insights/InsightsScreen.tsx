@@ -64,7 +64,6 @@ export function InsightsScreen() {
 
   return (
     <OwnerPage
-      width="mid"
       title={t('owner.insights')}
       subtitle={t('ownerInsights.lead')}
       action={

@@ -7,16 +7,16 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { EmptyCard } from '../../kit';
-import { DishTable } from './DishTable';
 import { filterDishes } from './deskFilter';
 import { groupDishes } from './groupDishes';
 import { MenuToolbar } from './MenuToolbar';
 import { SectionGroup } from './SectionGroup';
 
 /**
- * The Dishes tab: the toolbar (search, a chip per section, more actions), then the dishes. Wide
- * screens show one plain table in guest order. Phones show one card per section with its dishes
- * inside; with no search or filter on, empty sections stay so you can add to them.
+ * The menu as a list: one toolbar row (search, more actions), then one card per section in guest
+ * order with its dishes inside. The section shown is picked in the tabs under the page title
+ * (`section`). With no search or section picked, empty sections stay so you can add to them;
+ * with one, only sections with a match show.
  */
 export function MenuListView({
   sections,
@@ -28,34 +28,39 @@ export function MenuListView({
   onEditDish,
   onToggleDish,
   onNewSection,
+  onSections,
   onAllOff,
   onAllOn,
   onPrices,
+  onLibrary,
   onReorder,
-  wide,
+  section,
+  onSection,
 }: {
+  /** "all", or the id of the one section to show. */
+  section: string;
+  onSection: (id: string) => void;
   sections: MenuCategory[];
   dishes: MenuItem[];
   currency: string;
   timeZone: string;
   busy: boolean;
-  onAddDish: (sectionId?: string) => void;
+  onAddDish: (sectionId: string) => void;
   onEditDish: (item: MenuItem) => void;
   onToggleDish: (item: MenuItem) => void;
   onNewSection: () => void;
+  onSections: () => void;
   /** With the dishes the list shows right now. */
   onAllOff: (shown: MenuItem[]) => void;
   onAllOn: (shown: MenuItem[]) => void;
   /** Change prices, for the dishes the list shows right now. */
   onPrices: (shown: MenuItem[]) => void;
+  onLibrary: () => void;
   /** A dish dragged to a new place in its section. */
   onReorder: (dishes: MenuItem[], orderedIds: string[]) => void;
-  /** Wide screens: one toolbar row and a plain table. */
-  wide: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
   const order = sections.map((s) => s.id);
   const shown = filterDishes(dishes, order, { status: 'all', section, query });
@@ -80,18 +85,12 @@ export function MenuListView({
       <MenuToolbar
         query={query}
         onQuery={setQuery}
-        section={section}
-        onSection={setSection}
-        chips={[
-          { id: 'all', label: t('ownerMenu.filter.all'), count: dishes.length },
-          ...sections.map((x) => ({ id: x.id, label: x.name.en, count: total(x.id) })),
-        ]}
         busy={busy}
+        onSections={onSections}
         onAllOff={() => onAllOff(shown)}
         onAllOn={() => onAllOn(shown)}
         onPrices={() => onPrices(shown)}
-        wide={wide}
-        onAddDish={() => onAddDish(section === 'all' ? undefined : section)}
+        onLibrary={onLibrary}
       />
       {filtering ? (
         <Text variant="caption" style={{ color: theme.muted }}>
@@ -105,18 +104,9 @@ export function MenuListView({
           description={t('ownerMenu.noMatchBody')}
           actionLabel={t('ownerMenu.showAll')}
           onAction={() => {
-            setSection('all');
+            onSection('all');
             setQuery('');
           }}
-        />
-      ) : wide ? (
-        <DishTable
-          dishes={groups.flatMap((group) => group.dishes)}
-          sections={sections}
-          currency={currency}
-          timeZone={timeZone}
-          onEdit={onEditDish}
-          onToggle={onToggleDish}
         />
       ) : (
         groups.map(({ sectionId, dishes: inSection }) => {
@@ -139,7 +129,7 @@ export function MenuListView({
           );
         })
       )}
-      {filtering || wide ? null : (
+      {filtering ? null : (
         <Pressable
           accessibilityRole="button"
           onPress={onNewSection}

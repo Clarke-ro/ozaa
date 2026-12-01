@@ -43,7 +43,7 @@ export function BillingScreen() {
   const tier = PLANS.findIndex((p) => p.id === planId);
 
   return (
-    <OwnerPage width="mid" title={t('ownerBilling.title')} subtitle={t('ownerBilling.lead')}>
+    <OwnerPage title={t('ownerBilling.title')} subtitle={t('ownerBilling.lead')}>
       <DeskWait
         loading={business.isPending}
         error={business.isError}

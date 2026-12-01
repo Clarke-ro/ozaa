@@ -992,6 +992,7 @@
     "search": "Search dishes",
     "allSections": "All",
     "sections": "Sections",
+    "sectionsLead": "Guests see sections in this order.",
     "orderHint": "Use the arrows to change the order. Hidden sections stay in the list but guests do not see them.",
     "newSection": "New section",
     "editSection": "Edit {{name}}",
@@ -1152,6 +1153,7 @@
     "left_other": "{{count}} left",
     "live": {
       "mode": "How to edit the menu",
+      "list": "List",
       "phone": "Your guest menu, as guests see it",
       "reorder": "Reorder dishes in {{name}}",
       "reorderTitle": "Order of {{name}}",
@@ -1182,6 +1184,7 @@
     "hideSectionA11y": "Hide {{name}} from guests",
     "showSectionA11y": "Show {{name}} to guests",
     "reorderSections": "Reorder sections",
+    "previewTitle": "Guest preview",
     "details": "Details",
     "extras": "Extras",
     "saveDish": "Save dish",
@@ -1212,12 +1215,17 @@
       "done": "Prices changed"
     },
     "library": {
+      "action": "Add-on groups",
+      "title": "Add-on groups",
       "empty": "No groups yet.",
       "options_one": "{{count}} option",
       "options_other": "{{count}} options",
+      "usedBy_one": "on {{count}} dish",
+      "usedBy_other": "on {{count}} dishes",
       "new": "New group",
       "newSizes": "New sizes",
       "edit": "Edit group",
+      "back": "All groups",
       "save": "Save group",
       "delete": "Delete group",
       "confirmDelete": "Delete {{name}}?",
@@ -1228,24 +1236,7 @@
       "title": "Shared add-ons"
     },
     "priceTitle": "Price",
-    "stockTitle": "Stock",
-    "tabs": {
-      "dishes": "Dishes",
-      "sections": "Sections",
-      "addOns": "Add-ons",
-      "preview": "Preview"
-    },
-    "table": {
-      "name": "Name",
-      "section": "Section",
-      "price": "Price",
-      "sale": "Sale price",
-      "stock": "Stock",
-      "onMenu": "On the menu",
-      "notTracked": "Not tracked",
-      "options": "Options",
-      "usedBy": "Used on"
-    }
+    "stockTitle": "Stock"
   },
   "ownerBranding": {
     "lead": "How your page looks to guests: colour, words, photos and the order of the buttons.",

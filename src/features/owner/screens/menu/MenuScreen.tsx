@@ -1,27 +1,25 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { Text } from '@/ui/Text';
 import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/ui/theme';
-import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { PageTabs } from '../../chrome/PageTabs';
 import { ConfirmDialog, HeaderAdd, Segmented } from '../../kit';
 import { LiveMenu, type Audience } from './live/LiveMenu';
-import { AddOnGroupSheet, type Editing } from './AddOnGroupSheet';
-import { AddOnsTab } from './AddOnsTab';
+import { AddOnLibrarySheet } from './AddOnLibrarySheet';
 import { MenuListView } from './MenuListView';
 import { PricesSheet } from './PricesSheet';
 import { SectionEditor } from './SectionEditor';
-import { SectionsList } from './SectionsList';
+import { SectionsSheet } from './SectionsSheet';
 import { useMenuDesk } from './useMenuDesk';
 
-const TABS = ['dishes', 'sections', 'addOns', 'preview'] as const;
-type Tab = (typeof TABS)[number];
+// From this window width the dish list and the guest preview fit side by side (canvas: a 600 px
+// list, 40 px gap, a 360 px preview, beside the 248 px sidebar).
+const SIDE_BY_SIDE = 1280;
 
 type Pending =
   | { kind: 'item'; item: MenuItem }
@@ -29,26 +27,32 @@ type Pending =
   | { kind: 'soldOut'; items: MenuItem[] };
 
 /**
- * The menu builder, in four slim tabs (Clarke's Chowdeck screens, 30 Nov 2026): Dishes (a plain
- * table on wide screens, section cards on phones), Sections, Add-ons, and Preview (the guest menu
- * for online ordering or walk-in). Wide screens show "Menu › Dishes" and the venue pill on top.
- * Also the dish and section editors, and the confirmations for deleting and marking sold out.
+ * The menu builder (design canvas): on a desktop the dish list on the left and the guest preview
+ * (online ordering or walk-in) on the right; on smaller screens a switch between them;
+ * the dish and section editors; and the confirmations for deleting and for marking everything
+ * sold out. The sections are slim tabs under the title, each with its dish count (Clarke,
+ * 1 Dec 2026: the tabs filter the list; the page itself keeps its layout).
  */
 export function MenuScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
   const router = useRouter();
-  const { wide } = useOwnerLayout();
-  const [tab, setTab] = useState<Tab>('dishes');
+  const { width } = useWindowDimensions();
+  const split = width >= SIDE_BY_SIDE;
+  // Side by side, the list is always there and the switch picks the preview; on smaller screens
+  // the switch picks between the list and the two previews.
+  const [picked, setPicked] = useState<Audience | 'list' | null>(null);
+  const mode = picked ?? 'list';
   const [audience, setAudience] = useState<Audience>('online');
+  // The section tab: "all", or one section's id.
+  const [section, setSection] = useState('all');
   const [editingSection, setEditingSection] = useState<MenuCategory | null | undefined>(undefined);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   // The dishes "Change prices" works on: the ones listed when it was opened.
   const [pricing, setPricing] = useState<MenuItem[] | null>(null);
-  // The add-on group open in the add-on sheet.
-  const [addOn, setAddOn] = useState<Editing | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const all = desk.menu.data?.items ?? [];
   // Food sections first, then drinks, each in the order guests see them.
@@ -58,8 +62,6 @@ export function MenuScreen() {
   const addDish = (sectionId?: string) =>
     router.push(sectionId ? `/owner/menu/dish/new?section=${sectionId}` : '/owner/menu/dish/new');
   const editDish = (item: MenuItem) => router.push(`/owner/menu/dish/${item.id}`);
-  const reorder = (dishes: MenuItem[], orderedIds: string[]) =>
-    desk.reorderDishes.mutate({ dishes, orderedIds });
 
   const confirm = () => {
     if (!pending) return;
@@ -69,101 +71,66 @@ export function MenuScreen() {
     setPending(null);
   };
 
-  const body = {
-    dishes: (
-      <MenuListView
-        wide={wide}
+  const list = (
+    <MenuListView
+      section={section}
+      onSection={setSection}
+      sections={sections}
+      dishes={all}
+      currency={desk.currency}
+      timeZone={desk.timeZone}
+      busy={desk.setAll.isPending || desk.setPrices.isPending}
+      onAddDish={addDish}
+      onEditDish={editDish}
+      onToggleDish={(item) => desk.toggle.mutate(item)}
+      onNewSection={() => setEditingSection(null)}
+      onSections={() => setSectionsOpen(true)}
+      onAllOff={(items) => setPending({ kind: 'soldOut', items })}
+      onAllOn={(items) => desk.setAll.mutate({ items, available: true })}
+      onPrices={setPricing}
+      onLibrary={() => setLibraryOpen(true)}
+      onReorder={(dishes, orderedIds) => desk.reorderDishes.mutate({ dishes, orderedIds })}
+    />
+  );
+  const preview = (who: Audience, stacked: boolean) =>
+    desk.venue.data ? (
+      <LiveMenu
+        audience={who}
+        stacked={stacked}
+        venue={desk.venue.data}
         sections={sections}
         dishes={all}
-        currency={desk.currency}
-        timeZone={desk.timeZone}
-        busy={desk.setAll.isPending || desk.setPrices.isPending}
-        onAddDish={addDish}
         onEditDish={editDish}
-        onToggleDish={(item) => desk.toggle.mutate(item)}
-        onNewSection={() => setEditingSection(null)}
-        onAllOff={(items) => setPending({ kind: 'soldOut', items })}
-        onAllOn={(items) => desk.setAll.mutate({ items, available: true })}
-        onPrices={setPricing}
-        onReorder={reorder}
+        onAddDish={addDish}
+        onEditSection={setEditingSection}
+        onReorder={(dishes, orderedIds) => desk.reorderDishes.mutate({ dishes, orderedIds })}
       />
-    ),
-    sections: (
-      <View style={styles.stack}>
-        <SectionsList
-          sections={sections}
-          counts={Object.fromEntries(sections.map((x) => [x.id, sectionCount(x.id)]))}
-          busy={desk.move.isPending}
-          onMove={(id, direction) =>
-            desk.move.mutate({
-              id,
-              direction,
-              kind: sections.find((x) => x.id === id)?.kind ?? 'food',
-            })
-          }
-          onEdit={(s) => setEditingSection(s)}
-          onDelete={(s) => setPending({ kind: 'section', section: s })}
-          onAdd={() => setEditingSection(null)}
-        />
-        <Text variant="caption" style={{ color: theme.muted }}>
-          {t('ownerMenu.orderHint')}
-        </Text>
-      </View>
-    ),
-    addOns: (
-      <AddOnsTab library={desk.menu.data?.modifierGroups ?? []} dishes={all} onOpen={setAddOn} />
-    ),
-    preview: (
-      <View style={styles.stack}>
-        <Segmented
-          label={t('ownerMenu.live.mode')}
-          value={audience}
-          onChange={setAudience}
-          options={[
-            { id: 'online', label: t('ownerMenu.live.online') },
-            { id: 'walkin', label: t('ownerMenu.live.walkIn') },
-          ]}
-        />
-        {desk.venue.data ? (
-          <LiveMenu
-            audience={audience}
-            stacked={false}
-            venue={desk.venue.data}
-            sections={sections}
-            dishes={all}
-            onEditDish={editDish}
-            onAddDish={addDish}
-            onEditSection={setEditingSection}
-            onReorder={reorder}
-          />
-        ) : null}
-      </View>
-    ),
-  } satisfies Record<Tab, React.ReactNode>;
+    ) : null;
 
   return (
     <OwnerPage
-      width="wide"
-      crumb={t('owner.menu')}
-      // Wide: "Menu › Dishes". Phones show the page's name; the tabs say which part is open.
-      title={wide ? t(`ownerMenu.tabs.${tab}`) : t('owner.menu')}
+      title={t('owner.menu')}
+      subtitle={t('ownerMenu.lead')}
+      // The section tabs filter the list, so they show wherever the list does.
       tabs={
-        <PageTabs
-          label={t('owner.menu')}
-          value={tab}
-          onChange={setTab}
-          tabs={TABS.map((id) => ({ id, label: t(`ownerMenu.tabs.${id}`) }))}
-        />
-      }
-      // Phones: Add dish is the + by the title. Wide screens have it in the toolbar row.
-      action={
-        !wide && tab === 'dishes' ? (
-          <HeaderAdd
-            label={t('ownerMenu.addDish')}
-            onPress={() => addDish()}
-            disabled={sections.length === 0}
+        sections.length > 0 && (split || mode === 'list') ? (
+          <PageTabs<string>
+            label={t('ownerMenu.sections')}
+            value={section}
+            onChange={setSection}
+            tabs={[
+              { id: 'all', label: t('ownerMenu.filter.all'), count: all.length },
+              ...sections.map((x) => ({ id: x.id, label: x.name.en, count: sectionCount(x.id) })),
+            ]}
           />
         ) : undefined
+      }
+      action={
+        <HeaderAdd
+          label={t('ownerMenu.addDish')}
+          onPress={() => addDish()}
+          disabled={sections.length === 0}
+        />
       }
     >
       <DeskWait
@@ -171,9 +138,59 @@ export function MenuScreen() {
         error={desk.menu.isError || desk.venue.isError}
         onRetry={() => void desk.menu.refetch()}
       >
-        {body[tab]}
+        {split ? (
+          <View style={styles.split}>
+            <View style={styles.list}>{list}</View>
+            <View style={styles.aside}>
+              <Text variant="title" accessibilityRole="header">
+                {t('ownerMenu.previewTitle')}
+              </Text>
+              <Segmented
+                label={t('ownerMenu.live.mode')}
+                value={audience}
+                onChange={setAudience}
+                options={[
+                  { id: 'online', label: t('ownerMenu.live.online') },
+                  { id: 'walkin', label: t('ownerMenu.live.walkIn') },
+                ]}
+              />
+              {preview(audience, true)}
+            </View>
+          </View>
+        ) : (
+          <>
+            <Segmented
+              label={t('ownerMenu.live.mode')}
+              value={mode}
+              onChange={setPicked}
+              options={[
+                { id: 'list', label: t('ownerMenu.live.list') },
+                { id: 'online', label: t('ownerMenu.live.online') },
+                { id: 'walkin', label: t('ownerMenu.live.walkIn') },
+              ]}
+            />
+            {mode === 'list' ? list : preview(mode, false)}
+          </>
+        )}
       </DeskWait>
 
+      <SectionsSheet
+        visible={sectionsOpen}
+        onClose={() => setSectionsOpen(false)}
+        sections={sections}
+        counts={Object.fromEntries(sections.map((x) => [x.id, sectionCount(x.id)]))}
+        busy={desk.move.isPending}
+        onMove={(id, direction) =>
+          desk.move.mutate({
+            id,
+            direction,
+            kind: sections.find((x) => x.id === id)?.kind ?? 'food',
+          })
+        }
+        onEdit={(s) => setEditingSection(s)}
+        onDelete={(s) => setPending({ kind: 'section', section: s })}
+        onAdd={() => setEditingSection(null)}
+      />
       {editingSection !== undefined ? (
         <SectionEditor
           key={editingSection?.id ?? 'new-section'}
@@ -201,13 +218,13 @@ export function MenuScreen() {
           }
         />
       ) : null}
-      {addOn && desk.venue.data ? (
-        <AddOnGroupSheet
-          key={addOn.group.id}
-          start={addOn}
+      {libraryOpen && desk.venue.data ? (
+        <AddOnLibrarySheet
           venueId={venueId}
           slug={desk.venue.data.slug}
-          onClose={() => setAddOn(null)}
+          library={desk.menu.data?.modifierGroups ?? []}
+          dishes={all}
+          onClose={() => setLibraryOpen(false)}
         />
       ) : null}
       <ConfirmDialog
@@ -237,5 +254,8 @@ export function MenuScreen() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: tokens.space[4] },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[10] },
+  // The list takes the room the preview leaves, so the page keeps the same margins as the others.
+  list: { flex: 1, minWidth: 0 },
+  aside: { width: 360, gap: tokens.space[4] },
 });
