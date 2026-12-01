@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button';
 import { FilterChips } from '@/ui/FilterChips';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { useMarkRead, useOwnerFeed } from '../../data/useOwnerFeed';
-import { EmptyCard } from '../../kit';
+import { EmptyCard, ListCard } from '../../kit';
 import { SectionHead } from '../dashboard/SectionHead';
 import { FeedRow } from './FeedRow';
 
@@ -77,17 +77,21 @@ export function NotificationsScreen() {
             {needs.length > 0 ? (
               <View style={styles.group}>
                 <SectionHead title={t('ownerNotes.pinned')} badge={String(needs.length)} />
-                {needs.map((item) => (
-                  <FeedRow key={item.id} item={item} now={now} onOpen={open} />
-                ))}
+                <ListCard>
+                  {needs.map((item) => (
+                    <FeedRow key={item.id} item={item} now={now} onOpen={open} />
+                  ))}
+                </ListCard>
               </View>
             ) : null}
             {rest.length > 0 ? (
               <View style={styles.group}>
                 <SectionHead title={t('ownerNotes.today')} />
-                {rest.map((item) => (
-                  <FeedRow key={item.id} item={item} now={now} onOpen={open} />
-                ))}
+                <ListCard>
+                  {rest.map((item) => (
+                    <FeedRow key={item.id} item={item} now={now} onOpen={open} />
+                  ))}
+                </ListCard>
               </View>
             ) : null}
             {shown.length === 0 ? (

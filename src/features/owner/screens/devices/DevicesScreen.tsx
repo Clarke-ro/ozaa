@@ -8,7 +8,7 @@ import type { ScannerDevice } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { tokens } from '@/theme/tokens';
-import { cardStyle, ConfirmDialog, EmptyCard, toast } from '../../kit';
+import { cardStyle, ConfirmDialog, EmptyCard, ListCard, toast } from '../../kit';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { SectionHead } from '../dashboard/SectionHead';
@@ -71,9 +71,11 @@ export function DevicesScreen() {
               badge={String(items.length)}
               badgeTone="neutral"
             />
-            {items.map((d) => (
-              <DeviceCard key={d.id} device={d} now={now} onRemove={() => setRemoving(d)} />
-            ))}
+            <ListCard>
+              {items.map((d) => (
+                <DeviceCard key={d.id} device={d} now={now} onRemove={() => setRemoving(d)} />
+              ))}
+            </ListCard>
           </View>
         )}
         <View style={styles.list}>

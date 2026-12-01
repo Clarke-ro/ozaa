@@ -11,7 +11,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { CardGrid, ChipRow, EmptyCard, FigureRow, cardStyle } from '../../kit';
+import { CardGrid, ChipRow, EmptyCard, FigureRow, ListCard, cardStyle } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { StaffCard } from './StaffCard';
 import { InviteSheet } from './InviteSheet';
@@ -106,7 +106,7 @@ export function StaffScreen() {
                   count: counts[id],
                 }))}
               />
-              <View style={styles.list}>
+              <ListCard>
                 {shown.map((m) => (
                   <StaffCard
                     key={m.id}
@@ -116,7 +116,7 @@ export function StaffScreen() {
                     onPress={() => router.push(`/owner/staff/${m.id}`)}
                   />
                 ))}
-              </View>
+              </ListCard>
             </View>
             <View style={styles.people}>
               <Text variant="title" accessibilityRole="header">
@@ -146,7 +146,6 @@ const styles = StyleSheet.create({
   // Canvas: 56 px between the figures, the people and the roles; 20 px under each heading.
   stack: { gap: tokens.owner.controls.todayGap },
   people: { gap: tokens.owner.controls.headGap },
-  list: { gap: tokens.owner.controls.listGap },
   role: {
     flex: 1,
     gap: 4,

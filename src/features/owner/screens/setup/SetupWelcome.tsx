@@ -5,17 +5,16 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
 
 /**
- * The first thing a new venue sees in Setup (design canvas, 30 Nov 2026): one calm card saying
- * what setup does, and one button into the checklist.
+ * The first thing a new venue sees in Setup (design canvas, 30 Nov 2026): what setup does, and
+ * one button into the checklist. It sits on Setup's frosted card.
  */
 export function SetupWelcome({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <View style={[cardStyle(theme), styles.card]}>
+    <View style={styles.card}>
       <View style={[styles.art, { backgroundColor: theme.tint }]}>
         {[QrCode, UtensilsCrossed, CreditCard].map((Icon, i) => (
           <View
@@ -40,9 +39,10 @@ export function SetupWelcome({ onStart }: { onStart: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: 'hidden', borderRadius: tokens.radius.xl, padding: 0 },
+  card: { gap: tokens.space[2] },
   art: {
     height: 180,
+    borderRadius: tokens.radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   },
   disc: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   discBig: { width: 96, height: 96, borderRadius: 48 },
-  words: { padding: tokens.space[6], gap: tokens.space[3], alignItems: 'center' },
+  words: { paddingTop: tokens.space[4], gap: tokens.space[3], alignItems: 'center' },
   center: { textAlign: 'center' },
   button: { alignSelf: 'stretch', marginTop: tokens.space[2] },
 });

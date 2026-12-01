@@ -3,10 +3,16 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 
-export type PageTab<T extends string> = { id: T; label: string };
+export type PageTab<T extends string> = {
+  id: T;
+  label: string;
+  /** A small grey number after the label: how many are in it. */
+  count?: number;
+};
 
 /**
- * Slim tabs under a page title, one per part of the page (Dishes, Sections, Add-ons). The open
+ * Slim tabs under a page title: the parts of a page (the settings pages) or its filters (the
+ * Menu's sections, each with its dish count). The open
  * tab is bold with a dark line under it; one thin line runs under them all (Clarke's Chowdeck
  * screens, 30 Nov 2026). They scroll sideways when they don't fit a phone.
  */
@@ -54,6 +60,9 @@ export function PageTabs<T extends string>({
                 ]}
               >
                 {tab.label}
+                {tab.count != null ? (
+                  <Text style={[styles.count, { color: theme.meta }]}>{`  ${tab.count}`}</Text>
+                ) : null}
               </Text>
             </Pressable>
           );
@@ -77,4 +86,5 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.regular },
   on: { fontFamily: fontFamily.strong },
+  count: { fontSize: 13, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
 });

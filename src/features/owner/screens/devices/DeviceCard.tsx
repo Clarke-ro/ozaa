@@ -7,7 +7,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useRowCard } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 
 /**
@@ -24,6 +24,7 @@ export function DeviceCard({
   onRemove: () => void;
 }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   const tablet = /ipad|tab/i.test(`${device.name} ${device.platform ?? ''}`);
   const Icon = tablet ? Tablet : Smartphone;
@@ -36,7 +37,7 @@ export function DeviceCard({
     </Text>
   );
   return (
-    <View style={[cardStyle(theme), styles.row, !wide && styles.rowPhone]}>
+    <View style={[card, styles.row, !wide && styles.rowPhone]}>
       <Icon size={24} color={theme.text} />
       <View style={styles.words}>
         <Text style={styles.name} numberOfLines={1}>

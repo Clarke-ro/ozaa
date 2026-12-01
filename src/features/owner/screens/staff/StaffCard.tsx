@@ -8,7 +8,7 @@ import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useRowCard } from '../../kit';
 
 /**
  * One person on the team as one row (design canvas): initials with a green dot when on shift,
@@ -28,6 +28,7 @@ export function StaffCard({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   const tones = STATUS_TONES[theme.scheme];
   const name = [member.firstName, member.lastName].filter(Boolean).join(' ');
@@ -95,7 +96,7 @@ export function StaffCard({
         .join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
-        cardStyle(theme),
+        card,
         wide ? styles.row : styles.phone,
         pressed && { backgroundColor: theme.wash },
       ]}

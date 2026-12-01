@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import type { BusinessCategory } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
@@ -18,7 +19,10 @@ import { SetupHub } from './SetupHub';
 import { SetupWelcome } from './SetupWelcome';
 import { TablesStep } from './TablesStep';
 import { WifiStep } from './WifiStep';
+import { BACKDROPS } from './backdrops';
+import { KindPicker } from './KindPicker';
 import { checklist, dialogFooter, partsOf, showWelcome, type Step } from './setupFlow';
+import { kindOf, withKind } from './venueKinds';
 import { SUGGESTED_SECTIONS, menuPlan, type SetupDish } from './setupMenu';
 
 /**
@@ -50,6 +54,12 @@ export function SetupScreen() {
     queryFn: () => api.ownerListTables(venueId),
     enabled: on,
   });
+  // The business's categories: the first one is the kind of place, which picks the backdrop.
+  const business = useQuery({
+    queryKey: ownerKeys.business(),
+    queryFn: () => api.ownerGetBusiness(),
+    enabled: on,
+  });
   // Connecting Paystack in Integrations updates this cache, so coming back shows it connected.
   const payment = useQuery({
     queryKey: ownerKeys.paymentSettings(venueId),
@@ -62,6 +72,8 @@ export function SetupScreen() {
   const [showErrors, setShowErrors] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
+  // The kind picked in the venue step, before it is saved.
+  const [kindDraft, setKind] = useState<BusinessCategory | null>(null);
   const [from, setFrom] = useState('1');
   const [to, setTo] = useState('10');
   const [wifiDraft, setWifi] = useState<WifiForm | null>(null);
@@ -72,6 +84,8 @@ export function SetupScreen() {
   const v = venue.data;
   const venueName = name ?? v?.name ?? '';
   const venuePlace = place ?? v?.location.label ?? '';
+  const businessKinds = business.data?.business.categories;
+  const kind = kindDraft ?? kindOf(businessKinds);
   // Start from the Wi-Fi the venue already has, so a second run doesn't show it empty.
   const wifi: WifiForm = wifiDraft ?? {
     ssid: v?.wifi?.ssid ?? '',
@@ -108,11 +122,14 @@ export function SetupScreen() {
 
   const save = useMutation({
     mutationFn: async () => {
-      if (current === 'venue')
+      if (current === 'venue') {
         await api.ownerUpdateVenue(venueId, {
           name: venueName.trim(),
           location: { label: venuePlace.trim() },
         });
+        if (kind !== kindOf(businessKinds))
+          await api.ownerUpdateBusiness({ categories: withKind(businessKinds, kind) });
+      }
       if (current === 'tables' && plan.codes.length)
         await api.ownerCreateTables(venueId, { codes: plan.codes });
       if (current === 'menu') {
@@ -142,6 +159,7 @@ export function SetupScreen() {
     onSuccess: () => {
       setShowErrors(false);
       void client.invalidateQueries({ queryKey: ownerKeys.venue(venueId) });
+      void client.invalidateQueries({ queryKey: ownerKeys.business() });
       void client.invalidateQueries({ queryKey: ownerKeys.tables(venueId) });
       void client.invalidateQueries({ queryKey: ownerKeys.menu(slug) });
       setOpen(null);
@@ -178,7 +196,13 @@ export function SetupScreen() {
     : '';
 
   return (
-    <SetupFrame>
+    <SetupFrame
+      backdrop={BACKDROPS[kind]}
+      steps={progress.items.map((item) => ({
+        label: t(`ownerSetup.steps.${item.step}`),
+        done: item.done,
+      }))}
+    >
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}
@@ -216,6 +240,7 @@ export function SetupScreen() {
                 onChangeText={setName}
                 error={err ?? undefined}
               />
+              <KindPicker value={kind} onChange={setKind} />
               <SetupField
                 label={t('ownerSetup.place')}
                 value={venuePlace}
