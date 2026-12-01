@@ -24,10 +24,10 @@ type Show = 'all' | 'onShift' | 'invited';
 const ROLES = ['owner', 'manager', 'waiter', 'kitchen'] as const;
 
 /**
- * Who can sign in to this venue and what each person can do. Wide screens (canvas "Owner
- * Settings"): one toolbar row (search, chips for everyone / on shift / invited with their counts,
- * Invite someone), a plain table, then what each role can open. Phones: three figures, the chips,
- * one card per person, and Invite by the title.
+ * Who can sign in to this venue and what each person can do. Invite someone sits by the
+ * title. Wide screens: one toolbar row (search, chips for everyone / on shift / invited with their
+ * counts), a plain table, then what each role can open. Phones: three figures, the chips, one card
+ * per person.
  */
 export function StaffScreen() {
   const theme = useTheme();
@@ -65,9 +65,7 @@ export function StaffScreen() {
       show === 'all' ? true : show === 'onShift' ? m.onShift : m.status === 'invited',
     )
     .filter((m) => !needle || staffName(m).toLowerCase().includes(needle));
-  const invite = (
-    <Button label={t('ownerStaff.inviteSomeone')} size="md" onPress={() => setInviting(true)} />
-  );
+  const invite = <Button label={t('ownerStaff.inviteSomeone')} onPress={() => setInviting(true)} />;
   const chips = (
     <ChipRow<Show>
       label={t('ownerFloor.filter.label')}
@@ -82,12 +80,7 @@ export function StaffScreen() {
   );
 
   return (
-    <OwnerPage
-      title={t('owner.staff')}
-      subtitle={t('ownerLead.staff')}
-      // Wide screens have Invite in the toolbar row instead.
-      action={wide ? undefined : invite}
-    >
+    <OwnerPage title={t('owner.staff')} subtitle={t('ownerLead.staff')} action={invite}>
       <DeskWait
         loading={staff.isPending}
         error={staff.isError}
@@ -113,7 +106,6 @@ export function StaffScreen() {
                     fixed
                   />
                   <View style={styles.chips}>{chips}</View>
-                  {invite}
                 </View>
                 {shown.length === 0 ? (
                   <Text style={{ color: theme.muted }}>{t('ownerStaff.noMatch')}</Text>
