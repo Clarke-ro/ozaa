@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
+import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { ownerKeys } from '../../data/keys';
 import { feedHref } from '../../data/useOwnerFeed';
@@ -38,16 +38,14 @@ export function FeedDetail({ item, now }: { item: OwnerNotification; now: number
   });
   return (
     <View style={[cardStyle(theme), styles.card]}>
-      <Text variant="caption" style={[styles.kind, { color: theme.meta }]}>
+      <Text style={[styles.kind, { color: theme.muted }]}>
         {t(`ownerNotes.kinds.${item.kind}`)} · {agoLabel(t, item.createdAt, now)}
       </Text>
-      <Text variant="title" accessibilityRole="header">
+      <Text style={styles.title} accessibilityRole="header">
         {item.title}
       </Text>
       {item.detail ? (
-        <Text variant="body" style={{ color: theme.muted }}>
-          {item.detail}
-        </Text>
+        <Text style={[styles.detail, { color: theme.muted }]}>{item.detail}</Text>
       ) : null}
       {isOrder && order.data ? (
         <View style={[styles.bill, { borderTopColor: theme.line }]}>
@@ -64,6 +62,8 @@ export function FeedDetail({ item, now }: { item: OwnerNotification; now: number
 
 const styles = StyleSheet.create({
   card: { padding: tokens.owner.controls.cardPadding, gap: tokens.space[3] },
-  kind: { textTransform: 'uppercase', letterSpacing: 0.4 },
+  kind: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.regular },
+  title: { fontSize: 17, lineHeight: 22, fontFamily: fontFamily.strong },
+  detail: { fontSize: 15, lineHeight: 21, fontFamily: fontFamily.regular },
   bill: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: tokens.space[2] },
 });

@@ -12,7 +12,7 @@ import {
 import type { OwnerNotification } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { useTheme } from '@/ui/theme';
+import { fontFamily, useTheme } from '@/ui/theme';
 import { useRowCard } from '../../kit';
 import { feedHref } from '../../data/useOwnerFeed';
 import { agoLabel } from './agoLabel';
@@ -73,7 +73,7 @@ export function FeedRow({
         (pressed || selected) && { backgroundColor: theme.wash },
       ]}
     >
-      {compact ? null : <Icon size={22} color={theme.text} />}
+      {compact ? null : <Icon size={20} color={theme.muted} />}
       {compact ? (
         <>
           <Text style={styles.compactTitle} numberOfLines={1}>
@@ -84,11 +84,12 @@ export function FeedRow({
           </Text>
         </>
       ) : (
+        // One weight for every title: the orange dot says unread, so the list reads calm.
         <View style={styles.copy}>
-          <Text variant={unread ? 'body-strong' : 'body'} numberOfLines={2}>
+          <Text style={styles.title} numberOfLines={2}>
             {item.title}
           </Text>
-          <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
+          <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
             {item.detail ? `${item.detail} · ${when}` : when}
           </Text>
         </View>
@@ -117,5 +118,7 @@ const styles = StyleSheet.create({
   },
   compactWhen: { fontSize: 15, lineHeight: 20 },
   copy: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.regular },
+  detail: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.regular },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
