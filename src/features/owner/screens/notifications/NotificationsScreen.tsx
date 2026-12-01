@@ -19,7 +19,7 @@ const KINDS: readonly OwnerNotificationKind[] = ['order', 'call', 'bill', 'guest
 
 /**
  * Everything that happened today, newest first: what still needs someone on top ("Needs you"),
- * then the rest, each as one card. Slim tabs under the title filter by kind, with unread counts.
+ * then the rest, each as one card. Slim tabs under the title filter by kind.
  * On a wide screen a tap shows the notification in a panel beside the list (canvas
  * "Notifications"); phones open its screen. Read state is kept per person on the server.
  */
@@ -31,7 +31,6 @@ export function NotificationsScreen() {
   const { wide } = useOwnerLayout();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const items = feed.data?.items ?? [];
-  const counts = feed.data?.countsByKind ?? {};
   // Only show a chip for kinds this person can get, so a waiter isn't offered "Guest notes".
   const kinds = KINDS.filter((kind) => items.some((item) => item.kind === kind));
   const shown = filter === 'all' ? items : items.filter((item) => item.kind === filter);
@@ -78,11 +77,10 @@ export function NotificationsScreen() {
             value={filter}
             onChange={setFilter}
             tabs={[
-              { id: 'all', label: t('ownerNotes.all'), count: feed.data?.unreadCount },
+              { id: 'all', label: t('ownerNotes.all') },
               ...kinds.map((kind) => ({
                 id: kind,
                 label: t(`ownerNotes.kinds.${kind}`),
-                count: counts[kind] ?? 0,
               })),
             ]}
           />

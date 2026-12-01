@@ -52,7 +52,7 @@ test('connect Chowdeck, switch it on, set a price rule and publish the menu', as
   // Back on Integrations, the card's switch is on (cards show no status words).
   // Wide screens have a Back link; phones use the system back gesture (Clarke, 14 Nov 2026).
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    await page.getByRole('button', { name: 'Integrations', exact: true }).first().click();
+    await page.getByRole('link', { name: 'Integrations', exact: true }).first().click();
   } else {
     await page.goBack();
   }

@@ -1,4 +1,3 @@
-export { ChipRow } from './ChipRow';
 // Shared with the guest app, so it lives in src/ui.
 export { ConfirmDialog } from '@/ui/ConfirmDialog';
 export { DeskCard } from './DeskCard';

@@ -1,5 +1,12 @@
 import type { Order } from '@/lib/api/types';
-import { PHONE_FILTERS, boardColumns, filterCounts, inFilter, isBoardColumn } from './orderBoard';
+import {
+  ORDER_FILTERS,
+  PHONE_FILTERS,
+  boardColumns,
+  filterCounts,
+  inFilter,
+  isBoardColumn,
+} from './orderBoard';
 
 const order = (id: string, status: Order['status'], createdAt: string) =>
   ({ id, status, createdAt }) as Pick<Order, 'id' | 'status' | 'createdAt'>;
@@ -65,5 +72,12 @@ describe('isBoardColumn', () => {
 describe('phone order chips', () => {
   it('lists the three stages first, then the finished ones, with no Open chip', () => {
     expect(PHONE_FILTERS).toEqual(['new', 'cooking', 'ready', 'served', 'rejected', 'all']);
+  });
+});
+
+describe('order tabs on a wide screen', () => {
+  // Clarke (1 Dec 2026): one tab per stage, as Chowdeck's order tabs, with the board first.
+  test('the board first, then each stage, then served, rejected and all', () => {
+    expect(ORDER_FILTERS).toEqual(['open', 'new', 'cooking', 'ready', 'served', 'rejected', 'all']);
   });
 });

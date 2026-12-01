@@ -3,18 +3,13 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 
-export type PageTab<T extends string> = {
-  id: T;
-  label: string;
-  /** A small grey number after the label: how many are in it. */
-  count?: number;
-};
+export type PageTab<T extends string> = { id: T; label: string };
 
 /**
- * Slim tabs under a page title: the parts of a page (the settings pages) or its filters (the
- * Menu's sections, each with its dish count). The open
- * tab is bold with a dark line under it; one thin line runs under them all (Clarke's Chowdeck
- * screens, 30 Nov 2026). They scroll sideways when they don't fit a phone.
+ * Slim tabs under a page title: the parts of a page (the settings pages) or its filters (order
+ * stages, the Menu's sections). As Clarke's Chowdeck example (1 Dec 2026): every label dark and
+ * the same weight, a thick dark line under the open one, one thin line under them all, and no
+ * counts. They scroll sideways when they don't fit a phone.
  */
 export function PageTabs<T extends string>({
   label,
@@ -52,18 +47,7 @@ export function PageTabs<T extends string>({
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <Text
-                style={[
-                  styles.label,
-                  on ? styles.on : null,
-                  { color: on ? theme.text : theme.muted },
-                ]}
-              >
-                {tab.label}
-                {tab.count != null ? (
-                  <Text style={[styles.count, { color: theme.meta }]}>{`  ${tab.count}`}</Text>
-                ) : null}
-              </Text>
+              <Text style={[styles.label, { color: theme.text }]}>{tab.label}</Text>
             </Pressable>
           );
         })}
@@ -74,17 +58,16 @@ export function PageTabs<T extends string>({
 
 const styles = StyleSheet.create({
   rule: { borderBottomWidth: 1 },
-  row: { gap: tokens.space[6] + tokens.space[1] },
-  // 44 px tall to tap; the 2 px line sits on the row's own thin line.
+  row: { gap: tokens.space[4] },
+  // 44 px tall to tap; the 3 px line sits on the row's own thin line and runs a little past the
+  // words on each side.
   tab: {
     minHeight: 44,
     justifyContent: 'flex-end',
     paddingBottom: tokens.space[3] - 2,
-    paddingHorizontal: 2,
-    borderBottomWidth: 2,
+    paddingHorizontal: tokens.space[2],
+    borderBottomWidth: 3,
     marginBottom: -1,
   },
-  label: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.regular },
-  on: { fontFamily: fontFamily.strong },
-  count: { fontSize: 13, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
+  label: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.regular },
 });

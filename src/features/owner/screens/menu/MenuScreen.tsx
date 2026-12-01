@@ -30,7 +30,7 @@ type Pending =
  * The menu builder (design canvas): on a desktop the dish list on the left and the guest preview
  * (online ordering or walk-in) on the right; on smaller screens a switch between them;
  * the dish and section editors; and the confirmations for deleting and for marking everything
- * sold out. The sections are slim tabs under the title, each with its dish count (Clarke,
+ * sold out. The sections are slim tabs under the title (Clarke,
  * 1 Dec 2026: the tabs filter the list; the page itself keeps its layout).
  */
 export function MenuScreen() {
@@ -120,8 +120,8 @@ export function MenuScreen() {
             value={section}
             onChange={setSection}
             tabs={[
-              { id: 'all', label: t('ownerMenu.filter.all'), count: all.length },
-              ...sections.map((x) => ({ id: x.id, label: x.name.en, count: sectionCount(x.id) })),
+              { id: 'all', label: t('ownerMenu.filter.all') },
+              ...sections.map((x) => ({ id: x.id, label: x.name.en })),
             ]}
           />
         ) : undefined

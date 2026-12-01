@@ -7,7 +7,7 @@ import { useOwnerSession } from '@/features/session';
 import { Button } from '@/ui/Button';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { ChipRow } from '../../kit';
+import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { GuestPreview } from './GuestPreview';
 import { StyleSheet, View } from 'react-native';
@@ -46,17 +46,20 @@ export function LoyaltyScreen() {
         <Button label={t('ownerLoyalty.scanCard')} onPress={() => router.push('/owner/scan')} />
       }
       footer={tab === 'program' ? editor.saveBar : null}
+      // The page's three parts are slim tabs under the title, as on Settings (Clarke, 1 Dec 2026).
+      tabs={
+        <PageTabs<Tab>
+          label={t('owner.loyalty')}
+          value={tab}
+          onChange={setTab}
+          tabs={(['program', 'members', 'results'] as const).map((id) => ({
+            id,
+            label: t(`ownerLoyalty.tabs.${id}`),
+          }))}
+        />
+      }
     >
       <LoyaltyOverview venueId={venueId} />
-      <ChipRow<Tab>
-        label={t('owner.loyalty')}
-        value={tab}
-        onChange={setTab}
-        items={(['program', 'members', 'results'] as const).map((id) => ({
-          id,
-          label: t(`ownerLoyalty.tabs.${id}`),
-        }))}
-      />
       <DeskWait
         loading={loyalty.isPending}
         error={loyalty.isError}

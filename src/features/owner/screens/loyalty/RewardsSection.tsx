@@ -6,7 +6,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { AddDashed, cardStyle, Field, ModalSheet, Stepper } from '../../kit';
+import { AddDashed, Field, ListCard, ModalSheet, Stepper } from '../../kit';
 import type { Reward } from './program';
 
 /**
@@ -59,25 +59,29 @@ export function RewardsSection({
       <Text variant="title" accessibilityRole="header">
         {t('ownerLoyalty.rewardsTitle')}
       </Text>
-      {rewards.map((r, i) => (
-        <View key={`${r.id}-${i}`} style={[cardStyle(theme), styles.row]}>
-          <Gift size={20} color={theme.text} />
-          <View style={styles.words}>
-            <Text style={styles.name}>{r.title}</Text>
-            <Text style={[styles.sub, { color: theme.meta }]}>
-              {t('ownerLoyalty.atStamps', { count: r.cost })}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerLoyalty.editReward', { name: r.title })}
-            onPress={() => open(i)}
-            style={({ pressed }) => [styles.icon, pressed && { backgroundColor: theme.wash }]}
-          >
-            <Pencil size={18} color={theme.muted} />
-          </Pressable>
-        </View>
-      ))}
+      {rewards.length > 0 ? (
+        <ListCard>
+          {rewards.map((r, i) => (
+            <View key={`${r.id}-${i}`} style={styles.row}>
+              <Gift size={20} color={theme.text} />
+              <View style={styles.words}>
+                <Text style={styles.name}>{r.title}</Text>
+                <Text style={[styles.sub, { color: theme.meta }]}>
+                  {t('ownerLoyalty.atStamps', { count: r.cost })}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ownerLoyalty.editReward', { name: r.title })}
+                onPress={() => open(i)}
+                style={({ pressed }) => [styles.icon, pressed && { backgroundColor: theme.wash }]}
+              >
+                <Pencil size={18} color={theme.muted} />
+              </Pressable>
+            </View>
+          ))}
+        </ListCard>
+      ) : null}
       <AddDashed label={t('ownerLoyalty.addReward')} onPress={() => open('new')} />
       {error ? <Text style={[styles.sub, { color: theme.error }]}>{error}</Text> : null}
       <ModalSheet

@@ -6,7 +6,16 @@ import { orderTab } from './ops';
  * away, or all. Phones pick one kitchen stage at a time instead of a board (Clarke, 2026-11-14).
  */
 export type OrderFilter = 'open' | 'new' | 'cooking' | 'ready' | 'served' | 'rejected' | 'all';
-export const ORDER_FILTERS: readonly OrderFilter[] = ['open', 'served', 'rejected', 'all'];
+/** Wide screens: the board first, then one tab per stage, as Chowdeck's order tabs (Clarke). */
+export const ORDER_FILTERS: readonly OrderFilter[] = [
+  'open',
+  'new',
+  'cooking',
+  'ready',
+  'served',
+  'rejected',
+  'all',
+];
 export const PHONE_FILTERS: readonly OrderFilter[] = [
   'new',
   'cooking',

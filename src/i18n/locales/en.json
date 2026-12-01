@@ -1867,7 +1867,7 @@
       "served": "Served",
       "rejected": "Rejected",
       "all": "All",
-      "open": "Open"
+      "open": "All open"
     },
     "table": "Table {{code}}",
     "takeaway": "Takeaway",
@@ -2009,11 +2009,6 @@
         "delivery": "Delivery, from the menu link",
         "chowdeck": "Delivery, from Chowdeck"
       }
-    },
-    "view": {
-      "label": "Show as",
-      "board": "Board",
-      "list": "List"
     },
     "columnLabel": "{{stage}}, {{count}} orders",
     "seeStage": "Opens every ticket in this stage",
