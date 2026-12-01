@@ -11,11 +11,9 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { CardGrid, ChipRow, EmptyCard, FigureRow, SearchBox, cardStyle } from '../../kit';
+import { CardGrid, ChipRow, EmptyCard, FigureRow, cardStyle } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { StaffCard } from './StaffCard';
-import { staffName } from './StaffAvatar';
-import { StaffTable } from './StaffTable';
 import { InviteSheet } from './InviteSheet';
 import { ownerKeys } from '../../data/keys';
 import { useNow } from '@/lib/useNow';
@@ -24,10 +22,8 @@ type Show = 'all' | 'onShift' | 'invited';
 const ROLES = ['owner', 'manager', 'waiter', 'kitchen'] as const;
 
 /**
- * Who can sign in to this venue and what each person can do. Invite someone sits by the
- * title. Wide screens: one toolbar row (search, chips for everyone / on shift / invited with their
- * counts), a plain table, then what each role can open. Phones: three figures, the chips, one card
- * per person.
+ * Who can sign in to this venue and what each person can do (design canvas): three figures, chips
+ * for everyone / on shift / invited, one row per person, then what each role can open.
  */
 export function StaffScreen() {
   const theme = useTheme();
@@ -42,7 +38,6 @@ export function StaffScreen() {
   });
   const { wide, desktop } = useOwnerLayout();
   const [show, setShow] = useState<Show>('all');
-  const [query, setQuery] = useState('');
   const [inviting, setInviting] = useState(false);
   const router = useRouter();
 
@@ -59,28 +54,16 @@ export function StaffScreen() {
     onShift: members.filter((m) => m.onShift).length,
     invited: members.filter((m) => m.status === 'invited').length,
   };
-  const needle = query.trim().toLowerCase();
-  const shown = sorted
-    .filter((m) =>
-      show === 'all' ? true : show === 'onShift' ? m.onShift : m.status === 'invited',
-    )
-    .filter((m) => !needle || staffName(m).toLowerCase().includes(needle));
-  const invite = <Button label={t('ownerStaff.inviteSomeone')} onPress={() => setInviting(true)} />;
-  const chips = (
-    <ChipRow<Show>
-      label={t('ownerFloor.filter.label')}
-      value={show}
-      onChange={setShow}
-      items={(['all', 'onShift', 'invited'] as const).map((id) => ({
-        id,
-        label: t(`ownerStaff.show.${id}`),
-        count: counts[id],
-      }))}
-    />
+  const shown = sorted.filter((m) =>
+    show === 'all' ? true : show === 'onShift' ? m.onShift : m.status === 'invited',
   );
 
   return (
-    <OwnerPage title={t('owner.staff')} subtitle={t('ownerLead.staff')} action={invite}>
+    <OwnerPage
+      title={t('owner.staff')}
+      subtitle={t('ownerLead.staff')}
+      action={<Button label={t('ownerStaff.inviteSomeone')} onPress={() => setInviting(true)} />}
+    >
       <DeskWait
         loading={staff.isPending}
         error={staff.isError}
@@ -96,61 +79,45 @@ export function StaffScreen() {
           />
         ) : (
           <View style={styles.stack}>
-            {wide ? (
-              <View style={styles.people}>
-                <View style={styles.toolbar}>
-                  <SearchBox
-                    value={query}
-                    onChange={setQuery}
-                    label={t('ownerStaff.search')}
-                    fixed
-                  />
-                  <View style={styles.chips}>{chips}</View>
-                </View>
-                {shown.length === 0 ? (
-                  <Text style={{ color: theme.muted }}>{t('ownerStaff.noMatch')}</Text>
-                ) : (
-                  <StaffTable
-                    members={shown}
+            <FigureRow
+              wide={wide}
+              items={[
+                {
+                  label: t('ownerStaff.onShiftNow'),
+                  short: t('ownerShort.onShift'),
+                  value: String(counts.onShift),
+                },
+                { label: t('ownerStaff.inTeam'), value: String(counts.all) },
+                {
+                  label: t('ownerStaff.invitesWaiting'),
+                  short: t('ownerShort.invites'),
+                  value: String(counts.invited),
+                },
+              ]}
+            />
+            <View style={styles.people}>
+              <ChipRow<Show>
+                label={t('ownerFloor.filter.label')}
+                value={show}
+                onChange={setShow}
+                items={(['all', 'onShift', 'invited'] as const).map((id) => ({
+                  id,
+                  label: t(`ownerStaff.show.${id}`),
+                  count: counts[id],
+                }))}
+              />
+              <View style={styles.list}>
+                {shown.map((m) => (
+                  <StaffCard
+                    key={m.id}
+                    member={m}
                     now={now}
-                    onOpen={(m) => router.push(`/owner/staff/${m.id}`)}
+                    wide={wide}
+                    onPress={() => router.push(`/owner/staff/${m.id}`)}
                   />
-                )}
+                ))}
               </View>
-            ) : (
-              <>
-                <FigureRow
-                  wide={wide}
-                  items={[
-                    {
-                      label: t('ownerStaff.onShiftNow'),
-                      short: t('ownerShort.onShift'),
-                      value: String(counts.onShift),
-                    },
-                    { label: t('ownerStaff.inTeam'), value: String(counts.all) },
-                    {
-                      label: t('ownerStaff.invitesWaiting'),
-                      short: t('ownerShort.invites'),
-                      value: String(counts.invited),
-                    },
-                  ]}
-                />
-                <View style={styles.people}>
-                  {chips}
-                  <View style={styles.list}>
-                    {shown.map((m) => (
-                      <StaffCard
-                        key={m.id}
-                        member={m}
-                        now={now}
-                        wide={wide}
-                        onPress={() => router.push(`/owner/staff/${m.id}`)}
-                      />
-                    ))}
-                  </View>
-                </View>
-              </>
-            )}
+            </View>
             <View style={styles.people}>
               <Text variant="title" accessibilityRole="header">
                 {t('ownerStaff.rolesTitle')}
@@ -180,8 +147,6 @@ const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.todayGap },
   people: { gap: tokens.owner.controls.headGap },
   list: { gap: tokens.owner.controls.listGap },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-  chips: { flex: 1, minWidth: 0 },
   role: {
     flex: 1,
     gap: 4,
