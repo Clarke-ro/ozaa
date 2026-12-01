@@ -10,7 +10,7 @@ import { useTheme } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { useDraft } from '../../data/useDraft';
 import { ownerKeys } from '../../data/keys';
-import { Chips, Field, Segmented, SectionLabel, toast } from '../../kit';
+import { cardStyle, Chips, Field, Segmented, SectionLabel, toast } from '../../kit';
 import { CategoryPicker } from './CategoryPicker';
 
 const CATEGORIES: readonly BusinessCategory[] = [
@@ -87,114 +87,119 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
   return (
     <View style={styles.stack}>
       <SectionLabel title={t('ownerBusiness.business')} />
-      <Field
-        label={t('owner.businessName')}
-        value={f.name}
-        onChangeText={(v) => draft.set('name', v)}
-      />
-      <Field
-        label={t('ownerBusiness.description')}
-        hint={t('ownerBusiness.descriptionHint')}
-        multiline
-        value={f.description}
-        onChangeText={(v) => draft.set('description', v)}
-      />
-      <View style={styles.block}>
-        <Label>{t('ownerBusiness.category')}</Label>
-        <CategoryPicker
-          all={CATEGORIES}
-          selected={f.categories}
-          onChange={(v) => draft.set('categories', v)}
+      {/* Each group of fields sits in one card, its heading above it (Clarke, 1 Dec 2026). */}
+      <View style={[cardStyle(theme), styles.card]}>
+        <Field
+          label={t('owner.businessName')}
+          value={f.name}
+          onChangeText={(v) => draft.set('name', v)}
         />
-        <Text variant="caption" style={{ color: theme.meta }}>
-          {t('ownerBusiness.categoryHint')}
-        </Text>
-      </View>
-      <View style={styles.block}>
-        <Label>{t('ownerBusiness.cuisines')}</Label>
-        <Chips<string>
-          filled
-          label={t('ownerBusiness.cuisines')}
-          selected={f.cuisines}
-          onChange={(v) => draft.set('cuisines', v)}
-          options={[...new Set([...CUISINES, ...f.cuisines])].map((id) => ({ id, label: id }))}
+        <Field
+          label={t('ownerBusiness.description')}
+          hint={t('ownerBusiness.descriptionHint')}
+          multiline
+          value={f.description}
+          onChangeText={(v) => draft.set('description', v)}
         />
-        <Text variant="caption" style={{ color: theme.meta }}>
-          {t('ownerBusiness.cuisinesPick')}
-        </Text>
-      </View>
-      <View style={[styles.block, styles.price]}>
-        <Label>{t('ownerBusiness.priceRange')}</Label>
-        {/* No "not set" choice: a business that never picked one simply has none highlighted. */}
-        <Segmented
-          equal
-          label={t('ownerBusiness.priceRange')}
-          value={f.priceRange}
-          onChange={(v) => draft.set('priceRange', v)}
-          options={['1', '2', '3', '4'].map((id) => ({ id, label: '₵'.repeat(Number(id)) }))}
-        />
-        {f.priceRange ? (
+        <View style={styles.block}>
+          <Label>{t('ownerBusiness.category')}</Label>
+          <CategoryPicker
+            all={CATEGORIES}
+            selected={f.categories}
+            onChange={(v) => draft.set('categories', v)}
+          />
           <Text variant="caption" style={{ color: theme.meta }}>
-            {t(`ownerBusiness.spend.${f.priceRange}`)}
+            {t('ownerBusiness.categoryHint')}
           </Text>
-        ) : null}
-      </View>
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.yearOpened')}
-            keyboardType="number-pad"
-            value={f.yearOpened}
-            onChangeText={(v) => draft.set('yearOpened', v)}
-          />
         </View>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.website')}
-            autoCapitalize="none"
-            value={f.website}
-            onChangeText={(v) => draft.set('website', v)}
+        <View style={styles.block}>
+          <Label>{t('ownerBusiness.cuisines')}</Label>
+          <Chips<string>
+            filled
+            label={t('ownerBusiness.cuisines')}
+            selected={f.cuisines}
+            onChange={(v) => draft.set('cuisines', v)}
+            options={[...new Set([...CUISINES, ...f.cuisines])].map((id) => ({ id, label: id }))}
           />
+          <Text variant="caption" style={{ color: theme.meta }}>
+            {t('ownerBusiness.cuisinesPick')}
+          </Text>
+        </View>
+        <View style={[styles.block, styles.price]}>
+          <Label>{t('ownerBusiness.priceRange')}</Label>
+          {/* No "not set" choice: a business that never picked one simply has none highlighted. */}
+          <Segmented
+            equal
+            label={t('ownerBusiness.priceRange')}
+            value={f.priceRange}
+            onChange={(v) => draft.set('priceRange', v)}
+            options={['1', '2', '3', '4'].map((id) => ({ id, label: '₵'.repeat(Number(id)) }))}
+          />
+          {f.priceRange ? (
+            <Text variant="caption" style={{ color: theme.meta }}>
+              {t(`ownerBusiness.spend.${f.priceRange}`)}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.yearOpened')}
+              keyboardType="number-pad"
+              value={f.yearOpened}
+              onChangeText={(v) => draft.set('yearOpened', v)}
+            />
+          </View>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.website')}
+              autoCapitalize="none"
+              value={f.website}
+              onChangeText={(v) => draft.set('website', v)}
+            />
+          </View>
         </View>
       </View>
       <SectionLabel title={t('ownerBusiness.contactTax')} />
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.phone')}
-            keyboardType="phone-pad"
-            value={f.phone}
-            onChangeText={(v) => draft.set('phone', v)}
-          />
+      <View style={[cardStyle(theme), styles.card]}>
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.phone')}
+              keyboardType="phone-pad"
+              value={f.phone}
+              onChangeText={(v) => draft.set('phone', v)}
+            />
+          </View>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.email')}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={f.email}
+              onChangeText={(v) => draft.set('email', v)}
+            />
+          </View>
         </View>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.email')}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={f.email}
-            onChangeText={(v) => draft.set('email', v)}
-          />
-        </View>
-      </View>
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.tin')}
-            hint={t('ownerBusiness.tinHint')}
-            autoCapitalize="characters"
-            value={f.tin}
-            onChangeText={(v) => draft.set('tin', v)}
-            error={tinBad ? t('ownerBusiness.tinError') : undefined}
-          />
-        </View>
-        <View style={styles.half}>
-          <Field
-            label={t('ownerBusiness.registration')}
-            hint={t('ownerBusiness.registrationHint')}
-            value={f.registrationNumber}
-            onChangeText={(v) => draft.set('registrationNumber', v)}
-          />
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.tin')}
+              hint={t('ownerBusiness.tinHint')}
+              autoCapitalize="characters"
+              value={f.tin}
+              onChangeText={(v) => draft.set('tin', v)}
+              error={tinBad ? t('ownerBusiness.tinError') : undefined}
+            />
+          </View>
+          <View style={styles.half}>
+            <Field
+              label={t('ownerBusiness.registration')}
+              hint={t('ownerBusiness.registrationHint')}
+              value={f.registrationNumber}
+              onChangeText={(v) => draft.set('registrationNumber', v)}
+            />
+          </View>
         </View>
       </View>
       {tax}
@@ -224,6 +229,7 @@ function Label({ children }: { children: string }) {
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[4] },
   block: { gap: tokens.space[2] },
+  card: { padding: tokens.owner.controls.cardPadding, gap: tokens.space[4] },
   price: { maxWidth: 320 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
   // Canvas: each pair splits the width evenly, so every field in a row is the same length.
