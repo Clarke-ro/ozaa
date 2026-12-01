@@ -181,7 +181,7 @@ export function navGroups(
 }
 
 // Settings (Clarke, 30 Nov 2026, as Chowdeck): these groups leave the sidebar for one Settings
-// row; the settings pages list them in a sub-menu on the left. More on a phone keeps them grouped.
+// row; the settings pages list them in tabs across the top. More on a phone keeps them grouped.
 const SETTINGS_GROUPS: readonly NavGroup[] = ['venue', 'account', 'personal'];
 
 /** The sidebar's groups: the daily pages. Settings follows them as one row. */
@@ -189,7 +189,7 @@ export function sidebarGroups(role: StaffRole): { group: NavGroup; items: OwnerN
   return navGroups(role).filter((entry) => !SETTINGS_GROUPS.includes(entry.group));
 }
 
-/** The settings sub-menu: venue pages, then team and money, then your own profile. */
+/** The settings tabs, in groups: venue pages, then team and money, then your own profile. */
 export function settingsGroups(role: StaffRole): { group: NavGroup; items: OwnerNavItem[] }[] {
   return navGroups(role, true).filter((entry) => SETTINGS_GROUPS.includes(entry.group));
 }

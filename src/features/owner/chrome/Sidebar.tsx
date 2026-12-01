@@ -21,7 +21,7 @@ const MARK = tokens.space[8];
 /**
  * Wide screens only. A light column on the card colour, split from the light orange page by a thin
  * line, with the daily pages in groups (main, sales, guests), then one Settings row for the venue
- * and account pages, which list themselves in Settings' own sub-menu. The open page sits in a
+ * and account pages, which list themselves in tabs across the settings pages. The open page sits in a
  * pale orange pill. Folds to an icon rail (counts become dots), and remembers that choice. The
  * owner button at the foot opens profile and settings, where Help and sign out live.
  */

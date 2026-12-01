@@ -192,13 +192,13 @@ describe('sidebar groups', () => {
 });
 
 // Settings (Clarke, 30 Nov 2026, as Chowdeck): the venue and account pages leave the sidebar for
-// one Settings row; inside, a sub-menu lists them with your own profile last.
+// one Settings row; inside, tabs list them with your own profile last.
 describe('settings', () => {
   test('the sidebar keeps the daily pages and ends on one Settings row', () => {
     expect(sidebarGroups('owner').map((entry) => entry.group)).toEqual(['main', 'sales', 'guests']);
   });
 
-  test('the sub-menu holds the venue, account and personal pages, in that order', () => {
+  test('the settings tabs hold the venue, account and personal pages, in that order', () => {
     const groups = settingsGroups('owner').map((entry) => [
       entry.group,
       entry.items.map((item) => item.id),

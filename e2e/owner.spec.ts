@@ -38,18 +38,18 @@ const moreItems = [
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
-// On wide screens these live inside Settings: the sidebar's Settings row, then the sub-menu.
-const settingsPages = new Set<string>([
-  'Business and locations',
-  'Branding',
-  'Services',
-  'Online ordering',
-  'Social links',
-  'Staff',
-  'Scanner devices',
-  'Integrations',
-  'Billing',
-]);
+// On wide screens these live inside Settings: the sidebar's Settings row, then a tab (short name).
+const settingsTabs: Record<string, string> = {
+  'Business and locations': 'Business',
+  Branding: 'Branding',
+  Services: 'Services',
+  'Online ordering': 'Online ordering',
+  'Social links': 'Socials',
+  Staff: 'Staff',
+  'Scanner devices': 'Devices',
+  Integrations: 'Integrations',
+  Billing: 'Billing',
+};
 
 async function waitLoaded(page: Page) {
   await page.waitForTimeout(350);
@@ -109,12 +109,10 @@ test('owner screens on tablet (1024x768) use the sidebar', SERVER, async ({ page
   await signInAsOwner(page, true);
   // Your own profile isn't a sidebar row: the owner button at the foot of the sidebar opens it.
   for (const [label, name] of [...tabs, ...moreItems].filter(([label]) => label !== 'Settings')) {
-    if (settingsPages.has(label)) {
+    const tab = settingsTabs[label];
+    if (tab) {
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
-      await page
-        .getByRole('menu', { name: 'Settings' })
-        .getByRole('link', { name: label, exact: true })
-        .click();
+      await page.getByRole('tab', { name: tab, exact: true }).click();
     } else {
       await page.getByRole('button', { name: label, exact: true }).first().click();
     }

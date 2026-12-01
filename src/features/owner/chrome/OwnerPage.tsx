@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { isSettingsPage, navFor } from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
-import { SettingsMenu } from './SettingsMenu';
+import { SettingsTabs } from './SettingsTabs';
 
 export { DeskWait, SkeletonBlock } from './DeskWait';
 
@@ -26,8 +26,8 @@ export function useGutter() {
  * row and its count do that job. Phones get a slim bar only when it holds a location switcher or
  * bell. Other phone pages start below the status bar, with no grey line under the title.
  * `width="form"` keeps settings and Today at a readable width; `wide` is for long lists.
- * Settings pages on a wide screen get "Settings ›" before the title and the settings sub-menu on
- * the left of the content (canvas "Owner Settings", Clarke, 30 Nov 2026).
+ * Settings pages on a wide screen get "Settings ›" before the title and slim tabs for the other
+ * settings pages under it (Clarke, 30 Nov 2026).
  */
 export function OwnerPage({
   title,
@@ -73,19 +73,9 @@ export function OwnerPage({
   const { t } = useTranslation();
   const path = usePathname();
   const inSettings = wide && isSettingsPage(path);
-  // The sub-menu (220) and its gap (40) come on top of the page's own width.
-  const side = inSettings ? 220 + tokens.space[10] : 0;
-  const frame = {
-    maxWidth: tokens.owner.page[width] + side + gutter * 2,
-    paddingHorizontal: gutter,
-  };
-  const content = (
-    <>
-      {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
-      <OfflineNote />
-      <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
-    </>
-  );
+  // Ten settings tabs need the 1000 px column to fit one row.
+  const column = inSettings && width === 'form' ? 'mid' : width;
+  const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
 
   return (
     <KeyboardAvoidingView
@@ -110,16 +100,11 @@ export function OwnerPage({
             compact={compactTitle && !wide}
             crumb={crumb ?? (inSettings ? t('owner.settings') : undefined)}
           />
-          {tabs}
+          {tabs ?? (inSettings ? <SettingsTabs /> : null)}
         </View>
-        {inSettings ? (
-          <View style={styles.split}>
-            <SettingsMenu />
-            <View style={styles.main}>{content}</View>
-          </View>
-        ) : (
-          content
-        )}
+        {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
+        <OfflineNote />
+        <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
       </ScrollView>
       {footer}
     </KeyboardAvoidingView>
@@ -143,7 +128,5 @@ const styles = StyleSheet.create({
   },
   top: { gap: tokens.space[5] },
   body: { gap: tokens.space[5] },
-  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[10] },
-  main: { flex: 1, minWidth: 0, gap: tokens.owner.controls.sectionGap },
   bodyWide: { gap: tokens.owner.controls.sectionGap },
 });

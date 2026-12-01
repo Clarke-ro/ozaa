@@ -2637,15 +2637,20 @@
     "plan": "{{plan}} plan",
     "profile": "Your profile",
     "ownerButton": "{{name}}, {{role}}. Profile and settings",
-    "locationCount_one": "{{count}} location",
-    "locationCount_other": "{{count}} locations",
     "setupPill": "Complete your setup · {{done}} of {{total}}",
-    "settingsGroups": {
-      "venue": "Your venue",
-      "account": "Team and money",
-      "personal": "You"
-    },
-    "profilePrefs": "Profile and preferences"
+    "profilePrefs": "Profile and preferences",
+    "settingsTabs": {
+      "business": "Business",
+      "branding": "Branding",
+      "services": "Services",
+      "ordering": "Online ordering",
+      "socials": "Socials",
+      "staff": "Staff",
+      "devices": "Devices",
+      "integrations": "Integrations",
+      "billing": "Billing",
+      "settings": "Profile"
+    }
   },
   "ownerSoon": {
     "title": "Coming soon",

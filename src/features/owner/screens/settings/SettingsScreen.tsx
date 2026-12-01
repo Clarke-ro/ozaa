@@ -105,7 +105,7 @@ export function SettingsScreen() {
   );
 
   return (
-    // Wide screens: the settings sub-menu already lists the venue pages, so this page is just
+    // Wide screens: the settings tabs already list the venue pages, so this page is just
     // "Settings › Profile and preferences". Phones reach it from More and keep the links.
     <OwnerPage
       title={wide ? t('ownerChrome.profilePrefs') : t('owner.settings')}
