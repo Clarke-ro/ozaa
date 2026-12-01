@@ -54,7 +54,9 @@ export function orderFromRows(row: OrderRow, lines: LineRow[]): Order {
     totalPesewas: row.totalPesewas,
     paidPesewas: row.paidPesewas,
     source: row.source,
-    channel: orderChannel({ source: row.source }),
+    channel: row.channel,
+    externalRef: row.externalRef,
+    acceptBy: row.acceptBy?.toISOString() ?? null,
     paymentMethod: (row.paymentMethod as Order['paymentMethod']) ?? null,
     contact: (row.contact as Order['contact']) ?? null,
     deliveryAddress: row.deliveryAddress,
@@ -94,6 +96,9 @@ type SaveInput = {
   note?: string | null;
   priced: PricedOrder;
   now: number;
+  /** An outside channel's order (Chowdeck, 5b.11): its channel, reference and accept-by time.
+   * Left out for table and online orders, whose channel comes from the source. */
+  outside?: { channel: 'chowdeck'; externalRef: string; acceptBy: number | null };
 };
 
 /**
@@ -161,6 +166,9 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
       businessDay,
       tableCode: input.tableCode,
       source: p.source,
+      channel: input.outside?.channel ?? orderChannel({ source: p.source }),
+      externalRef: input.outside?.externalRef ?? null,
+      acceptBy: input.outside?.acceptBy ? new Date(input.outside.acceptBy) : null,
       status: 'received',
       subtotalPesewas: p.subtotalPesewas,
       taxes: p.taxes,

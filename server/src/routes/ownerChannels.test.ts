@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { expectContract } from '../contract/contract.ts';
-import { chowdeckChannels } from '../db/schema.ts';
+import { chowdeckChannels, connectorJobs } from '../db/schema.ts';
 import { as, NOW, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
 
 const owner = as('user_owner', OWNER);
@@ -58,10 +58,16 @@ test('Chowdeck: connect, switch on, publish; the keys are sealed and never sent 
   expectContract('ownerPublishChannel', 202, queued.json);
   assert.equal(queued.json.sync.state, 'pending');
   assert.equal(queued.json.sync.at, new Date(NOW).toISOString());
+  // The send itself waits in the outbox, with no keys in it; a refused publish queued nothing.
+  const jobs = await db.select().from(connectorJobs);
+  assert.deepEqual(
+    jobs.map((j) => [j.venueId, j.channel, j.job]),
+    [[mamas, 'chowdeck', { kind: 'publish_menu' }]],
+  );
 
   // Stored sealed: neither secret is in the row or in anything sent back or logged.
   const [row] = await db.select().from(chowdeckChannels).where(eq(chowdeckChannels.venueId, mamas));
-  const everything = JSON.stringify([row, connected.json, on.json, queued.json, logs]);
+  const everything = JSON.stringify([row, connected.json, on.json, queued.json, logs, jobs]);
   assert.doesNotMatch(everything, /SECRET/);
   assert.ok(row?.secretEncrypted && row.webhookSecretEncrypted);
 });

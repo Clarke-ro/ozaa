@@ -144,6 +144,9 @@ test('a menu-link order needs contact details, and is saved for pickup with them
   );
   expectContract('createOrder', 201, ok.json);
   assert.equal(ok.json.source, 'pickup');
+  // Saved as an online-channel order, with no outside reference.
+  assert.equal(ok.json.channel, 'online');
+  assert.equal(ok.json.externalRef, null);
   assert.equal(ok.json.tableCode, null);
   assert.deepEqual(ok.json.contact, { name: 'Ama', phone: '+233241234567' });
 });

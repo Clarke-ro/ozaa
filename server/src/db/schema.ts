@@ -10,6 +10,7 @@ export * from './tables/orders.ts';
 export * from './tables/guests.ts';
 export * from './tables/owner.ts';
 export * from './tables/media.ts';
+export * from './tables/connectors.ts';
 
 /**
  * Payments started in the app (api/openapi.yaml Payment). One row per Paystack charge.
@@ -35,7 +36,9 @@ export const payments = pgTable(
     feePesewas: integer('fee_pesewas').notNull().default(0),
     // The bill quote it was started from. Null only for 2b sandbox payments made before quotes moved here.
     quoteId: text('quote_id').references(() => billQuotes.id),
-    currency: text('currency', { enum: ['GHS'] }).notNull().default('GHS'),
+    currency: text('currency', { enum: ['GHS'] })
+      .notNull()
+      .default('GHS'),
     status: text('status', {
       enum: ['pending', 'pay_offline', 'open_url', 'succeeded', 'failed', 'abandoned'],
     }).notNull(),
