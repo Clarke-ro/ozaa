@@ -41,7 +41,6 @@ export function LoyaltyScreen() {
     <OwnerPage
       width="mid"
       title={t('owner.loyalty')}
-      subtitle={t('ownerLead.loyalty')}
       action={
         <Button label={t('ownerLoyalty.scanCard')} onPress={() => router.push('/owner/scan')} />
       }

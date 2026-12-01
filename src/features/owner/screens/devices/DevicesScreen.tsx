@@ -50,7 +50,7 @@ export function DevicesScreen() {
   const items = devices.data?.items ?? [];
 
   return (
-    <OwnerPage title={t('owner.devices')} subtitle={t('ownerLead.devices')}>
+    <OwnerPage title={t('owner.devices')}>
       <DeskWait
         loading={devices.isPending}
         error={devices.isError}

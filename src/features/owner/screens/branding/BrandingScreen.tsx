@@ -144,7 +144,7 @@ export function BrandingScreen() {
   ) : null;
 
   return (
-    <OwnerPage width="mid" title={t('owner.branding')} subtitle={t('ownerLead.branding')}>
+    <OwnerPage width="mid" title={t('owner.branding')}>
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}

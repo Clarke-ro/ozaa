@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList } from 'lucide-react-native';
-import { tokens } from '@/theme/tokens';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ORDER_FILTERS, PHONE_FILTERS, inFilter, type OrderFilter } from '../../desk/orderBoard';
@@ -46,9 +44,16 @@ export function OrdersScreen() {
   return (
     <OwnerPage
       title={t('owner.orders')}
-      subtitle={t('ownerOrders.lead')}
       width="wide"
-      // A clean header: just Create order. The period sits in the row under the tabs.
+      // The period sits in the header beside Create order (Clarke, 1 Dec 2026).
+      tools={
+        <PeriodSelect<OrderRange>
+          label={t('ownerOrders.range.label')}
+          value={range}
+          onChange={setRange}
+          options={ORDER_RANGES.map((id) => ({ id, label: t(`ownerOrders.range.${id}`) }))}
+        />
+      }
       action={
         desk.canCreate && venue ? (
           <HeaderAdd label={t('ownerOrders.create.open')} onPress={create} />
@@ -67,14 +72,6 @@ export function OrdersScreen() {
         />
       }
     >
-      <View style={styles.toolbar}>
-        <PeriodSelect<OrderRange>
-          label={t('ownerOrders.range.label')}
-          value={range}
-          onChange={setRange}
-          options={ORDER_RANGES.map((id) => ({ id, label: t(`ownerOrders.range.${id}`) }))}
-        />
-      </View>
       <DeskWait
         loading={desk.orders.isPending}
         error={desk.orders.isError}
@@ -104,7 +101,3 @@ export function OrdersScreen() {
     </OwnerPage>
   );
 }
-
-const styles = StyleSheet.create({
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-});

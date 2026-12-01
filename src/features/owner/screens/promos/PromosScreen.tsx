@@ -111,7 +111,6 @@ export function PromosScreen() {
   return (
     <OwnerPage
       title={t('owner.promos')}
-      subtitle={t('ownerPromos.lead')}
       action={<Button label={t('ownerPromos.new')} onPress={() => setEditing('new')} />}
     >
       <DeskWait

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Plus, UtensilsCrossed } from 'lucide-react-native';
@@ -9,59 +8,48 @@ import { useTheme } from '@/ui/theme';
 import { EmptyCard } from '../../kit';
 import { filterDishes } from './deskFilter';
 import { groupDishes } from './groupDishes';
-import { MenuToolbar } from './MenuToolbar';
 import { SectionGroup } from './SectionGroup';
 
 /**
- * The menu as a list: one toolbar row (search, more actions), then one card per section in guest
- * order with its dishes inside. The section shown is picked in the tabs under the page title
- * (`section`). With no search or section picked, empty sections stay so you can add to them;
- * with one, only sections with a match show.
+ * The menu as a list: one card per section in guest order with its dishes inside. The section
+ * (tabs under the title) and the search (in the header) come from the page. With no search or
+ * section picked, empty sections stay so you can add to them; with one, only sections with a
+ * match show.
  */
 export function MenuListView({
   sections,
   dishes,
   currency,
   timeZone,
-  busy,
   onAddDish,
   onEditDish,
   onToggleDish,
   onNewSection,
-  onSections,
-  onAllOff,
-  onAllOn,
-  onPrices,
-  onLibrary,
   onReorder,
   section,
   onSection,
+  query,
+  onQuery,
 }: {
   /** "all", or the id of the one section to show. */
   section: string;
   onSection: (id: string) => void;
+  /** The search typed in the page header. */
+  query: string;
+  onQuery: (next: string) => void;
   sections: MenuCategory[];
   dishes: MenuItem[];
   currency: string;
   timeZone: string;
-  busy: boolean;
   onAddDish: (sectionId: string) => void;
   onEditDish: (item: MenuItem) => void;
   onToggleDish: (item: MenuItem) => void;
   onNewSection: () => void;
-  onSections: () => void;
-  /** With the dishes the list shows right now. */
-  onAllOff: (shown: MenuItem[]) => void;
-  onAllOn: (shown: MenuItem[]) => void;
-  /** Change prices, for the dishes the list shows right now. */
-  onPrices: (shown: MenuItem[]) => void;
-  onLibrary: () => void;
   /** A dish dragged to a new place in its section. */
   onReorder: (dishes: MenuItem[], orderedIds: string[]) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
   const order = sections.map((s) => s.id);
   const shown = filterDishes(dishes, order, { status: 'all', section, query });
   const filtering = section !== 'all' || query.trim() !== '';
@@ -82,16 +70,6 @@ export function MenuListView({
 
   return (
     <View style={styles.stack}>
-      <MenuToolbar
-        query={query}
-        onQuery={setQuery}
-        busy={busy}
-        onSections={onSections}
-        onAllOff={() => onAllOff(shown)}
-        onAllOn={() => onAllOn(shown)}
-        onPrices={() => onPrices(shown)}
-        onLibrary={onLibrary}
-      />
       {filtering ? (
         <Text variant="caption" style={{ color: theme.muted }}>
           {t('ownerMenu.showing', { count: shown.length })}
@@ -105,7 +83,7 @@ export function MenuListView({
           actionLabel={t('ownerMenu.showAll')}
           onAction={() => {
             onSection('all');
-            setQuery('');
+            onQuery('');
           }}
         />
       ) : (

@@ -22,7 +22,7 @@ export function HelpScreen() {
   const groups = searchHelp(HELP_GROUPS, query, textOf);
 
   return (
-    <OwnerPage title={t('ownerChrome.help')} subtitle={t('ownerHelp.lead')}>
+    <OwnerPage title={t('ownerChrome.help')}>
       <View style={styles.stack}>
         <View style={[styles.search, { borderColor: theme.line, backgroundColor: theme.surface }]}>
           <Search size={16} color={theme.meta} />

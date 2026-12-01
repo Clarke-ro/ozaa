@@ -50,13 +50,11 @@ export function DashboardScreen() {
   const title = firstName
     ? t(`ownerDash.greet.${part}`, { name: firstName })
     : t(`ownerDash.greetPlain.${part}`);
-  const name = venue.data?.name;
   const d = desk.data;
 
   return (
     <OwnerPage
       title={title}
-      subtitle={name ? t('ownerDash.howToday', { venue: name }) : undefined}
       bell
       compactTitle
       // Phones: the location sits at the top, in the bar. Wide screens have it in the sidebar.

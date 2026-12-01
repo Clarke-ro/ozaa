@@ -19,26 +19,32 @@ import { CustomerCard } from './CustomerCard';
 import { customersCsv } from './customersCsv';
 
 /**
- * Loyalty members (design canvas): a full-width search (name or last 4 digits), tag chips with
- * counts, then one row per member and a note about what is shown. Customers puts Export CSV in
- * its header; Loyalty > Members keeps it beside the search. A row opens that member's page.
+ * Loyalty members (design canvas): a search (name or last 4 digits), tag tabs, then one row per
+ * member and a note about what is shown. A row opens that member's page. Loyalty > Members shows
+ * its own search, Export CSV and tabs. Customers passes `search` and `tag` in instead: its search
+ * sits in the page header and its tabs under the title (Clarke, 1 Dec 2026).
  */
-type TagFilter = 'all' | CustomerTag;
-const TAGS: readonly CustomerTag[] = ['reward_ready', 'regular', 'new', 'quiet'];
+export type TagFilter = 'all' | CustomerTag;
+export const TAGS: readonly CustomerTag[] = ['reward_ready', 'regular', 'new', 'quiet'];
 
 export function CustomerList({
   venueId,
-  showExport = true,
+  search: outerSearch,
+  tag: outerTag,
 }: {
   venueId: string;
-  /** False when the page has its own Export CSV in the header. */
-  showExport?: boolean;
+  /** From the page header. With it, the list shows no search, export or tabs of its own. */
+  search?: string;
+  tag?: TagFilter;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const [search, setSearch] = useState('');
-  const [tag, setTag] = useState<TagFilter>('all');
+  const [ownSearch, setSearch] = useState('');
+  const [ownTag, setTag] = useState<TagFilter>('all');
+  const outer = outerSearch !== undefined;
+  const search = outerSearch ?? ownSearch;
+  const tag = outerTag ?? ownTag;
   const query = useDebouncedValue(search.trim());
   const customers = useQuery({
     queryKey: [...ownerKeys.loyaltyCustomers(venueId), query, tag],
@@ -81,53 +87,57 @@ export function CustomerList({
       onRetry={() => void customers.refetch()}
     >
       <View style={styles.stack}>
-        <View style={styles.controls}>
-          <View
-            style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.line }]}
-          >
-            <Search size={18} color={theme.meta} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder={t('ownerMembers.search')}
-              placeholderTextColor={theme.meta}
-              accessibilityLabel={t('ownerMembers.search')}
-              style={[styles.input, { color: theme.text }]}
-            />
-            {search ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerMembers.clearSearch')}
-                onPress={() => setSearch('')}
-                style={styles.xHit}
+        {outer ? null : (
+          <>
+            <View style={styles.controls}>
+              <View
+                style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.line }]}
               >
-                <X size={16} color={theme.meta} />
-              </Pressable>
-            ) : null}
-          </View>
-          {showExport ? (
-            <Button
-              label={t('ownerMembers.export')}
-              tone="secondary"
-              onPress={() => void exportCsv()}
-              disabled={items.length === 0}
-            />
-          ) : null}
-        </View>
+                <Search size={18} color={theme.meta} />
+                <TextInput
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder={t('ownerMembers.search')}
+                  placeholderTextColor={theme.meta}
+                  accessibilityLabel={t('ownerMembers.search')}
+                  style={[styles.input, { color: theme.text }]}
+                />
+                {search ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('ownerMembers.clearSearch')}
+                    onPress={() => setSearch('')}
+                    style={styles.xHit}
+                  >
+                    <X size={16} color={theme.meta} />
+                  </Pressable>
+                ) : null}
+              </View>
+              {
+                <Button
+                  label={t('ownerMembers.export')}
+                  tone="secondary"
+                  onPress={() => void exportCsv()}
+                  disabled={items.length === 0}
+                />
+              }
+            </View>
 
-        {/* Tags come from what guests did (visits, rewards, time away), never typed in. */}
-        <PageTabs<TagFilter>
-          label={t('ownerMembers.filter')}
-          value={tag}
-          onChange={setTag}
-          tabs={[
-            { id: 'all', label: t('ownerMembers.tags.all') },
-            ...TAGS.map((id) => ({
-              id,
-              label: t(`ownerMembers.tags.${id}`),
-            })),
-          ]}
-        />
+            {/* Tags come from what guests did (visits, rewards, time away), never typed in. */}
+            <PageTabs<TagFilter>
+              label={t('ownerMembers.filter')}
+              value={tag}
+              onChange={setTag}
+              tabs={[
+                { id: 'all', label: t('ownerMembers.tags.all') },
+                ...TAGS.map((id) => ({
+                  id,
+                  label: t(`ownerMembers.tags.${id}`),
+                })),
+              ]}
+            />
+          </>
+        )}
 
         {items.length === 0 ? (
           <EmptyCard

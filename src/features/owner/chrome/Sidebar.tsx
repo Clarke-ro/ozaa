@@ -7,23 +7,19 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
-import { CravinsMark } from '../kit/CravinsMark';
 import { NavRow } from './NavRow';
-import { PlanBadge } from './PlanBadge';
 import { SidebarFooter } from './SidebarFooter';
 import { isCurrent, isSettingsPage, settingsHome, sidebarGroups } from './nav';
 import { useNavCounts } from './useNavCounts';
 import { useOwnerPrefs } from '../data/ownerPrefs';
 
-// The mark is in the "micro" logo tier (32 px or less, brand.md section 1).
-const MARK = tokens.space[8];
-
 /**
- * Wide screens only. A light column on the card colour, split from the light orange page by a thin
- * line, with the daily pages in groups (main, sales, guests), then one Settings row for the venue
- * and account pages, which list themselves in tabs across the settings pages. The open page sits in a
- * pale orange pill. Folds to an icon rail (counts become dots), and remembers that choice. The
- * owner button at the foot opens profile and settings, where Help and sign out live.
+ * Wide screens only (sidebar draft B, Clarke, 1 Dec 2026). It sits straight on the warm grey shell,
+ * with no edge, beside the page's rounded sheet, so the two read as one. The daily pages come in
+ * groups (Main, Service, Growth, Guests), then one Settings row for the venue and account pages.
+ * The open page sits on a white pill. Folds to an icon rail (counts become dots), and remembers
+ * that choice. The card at the foot carries the Cravins mark, who is signed in and the plan, and
+ * opens their profile and settings, where Help and sign out live.
  */
 export function Sidebar() {
   const theme = useTheme();
@@ -42,22 +38,11 @@ export function Sidebar() {
         styles.side,
         {
           width: collapsed ? tokens.owner.rail : tokens.owner.sidebar,
-          backgroundColor: theme.surface,
-          borderRightColor: theme.line,
-          paddingTop: insets.top + tokens.space[4],
+          paddingTop: insets.top + tokens.space[3],
         },
       ]}
     >
       <View style={[styles.head, collapsed && styles.headRail]}>
-        {collapsed ? null : (
-          <View style={styles.brand}>
-            <CravinsMark size={MARK} />
-            <Text variant="title" accessibilityRole="header" style={styles.word}>
-              {t('ownerChrome.brand')}
-            </Text>
-            <PlanBadge />
-          </View>
-        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={collapsed ? t('ownerChrome.expand') : t('ownerChrome.collapse')}
@@ -76,7 +61,7 @@ export function Sidebar() {
             // Canvas: open, groups are split by their names alone; folded, by a thin line.
             style={[
               styles.group,
-              collapsed && index > 0 && [styles.ruled, { borderTopColor: theme.wash }],
+              collapsed && index > 0 && [styles.ruled, { borderTopColor: theme.line }],
             ]}
           >
             {/* The main group needs no label; the groups after it are named. Folded, the line between groups is enough. */}
@@ -84,7 +69,8 @@ export function Sidebar() {
               <Text
                 variant="caption"
                 accessibilityRole="header"
-                style={[styles.groupLabel, { color: theme.meta }]}
+                // grey600, not grey500: the shell is darker than a card, so the lighter grey fails 4.5:1.
+                style={[styles.groupLabel, { color: theme.muted }]}
               >
                 {t(`owner.navGroups.${group}`).toUpperCase()}
               </Text>
@@ -103,7 +89,7 @@ export function Sidebar() {
           </View>
         ))}
         {/* The venue and account pages live inside Settings, behind one row (Clarke, 30 Nov 2026). */}
-        <View style={[styles.group, styles.ruled, styles.settings, { borderTopColor: theme.wash }]}>
+        <View style={[styles.group, styles.settings]}>
           <NavRow
             id="settings"
             href={settingsHome(role)}
@@ -120,22 +106,10 @@ export function Sidebar() {
 }
 
 const styles = StyleSheet.create({
-  side: {
-    flexGrow: 0,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: tokens.space[3],
-    gap: tokens.space[2],
-  },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: tokens.space[1],
-    paddingBottom: tokens.space[2],
-  },
-  headRail: { justifyContent: 'center', paddingLeft: 0 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-  word: { fontFamily: fontFamily.strong },
+  side: { flexGrow: 0, paddingHorizontal: tokens.space[3], gap: tokens.space[1] },
+  // The fold button alone at the top, on the right; the brand lives in the card at the foot.
+  head: { flexDirection: 'row', justifyContent: 'flex-end' },
+  headRail: { justifyContent: 'center' },
   toggle: {
     minWidth: tokens.touchTarget,
     minHeight: tokens.touchTarget,

@@ -38,7 +38,10 @@ export type OwnerNavId =
 
 // The sidebar groups, top to bottom. `personal` (your profile and settings) isn't in the list:
 // it sits behind the owner button at the bottom of the sidebar, and in More on a phone.
-export type NavGroup = 'main' | 'sales' | 'guests' | 'venue' | 'account' | 'personal' | 'previews';
+// Sidebar draft B (Clarke, 1 Dec 2026): daily work in Main, the room in Service, selling more in
+// Growth, then Guests. Venue, account and personal sit behind the Settings row.
+export type NavGroup =
+  'main' | 'service' | 'growth' | 'guests' | 'venue' | 'account' | 'personal' | 'previews';
 
 export type OwnerNavItem = {
   id: OwnerNavId;
@@ -77,27 +80,27 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     roles: ['owner', 'manager', 'waiter', 'viewer'],
     group: 'main',
   },
-  { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
-  { id: 'tables', href: '/owner/tables', roles: DESK, group: 'main' },
-  { id: 'links', href: '/owner/links', roles: DESK, group: 'main' },
-  { id: 'notice', href: '/owner/notice', roles: DESK, group: 'main' },
-  { id: 'insights', href: '/owner/insights', roles: DESK, group: 'main' },
   {
     id: 'orders',
     href: '/owner/orders',
     roles: ['owner', 'manager', 'waiter', 'kitchen'],
-    group: 'sales',
+    group: 'main',
   },
-  { id: 'sales', href: '/owner/sales', roles: DESK, group: 'sales' },
-  { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'sales' },
-  { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'sales' },
+  { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
+  { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'service' },
+  { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'service' },
   {
     id: 'scan',
     href: '/owner/scan',
     roles: ['owner', 'manager', 'waiter', 'staff_scanner'],
-    group: 'sales',
+    group: 'service',
   },
-  { id: 'promos', href: '/owner/promos', roles: DESK, group: 'sales' },
+  { id: 'tables', href: '/owner/tables', roles: DESK, group: 'service' },
+  { id: 'sales', href: '/owner/sales', roles: DESK, group: 'growth' },
+  { id: 'insights', href: '/owner/insights', roles: DESK, group: 'growth' },
+  { id: 'promos', href: '/owner/promos', roles: DESK, group: 'growth' },
+  { id: 'links', href: '/owner/links', roles: DESK, group: 'growth' },
+  { id: 'notice', href: '/owner/notice', roles: DESK, group: 'growth' },
   { id: 'customers', href: '/owner/customers', roles: DESK, group: 'guests' },
   { id: 'loyalty', href: '/owner/loyalty', roles: FRONT, group: 'guests' },
   { id: 'feedback', href: '/owner/feedback', roles: DESK, group: 'guests' },
@@ -122,7 +125,8 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
 
 export const NAV_GROUPS: readonly NavGroup[] = [
   'main',
-  'sales',
+  'service',
+  'growth',
   'guests',
   'venue',
   'account',

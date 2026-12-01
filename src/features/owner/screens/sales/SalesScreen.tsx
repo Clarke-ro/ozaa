@@ -89,7 +89,6 @@ export function SalesScreen() {
     <OwnerPage
       width="mid"
       title={t('owner.sales')}
-      subtitle={t('ownerSales.lead')}
       action={
         <Button
           label={t('ownerSales.export')}

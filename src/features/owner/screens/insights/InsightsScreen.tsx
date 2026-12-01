@@ -67,7 +67,6 @@ export function InsightsScreen() {
     <OwnerPage
       width="mid"
       title={t('owner.insights')}
-      subtitle={t('ownerInsights.lead')}
       action={
         r?.sample ? <StatusPill label={t('ownerDash.sample')} tone="neutral" boxed /> : undefined
       }

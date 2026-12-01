@@ -10,13 +10,12 @@ import { LocationSwitcher } from './LocationSwitcher';
 import { NotificationBell } from './NotificationBell';
 
 /**
- * The top of every owner page, sitting on the page itself: a bold title with an optional grey
- * line under it on the left, and the screen's one action and the bell on the right. On phones
- * the grey line goes under the whole row, so it is never squeezed beside the action.
- * A page opened from another one (one order, one customer) gets a small Back link above the
- * title on wide screens. Phones use the system back gesture instead (Clarke, 2026-11-14).
- * Wide screens also show where the page sits ("Menu ›") before the title, and the venue pill on
- * the far right, as in Clarke's Chowdeck screens (30 Nov 2026).
+ * The top of every owner page, sitting on the page itself: the title on the left; on the right
+ * the page's tools (search, period), its one action and the bell, then the venue pill on wide
+ * screens. Buttons here are 40 px, as slim as the venue pill (Clarke, 1 Dec 2026). A page opened
+ * from another one (one order, one customer) gets a small Back link above the title on wide
+ * screens and a grey line under it saying which one. Phones use the system back gesture instead
+ * (Clarke, 2026-11-14), and put the grey line under the whole row.
  */
 export function PageHeader({
   title,
@@ -25,11 +24,11 @@ export function PageHeader({
   bell,
   back,
   compact,
-  crumb,
+  tools,
 }: {
   title: string;
-  /** The page's group, shown grey before the title on wide screens: "Menu › Dishes". */
-  crumb?: string;
+  /** Search or a period picker, before the action. */
+  tools?: ReactNode;
   subtitle?: string;
   action?: ReactNode;
   bell: boolean;
@@ -62,24 +61,20 @@ export function PageHeader({
       ) : null}
       <View style={styles.head}>
         <View style={styles.words}>
-          <View style={styles.titleRow}>
-            {wide && crumb ? (
-              <Text style={[styles.crumb, { color: theme.muted }]}>{`${crumb}  ›`}</Text>
-            ) : null}
-            <Text
-              variant="title"
-              accessibilityRole="header"
-              numberOfLines={2}
-              style={[styles.title, compact && styles.compact]}
-            >
-              {title}
-            </Text>
-          </View>
+          <Text
+            variant="title"
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={[styles.title, compact && styles.compact]}
+          >
+            {title}
+          </Text>
           {wide ? lead : null}
         </View>
+        {tools ? <View style={styles.tools}>{tools}</View> : null}
         {action ? (
-          // Phones: header buttons go slim (40 px) so the title row stays light.
-          <SlimButtons.Provider value={!wide}>
+          // Header buttons are slim (40 px) everywhere, as small as the venue pill.
+          <SlimButtons.Provider value>
             <View style={styles.side}>{action}</View>
           </SlimButtons.Provider>
         ) : null}
@@ -105,8 +100,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
   words: { flex: 1, gap: tokens.space[1] },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: tokens.space[2] },
-  crumb: { fontSize: 15, lineHeight: 20 },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   // Large type reads loose, so it is tracked in a little (apple-motion §15); body text stays at 0.
   title: {
     fontSize: tokens.owner.pageTitle.size,

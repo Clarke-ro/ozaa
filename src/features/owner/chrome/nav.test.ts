@@ -143,25 +143,19 @@ describe('isTabRoot', () => {
 });
 
 describe('sidebar groups', () => {
-  test('the owner sidebar runs Main, Sales, Guests, Venue, then Account', () => {
+  // Sidebar draft B (Clarke, 1 Dec 2026): Main, Service, Growth and Guests, then Settings.
+  test('the owner sidebar runs Main, Service, Growth, Guests, Venue, then Account', () => {
     const groups = navGroups('owner').map((entry) => entry.group);
-    expect(groups).toEqual(['main', 'sales', 'guests', 'venue', 'account']);
+    expect(groups).toEqual(['main', 'service', 'growth', 'guests', 'venue', 'account']);
   });
 
   test('each group holds the pages the canvas puts there', () => {
     const byGroup = Object.fromEntries(
       navGroups('owner').map((entry) => [entry.group, entry.items.map((item) => item.id)]),
     );
-    expect(byGroup.main).toEqual([
-      'dashboard',
-      'notifications',
-      'menu',
-      'tables',
-      'links',
-      'notice',
-      'insights',
-    ]);
-    expect(byGroup.sales).toEqual(['orders', 'sales', 'floor', 'calls', 'scan', 'promos']);
+    expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'menu']);
+    expect(byGroup.service).toEqual(['floor', 'calls', 'scan', 'tables']);
+    expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
     expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
@@ -195,7 +189,12 @@ describe('sidebar groups', () => {
 // one Settings row; inside, tabs list them with your own profile last.
 describe('settings', () => {
   test('the sidebar keeps the daily pages and ends on one Settings row', () => {
-    expect(sidebarGroups('owner').map((entry) => entry.group)).toEqual(['main', 'sales', 'guests']);
+    expect(sidebarGroups('owner').map((entry) => entry.group)).toEqual([
+      'main',
+      'service',
+      'growth',
+      'guests',
+    ]);
   });
 
   test('the settings tabs hold the venue, account and personal pages, in that order', () => {

@@ -1,19 +1,24 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { VenueImage } from '@/ui/VenueImage';
 import { usePathname } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react-native';
+import { api } from '@/lib/api';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
+import { ownerKeys } from '../data/keys';
 import { useMe } from '../data/useMe';
+import { CravinsMark } from '../kit/CravinsMark';
+import { planById } from '../screens/billing/plans';
 import { useGoTo } from './NavRow';
 import { isCurrent } from './nav';
 
 /**
- * The owner button at the foot of the sidebar: who is signed in, and the way to their profile
- * and settings (Help and sign out live there too). Folded, only the photo or initial shows.
+ * The card at the foot of the sidebar (sidebar draft B, Clarke, 1 Dec 2026): the Cravins mark, who
+ * is signed in and the plan ("Free plan"), and the way to their profile and settings (Help and
+ * sign out live there too). Folded, only the mark shows.
  */
 export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
   const theme = useTheme();
@@ -27,14 +32,18 @@ export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
     ? [me.data.firstName, me.data.lastName].filter(Boolean).join(' ')
     : sessionName;
   const roleLabel = t(`ownerSettings.roles.${role}`);
-  const photo = me.data?.photo?.url;
+  const business = useQuery({
+    queryKey: ownerKeys.business(),
+    queryFn: () => api.ownerGetBusiness(),
+  });
+  const plan = business.data ? planById(business.data.business.plan) : undefined;
   const here =
     isCurrent(path, '/owner/settings') ||
     isCurrent(path, '/owner/help') ||
     isCurrent(path, '/owner/profile');
 
   return (
-    <View style={[styles.foot, { borderTopColor: theme.line }]}>
+    <View style={styles.foot}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('ownerChrome.ownerButton', {
@@ -48,28 +57,23 @@ export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
           collapsed && styles.rail,
           {
             borderColor: here ? theme.text : theme.line,
-            backgroundColor: here ? theme.tint : pressed ? theme.wash : theme.surface,
+            backgroundColor: pressed ? theme.wash : theme.surface,
           },
         ]}
       >
-        {photo ? (
-          <VenueImage url={photo} alt="" style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, { backgroundColor: theme.tint }]}>
-            <Text variant="body-strong" style={{ color: theme.badgeInk }}>
-              {(name || '?').charAt(0).toUpperCase()}
-            </Text>
-          </View>
-        )}
+        {/* The mark is in the "micro" logo tier (32 px or less, brand.md section 1). */}
+        <CravinsMark size={MARK} />
         {collapsed ? null : (
           <>
             <View style={styles.text}>
               <Text variant="body-strong" numberOfLines={1}>
-                {name}
+                {name ? `${name} · ${roleLabel}` : roleLabel}
               </Text>
-              <Text variant="caption" numberOfLines={1} style={{ color: theme.meta }}>
-                {roleLabel}
-              </Text>
+              {plan ? (
+                <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
+                  {t('ownerChrome.plan', { plan: plan.name })}
+                </Text>
+              ) : null}
             </View>
             <ChevronRight size={16} color={theme.meta} />
           </>
@@ -79,31 +83,20 @@ export function SidebarFooter({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-const AVATAR = tokens.space[8];
+const MARK = tokens.space[8];
 
 const styles = StyleSheet.create({
-  foot: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: tokens.space[3],
-    paddingBottom: tokens.space[4],
-  },
+  foot: { paddingTop: tokens.space[2], paddingBottom: tokens.space[2] },
   row: {
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[3],
     paddingHorizontal: tokens.space[2],
-    borderRadius: tokens.radius.md,
+    borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
   rail: { justifyContent: 'center', paddingHorizontal: 0, borderWidth: 0 },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: tokens.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   text: { flex: 1, minWidth: 0 },
 });

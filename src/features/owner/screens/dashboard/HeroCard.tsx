@@ -30,7 +30,7 @@ export function HeroCard({
   link: string;
   /** Missing when this person may not open the page behind the number. */
   onPress?: () => void;
-  /** Phones: no 192 px minimum and tighter padding, so the card is only as tall as its words. */
+  /** Phones: no 136 px minimum and tighter padding, so the card is only as tall as its words. */
   compact?: boolean;
 }) {
   const bg = CHARCOAL;

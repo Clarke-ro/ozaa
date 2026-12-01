@@ -37,3 +37,10 @@ export function useOwnerLayout(): OwnerLayout {
     cardPad: wide ? o.controls.cardPadding : tokens.space[4],
   };
 }
+
+/**
+ * Sidebar draft B (Clarke, 1 Dec 2026): the sidebar sits on a warm grey one step darker than the
+ * page, and each page is a rounded sheet beside it, so the two read as one surface. Text on it
+ * stays above 4.5:1 (black, and the grey600 group names).
+ */
+export const SHELL = { light: '#E9E9E4', dark: '#060607' } as const;

@@ -11,7 +11,9 @@ import { PageTabs } from '../../chrome/PageTabs';
 import { ConfirmDialog, HeaderAdd, Segmented } from '../../kit';
 import { LiveMenu, type Audience } from './live/LiveMenu';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
+import { filterDishes } from './deskFilter';
 import { MenuListView } from './MenuListView';
+import { MenuToolbar } from './MenuToolbar';
 import { PricesSheet } from './PricesSheet';
 import { SectionEditor } from './SectionEditor';
 import { SectionsSheet } from './SectionsSheet';
@@ -47,6 +49,8 @@ export function MenuScreen() {
   const [audience, setAudience] = useState<Audience>('online');
   // The section tab: "all", or one section's id.
   const [section, setSection] = useState('all');
+  // The search in the header.
+  const [query, setQuery] = useState('');
   const [editingSection, setEditingSection] = useState<MenuCategory | null | undefined>(undefined);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -58,6 +62,12 @@ export function MenuScreen() {
   // Food sections first, then drinks, each in the order guests see them.
   const sections = [...desk.sectionsOf('food'), ...desk.sectionsOf('drinks')];
   const sectionCount = (id: string) => all.filter((i) => i.categoryId === id).length;
+  // The dishes the list shows right now: what the ⋮ actions and Change prices work on.
+  const shown = filterDishes(
+    all,
+    sections.map((s) => s.id),
+    { status: 'all', section, query },
+  );
   // Dishes open on their own page (canvas), so the menu keeps its scroll place behind them.
   const addDish = (sectionId?: string) =>
     router.push(sectionId ? `/owner/menu/dish/new?section=${sectionId}` : '/owner/menu/dish/new');
@@ -79,16 +89,12 @@ export function MenuScreen() {
       dishes={all}
       currency={desk.currency}
       timeZone={desk.timeZone}
-      busy={desk.setAll.isPending || desk.setPrices.isPending}
+      query={query}
+      onQuery={setQuery}
       onAddDish={addDish}
       onEditDish={editDish}
       onToggleDish={(item) => desk.toggle.mutate(item)}
       onNewSection={() => setEditingSection(null)}
-      onSections={() => setSectionsOpen(true)}
-      onAllOff={(items) => setPending({ kind: 'soldOut', items })}
-      onAllOn={(items) => desk.setAll.mutate({ items, available: true })}
-      onPrices={setPricing}
-      onLibrary={() => setLibraryOpen(true)}
       onReorder={(dishes, orderedIds) => desk.reorderDishes.mutate({ dishes, orderedIds })}
     />
   );
@@ -111,7 +117,6 @@ export function MenuScreen() {
     <OwnerPage
       width="mid"
       title={t('owner.menu')}
-      subtitle={t('ownerMenu.lead')}
       // The section tabs filter the list, so they show wherever the list does.
       tabs={
         sections.length > 0 && (split || mode === 'list') ? (
@@ -123,6 +128,21 @@ export function MenuScreen() {
               { id: 'all', label: t('ownerMenu.filter.all') },
               ...sections.map((x) => ({ id: x.id, label: x.name.en })),
             ]}
+          />
+        ) : undefined
+      }
+      // Search and the ⋮ menu sit in the header, before Add dish (Clarke, 1 Dec 2026).
+      tools={
+        sections.length > 0 && (split || mode === 'list') ? (
+          <MenuToolbar
+            query={query}
+            onQuery={setQuery}
+            busy={desk.setAll.isPending || desk.setPrices.isPending}
+            onSections={() => setSectionsOpen(true)}
+            onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
+            onAllOn={() => desk.setAll.mutate({ items: shown, available: true })}
+            onPrices={() => setPricing(shown)}
+            onLibrary={() => setLibraryOpen(true)}
           />
         ) : undefined
       }

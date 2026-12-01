@@ -43,7 +43,7 @@ export function BusinessScreen() {
     : t('ownerBusiness.closedToday');
 
   return (
-    <OwnerPage title={t('owner.business')} subtitle={t('ownerLead.business')}>
+    <OwnerPage title={t('owner.business')}>
       <DeskWait loading={data.isPending} error={data.isError} onRetry={() => void data.refetch()}>
         {business ? (
           <BusinessDetails

@@ -8,7 +8,7 @@
     "enter": "Enter",
     "sample": "Sample code is 123456.",
     "sampleLogin": "{{venue}} · {{name}} ({{role}})",
-    "dashboard": "Today",
+    "dashboard": "Overview",
     "floor": "Floor",
     "orders": "Orders",
     "calls": "Calls",
@@ -192,12 +192,13 @@
     "back": "Back",
     "navGroups": {
       "main": "Main",
-      "sales": "Sales",
       "guests": "Guests",
       "venue": "Venue",
       "account": "Account",
       "personal": "You",
-      "previews": "Coming later"
+      "previews": "Coming later",
+      "service": "Service",
+      "growth": "Growth"
     },
     "moreLead": "Everything else for running the venue.",
     "navHints": {
@@ -2072,7 +2073,6 @@
     "failed": "That didn't go through. Check the connection and try again."
   },
   "ownerChrome": {
-    "brand": "Cravins",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "help": "Help",

@@ -77,7 +77,6 @@ export function LinksScreen() {
   return (
     <OwnerPage
       title={t('owner.links')}
-      subtitle={t('ownerLinks.lead')}
       action={<Button label={t('ownerLinks.add')} onPress={() => setEditing(null)} />}
     >
       <DeskWait

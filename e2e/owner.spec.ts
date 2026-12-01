@@ -4,7 +4,7 @@ import { SERVER } from './tags';
 
 // The owner's phone tabs (see tabsFor in src/features/owner/chrome/nav.ts).
 const tabs = [
-  ['Today', 'owner-dashboard'],
+  ['Overview', 'owner-dashboard'],
   ['Orders', 'owner-orders'],
   ['Menu', 'owner-menu'],
   ['Loyalty', 'owner-loyalty'],

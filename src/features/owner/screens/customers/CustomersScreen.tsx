@@ -1,18 +1,21 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { Button } from '@/ui/Button';
 import { useOwnerLayout } from '../../chrome/layout';
 import { ownerKeys } from '../../data/keys';
-import { downloadCsv, FigureRow } from '../../kit';
+import { downloadCsv, FigureRow, SearchBox } from '../../kit';
+import { PageTabs } from '../../chrome/PageTabs';
 import { customersCsv } from './customersCsv';
 import { useOwnerSession } from '@/features/session';
 import { OwnerPage } from '../../chrome/OwnerPage';
-import { CustomerList } from './CustomerList';
+import { CustomerList, TAGS, type TagFilter } from './CustomerList';
 
 /**
- * Customers who joined the loyalty card (design canvas): Export CSV in the header, three figures
- * (members, new in the last 30 days, and how many came more than once), then the member list.
+ * Customers who joined the loyalty card. The header holds the search and Export CSV; the tag tabs
+ * sit under the title, then three figures (members, new in the last 30 days, and how many came
+ * more than once), then the member list (Clarke, 1 Dec 2026).
  */
 export function CustomersScreen() {
   const { t, i18n } = useTranslation();
@@ -33,11 +36,27 @@ export function CustomersScreen() {
   const total = all.data?.totalCount ?? items.length;
   const repeat = items.filter((c) => (c.visitCount ?? 0) >= 2).length;
   const n = (v: number) => v.toLocaleString(i18n.language);
+  const [search, setSearch] = useState('');
+  const [tag, setTag] = useState<TagFilter>('all');
   return (
     <OwnerPage
       width="mid"
       title={t('owner.customers')}
-      subtitle={t('ownerLead.customers')}
+      tools={
+        <SearchBox value={search} onChange={setSearch} label={t('ownerMembers.search')} fixed />
+      }
+      // Tags come from what guests did (visits, rewards, time away), never typed in.
+      tabs={
+        <PageTabs<TagFilter>
+          label={t('ownerMembers.filter')}
+          value={tag}
+          onChange={setTag}
+          tabs={[
+            { id: 'all', label: t('ownerMembers.tags.all') },
+            ...TAGS.map((id) => ({ id, label: t(`ownerMembers.tags.${id}`) })),
+          ]}
+        />
+      }
       action={
         <Button
           label={t('ownerMembers.export')}
@@ -72,7 +91,7 @@ export function CustomersScreen() {
           ]}
         />
       ) : null}
-      <CustomerList venueId={venueId} showExport={false} />
+      <CustomerList venueId={venueId} search={search} tag={tag} />
     </OwnerPage>
   );
 }
