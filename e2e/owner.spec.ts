@@ -38,6 +38,19 @@ const moreItems = [
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
+// On wide screens these live inside Settings: the sidebar's Settings row, then a tab (short name).
+const settingsTabs: Record<string, string> = {
+  'Business and locations': 'Business',
+  Branding: 'Branding',
+  Services: 'Services',
+  'Online ordering': 'Online ordering',
+  'Social links': 'Socials',
+  Staff: 'Staff',
+  'Scanner devices': 'Devices',
+  Integrations: 'Integrations',
+  Billing: 'Billing',
+};
+
 async function waitLoaded(page: Page) {
   await page.waitForTimeout(350);
   // Only the loading skeletons. Other progress bars (the setup checklist on Today) stay on screen.
@@ -94,9 +107,15 @@ test(
 test('owner screens on tablet (1024x768) use the sidebar', SERVER, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await signInAsOwner(page, true);
-  // Settings isn't a sidebar row: the owner button at the foot of the sidebar opens it.
+  // Your own profile isn't a sidebar row: the owner button at the foot of the sidebar opens it.
   for (const [label, name] of [...tabs, ...moreItems].filter(([label]) => label !== 'Settings')) {
-    await page.getByRole('button', { name: label, exact: true }).first().click();
+    const tab = settingsTabs[label];
+    if (tab) {
+      await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+      await page.getByRole('tab', { name: tab, exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: label, exact: true }).first().click();
+    }
     await waitLoaded(page);
     await page.screenshot({ path: `test-results/${name}-tablet.png`, fullPage: false });
   }

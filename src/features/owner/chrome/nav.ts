@@ -107,9 +107,9 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'services', href: '/owner/services', roles: DESK, group: 'venue' },
   { id: 'ordering', href: '/owner/ordering', roles: DESK, group: 'venue' },
   { id: 'socials', href: '/owner/socials', roles: DESK, group: 'venue' },
-  { id: 'integrations', href: '/owner/integrations', roles: ['owner'], group: 'account' },
   { id: 'staff', href: '/owner/staff', roles: ['owner'], group: 'account' },
   { id: 'devices', href: '/owner/devices', roles: DESK, group: 'account' },
+  { id: 'integrations', href: '/owner/integrations', roles: ['owner'], group: 'account' },
   { id: 'billing', href: '/owner/billing', roles: ['owner'], group: 'account' },
   // Everyone signed in has a profile; the page shows only the parts their role may change.
   { id: 'settings', href: '/owner/settings', roles: ALL, group: 'personal' },
@@ -178,6 +178,31 @@ export function navGroups(
       items: allowed.filter((item) => item.group === group),
     }))
     .filter((entry) => entry.items.length > 0);
+}
+
+// Settings (Clarke, 30 Nov 2026, as Chowdeck): these groups leave the sidebar for one Settings
+// row; the settings pages list them in tabs across the top. More on a phone keeps them grouped.
+const SETTINGS_GROUPS: readonly NavGroup[] = ['venue', 'account', 'personal'];
+
+/** The sidebar's groups: the daily pages. Settings follows them as one row. */
+export function sidebarGroups(role: StaffRole): { group: NavGroup; items: OwnerNavItem[] }[] {
+  return navGroups(role).filter((entry) => !SETTINGS_GROUPS.includes(entry.group));
+}
+
+/** The settings tabs, in groups: venue pages, then team and money, then your own profile. */
+export function settingsGroups(role: StaffRole): { group: NavGroup; items: OwnerNavItem[] }[] {
+  return navGroups(role, true).filter((entry) => SETTINGS_GROUPS.includes(entry.group));
+}
+
+/** Where the Settings row goes: the first settings page this person may open. */
+export function settingsHome(role: StaffRole): string {
+  return settingsGroups(role)[0]?.items[0]?.href ?? '/owner/settings';
+}
+
+export function isSettingsPage(pathname: string): boolean {
+  return OWNER_NAV.some(
+    (item) => SETTINGS_GROUPS.includes(item.group) && matches(pathname, item.href),
+  );
 }
 
 function matches(pathname: string, href: string): boolean {

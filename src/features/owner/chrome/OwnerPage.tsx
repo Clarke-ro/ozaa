@@ -5,9 +5,12 @@ import { OfflineNote } from '@/ui/OfflineNote';
 import { useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { useOwnerLayout } from './layout';
-import { navFor } from './nav';
+import { usePathname } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { isSettingsPage, navFor } from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
+import { SettingsTabs } from './SettingsTabs';
 
 export { DeskWait, SkeletonBlock } from './DeskWait';
 
@@ -23,6 +26,8 @@ export function useGutter() {
  * row and its count do that job. Phones get a slim bar only when it holds a location switcher or
  * bell. Other phone pages start below the status bar, with no grey line under the title.
  * `width="form"` keeps settings and Today at a readable width; `wide` is for long lists.
+ * Settings pages on a wide screen get "Settings ›" before the title and slim tabs for the other
+ * settings pages under it (Clarke, 30 Nov 2026).
  */
 export function OwnerPage({
   title,
@@ -65,7 +70,12 @@ export function OwnerPage({
   const { wide, gutter } = useOwnerLayout();
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
   const mayNotify = navFor(role).some((item) => item.id === 'notifications');
-  const frame = { maxWidth: tokens.owner.page[width] + gutter * 2, paddingHorizontal: gutter };
+  const { t } = useTranslation();
+  const path = usePathname();
+  const inSettings = wide && isSettingsPage(path);
+  // Ten settings tabs need the 1000 px column to fit one row.
+  const column = inSettings && width === 'form' ? 'mid' : width;
+  const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
 
   return (
     <KeyboardAvoidingView
@@ -88,9 +98,9 @@ export function OwnerPage({
             bell={false}
             back={back}
             compact={compactTitle && !wide}
-            crumb={crumb}
+            crumb={crumb ?? (inSettings ? t('owner.settings') : undefined)}
           />
-          {tabs}
+          {tabs ?? (inSettings ? <SettingsTabs /> : null)}
         </View>
         {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
         <OfflineNote />

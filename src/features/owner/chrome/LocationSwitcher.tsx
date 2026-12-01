@@ -1,4 +1,3 @@
-import { splitLocationName } from './locationName';
 import { useRef, useState } from 'react';
 import {
   Modal,
@@ -11,7 +10,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Building2, Check, ChevronDown, ChevronRight, Plus } from 'lucide-react-native';
+import {
+  Building2,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronsUpDown,
+  Plus,
+} from 'lucide-react-native';
 import { VenueImage } from '@/ui/VenueImage';
 import type { Location } from '@/lib/api/types';
 import { api } from '@/lib/api';
@@ -23,22 +29,11 @@ import { hapticSelection } from '@/lib/haptics';
 import { ownerKeys } from '../data/keys';
 
 /** The location's own logo, or its first letter on a grey tile when it has none. Never the Cravins mark. */
-function LocationLogo({
-  location,
-  size,
-  round,
-  fallbackName,
-}: {
-  location: Location | undefined;
-  size: number;
-  round?: boolean;
-  /** For the first letter when the location itself isn't known. */
-  fallbackName?: string;
-}) {
+function LocationLogo({ location, size }: { location: Location | undefined; size: number }) {
   const theme = useTheme();
-  const box = { width: size, height: size, borderRadius: round ? size / 2 : tokens.radius.sm };
+  const box = { width: size, height: size, borderRadius: tokens.radius.sm };
   if (location?.logo?.url) return <VenueImage url={location.logo.url} alt="" style={box} />;
-  const letterOf = location?.name || fallbackName;
+  const letterOf = location?.name;
   return (
     <View style={[box, styles.initial, { backgroundColor: theme.wash }]}>
       {letterOf ? (
@@ -55,8 +50,8 @@ function LocationLogo({
 /**
  * Shows the active location. Tapping it drops one card over the page (nothing below moves) with a
  * pill per location, the current one ticked, then Add location and Manage locations.
- * `chip` sits in the phone bar on Today; `pill` sits at the right of a page title on wide screens
- * (name and area, then the logo, as in Clarke's Chowdeck screens).
+ * `chip` sits in the phone bar on Today; `pill` sits at the right of a page title on wide screens:
+ * one slim line, the venue's name and an up/down arrow (Clarke, 1 Dec 2026).
  */
 export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
   const theme = useTheme();
@@ -99,11 +94,6 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
     venue.data?.name ??
     (business.isPending || venue.isPending ? '' : t('ownerKit.chooseLocation'));
   const pill = variant === 'pill';
-  const parts = splitLocationName(name);
-  // Canvas: the venue on the first line, the area (from the name, else the city) under it.
-  const area =
-    parts.area ?? active?.city ?? active?.address1 ?? (venue.data?.location.label || null);
-  const count = t('ownerChrome.locationCount', { count: locations.length });
 
   return (
     <>
@@ -125,16 +115,11 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
         {pill ? null : <Building2 size={16} color={theme.text} />}
         <View style={pill ? styles.pillCopy : styles.chipCopy}>
           <Text variant="body-strong" numberOfLines={1} style={styles.name}>
-            {pill ? parts.title : name}
+            {name}
           </Text>
-          {pill && locations.length > 0 ? (
-            <Text variant="caption" numberOfLines={1} style={{ color: theme.meta }}>
-              {area ? `${area} · ${count}` : count}
-            </Text>
-          ) : null}
         </View>
         {pill ? (
-          <LocationLogo location={active} size={tokens.space[8]} round fallbackName={name} />
+          <ChevronsUpDown size={16} color={theme.muted} />
         ) : (
           <ChevronDown size={16} color={theme.meta} />
         )}
@@ -249,16 +234,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   chipCopy: { flexShrink: 1 },
-  // The header pill: 6 px round the logo, 16 px before the words.
+  // The header pill: one 40 px line, 16 px before the name, 12 px after the arrow.
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tokens.space[3],
+    gap: tokens.space[2],
     maxWidth: 280,
-    minHeight: tokens.touchTarget,
-    paddingVertical: 6,
+    height: 40,
     paddingLeft: tokens.space[4],
-    paddingRight: tokens.space[2],
+    paddingRight: tokens.space[3],
     borderRadius: tokens.radius.full,
     borderWidth: 1,
   },
