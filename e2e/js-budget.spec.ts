@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 // is the framework (React, React Native Web, Expo Router), so this is a ceiling, not a target:
 // it fails when a change makes the page heavier, and gets lowered when we make it lighter.
 // Measured on the mock build CI runs, after the venue has loaded, so the number is repeatable.
-const GUEST_HOME_BUDGET_KB = 510;
+const GUEST_HOME_BUDGET_KB = 490;
 
 test('the guest table home stays inside its JavaScript budget', async ({ page }) => {
   let bytes = 0;

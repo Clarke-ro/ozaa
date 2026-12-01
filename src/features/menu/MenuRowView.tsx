@@ -1,5 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MenuItem } from '@/lib/api/types';
+import type { Measurable } from './headingPositions';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { DishCard } from './DishCard';
@@ -21,8 +22,11 @@ export function MenuRowView({
   addFor,
   backFor,
   onHeadingY,
+  onHeadingNode,
   style,
 }: {
+  /** The heading itself, so the menu can measure it again when the content above it grows. */
+  onHeadingNode?: (sectionId: string, node: Measurable | null) => void;
   row: MenuRow<MenuItem>;
   store: boolean;
   columns: number;
@@ -43,6 +47,7 @@ export function MenuRowView({
         variant={store ? 'display-m' : 'title'}
         accessibilityRole="header"
         style={[styles.heading, store && [styles.storeHeading, heading], style]}
+        ref={(node) => onHeadingNode?.(row.key.slice(2), node)}
         onLayout={(event) => onHeadingY(row.key.slice(2), event.nativeEvent.layout.y)}
       >
         {row.title}

@@ -20,7 +20,11 @@ describe('guest menu text exists in English', () => {
 
 describe('every error message exists in English', () => {
   // A missing one shows the raw key on screen ("errors.unauthorized"), which a guest saw once.
-  const en = require('@/i18n/locales/en.json') as Record<string, unknown>;
+  // Owner-only errors (Paystack keys and the like) are worded in en.owner.json.
+  const en = {
+    ...(require('@/i18n/locales/en.json') as Record<string, unknown>),
+    ...(require('@/i18n/locales/en.owner.json') as Record<string, unknown>),
+  };
   const lookup = (key: string) =>
     key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], en);
   it.each(Object.entries(MESSAGES))('%s → %s', (_code, key) => {

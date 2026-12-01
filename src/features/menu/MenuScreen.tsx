@@ -33,6 +33,7 @@ import { PromoBanners } from './PromoBanners';
 import { promoBanners } from './promoBanners';
 import { PANEL_MAX, useStoreLayout } from './storeLayout';
 import { MenuRowView } from './MenuRowView';
+import { measureHeadings, type Measurable } from './headingPositions';
 import { CategoryCircles } from './CategoryCircles';
 import { canQuickAdd, searchItems } from '@/lib/dishLogic';
 import {
@@ -98,6 +99,9 @@ export function MenuScreen({
   const [current, setCurrent] = useState<string | null>(null);
   // Where each section's heading sits in the list, so the bar can jump to it and follow it.
   const headingY = useRef(new Map<string, number>());
+  // The headings themselves and the top of the content, to measure them again (headingPositions).
+  const headingNodes = useRef(new Map<string, Measurable>());
+  const contentTop = useRef<Measurable | null>(null);
   // The height of the sticky section bar, which a jump must land below.
   const [barHeight, setBarHeight] = useState(0);
   // After a tap on the bar, the picked section stays chosen while the list scrolls to it.
@@ -169,12 +173,20 @@ export function MenuScreen({
   };
   // The bar is pinned inside the list, so a jump lands just below it.
   const barOffset = barHeight;
+  // Measure the headings again, then keep what was found for the jump and the scroll-spy.
+  const remeasure = async () => {
+    if (!contentTop.current) return;
+    const found = await measureHeadings(contentTop.current, headingNodes.current);
+    found.forEach((y, id) => headingY.current.set(id, y));
+  };
   const jumpTo = (id: string) => {
     setCurrent(id);
     jumpingUntil.current = Date.now() + JUMP_MS;
-    const y = headingY.current.get(id);
-    if (y !== undefined)
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - barOffset), animated: true });
+    void remeasure().then(() => {
+      const y = headingY.current.get(id);
+      if (y !== undefined)
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - barOffset), animated: true });
+    });
   };
   // A tab for every section with something in it: an empty one would jump nowhere.
   const tabSections = sections.filter((c) => visible.some((d) => d.categoryId === c.id));
@@ -246,6 +258,10 @@ export function MenuScreen({
             addFor={(item) => (canOrder && canQuickAdd(item) ? () => quickAdd(item) : null)}
             backFor={back}
             onHeadingY={(id, y) => headingY.current.set(id, y)}
+            onHeadingNode={(id, node) => {
+              if (node) headingNodes.current.set(id, node);
+              else headingNodes.current.delete(id);
+            }}
             style={panel}
           />
         ))
@@ -294,7 +310,15 @@ export function MenuScreen({
         // Child 0 is the banners and Most ordered. Child 1 is the section bar, which stays on top.
         stickyHeaderIndices={[1]}
       >
-        <View key="header" collapsable={false}>
+        <View
+          key="header"
+          collapsable={false}
+          ref={(node) => {
+            contentTop.current = node;
+          }}
+          // Banners and Most ordered load after the menu, pushing every heading down.
+          onLayout={() => void remeasure()}
+        >
           {/* Outside the spaced group, so an empty slot (no order to follow) adds no gap. */}
           {hero}
           {listHeader}

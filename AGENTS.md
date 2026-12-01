@@ -58,6 +58,7 @@ Clarke is building Cravins, a QR table app for restaurants in Ghana. He is a **b
    - Read the docs for the installed SDK version before using an API.
 8. **Code shape:**
    - Group by feature (BUILD.md section 6). One component per file. Keep pure logic in plain `.ts` with tests.
+   - Copy: guest and shared words go in `src/i18n/locales/en.json`; owner app words go in `en.owner.json`, which only the owner app loads. Owner words in `en.json` add weight to every guest's page (`e2e/js-budget.spec.ts`).
    - Comment the non-obvious _why_ (Paystack rules, Ghana law, contrast maths, game tuning). Don't comment the obvious.
    - When a file grows past about 200 lines, refactor it into smaller ones.
 9. **Taste.** Black and white base. Orange (or the venue colour) only on buttons, icons and small accents. One filled button per screen. No gradients, emoji icons or decorative AI sparkle. After each screen, review it against the render and `design/brand.md` and remove anything that doesn't earn its place.
