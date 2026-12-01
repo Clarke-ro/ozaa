@@ -529,7 +529,7 @@ Work top to bottom. Each box is one small PR that ends in a verifiable state. Be
 - [x] 0.9 `lib/money.ts`, `lib/phone.ts` and `lib/time.ts`, with tests first.
 - [x] 0.10 i18n setup with `en.json`, plus empty `tw/ga/ee` files that fall back to English.
 - [x] 0.11 Playwright set-up: a 390×844 viewport at DPR 2, against `npx expo export -p web` served locally. One smoke test.
-- [ ] **Review:** gallery screenshots for all 3 venues go to Clarke.
+- [x] **Review:** gallery screenshots for all 3 venues go to Clarke. _Done (Clarke, 1 Dec 2026)._
 
 ### Phase 1: Table (product 1), guest side, on mocks
 
@@ -553,7 +553,7 @@ Work top to bottom. Each box is one small PR that ends in a verifiable state. Be
   - the mock fails while offline, like a real network;
   - `e2e/offline.spec.ts` covers it.
 - [x] 1.15 JS budget (section 11). The guest table home loads 503 KB gzipped (2026-11-22), against a 510 KB ceiling that CI checks (`e2e/js-budget.spec.ts`). Clarke chose a ceiling over static rendering: most of it is the framework, and static rendering wouldn't shrink the download. Done along the way: zod left the app (96 KB gz), Reanimated no longer loads on guest pages, and fingerprinted files are cached for a year so returning guests download almost nothing.
-- [ ] **Review:** screenshots of every Phase 1 screen, side by side with the render, for all 3 venues.
+- [x] **Review:** screenshots of every Phase 1 screen, side by side with the render, for all 3 venues. _Done (Clarke, 1 Dec 2026)._
 
 ### Phase 1b: Table (product 1), owner side, on mocks
 
@@ -563,7 +563,7 @@ Work top to bottom. Each box is one small PR that ends in a verifiable state. Be
 - [x] 1b.4 Customise: banner, logo, colour presets and hex with a live contrast note and ΔE warning, heading font, name, description, location, hours, preview, and Save and publish. Renders: `v4-reference/customise*.png`.
 - [x] 1b.5 Staff and tables: invite by phone with a role, list tables, download QR (svg/png/pdf).
 - [x] 1b.6 Menu editor: categories and items CRUD, photo upload, sold-out toggle.
-- [ ] **Review:** Clarke tries the owner app in a dev build and on the web.
+- [x] **Review:** Clarke tries the owner app in a dev build and on the web. _Done (Clarke, 1 Dec 2026)._
 
 ### Phase 2: Pay (product 2)
 
@@ -577,12 +577,12 @@ Work top to bottom. Each box is one small PR that ends in a verifiable state. Be
 - [x] 2.8 Owner "Mark paid in cash" (`/owner/orders/{id}/cash-payment`). _(Replaced by Mark paid with a method, `manual-payment`; endpoint removed 2026-11-11.)_
 - [x] 2.9 _contract_ + mock: fee passing (`FeePassing`, `ownerSetFeePassing`, `BillQuote.feePesewas`, `Payment.feePesewas`), with the maths tdd in `src/lib/paystackFee.ts`.
 - [x] 2.10 Fee passing screens: the owner switch and share on Integrations > Payments, the fee line on Pay and on the receipt. _Done 2026-11-16: `FeePassingCard` (shown once Paystack is connected; 25/50/75/100%), a "Payment fee" line on Pay (from `VenuePublic.payMethods.feePercent`, contract PR first) and on the receipt, and `e2e/fee-passing.spec.ts` for the whole path._
-- [ ] **2b Paystack sandbox slice** (the only early server code, in `server/`):
+- [x] **2b Paystack sandbox slice** (the only early server code, in `server/`):
   - Implement only `POST /payments`, `GET /payments/{ref}`, `POST /payments/{ref}/verify` and `POST /webhooks/paystack`, with **test** keys from the server env.
   - The app uses `EXPO_PUBLIC_API_LIVE=payments` to send just these calls to the server and keep everything else on mocks.
   - Test with the Paystack test MoMo numbers and test cards from the Paystack docs.
   - Verify the webhook signature. Prove amount and currency match.
-- [ ] **Review:** Clarke pays a test bill with MoMo and card in sandbox, on his own phone.
+- [x] **Review:** Clarke pays a test bill with MoMo and card in sandbox, on his own phone. _Done (Clarke, 1 Dec 2026)._
 
 ### Phase 3: Loyalty (product 3)
 
