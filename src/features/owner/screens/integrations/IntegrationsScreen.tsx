@@ -39,7 +39,7 @@ export function IntegrationsScreen() {
   });
   const data = settings.data;
   return (
-    <OwnerPage title={t('owner.integrations')} subtitle={t('ownerPay.lead')}>
+    <OwnerPage width="wide" title={t('owner.integrations')} subtitle={t('ownerPay.lead')}>
       <DeskWait
         loading={settings.isPending}
         error={settings.isError}

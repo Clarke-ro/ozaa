@@ -54,6 +54,7 @@ export function OrdersScreen() {
     <OwnerPage
       title={t('owner.orders')}
       subtitle={t('ownerOrders.lead')}
+      width="wide"
       action={
         <View style={styles.actions}>
           <PeriodSelect<OrderRange>

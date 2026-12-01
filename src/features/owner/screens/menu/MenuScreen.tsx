@@ -109,6 +109,7 @@ export function MenuScreen() {
 
   return (
     <OwnerPage
+      width="mid"
       title={t('owner.menu')}
       subtitle={t('ownerMenu.lead')}
       // The section tabs filter the list, so they show wherever the list does.
@@ -255,7 +256,6 @@ export function MenuScreen() {
 
 const styles = StyleSheet.create({
   split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[10] },
-  // The list takes the room the preview leaves, so the page keeps the same margins as the others.
-  list: { flex: 1, minWidth: 0 },
+  list: { flex: 1, maxWidth: 600, minWidth: 0 },
   aside: { width: 360, gap: tokens.space[4] },
 });
