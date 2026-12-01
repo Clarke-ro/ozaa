@@ -2297,7 +2297,42 @@
     "part": "{{step}} · {{part}} of {{total}}",
     "continue": "Continue",
     "save": "Save",
-    "done": "Done"
+    "done": "Done",
+    "kind": {
+      "title": "What kind of place is it?",
+      "restaurant": {
+        "name": "Restaurant",
+        "sub": "Sit-down meals and takeaway"
+      },
+      "chop_bar": {
+        "name": "Chop bar",
+        "sub": "Local dishes, served fast"
+      },
+      "cafe": {
+        "name": "Café",
+        "sub": "Coffee, tea and light bites"
+      },
+      "bakery": {
+        "name": "Bakery",
+        "sub": "Bread, pastries and cakes"
+      },
+      "fast_food": {
+        "name": "Fast food",
+        "sub": "Quick bites and street food"
+      },
+      "bar": {
+        "name": "Bar",
+        "sub": "Drinks first, food on the side"
+      },
+      "lounge": {
+        "name": "Lounge",
+        "sub": "Grills, drinks and music"
+      },
+      "catering": {
+        "name": "Catering",
+        "sub": "Food for events and offices"
+      }
+    }
   },
   "ownerLinks": {
     "lead": "Extra buttons on your guest page, like reservations or your website",

@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
-import { cardStyle } from '../../kit';
+import { ListCard } from '../../kit';
 import type { Step } from './setupFlow';
 
 /**
@@ -64,14 +64,14 @@ export function SetupHub({
           {t('ownerSetup.hub.progress', { done, total })}
         </Text>
       </View>
-      <View style={styles.rows}>
+      <ListCard>
         {items.map(({ step, done: isDone }) => (
           <Pressable
             key={step}
             accessibilityRole="button"
             accessibilityLabel={`${t(`ownerSetup.steps.${step}`)}, ${t(isDone ? 'ownerSetup.hub.edit' : 'ownerSetup.hub.start')}`}
             onPress={() => onOpen(step)}
-            style={({ pressed }) => [cardStyle(theme), styles.row, pressed && { opacity: 0.75 }]}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.wash }]}
           >
             <View
               style={[
@@ -97,7 +97,7 @@ export function SetupHub({
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ListCard>
       {all ? (
         <View style={[styles.actions, wide && styles.actionsWide]}>
           <Button label={t('ownerSetup.printQr')} onPress={() => router.push('/owner/tables')} />
@@ -119,13 +119,11 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
   fillBar: { height: '100%', borderRadius: 4 },
   strong: { fontFamily: fontFamily.strong },
-  rows: { gap: tokens.space[3] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[4],
     padding: tokens.space[5],
-    borderRadius: tokens.radius.lg,
   },
   dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, gap: 2 },
