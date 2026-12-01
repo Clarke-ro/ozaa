@@ -63,6 +63,12 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   // Where Paystack sends a card payer back: {SITE_URL}/{venueSlug}/pay (api/openapi.yaml).
   SITE_URL: z.url().default('http://localhost:8081'),
+  // Outside channels (Chowdeck, BUILD.md 5b.11). Off unless set to exactly "true": while off,
+  // Chowdeck's webhook isn't there and nothing is sent to Chowdeck. Test keys only either way.
+  CONNECTORS_ENABLED: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
   // Browsers allowed to call this server, comma separated.
   ALLOWED_ORIGINS: z
     .string()

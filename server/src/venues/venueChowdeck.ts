@@ -3,15 +3,15 @@ import type { Db } from '../db/client.ts';
 import { chowdeckChannels } from '../db/schema.ts';
 import { emptyChowdeck, type ChowdeckState } from '../shared/channels.ts';
 import type { ChannelSync, ChowdeckKeysInput } from '../shared/types.ts';
-import { sealSecret, secretHint } from '../secrets/sealed.ts';
+import { openSecret, sealSecret, secretHint } from '../secrets/sealed.ts';
 
 type Row = typeof chowdeckChannels.$inferSelect;
 type Settings = Pick<ChowdeckState, 'enabled' | 'priceRule' | 'hiddenItemIds' | 'sync'>;
 
 /**
- * Each venue's Chowdeck channel. The keys are sealed with the server's key before they are stored
- * and are never read back here: only the connector (BUILD.md 5b.11) will open them, to call
- * Chowdeck and check its webhooks.
+ * Each venue's Chowdeck channel. The keys are sealed with the server's key before they are stored.
+ * Only the connector opens them (`openKeys`, `webhookSecretsFor`), to call Chowdeck and check its
+ * webhooks; they are never sent to the app or written to a log.
  */
 export function venueChowdeck(deps: { db: Db; key: Buffer }) {
   const { db, key } = deps;
@@ -57,6 +57,46 @@ export function venueChowdeck(deps: { db: Db; key: Buffer }) {
   return {
     read,
     saveSettings,
+
+    /** The venue's opened keys for calling Chowdeck, or null when it isn't connected. */
+    async openKeys(
+      venueId: string,
+    ): Promise<{ merchantReference: string; secretKey: string; enabled: boolean } | null> {
+      const [row] = await db
+        .select()
+        .from(chowdeckChannels)
+        .where(eq(chowdeckChannels.venueId, venueId));
+      if (!row?.merchantReference || !row.secretEncrypted) return null;
+      return {
+        merchantReference: row.merchantReference,
+        secretKey: openSecret(key, row.secretEncrypted),
+        enabled: row.enabled,
+      };
+    },
+
+    /**
+     * The venues connected to this Chowdeck store, each with its opened webhook secret. Usually
+     * one; the webhook is checked against each, and only the one whose secret signs it counts.
+     */
+    async webhookSecretsFor(
+      merchantReference: string,
+    ): Promise<{ venueId: string; secret: string; enabled: boolean }[]> {
+      const rows = await db
+        .select()
+        .from(chowdeckChannels)
+        .where(eq(chowdeckChannels.merchantReference, merchantReference));
+      return rows.flatMap((row) =>
+        row.webhookSecretEncrypted
+          ? [
+              {
+                venueId: row.venueId,
+                secret: openSecret(key, row.webhookSecretEncrypted),
+                enabled: row.enabled,
+              },
+            ]
+          : [],
+      );
+    },
 
     async saveKeys(venueId: string, keys: ChowdeckKeysInput, now: number): Promise<void> {
       const values = {

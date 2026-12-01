@@ -39,7 +39,9 @@ export const as = (clerkUserId: string, phone = '') => ({
   Authorization: `Bearer clerk:${clerkUserId}:${phone}`,
 });
 
-export async function ownerSetup(options: { verify?: VerifyOwner | null } = {}) {
+export async function ownerSetup(
+  options: { verify?: VerifyOwner | null; connectors?: boolean } = {},
+) {
   let clock = NOW;
   const db = await testDb();
   const { venueIds } = await seedSamples(db);
@@ -123,6 +125,7 @@ export async function ownerSetup(options: { verify?: VerifyOwner | null } = {}) 
     allowedOrigins: [],
     log: (event) => logs.push(event),
     ping: async () => undefined,
+    connectorsEnabled: options.connectors ?? false,
   });
   const call = async (
     method: string,
@@ -145,5 +148,15 @@ export async function ownerSetup(options: { verify?: VerifyOwner | null } = {}) 
     }
     return { status: res.status, json, text, type: res.headers.get('Content-Type') ?? '' };
   };
-  return { db, call, logs, mamas, upload, stored, clerkCalls, tick: (ms: number) => (clock += ms) };
+  return {
+    db,
+    app,
+    call,
+    logs,
+    mamas,
+    upload,
+    stored,
+    clerkCalls,
+    tick: (ms: number) => (clock += ms),
+  };
 }

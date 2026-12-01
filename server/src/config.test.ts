@@ -14,3 +14,10 @@ test('the database pool defaults to 10 and stays inside a small pooler', () => {
   assert.throws(() => readConfig({ ...base, DATABASE_POOL_MAX: '0' }));
   assert.throws(() => readConfig({ ...base, DATABASE_POOL_MAX: '50' }));
 });
+
+test('outside channels stay off unless CONNECTORS_ENABLED is exactly "true"', () => {
+  assert.equal(readConfig(base).CONNECTORS_ENABLED, false);
+  assert.equal(readConfig({ ...base, CONNECTORS_ENABLED: 'true' }).CONNECTORS_ENABLED, true);
+  assert.equal(readConfig({ ...base, CONNECTORS_ENABLED: 'false' }).CONNECTORS_ENABLED, false);
+  assert.equal(readConfig({ ...base, CONNECTORS_ENABLED: 'yes' }).CONNECTORS_ENABLED, false);
+});

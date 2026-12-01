@@ -28,6 +28,7 @@ import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
 import { touchMenu } from './venues/menuVersion.ts';
+import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
 import { meRoutes } from './routes/me.ts';
 import { ownerOrderEntryRoutes } from './routes/ownerOrderEntry.ts';
@@ -62,6 +63,11 @@ export function createApp(deps: {
   };
   /** Throws when the database doesn't answer. Used by the health check. */
   ping: () => Promise<void>;
+  /**
+   * Outside channels (CONNECTORS_ENABLED, off by default). When on, Chowdeck's webhook is
+   * answered; when off, it isn't there at all, so nothing from Chowdeck reaches the database.
+   */
+  connectorsEnabled?: boolean;
   /** Sends unexpected errors to monitoring (Sentry). Missing in tests and without a DSN. */
   report?: (error: Error) => void;
 }) {
@@ -238,6 +244,8 @@ export function createApp(deps: {
   if (deps.owner) app.route('/', ownerNotificationRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerLinkRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerChannelRoutes(deps.owner));
+  if (deps.owner && deps.connectorsEnabled)
+    app.route('/', chowdeckWebhookRoutes({ ...deps.owner, log: deps.log }));
   if (deps.owner) app.route('/', ownerOrderEntryRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerBusinessRoutes(deps.owner));
   if (deps.owner) app.route('/', meRoutes(deps.owner));
