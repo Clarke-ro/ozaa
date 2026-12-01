@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
+import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage, SkeletonBlock } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { SALES_RANGES, salesRange, type SalesRangeId } from '../../desk/salesRange';
-import { ChipRow, Field, StatusPill } from '../../kit';
+import { Field, StatusPill } from '../../kit';
 import { FunnelCard } from './FunnelCard';
 import { ReturningCard, WhenCard } from './GuestCards';
 import { MoodList, TopDishesList } from './InsightLists';
@@ -71,11 +72,11 @@ export function InsightsScreen() {
         r?.sample ? <StatusPill label={t('ownerDash.sample')} tone="neutral" boxed /> : undefined
       }
     >
-      <ChipRow<SalesRangeId>
+      <PageTabs<SalesRangeId>
         label={t('ownerDash.rangeLabel')}
         value={range}
         onChange={setRange}
-        items={[...SALES_RANGES, 'custom' as const].map((id) => ({
+        tabs={[...SALES_RANGES, 'custom' as const].map((id) => ({
           id,
           label: t(`ownerSales.range.${id}`),
         }))}

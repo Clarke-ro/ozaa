@@ -10,8 +10,9 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
+import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { CardGrid, ChipRow, EmptyCard, FigureRow, ListCard, cardStyle } from '../../kit';
+import { CardGrid, EmptyCard, FigureRow, ListCard, cardStyle } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { StaffCard } from './StaffCard';
 import { InviteSheet } from './InviteSheet';
@@ -96,14 +97,13 @@ export function StaffScreen() {
               ]}
             />
             <View style={styles.people}>
-              <ChipRow<Show>
+              <PageTabs<Show>
                 label={t('ownerFloor.filter.label')}
                 value={show}
                 onChange={setShow}
-                items={(['all', 'onShift', 'invited'] as const).map((id) => ({
+                tabs={(['all', 'onShift', 'invited'] as const).map((id) => ({
                   id,
                   label: t(`ownerStaff.show.${id}`),
-                  count: counts[id],
                 }))}
               />
               <ListCard>

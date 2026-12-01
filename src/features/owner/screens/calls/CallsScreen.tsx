@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
+import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { useOwnerLayout } from '../../chrome/layout';
 import { averageResponseMinutes, ticketAge } from '../../desk/ops';
-import { CardGrid, ChipRow, ListCard } from '../../kit';
+import { CardGrid, ListCard } from '../../kit';
 import { CALL_COLUMNS, callBoard, topReason, type CallColumn } from './callBoard';
 import { CallCard } from './CallCard';
 import { CallDoneRow } from './CallDoneRow';
@@ -57,14 +58,13 @@ export function CallsScreen() {
         onRetry={() => void calls.refetch()}
       >
         <View style={styles.stack}>
-          <ChipRow<CallColumn>
+          <PageTabs<CallColumn>
             label={t('ownerFloor.filter.label')}
             value={tab}
             onChange={setTab}
-            items={CALL_COLUMNS.map((id) => ({
+            tabs={CALL_COLUMNS.map((id) => ({
               id,
               label: t(`ownerCalls.status.${id}`),
-              count: board[id].length,
             }))}
           />
           {shown.length === 0 ? (

@@ -4,13 +4,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { CustomerTag } from '@/lib/api/types';
-import { FilterChips } from '@/ui/FilterChips';
 import { Search, Users, X } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { fontFamily, useTheme } from '@/ui/theme';
+import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { EmptyCard, ListCard } from '../../kit';
@@ -57,7 +57,6 @@ export function CustomerList({
     enabled: Boolean(venueId),
   });
   const [now] = useState(() => Date.now());
-  const total = customers.data?.totalCount ?? items.length;
 
   const exportCsv = async () => {
     if (items.length === 0) return;
@@ -117,17 +116,15 @@ export function CustomerList({
         </View>
 
         {/* Tags come from what guests did (visits, rewards, time away), never typed in. */}
-        <FilterChips<TagFilter>
+        <PageTabs<TagFilter>
           label={t('ownerMembers.filter')}
           value={tag}
           onChange={setTag}
-          gutter={0}
-          items={[
-            { id: 'all', label: t('ownerMembers.tags.all'), count: total },
+          tabs={[
+            { id: 'all', label: t('ownerMembers.tags.all') },
             ...TAGS.map((id) => ({
               id,
               label: t(`ownerMembers.tags.${id}`),
-              count: customers.data?.countsByTag?.[id] ?? 0,
             })),
           ]}
         />

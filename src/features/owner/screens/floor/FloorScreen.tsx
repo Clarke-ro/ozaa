@@ -10,18 +10,17 @@ import { api } from '@/lib/api';
 import type { FloorTable, Order } from '@/lib/api/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
+import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { ticketAge } from '../../desk/ops';
-import { ChipRow, EmptyCard } from '../../kit';
-import type { StatusTone } from '@/theme/palette';
+import { EmptyCard } from '../../kit';
 import { useWaiterCalls } from '../calls/useWaiterCalls';
 import { FloorBand } from './FloorBand';
 import { FloorCard } from './FloorCard';
 import {
   FLOOR_FILTERS,
-  floorFilterCounts,
   groupTables,
   inFloorFilter,
   tablesInUse,
@@ -37,16 +36,8 @@ import { useNow } from '@/lib/useNow';
 
 // Minutes since ordering only need to move once every half minute.
 const TICK_MS = 30_000;
-// Chip count colours from the canvas: calls red, eating blue, bills amber, free green.
-const FILTER_TONE: Partial<Record<FloorFilter, StatusTone>> = {
-  calling: 'alert',
-  eating: 'info',
-  paying: 'bill',
-  free: 'success',
-};
-
 /**
- * The room, as on the design canvas: "5 of 9 tables in use" under the title, chips to show one
+ * The room, as on the design canvas: "5 of 9 tables in use" under the title, tabs to show one
  * kind of table, then the tables in three bands (needs you, eating, free). A table that needs
  * someone carries its one action on the card as a tinted button, so a call or a bill takes one
  * tap. Tapping a table opens its bill in a sheet.
@@ -75,7 +66,6 @@ export function FloorScreen() {
   });
 
   const items = floor.data?.items ?? [];
-  const counts = floorFilterCounts(items);
   const table = items.find((item) => item.id === picked || item.code === picked) ?? null;
   // The sheet asks for this table's order only, once the table is open. The floor itself
   // already carries the amount, so the room does not download every order.
@@ -209,15 +199,13 @@ export function FloorScreen() {
           />
         ) : (
           <View style={styles.stack}>
-            <ChipRow<FloorFilter>
+            <PageTabs<FloorFilter>
               label={t('ownerFloor.filter.label')}
               value={filter}
               onChange={setFilter}
-              items={FLOOR_FILTERS.map((id) => ({
+              tabs={FLOOR_FILTERS.map((id) => ({
                 id,
                 label: t(`ownerFloor.filter.${id}`),
-                count: counts[id],
-                tone: FILTER_TONE[id],
               }))}
             />
             {room}

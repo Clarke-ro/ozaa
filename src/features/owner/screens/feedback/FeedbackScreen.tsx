@@ -9,9 +9,10 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { ChipRow, EmptyCard, toast } from '../../kit';
+import { EmptyCard, toast } from '../../kit';
 import { AskCravinsAiScreen } from '../ai/AskCravinsAiScreen';
 import { FeedbackCard } from './FeedbackCard';
 import { useNow } from '@/lib/useNow';
@@ -38,17 +39,6 @@ export function FeedbackScreen() {
     enabled: Boolean(venueId) && tab !== 'ai',
     placeholderData: keepPreviousData,
   });
-  const unread = useQuery({
-    queryKey: [...ownerKeys.feedback(venueId), 'new', ''],
-    queryFn: () => api.ownerListFeedback(venueId, { state: 'new' }),
-    enabled: Boolean(venueId),
-  });
-  // Only for the count on the Archived chip (canvas).
-  const archivedAll = useQuery({
-    queryKey: [...ownerKeys.feedback(venueId), 'archived', ''],
-    queryFn: () => api.ownerListFeedback(venueId, { state: 'archived' }),
-    enabled: Boolean(venueId),
-  });
 
   const archive = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
@@ -69,16 +59,15 @@ export function FeedbackScreen() {
     <OwnerPage title={t('owner.feedback')} subtitle={t('ownerLead.feedback')}>
       <View style={styles.bar}>
         <View style={styles.chips}>
-          <ChipRow<Tab>
+          <PageTabs<Tab>
             label={t('ownerFeedback.show')}
             value={tab}
             onChange={setTab}
-            items={[
-              { id: 'new', label: t('ownerFeedback.new'), count: unread.data?.items.length },
+            tabs={[
+              { id: 'new', label: t('ownerFeedback.new') },
               {
                 id: 'archived',
                 label: t('ownerFeedback.archivedTab'),
-                count: archivedAll.data?.items.length,
               },
               { id: 'ai', label: t('ownerFeedback.ask') },
             ]}

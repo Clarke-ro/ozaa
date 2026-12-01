@@ -10,9 +10,9 @@ import { useOwnerSession } from '@/features/session';
 import { STATUS_TONES, type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { EmptyCard, ListCard, Toggle, toast } from '../../kit';
@@ -83,7 +83,6 @@ export function PromosScreen() {
   });
 
   const items = promos.data?.items ?? [];
-  const count = (state: Promo['state']) => items.filter((p) => p.state === state).length;
   const shown = filter === 'all' ? items : items.filter((p) => p.state === filter);
   const currency = venue.data?.currency;
   const money = (pesewas: number | null | undefined) =>
@@ -130,17 +129,15 @@ export function PromosScreen() {
           />
         ) : (
           <View style={styles.stack}>
-            <FilterChips<Filter>
+            <PageTabs<Filter>
               label={t('ownerPromos.filter')}
               value={filter}
               onChange={setFilter}
-              gutter={0}
-              items={[
-                { id: 'all', label: t('ownerPromos.states.all'), count: items.length },
+              tabs={[
+                { id: 'all', label: t('ownerPromos.states.all') },
                 ...(['running', 'scheduled', 'ended', 'off'] as const).map((id) => ({
                   id,
                   label: t(`ownerPromos.states.${id}`),
-                  count: count(id),
                 })),
               ]}
             />

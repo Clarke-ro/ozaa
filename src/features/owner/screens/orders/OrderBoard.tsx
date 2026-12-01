@@ -19,9 +19,10 @@ export const COLUMN_TONE: Record<BoardColumn, StatusTone> = {
 };
 
 /**
- * The kitchen board: New, Cooking and Ready, side by side on wide screens and one under the other
- * on phones. Each stage shows its oldest few tickets (2 on a phone, 3 wide) so the whole kitchen
- * fits on one screen. Its heading, with the count and an arrow, opens every ticket in that stage.
+ * The kitchen board: New, Cooking and Ready, each a tall panel with its own header and its
+ * tickets inside (Clarke, 1 Dec 2026), side by side on wide screens and one under the other on
+ * phones. Each stage shows its oldest few tickets (2 on a phone, 3 wide) so the whole kitchen
+ * fits on one screen. Its header, with the count and an arrow, opens every ticket in that stage.
  */
 export function OrderBoard({
   orders,
@@ -46,7 +47,14 @@ export function OrderBoard({
         const list = cols[id];
         const label = t('ownerOrders.columnLabel', { stage, count: list.length });
         return (
-          <View key={id} style={[styles.column, side && styles.flex]}>
+          <View
+            key={id}
+            style={[
+              styles.column,
+              side && styles.columnSide,
+              { backgroundColor: theme.wash, borderColor: theme.line },
+            ]}
+          >
             <PressableScale
               accessibilityRole="link"
               accessibilityLabel={label}
@@ -60,14 +68,12 @@ export function OrderBoard({
               <Text accessibilityRole="header" style={styles.title}>
                 {stage}
               </Text>
-              <View style={[styles.count, { backgroundColor: tone.bg }]}>
-                <Text style={[styles.countText, { color: tone.ink }]}>{list.length}</Text>
-              </View>
+              <Text style={[styles.countText, { color: theme.muted }]}>{list.length}</Text>
               <View style={styles.spacer} />
               <ChevronRight size={20} color={theme.meta} />
             </PressableScale>
             {list.length === 0 ? (
-              <View style={[styles.empty, { borderColor: theme.line }]}>
+              <View style={styles.empty}>
                 <Text style={[styles.emptyText, { color: theme.meta }]}>
                   {t(`ownerOrders.empty.${id}`)}
                 </Text>
@@ -95,38 +101,29 @@ export function OrderBoard({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
-  stack: { gap: tokens.space[6] },
-  flex: { flex: 1, minWidth: 0 },
-  column: { gap: tokens.space[3] },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: tokens.space[4] },
+  stack: { gap: tokens.space[4] },
+  // One panel per stage, a light grey lane with the white tickets inside.
+  column: {
+    gap: tokens.space[3],
+    padding: tokens.space[3],
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.cardRadius,
+    borderCurve: 'continuous',
+  },
+  // Side by side the three panels share the width and stay tall, so the board reads as three lanes.
+  columnSide: { flex: 1, minWidth: 0, minHeight: 560 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[2],
     minHeight: tokens.touchTarget,
+    paddingHorizontal: tokens.space[2],
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  title: {
-    fontSize: tokens.owner.type.title.size,
-    lineHeight: tokens.owner.type.title.line,
-    fontFamily: fontFamily.strong,
-  },
-  count: {
-    minWidth: 26,
-    height: 26,
-    paddingHorizontal: 8,
-    borderRadius: tokens.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.strong },
+  title: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
+  countText: { fontSize: 15, lineHeight: 22, fontVariant: ['tabular-nums'] },
   spacer: { flex: 1 },
-  empty: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: tokens.owner.controls.cardRadius,
-    paddingVertical: tokens.space[4],
-    alignItems: 'center',
-  },
-  emptyText: { fontSize: 14, lineHeight: 20 },
+  empty: { paddingVertical: tokens.space[10], alignItems: 'center' },
+  emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

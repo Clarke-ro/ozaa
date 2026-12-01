@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
+import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
@@ -15,7 +16,7 @@ import {
   salesRange,
   type SalesRangeId,
 } from '../../desk/salesRange';
-import { ChipRow, downloadCsv, Field } from '../../kit';
+import { downloadCsv, Field } from '../../kit';
 import { Button } from '@/ui/Button';
 import { salesCsv } from './salesCsv';
 import { SalesFigures } from './SalesFigures';
@@ -102,11 +103,11 @@ export function SalesScreen() {
         />
       }
     >
-      <ChipRow<SalesRangeId>
+      <PageTabs<SalesRangeId>
         label={t('ownerOrders.range.label')}
         value={range}
         onChange={setRange}
-        items={[...SALES_RANGES, 'custom' as const].map((id) => ({
+        tabs={[...SALES_RANGES, 'custom' as const].map((id) => ({
           id,
           label: t(`ownerSales.range.${id}`),
         }))}
