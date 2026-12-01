@@ -8,6 +8,9 @@ import { stampPaidOrder } from '../loyalty/paidOrder.ts';
 import { listOwnerOrders } from '../orders/listOrders.ts';
 import { releaseExpiredHolds } from '../orders/orderInventory.ts';
 import { cancelOrder, orderById } from '../orders/orderStore.ts';
+import { jobsForMove } from '../connectors/jobs.ts';
+import { enqueueJobs } from '../connectors/outbox.ts';
+import type { Db } from '../db/client.ts';
 import { PaystackError } from '../paystack.ts';
 import { meOf, roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
 import type { MediaStorage } from '../media/storage.ts';
@@ -216,13 +219,30 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
     const next = move ? orderTransition(found.row.status, move, role) : null;
     if (!next || next !== input.status)
       throw new Problem(409, 'illegal_move', 'That status change is not allowed.');
+    // Every order goes through here. Its channel says what an outside channel must be told
+    // (nothing for table and online); those jobs save in the same transaction as the move.
+    const jobs = jobsForMove(found.row, next, input.cancelReason);
+    const queue = (tx: Pick<Db, 'insert'>) =>
+      found.row.channel === 'chowdeck'
+        ? enqueueJobs(tx, {
+            venueId: found.row.venueId,
+            channel: 'chowdeck',
+            jobs,
+            now: deps.now(),
+          })
+        : Promise.resolve();
     if (next === 'cancelled') {
-      const order = await cancelOrder(db, {
-        id: found.row.id,
-        fromStatus: found.row.status,
-        reason: input.cancelReason?.trim() || null,
-        byMembershipId: membershipId,
-        now: deps.now(),
+      const order = await db.transaction(async (tx) => {
+        // cancelOrder opens its own transaction; inside this one that is a savepoint.
+        const cancelled = await cancelOrder(tx as unknown as Db, {
+          id: found.row.id,
+          fromStatus: found.row.status,
+          reason: input.cancelReason?.trim() || null,
+          byMembershipId: membershipId,
+          now: deps.now(),
+        });
+        if (cancelled) await queue(tx);
+        return cancelled;
       });
       if (!order) {
         throw new Problem(
@@ -235,16 +255,20 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
     }
     const at = new Date(deps.now());
     // Only moves from the status we read, so two staff tapping at once can't skip a step.
-    const [moved] = await db
-      .update(orders)
-      .set({
-        status: next,
-        updatedAt: at,
-        ...(next === 'ready' ? { readyAt: at } : {}),
-        ...(next === 'served' ? { servedAt: at } : {}),
-      })
-      .where(and(eq(orders.id, found.row.id), eq(orders.status, found.row.status)))
-      .returning();
+    const moved = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(orders)
+        .set({
+          status: next,
+          updatedAt: at,
+          ...(next === 'ready' ? { readyAt: at } : {}),
+          ...(next === 'served' ? { servedAt: at } : {}),
+        })
+        .where(and(eq(orders.id, found.row.id), eq(orders.status, found.row.status)))
+        .returning();
+      if (row) await queue(tx);
+      return row;
+    });
     if (!moved)
       throw new Problem(
         409,

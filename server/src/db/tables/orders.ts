@@ -35,6 +35,15 @@ export const orders = pgTable(
     source: text('source', { enum: ['table', 'pickup', 'delivery'] })
       .notNull()
       .default('table'),
+    // Where the order came in (Order.channel): table, online or an outside channel. Its moves go
+    // through the connector outbox (server/src/connectors). Older rows were filled from source.
+    channel: text('channel', { enum: ['table', 'online', 'chowdeck'] })
+      .notNull()
+      .default('table'),
+    // The outside channel's own order reference (Chowdeck's), and when it rejects the order by
+    // itself if nobody accepts. Null for table and online orders.
+    externalRef: text('external_ref'),
+    acceptBy: at('accept_by'),
     // A rejected order is cancelled with a cancelReason (contract OrderStatus).
     status: text('status', {
       enum: ['received', 'accepted', 'preparing', 'ready', 'served', 'cancelled'],
@@ -78,6 +87,8 @@ export const orders = pgTable(
   },
   (t) => [
     unique('orders_daily_number').on(t.venueId, t.businessDay, t.number),
+    // One Cravins order per outside order: a retried Chowdeck webhook can't make a second one.
+    unique('orders_external_ref').on(t.channel, t.externalRef),
     // The owner's Orders, Today and Floor screens poll a venue's recent orders every few seconds.
     index('orders_venue_created').on(t.venueId, t.createdAt),
     // Finding unpaid guest orders whose hold has run out, per venue.

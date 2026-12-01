@@ -99,30 +99,28 @@ Customer details on a Chowdeck order follow the Act 843 rule for menu-link order
 
 ## 3. The connector, on the server
 
-One small interface. The table and online channels use it too, so all orders take one path.
+Built in 5b.10 (`server/src/connectors/`). Every order takes one path: a status move asks `jobsForMove(order, next)` what its channel must be told. Table and online orders answer "nothing"; a Chowdeck order answers accept, reject or ready. The jobs are saved in the same transaction as the move.
 
 ```ts
-interface Connector {
-  kind: ChannelKind;
-  /** Full menu on first publish, then only what changed. */
-  publishMenu(
-    venue: VenueKeys,
-    menu: ChannelMenu,
-    changedIds: string[] | 'all',
-  ): Promise<SyncResult>;
-  setAvailability(venue: VenueKeys, items: { id: string; inStock: boolean }[]): Promise<SyncResult>;
-  /** Checks the signature and turns the body into our event, or null if it isn't genuine. */
-  readWebhook(rawBody: string, headers: Headers, secret: string): ConnectorEvent | null;
-  accept(venue: VenueKeys, ref: string, prepMinutes: number): Promise<void>;
-  reject(venue: VenueKeys, ref: string, reason: string): Promise<void>;
-  ready(venue: VenueKeys, ref: string): Promise<void>;
-}
+type ConnectorJob =
+  | { kind: 'publish_menu' } // the adapter picks a full or a partial send
+  | { kind: 'accept'; ref: string; prepMinutes: number }
+  | { kind: 'reject'; ref: string; reason: string }
+  | { kind: 'ready'; ref: string };
+
+/** One outside channel's adapter. `send` throws if the channel didn't take the job. */
+type Connector = {
+  channel: 'chowdeck';
+  send(venueId: string, job: ConnectorJob): Promise<void>;
+};
 ```
+
+The adapter reads the venue's sealed keys itself, so keys never sit in a job. Reading webhooks (`verifyChowdeckSignature`, `mapChowdeckOrder`) belongs to the adapter too (5b.11). Incoming orders from every channel are saved by the same `saveOrder`; an outside order passes its channel, reference and accept-by time.
 
 - **Pure parts with tests first:** `channelMenu(menu, channel)` (price rule, hidden dishes, size split), `chowdeckPayload(channelMenu)`, `mapChowdeckOrder(payload)`, `chowdeckStatus(status)` and `verifyChowdeckSignature`.
 - **Keys:** the venue's Chowdeck secret key and webhook secret are sealed like its Paystack key (`server/src/secrets/sealed.ts`). They never reach the app.
-- **Outbox:** a `connector_jobs` table (venue, channel, job, attempts, next try, last error). It runs inside the server, like the payment re-check, with backoff.
-- **Inbox:** a `connector_events` table with a unique key per event (the order reference plus the category), so a retried webhook does nothing the second time.
+- **Outbox:** a `connector_jobs` table (venue, channel, job, attempts, next try, last error, done, failed). `runDueJobs` sends due jobs oldest first; a venue's jobs on a channel go in order, so "ready" never beats "accept". Retries wait 30 s, doubling, at most an hour, and stop after 8 tries (marked failed). The runner starts inside the server with the first adapter (5b.11), like the payment re-check.
+- **Inbox:** a `connector_events` table with a unique key per event (the order reference plus the category). `recordEvent` says true only the first time, so a retried webhook does nothing the second time.
 - **Our reference = our id.** Chowdeck upserts by our `reference`, so dish ids need no mapping table. Only Chowdeck's category numbers are stored.
 
 ## 4. Order states

@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
+import { enqueueJobs } from '../connectors/outbox.ts';
 import { body, Problem } from '../http/problem.ts';
 import { roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
 import {
@@ -43,7 +44,8 @@ const refuse = (r: ChannelRefusal) => new Problem(r.status, r.code, r.message);
 /**
  * Where the menu is published (api/openapi.yaml owner-channels, docs/connectors-plan.md).
  * Owners and managers set the channels; only the owner saves or removes the Chowdeck keys.
- * Nothing is sent to Chowdeck yet: publishing leaves the channel `pending` (BUILD.md 5b.11).
+ * Publishing queues a send in the connector outbox and leaves the channel `pending`. Nothing
+ * reaches Chowdeck until its adapter exists (BUILD.md 5b.11).
  */
 export function ownerChannelRoutes(deps: ChannelDeps) {
   const app = new Hono();
@@ -122,6 +124,14 @@ export function ownerChannelRoutes(deps: ChannelDeps) {
     const current = await chowdeckKeys.read(venue.id, webhookUrl(c));
     const result = startPublish(kind, current, now());
     if (!result.ok) throw refuse(result);
+    // The send waits in the outbox (server/src/connectors). Queued before the channel says
+    // "pending", so a channel never reads pending with nothing on its way.
+    await enqueueJobs(db, {
+      venueId: venue.id,
+      channel: 'chowdeck',
+      jobs: [{ kind: 'publish_menu' }],
+      now: now(),
+    });
     await chowdeckKeys.saveSettings(venue.id, { ...current, sync: result.sync }, now());
     return c.json(await chowdeckOf(c, venue.id, venue.profile), 202);
   });
