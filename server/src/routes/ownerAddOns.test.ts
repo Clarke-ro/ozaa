@@ -156,3 +156,29 @@ test('snooze: sold out until the time, then on sale again by itself', async () =
   const cleared = await call('PATCH', `${items}/${dish.id}`, { snoozedUntil: null }, owner);
   assert.equal(cleared.json.snoozedUntil, null);
 });
+
+// The menu's updatedAt is its version: a channel compares it with what it last got
+// (ChannelSync.menuUpdatedAt), so it must stay put between reads and move on every owner change.
+test('menu version: updatedAt stays put on reads and moves on each menu change', async () => {
+  const { call, dish, groups, items, tick } = await setUp();
+  const version = async () => (await call('GET', '/venues/mamas-kitchen/menu')).json.updatedAt;
+  // A first change sets the version from the test clock (the seed's comes from the real one).
+  await call('PATCH', `${items}/${dish.id}`, { available: false }, owner);
+  const first = await version();
+  tick(60_000);
+  assert.equal(await version(), first);
+
+  await call('PATCH', `${items}/${dish.id}`, { available: true }, owner);
+  const afterDish = await version();
+  assert.ok(Date.parse(afterDish) > Date.parse(first));
+
+  tick(60_000);
+  await call('POST', groups, spice, owner);
+  assert.ok(Date.parse(await version()) > Date.parse(afterDish));
+
+  // A refused change leaves it alone.
+  tick(60_000);
+  const before = await version();
+  await call('PATCH', `${items}/no_such_dish`, { available: true }, owner);
+  assert.equal(await version(), before);
+});

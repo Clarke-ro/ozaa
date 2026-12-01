@@ -7,6 +7,7 @@ import { loadDemo, saveDemoSoon } from './demoMemory';
 import type { OwnerAuth } from '@/lib/auth/ownerAuth';
 import { mockGuestCalls } from './mockGuestCalls';
 import { mockGuestExtraCalls } from './mockGuestExtraCalls';
+import { venueById } from './world';
 import { mockOwnerVenueCalls } from './mockOwnerVenueCalls';
 import { mockOwnerOrderCalls } from './mockOwnerOrderCalls';
 import { mockOwnerLoyaltyCalls } from './mockOwnerLoyaltyCalls';
@@ -41,6 +42,34 @@ function rememberOwnerChanges(
   return wrapped as ApiClient;
 }
 
+// The calls that change a venue's menu: each moves its version (Menu.updatedAt), as the server does.
+const MENU_WRITES = [
+  'ownerCreateCategory',
+  'ownerUpdateCategory',
+  'ownerDeleteCategory',
+  'ownerCreateItem',
+  'ownerUpdateItem',
+  'ownerDeleteItem',
+  'ownerCreateModifierGroup',
+  'ownerUpdateModifierGroup',
+  'ownerDeleteModifierGroup',
+] as const;
+
+/** After a menu change succeeds, its updatedAt becomes now, so channels can tell they are behind. */
+function stampMenuChanges(api: ApiClient, ctx: ReturnType<typeof createMockContext>): ApiClient {
+  const wrapped = { ...api } as Record<string, unknown>;
+  for (const name of MENU_WRITES) {
+    const call = api[name] as (venueId: string, ...rest: unknown[]) => Promise<unknown>;
+    wrapped[name] = async (venueId: string, ...rest: unknown[]) => {
+      const result = await call(venueId, ...rest);
+      const menu = ctx.world.menus[venueById(ctx.world, venueId).slug];
+      if (menu) menu.updatedAt = new Date(ctx.now()).toISOString();
+      return result;
+    };
+  }
+  return wrapped as ApiClient;
+}
+
 /** The mock API on its own, for tests and screens that don't sign anyone in. */
 export function createMockClient(options: MockOptions = {}): ApiClient {
   return createMockApi(options).api;
@@ -59,20 +88,23 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
   );
   const { world } = ctx;
 
-  const api: ApiClient = {
-    ...mockAuthCalls(ctx),
-    ...mockGuestCalls(ctx),
-    ...mockGuestExtraCalls(ctx),
-    ...mockOwnerVenueCalls(ctx),
-    ...mockOwnerOrderCalls(ctx),
-    ...mockOwnerLoyaltyCalls(ctx),
-    ...mockOwnerDeskCalls(ctx),
-    ...mockOwnerBusinessCalls(ctx),
-    ...mockOwnerPromoCalls(ctx),
-    ...mockOwnerNotificationCalls(ctx),
-    ...mockOwnerChannelCalls(ctx),
-    ...mockOwnerAddOnCalls(ctx),
-  };
+  const api: ApiClient = stampMenuChanges(
+    {
+      ...mockAuthCalls(ctx),
+      ...mockGuestCalls(ctx),
+      ...mockGuestExtraCalls(ctx),
+      ...mockOwnerVenueCalls(ctx),
+      ...mockOwnerOrderCalls(ctx),
+      ...mockOwnerLoyaltyCalls(ctx),
+      ...mockOwnerDeskCalls(ctx),
+      ...mockOwnerBusinessCalls(ctx),
+      ...mockOwnerPromoCalls(ctx),
+      ...mockOwnerNotificationCalls(ctx),
+      ...mockOwnerChannelCalls(ctx),
+      ...mockOwnerAddOnCalls(ctx),
+    },
+    ctx,
+  );
   return {
     api: options.remember ? rememberOwnerChanges(api, world) : api,
     auth: mockOwnerAuth(ctx),

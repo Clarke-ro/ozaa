@@ -97,3 +97,31 @@ test('the mock finishes a send after 3 s, naming dishes Chowdeck cannot take', a
   expect(done.sync.menuUpdatedAt).toBe((await api.getMenu('mamas-kitchen')).updatedAt);
   expect(done.sync.problems.every((p) => p.code === 'needs_addons')).toBe(true);
 });
+
+// Like the server (BUILD.md 5b.9): the menu's updatedAt is its version, and an owner change moves
+// it, so a channel that was synced before the change reads as out of date.
+test('a menu change after a publish makes the channel out of date', async () => {
+  let clock = Date.parse('2026-11-24T12:00:00.000Z');
+  let access: string | null = null;
+  const { api, auth } = createMockApi({
+    now: () => clock,
+    tokens: { guest: () => null, access: () => access },
+  });
+  await auth.sendCode('+233240000001');
+  await auth.verifyCode('123456');
+  access = await auth.getToken();
+  const { id } = await api.getVenue('mamas-kitchen');
+  await api.ownerConnectChowdeck(id, keys);
+  await api.ownerUpdateChannel(id, 'chowdeck', { enabled: true });
+  await api.ownerPublishChannel(id, 'chowdeck');
+  clock += 3_000;
+  const synced = (await api.ownerListChannels(id)).channels[2]!.sync.menuUpdatedAt;
+  const before = (await api.getMenu('mamas-kitchen')).updatedAt;
+  expect(before).toBe(synced);
+
+  clock += 60_000;
+  const dish = (await api.getMenu('mamas-kitchen')).items[0]!;
+  await api.ownerUpdateItem(id, dish.id, { available: false });
+  const after = (await api.getMenu('mamas-kitchen')).updatedAt;
+  expect(Date.parse(after)).toBeGreaterThan(Date.parse(synced ?? ''));
+});

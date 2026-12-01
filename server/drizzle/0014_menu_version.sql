@@ -1,0 +1,1 @@
+ALTER TABLE "venues" ADD COLUMN "menu_updated_at" timestamp with time zone DEFAULT now() NOT NULL;
