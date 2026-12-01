@@ -9,7 +9,7 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { AddDashed, toast } from '../../kit';
+import { AddDashed, ListCard, toast } from '../../kit';
 import { SectionHead } from '../dashboard/SectionHead';
 import { ClosedDays } from './ClosedDays';
 import { hoursOn } from './hoursForm';
@@ -59,7 +59,7 @@ export function BusinessScreen() {
             badge={String(locations.length)}
             badgeTone="neutral"
           />
-          <View style={styles.list}>
+          <ListCard>
             {locations.map((location) => (
               <LocationCard
                 key={location.id}
@@ -73,7 +73,7 @@ export function BusinessScreen() {
                 }}
               />
             ))}
-          </View>
+          </ListCard>
           <AddDashed label={t('ownerBusiness.addLocation')} onPress={() => setEditing(null)} />
         </View>
         {current ? <LocationDetails key={current.id} location={current} /> : null}

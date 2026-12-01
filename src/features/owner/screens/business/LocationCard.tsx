@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle, StatusPill } from '../../kit';
+import { StatusPill, useRowCard } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 
 /** Canvas location row: logo, name, address, tables and staff, then In use or Switch, and Edit. */
@@ -26,6 +26,7 @@ export function LocationCard({
   onEdit: () => void;
 }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   // Phones: a 70 px logo, the switch button and Edit leave no room for the name, so the logo
   // shrinks and In use / Switch sits under the address instead.
@@ -57,7 +58,7 @@ export function LocationCard({
     />
   );
   return (
-    <View style={[cardStyle(theme), styles.row, !wide && styles.rowPhone]}>
+    <View style={[card, styles.row, !wide && styles.rowPhone]}>
       <View
         style={[
           styles.logo,
