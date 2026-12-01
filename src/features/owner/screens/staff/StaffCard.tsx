@@ -9,6 +9,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { cardStyle } from '../../kit';
+import { StaffAvatar, staffName } from './StaffAvatar';
 
 /**
  * One person on the team as one row (design canvas): initials with a green dot when on shift,
@@ -30,11 +31,7 @@ export function StaffCard({
   const theme = useTheme();
   const { t } = useTranslation();
   const tones = STATUS_TONES[theme.scheme];
-  const name = [member.firstName, member.lastName].filter(Boolean).join(' ');
-  const initials = [member.firstName, member.lastName]
-    .filter(Boolean)
-    .map((part) => part?.slice(0, 1).toUpperCase())
-    .join('');
+  const name = staffName(member);
   const invited = member.status === 'invited';
   const seen = member.lastActiveAt
     ? t('ownerStaff.seen', { when: timeAgo(member.lastActiveAt, now, t) })
@@ -43,17 +40,7 @@ export function StaffCard({
   const chevron = <ChevronRight size={20} color={theme.meta} />;
   const head = (
     <>
-      <View style={[styles.avatar, { backgroundColor: theme.tint }]}>
-        <Text style={[styles.initials, { color: theme.badgeInk }]}>{initials}</Text>
-        {member.onShift ? (
-          <View
-            style={[
-              styles.dot,
-              { backgroundColor: tones.success.line, borderColor: theme.surface },
-            ]}
-          />
-        ) : null}
-      </View>
+      <StaffAvatar member={member} />
       <View style={styles.who}>
         <Text style={styles.name} numberOfLines={1}>
           {name}
@@ -156,23 +143,6 @@ const styles = StyleSheet.create({
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
   grow: { flex: 1, minWidth: 0 },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: tokens.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
-  dot: {
-    position: 'absolute',
-    right: -1,
-    bottom: -1,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-  },
   who: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 },
   name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
   sub: { fontSize: 14, lineHeight: 20 },

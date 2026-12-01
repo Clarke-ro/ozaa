@@ -2192,7 +2192,10 @@
     "pin": "Sign-in PIN",
     "pinSet": "{{name}} signs in on the staff app with a 4-digit PIN",
     "pinNone": "{{name}} hasn't set a PIN yet. They sign in with a texted code.",
-    "resetPin": "Reset PIN"
+    "resetPin": "Reset PIN",
+    "search": "Search staff",
+    "status": "Status",
+    "noMatch": "No one matches. Try another name or filter."
   },
   "ownerDevices": {
     "pair": "Pair a phone",

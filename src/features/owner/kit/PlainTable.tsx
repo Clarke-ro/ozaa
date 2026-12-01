@@ -17,7 +17,7 @@ export type TableColumn<T> = {
 
 /**
  * A plain table for wide owner screens: bold column names over one thin line, then a row per item
- * split by fainter lines. No card or shading, so the page reads like a list (Clarke's Chowdeck
+ * split by thin lines. No card or shading, so the page reads like a list (Clarke's Chowdeck
  * screens, 30 Nov 2026). Phones use cards instead: six columns don't fit.
  */
 export function PlainTable<T>({
@@ -49,7 +49,7 @@ export function PlainTable<T>({
       {rows.map((row) => (
         <View
           key={rowKey(row)}
-          style={[styles.row, styles.body, { borderBottomColor: theme.wash }]}
+          style={[styles.row, styles.body, { borderBottomColor: theme.line }]}
         >
           {columns.map((column) => (
             <View key={column.id} style={box(column)}>
