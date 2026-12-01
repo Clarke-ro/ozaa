@@ -81,7 +81,7 @@ export function SocialsScreen() {
   };
 
   return (
-    <OwnerPage title={t('ownerPages.socialsTitle')} subtitle={t('ownerLead.socials')}>
+    <OwnerPage title={t('ownerPages.socialsTitle')}>
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}

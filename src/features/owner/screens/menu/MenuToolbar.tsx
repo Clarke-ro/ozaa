@@ -5,9 +5,9 @@ import { tokens } from '@/theme/tokens';
 import { RowMenu, SearchBox } from '../../kit';
 
 /**
- * Above the dish list (design canvas): a rounded search box with a ⋮ menu beside it for the
- * rarer jobs (manage sections, add-on groups, change prices, mark everything listed sold out or
- * back on). Which section shows is picked in the tabs under the page title.
+ * The Menu page's tools in its header (Clarke, 1 Dec 2026): a search box with a ⋮ menu beside it
+ * for the rarer jobs (manage sections, add-on groups, change prices, mark everything listed sold
+ * out or back on). Which section shows is picked in the tabs under the page title.
  */
 export function MenuToolbar({
   query,
@@ -31,7 +31,7 @@ export function MenuToolbar({
   const { t } = useTranslation();
   return (
     <View style={styles.row}>
-      <SearchBox value={query} onChange={onQuery} label={t('ownerMenu.search')} />
+      <SearchBox value={query} onChange={onQuery} label={t('ownerMenu.search')} fixed />
       <RowMenu
         label={t('ownerMenu.moreActions')}
         actions={[

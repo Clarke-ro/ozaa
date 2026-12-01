@@ -78,7 +78,7 @@ export function ScanStampScreen() {
   };
 
   return (
-    <OwnerPage title={t('ownerScan.title')} subtitle={t('ownerLead.scan')}>
+    <OwnerPage title={t('ownerScan.title')}>
       <View style={styles.stack}>
         {Platform.OS === 'web' ? (
           <ScanOnPhone />

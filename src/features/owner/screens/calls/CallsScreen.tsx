@@ -43,7 +43,7 @@ export function CallsScreen() {
   const shown = board[tab];
 
   return (
-    <OwnerPage title={t('owner.calls')} subtitle={t('ownerLead.calls')}>
+    <OwnerPage title={t('owner.calls')}>
       <CallFigures
         waiting={board.open.length}
         late={late}

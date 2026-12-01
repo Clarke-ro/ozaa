@@ -63,7 +63,7 @@ export function NoticeScreen() {
   };
 
   return (
-    <OwnerPage width="mid" title={t('owner.notice')} subtitle={t('ownerNotice.lead')}>
+    <OwnerPage width="mid" title={t('owner.notice')}>
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}

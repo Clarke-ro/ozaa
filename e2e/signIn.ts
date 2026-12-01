@@ -17,7 +17,7 @@ const STAFF = {
 } as const;
 export type DemoStaff = keyof typeof STAFF;
 
-/** Signs in on the owner login page and waits for Today (a tab on phones, the sidebar when wide). */
+/** Signs in on the owner login page and waits for Overview (a tab on phones, the sidebar when wide). */
 export async function signIn(page: Page, who: DemoStaff = 'Ama', options: { wide?: boolean } = {}) {
   await page.goto('/owner/login', { waitUntil: 'domcontentloaded' });
   if (REAL_SERVER) {
@@ -32,10 +32,10 @@ export async function signIn(page: Page, who: DemoStaff = 'Ama', options: { wide
   await expect(code).toBeVisible({ timeout: 30_000 });
   await code.fill(REAL_SERVER ? '424242' : '123456');
   await page.getByRole('button', { name: 'Enter', exact: true }).click();
-  // Wide screens show Today in the sidebar (a button), phones in the tab bar. Unless a test says,
+  // Wide screens show Overview in the sidebar (a button), phones in the tab bar. Unless a test says,
   // work it out from the screen, so a test written for phones also runs on desktop.
   const wide = options.wide ?? (page.viewportSize()?.width ?? 0) >= 1024;
-  await expect(page.getByRole(wide ? 'button' : 'tab', { name: 'Today', exact: true })).toBeVisible(
-    { timeout: 30_000 },
-  );
+  await expect(
+    page.getByRole(wide ? 'button' : 'tab', { name: 'Overview', exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
 }

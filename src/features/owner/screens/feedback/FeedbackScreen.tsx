@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Inbox, Search, Shield, X } from 'lucide-react-native';
+import { Inbox, Shield } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useOwnerSession } from '@/features/session';
@@ -12,7 +12,7 @@ import { useTheme } from '@/ui/theme';
 import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, toast } from '../../kit';
+import { EmptyCard, SearchBox, toast } from '../../kit';
 import { AskCravinsAiScreen } from '../ai/AskCravinsAiScreen';
 import { FeedbackCard } from './FeedbackCard';
 import { useNow } from '@/lib/useNow';
@@ -56,50 +56,27 @@ export function FeedbackScreen() {
   );
 
   return (
-    <OwnerPage title={t('owner.feedback')} subtitle={t('ownerLead.feedback')}>
-      <View style={styles.bar}>
-        <View style={styles.chips}>
-          <PageTabs<Tab>
-            label={t('ownerFeedback.show')}
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { id: 'new', label: t('ownerFeedback.new') },
-              {
-                id: 'archived',
-                label: t('ownerFeedback.archivedTab'),
-              },
-              { id: 'ai', label: t('ownerFeedback.ask') },
-            ]}
-          />
-        </View>
-        {tab === 'ai' ? null : (
-          <View
-            style={[styles.search, { borderColor: theme.line, backgroundColor: theme.surface }]}
-          >
-            <Search size={18} color={theme.muted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder={t('ownerFeedback.search')}
-              placeholderTextColor={theme.meta}
-              accessibilityLabel={t('ownerFeedback.search')}
-              returnKeyType="search"
-              style={[styles.input, { color: theme.text }]}
-            />
-            {search ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerFeedback.clear')}
-                onPress={() => setSearch('')}
-                style={styles.clear}
-              >
-                <X size={18} color={theme.muted} />
-              </Pressable>
-            ) : null}
-          </View>
-        )}
-      </View>
+    <OwnerPage
+      title={t('owner.feedback')}
+      // The search sits in the header (Clarke, 1 Dec 2026); Ask AI has nothing to search.
+      tools={
+        tab === 'ai' ? undefined : (
+          <SearchBox value={search} onChange={setSearch} label={t('ownerFeedback.search')} fixed />
+        )
+      }
+      tabs={
+        <PageTabs<Tab>
+          label={t('ownerFeedback.show')}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'new', label: t('ownerFeedback.new') },
+            { id: 'archived', label: t('ownerFeedback.archivedTab') },
+            { id: 'ai', label: t('ownerFeedback.ask') },
+          ]}
+        />
+      }
+    >
       {tab === 'ai' ? (
         <AskCravinsAiScreen venueId={venueId} />
       ) : (
@@ -151,29 +128,7 @@ export function FeedbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Canvas: the chips on the left and a 44 px rounded search on the right of one row.
-  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[3] },
-  chips: { flexShrink: 1, minWidth: 0 },
   toolbar: { gap: tokens.space[2] },
-  search: {
-    marginLeft: 'auto',
-    flexBasis: 260,
-    flexGrow: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tokens.space[2],
-    height: 44,
-    paddingLeft: tokens.space[4],
-    borderWidth: 1,
-    borderRadius: tokens.radius.full,
-  },
-  input: { flex: 1, minWidth: 0, height: 42, fontFamily: 'Inter_400', fontSize: 15 },
-  clear: {
-    width: tokens.touchTarget,
-    height: tokens.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   note: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   list: { gap: tokens.owner.controls.listGap },
 });

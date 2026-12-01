@@ -62,7 +62,6 @@ export function StaffScreen() {
   return (
     <OwnerPage
       title={t('owner.staff')}
-      subtitle={t('ownerLead.staff')}
       action={<Button label={t('ownerStaff.inviteSomeone')} onPress={() => setInviting(true)} />}
     >
       <DeskWait

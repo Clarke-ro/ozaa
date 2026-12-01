@@ -10,7 +10,7 @@ import { useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { EmptyCard, ToastHost } from '../kit';
 import { useArrivalChime } from '../data/useArrivalChime';
-import { useOwnerLayout } from './layout';
+import { SHELL, useOwnerLayout } from './layout';
 import { NavRow, useGoTo } from './NavRow';
 import { SetupPill } from './SetupPill';
 import { Sidebar } from './Sidebar';
@@ -33,18 +33,29 @@ export function OwnerChrome({ children }: { children: ReactNode }) {
       ? tokens.space[6]
       : tokens.owner.tabBar + Math.max(insets.bottom, tokens.space[2]) + tokens.space[3];
 
+  const sheet = wide && !focused;
   return (
     <View
       style={[
         styles.shell,
-        { backgroundColor: theme.bg, flexDirection: wide && !focused ? 'row' : 'column' },
+        {
+          backgroundColor: sheet ? SHELL[theme.scheme] : theme.bg,
+          flexDirection: sheet ? 'row' : 'column',
+        },
+        sheet && styles.shellWide,
       ]}
     >
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      {wide && !focused ? <Sidebar /> : null}
-      <View style={styles.main}>
+      {sheet ? <Sidebar /> : null}
+      {/* Wide: the page is one rounded sheet beside the sidebar (draft B). */}
+      <View
+        style={[
+          styles.main,
+          sheet && [styles.sheet, { backgroundColor: theme.bg, borderColor: theme.line }],
+        ]}
+      >
         {canOpen(role, path) ? children : <Blocked />}
-        {wide && !focused ? <SetupPill /> : null}
+        {sheet ? <SetupPill /> : null}
       </View>
       {wide || focused ? null : <TabBar />}
       <ToastHost bottom={tabBarSpace} />
@@ -112,6 +123,13 @@ function Blocked() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   main: { flex: 1 },
+  shellWide: { padding: 10, paddingLeft: 0 },
+  sheet: {
+    borderWidth: 1,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   bar: {
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,

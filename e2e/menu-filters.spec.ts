@@ -26,6 +26,9 @@ test(
     await page.getByRole('button', { name: 'Order Jollof & chicken now' }).click();
     await page.getByRole('button', { name: /^Add to order · / }).click();
     await expect(page.getByText('1 View order')).toBeVisible();
+    // The dish sheet fades out once the server answers, then hands focus back to Order now,
+    // which scrolls the banner into view. Wait until it has gone, as a guest would.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     // A tab jumps to its section on the same page and is marked as the one being read.
     await page.getByRole('tab', { name: 'Drinks', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Drinks', exact: true })).toBeInViewport();

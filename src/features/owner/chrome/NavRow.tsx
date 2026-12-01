@@ -55,10 +55,10 @@ export function NavRow({
   const [hovered, setHovered] = useState(false);
   const Icon = NAV_ICONS[id];
   const shown = count && count > 0 ? (count > 99 ? '99+' : String(count)) : null;
-  // The selected item changes colour AND weight, so state never rests on colour alone. In the
-  // sidebar the other items stay in the text colour, like a list; tabs grey them out. On the pale
-  // orange pill the ink is badgeInk, which deriveTheme checks at 4.5:1 against the tint.
-  const onInk = compact ? theme.ink : theme.badgeInk;
+  // The selected item changes weight AND background, so state never rests on colour alone. In the
+  // sidebar every item stays in the text colour, like a list, and the open one sits on a white
+  // pill (sidebar draft B); phone tabs grey the others out and colour the open one.
+  const onInk = compact ? theme.ink : theme.text;
   const iconInk = current ? onInk : compact ? theme.muted : theme.text;
   const labelInk = current ? onInk : compact ? theme.muted : theme.text;
   // The count is read after the name ("Orders, 2"), and the name stays the button's label.
@@ -82,8 +82,8 @@ export function NavRow({
         compact ? styles.tab : styles.row,
         iconOnly && styles.iconOnly,
         !compact && (pressed || hovered) && { backgroundColor: theme.wash },
-        // The open page sits in a pale orange pill, the one place the sidebar uses the brand colour.
-        !compact && current && { backgroundColor: theme.tint },
+        // The open page sits on a grey pill on the white sidebar.
+        !compact && current && { backgroundColor: theme.wash },
       ]}
     >
       <View>

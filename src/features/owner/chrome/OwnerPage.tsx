@@ -3,10 +3,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { tokens } from '@/theme/tokens';
 import { OfflineNote } from '@/ui/OfflineNote';
 import { useTheme } from '@/ui/theme';
-import { useOwnerSession } from '@/features/session';
-import { useOwnerLayout } from './layout';
 import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useOwnerSession } from '@/features/session';
+import { useOwnerLayout } from './layout';
 import { isSettingsPage, navFor } from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
@@ -20,14 +20,15 @@ export function useGutter() {
 }
 
 /**
- * Every owner screen sits in this. The page starts with its own header (a bold title, a grey
- * line under it, the screen's one action on the right), then the content, in one centred column
- * on the page colour. Wide screens have no bar above it and no bell: the sidebar's Notifications
- * row and its count do that job. Phones get a slim bar only when it holds a location switcher or
- * bell. Other phone pages start below the status bar, with no grey line under the title.
- * `width="form"` keeps settings and Today at a readable width; `wide` is for long lists.
- * Settings pages on a wide screen get "Settings ›" before the title and slim tabs for the other
- * settings pages under it (Clarke, 30 Nov 2026).
+ * Every owner screen sits in this. The page starts with its own header: the title on the left,
+ * and on the right the page's tools (a search box, a period), its one action and the venue pill,
+ * all as slim as the pill (Clarke, 1 Dec 2026). No grey line under the title, except on a page
+ * opened from another one, where it says which one. Slim tabs sit close under the header, then
+ * the content, in one centred column. Wide screens have no bar above it and no bell: the sidebar's
+ * Notifications row does that job. Phones get a slim bar only when it holds a location switcher or
+ * bell, and their tools sit under the tabs. Every settings page is titled just "Settings", with
+ * tabs for the settings pages under it.
+ * `width="form"` keeps settings and Overview at a readable width; `wide` is for long lists.
  */
 export function OwnerPage({
   title,
@@ -39,16 +40,16 @@ export function OwnerPage({
   back,
   barStart,
   compactTitle,
-  crumb,
   tabs,
+  tools,
   children,
 }: {
   title: string;
-  /** The page's group, grey before the title on wide screens ("Menu › Dishes"). */
-  crumb?: string;
   /** Slim tabs under the title (PageTabs), for a page in several parts. */
   tabs?: ReactNode;
-  /** The grey line under the title. Wide screens only: phones keep the space for content. */
+  /** A search box or a period picker: in the header on wide screens, under the tabs on phones. */
+  tools?: ReactNode;
+  /** Only for a page opened from another one (with `back`): which one it is, under the title. */
   subtitle?: string;
   /** The screen's single main action, shown on the right of the title. */
   action?: ReactNode;
@@ -91,16 +92,17 @@ export function OwnerPage({
         {/* The tabs belong to the title, so they sit close under it. */}
         <View style={styles.top}>
           <PageHeader
-            title={title}
+            title={inSettings ? t('owner.settings') : title}
             // Phones drop the grey line under the title: the title and the content say enough.
-            subtitle={wide ? subtitle : undefined}
+            subtitle={wide && back ? subtitle : undefined}
+            tools={wide ? tools : undefined}
             action={action}
             bell={false}
             back={back}
             compact={compactTitle && !wide}
-            crumb={crumb ?? (inSettings ? t('owner.settings') : undefined)}
           />
           {tabs ?? (inSettings ? <SettingsTabs /> : null)}
+          {!wide && tools ? <View style={styles.tools}>{tools}</View> : null}
         </View>
         {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
         <OfflineNote />
@@ -121,12 +123,12 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  // Canvas spacing on wide screens: 40 px above the title, 32 px between the header and each section.
-  pageWide: {
-    paddingTop: tokens.owner.controls.pagePadding,
-    gap: tokens.owner.controls.sectionGap,
-  },
-  top: { gap: tokens.space[5] },
+  // Wide: 40 px above the title, 20 px from the tabs to the content (Clarke, 1 Dec 2026: the gap
+  // under the tabs was too large), 32 px between sections.
+  pageWide: { paddingTop: tokens.owner.controls.pagePadding, gap: tokens.space[5] },
+  // The tabs belong to the title, so they sit close under it.
+  top: { gap: tokens.space[3] },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   body: { gap: tokens.space[5] },
   bodyWide: { gap: tokens.owner.controls.sectionGap },
 });

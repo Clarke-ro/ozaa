@@ -117,7 +117,6 @@ export function TablesScreen() {
     <OwnerPage
       width="mid"
       title={t('owner.tables')}
-      subtitle={t('ownerTables.pageLead')}
       action={
         items.length > 0 ? (
           <Button label={t('ownerTables.addShort')} onPress={() => setAdding(true)} />

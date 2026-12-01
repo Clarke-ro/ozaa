@@ -37,3 +37,10 @@ export function useOwnerLayout(): OwnerLayout {
     cardPad: wide ? o.controls.cardPadding : tokens.space[4],
   };
 }
+
+/**
+ * Sidebar draft B: each page is a rounded grey sheet beside the sidebar. In light mode the sidebar
+ * is white (Clarke, 1 Dec 2026), so the sheet's grey and its edge set it apart. In dark mode it is
+ * a step darker than the page.
+ */
+export const SHELL = { light: '#FFFFFF', dark: '#060607' } as const;

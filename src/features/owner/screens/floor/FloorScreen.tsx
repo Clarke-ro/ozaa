@@ -19,13 +19,7 @@ import { EmptyCard } from '../../kit';
 import { useWaiterCalls } from '../calls/useWaiterCalls';
 import { FloorBand } from './FloorBand';
 import { FloorCard } from './FloorCard';
-import {
-  FLOOR_FILTERS,
-  groupTables,
-  inFloorFilter,
-  tablesInUse,
-  type FloorFilter,
-} from './floorGroups';
+import { FLOOR_FILTERS, groupTables, inFloorFilter, type FloorFilter } from './floorGroups';
 import { FreeTile } from './FreeTile';
 import { TableDetail } from './TableDetail';
 import { useFloorActions } from './useFloorActions';
@@ -180,10 +174,18 @@ export function FloorScreen() {
   return (
     <OwnerPage
       title={t('owner.floor')}
-      subtitle={
-        items.length > 0
-          ? t('ownerFloor.inUseLead', { count: tablesInUse(items), total: items.length })
-          : t('ownerLead.floor')
+      tabs={
+        items.length > 0 ? (
+          <PageTabs<FloorFilter>
+            label={t('ownerFloor.filter.label')}
+            value={filter}
+            onChange={setFilter}
+            tabs={FLOOR_FILTERS.map((id) => ({
+              id,
+              label: t(`ownerFloor.filter.${id}`),
+            }))}
+          />
+        ) : undefined
       }
     >
       <DeskWait
@@ -198,18 +200,7 @@ export function FloorScreen() {
             description={t('ownerLead.floor')}
           />
         ) : (
-          <View style={styles.stack}>
-            <PageTabs<FloorFilter>
-              label={t('ownerFloor.filter.label')}
-              value={filter}
-              onChange={setFilter}
-              tabs={FLOOR_FILTERS.map((id) => ({
-                id,
-                label: t(`ownerFloor.filter.${id}`),
-              }))}
-            />
-            {room}
-          </View>
+          room
         )}
       </DeskWait>
       {table && (!table.orderId || bill || billQuery.isError) ? (
@@ -232,7 +223,6 @@ export function FloorScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Canvas: 24 px more between the chips and each band than the page's 32 px section gap.
-  stack: { gap: tokens.space[12] + tokens.space[2] },
-  room: { gap: tokens.space[12] + tokens.space[2] },
+  // The bands are panels now, so they need less air between them.
+  room: { gap: tokens.space[5] },
 });

@@ -33,7 +33,7 @@ test(
     page.on('pageerror', (error) => errors.push(error.message));
     await callWaiter(request, 'mamas-kitchen', '4');
     await signIn(page);
-    await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
     await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
     await expect.poll(() => badge(page, 'Calls'), BADGE_WAIT).toBeGreaterThan(0);
     const callsBefore = await badge(page, 'Calls');
@@ -49,7 +49,7 @@ test(
 
     await nav(page, 'Floor');
     await expect(page.getByText('Needs a waiter')).toHaveCount(0);
-    await nav(page, 'Today');
+    await nav(page, 'Overview');
     await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
     expect(errors).toEqual([]);
   },
@@ -61,7 +61,7 @@ test(
   async ({ page, request }) => {
     await placeOrder(request, 'mamas-kitchen', '7');
     await signIn(page);
-    await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
     // The badge appears once the orders have loaded.
     await expect.poll(() => badge(page, 'Orders'), BADGE_WAIT).toBeGreaterThan(0);
     const before = await badge(page, 'Orders');
@@ -103,10 +103,11 @@ test(
 
 test('switching location changes the whole dashboard', SERVER, async ({ page }) => {
   await signIn(page);
-  await expect(page.getByText("Here's how Mama's Kitchen is doing today")).toBeVisible();
-  await page.getByRole('button', { name: /^Location: / }).click();
+  // Pages have no subtitle since 1 Dec 2026, so the location pill shows which venue is open.
+  await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
+  await page.getByRole('button', { name: /^Location: Mama's Kitchen/ }).click();
   await page.getByRole('radio', { name: /Bean There/ }).click();
-  await expect(page.getByText(/Here's how Bean There/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Location: Bean There/ })).toBeVisible();
   // Mama's sample call is not Bean There's.
   await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
 });
@@ -147,7 +148,7 @@ test(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await signIn(page, 'Akosua');
-    await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
     await nav(page, 'Promos and coupons');
     await expect(page.getByText('No promos yet')).toBeVisible();
     await nav(page, 'Insights');

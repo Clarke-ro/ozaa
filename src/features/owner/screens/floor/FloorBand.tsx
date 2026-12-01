@@ -14,7 +14,10 @@ const BAND_TONE: Record<FloorGroup, StatusTone> = {
   free: 'success',
 };
 
-/** One band of the room (canvas): its name with a count in the band's colour, then the tables. */
+/**
+ * One band of the room: its name with a count in the band's colour, then the tables, all on one
+ * grey panel like the Orders lanes, so each band reads as one group (Clarke, 1 Dec 2026).
+ */
 export function FloorBand({
   group,
   count,
@@ -30,7 +33,7 @@ export function FloorBand({
   const { t } = useTranslation();
   const tone = STATUS_TONES[theme.scheme][BAND_TONE[group]];
   return (
-    <View style={styles.band}>
+    <View style={[styles.band, { backgroundColor: theme.wash, borderColor: theme.line }]}>
       <View style={styles.head}>
         <Text
           accessibilityRole="header"
@@ -51,8 +54,20 @@ export function FloorBand({
 }
 
 const styles = StyleSheet.create({
-  band: { gap: tokens.owner.controls.headGap },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  band: {
+    gap: tokens.space[3],
+    padding: tokens.space[3],
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.cardRadius,
+    borderCurve: 'continuous',
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: tokens.touchTarget,
+    paddingHorizontal: tokens.space[2],
+  },
   title: {
     fontSize: tokens.owner.type.title.size,
     lineHeight: tokens.owner.type.title.line,

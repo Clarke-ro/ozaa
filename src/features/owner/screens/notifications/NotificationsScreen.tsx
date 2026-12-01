@@ -59,7 +59,6 @@ export function NotificationsScreen() {
     <OwnerPage
       width="wide"
       title={t('ownerNotes.title')}
-      subtitle={t('ownerNotes.lead')}
       action={
         (feed.data?.unreadCount ?? 0) > 0 ? (
           <Button

@@ -52,7 +52,7 @@ export function ReviewsScreen() {
   const shown = filter === 'reply' ? open : filter === 'replied' ? all.filter((r) => r.reply) : all;
 
   return (
-    <OwnerPage title={t('owner.reviews')} subtitle={t('ownerLead.reviews')}>
+    <OwnerPage title={t('owner.reviews')}>
       <DeskWait
         loading={reviews.isPending}
         error={reviews.isError}

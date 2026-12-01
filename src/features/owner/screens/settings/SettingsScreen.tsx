@@ -107,10 +107,7 @@ export function SettingsScreen() {
   return (
     // Wide screens: the settings tabs already list the venue pages, so this page is just
     // "Settings › Profile and preferences". Phones reach it from More and keep the links.
-    <OwnerPage
-      title={wide ? t('ownerChrome.profilePrefs') : t('owner.settings')}
-      subtitle={t('ownerLead.settings')}
-    >
+    <OwnerPage title={wide ? t('ownerChrome.profilePrefs') : t('owner.settings')}>
       <ProfileSection place={location?.name} />
       {wide ? null : mainSections}
       <PrefsSection onLanguage={() => setSheet('language')} />
