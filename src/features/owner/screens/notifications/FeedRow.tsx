@@ -29,13 +29,19 @@ const ICONS = {
  * One notification: a plain icon, what happened, when, and a dot while it's unread. Tapping marks
  * it read and opens the screen that deals with it. "Unread" is also said in words for screen readers.
  * `compact` is the one-line row on Today ("Needs you"): no icon, the title, then the time on the right.
+ * With `onSelect` (Notifications on a wide screen) a tap shows it in the panel beside the list
+ * instead of leaving the page; the shown row is shaded.
  */
 export function FeedRow({
   item,
   now,
   onOpen,
   compact,
+  onSelect,
+  selected,
 }: {
+  onSelect?: (item: OwnerNotification) => void;
+  selected?: boolean;
   item: OwnerNotification;
   now: number;
   onOpen: (item: OwnerNotification) => void;
@@ -50,19 +56,21 @@ export function FeedRow({
   const when = agoLabel(t, item.createdAt, now);
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole={onSelect ? 'button' : 'link'}
+      aria-pressed={onSelect ? Boolean(selected) : undefined}
       accessibilityLabel={[unread ? t('ownerNotes.unread') : null, item.title, item.detail, when]
         .filter(Boolean)
         .join(', ')}
       onPress={() => {
         onOpen(item);
-        router.push(feedHref(item) as Href);
+        if (onSelect) onSelect(item);
+        else router.push(feedHref(item) as Href);
       }}
       style={({ pressed }) => [
         styles.row,
         card,
         compact && styles.compact,
-        pressed && { backgroundColor: theme.wash },
+        (pressed || selected) && { backgroundColor: theme.wash },
       ]}
     >
       {compact ? null : <Icon size={22} color={theme.text} />}
@@ -86,7 +94,7 @@ export function FeedRow({
         </View>
       )}
       {unread && !compact ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
-      <ChevronRight size={20} color={theme.muted} />
+      {onSelect ? null : <ChevronRight size={20} color={theme.muted} />}
     </Pressable>
   );
 }

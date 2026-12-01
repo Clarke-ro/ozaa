@@ -2501,7 +2501,14 @@
       "guest_note": "Guest notes",
       "review": "Reviews"
     },
-    "emptyFilterBody": "Pick All to see everything from today."
+    "emptyFilterBody": "Pick All to see everything from today.",
+    "open": {
+      "order": "Open order",
+      "call": "Open call",
+      "table": "Open table",
+      "feedback": "Open feedback",
+      "review": "Open reviews"
+    }
   },
   "time": {
     "now": "just now",
