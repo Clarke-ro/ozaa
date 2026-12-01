@@ -13,7 +13,7 @@ import {
   type OrderFilter,
 } from '../../desk/orderBoard';
 import { ORDER_RANGES, type OrderRange } from '../../desk/orderRange';
-import { CardGrid, EmptyCard, HeaderAdd, PeriodSelect } from '../../kit';
+import { CardGrid, EmptyCard, HeaderAdd, PeriodSelect, Segmented } from '../../kit';
 import { CreateOrderSheet } from './CreateOrderSheet';
 import { OrderBoard } from './OrderBoard';
 import { OrdersToolbar, type OrderLayout } from './OrdersToolbar';
@@ -57,6 +57,18 @@ export function OrdersScreen() {
       width="wide"
       action={
         <View style={styles.actions}>
+          {/* A view switch sits in the header, top right (Clarke's examples, 1 Dec 2026). */}
+          {wide && filter === 'open' ? (
+            <Segmented<OrderLayout>
+              label={t('ownerOrders.view.label')}
+              value={layout}
+              onChange={setLayout}
+              options={[
+                { id: 'board', label: t('ownerOrders.view.board') },
+                { id: 'list', label: t('ownerOrders.view.list') },
+              ]}
+            />
+          ) : null}
           <PeriodSelect<OrderRange>
             label={t('ownerOrders.range.label')}
             value={range}
@@ -75,8 +87,6 @@ export function OrdersScreen() {
         // No numbers until the orders have loaded: offline, "New 0" would say the kitchen is clear.
         counts={desk.orders.data ? counts : undefined}
         onFilter={setPicked}
-        layout={layout}
-        onLayout={wide ? setLayout : undefined}
       />
       <DeskWait
         loading={desk.orders.isPending}

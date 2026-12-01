@@ -1,22 +1,20 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@/theme/tokens';
-import { ChipRow, Segmented } from '../../kit';
+import { ChipRow } from '../../kit';
 import type { OrderFilter } from '../../desk/orderBoard';
 
 export type OrderLayout = 'board' | 'list';
 
 /**
- * Chips for which orders to show, each with its count, and on the right the Board / List switch
- * (canvas). The board only makes sense for open orders, so the switch hides for the others.
+ * Chips for which orders to show, each with its count. The Board / List switch sits in the page
+ * header on wide screens (OrdersScreen).
  */
 export function OrdersToolbar({
   filter,
   filters,
   counts,
   onFilter,
-  layout,
-  onLayout,
 }: {
   filter: OrderFilter;
   /** Which chips to show, in order: the board's on wide screens, the stages on phones. */
@@ -24,9 +22,6 @@ export function OrdersToolbar({
   /** Missing until the orders have loaded, so the chips show no numbers. */
   counts?: Record<OrderFilter, number>;
   onFilter: (id: OrderFilter) => void;
-  layout: OrderLayout;
-  /** Missing on phones, which always show the board for open orders. */
-  onLayout?: (id: OrderLayout) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -43,19 +38,6 @@ export function OrdersToolbar({
           }))}
         />
       </View>
-      {filter === 'open' && onLayout ? (
-        <View style={styles.end}>
-          <Segmented<OrderLayout>
-            label={t('ownerOrders.view.label')}
-            value={layout}
-            onChange={onLayout}
-            options={[
-              { id: 'board', label: t('ownerOrders.view.board') },
-              { id: 'list', label: t('ownerOrders.view.list') },
-            ]}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -63,5 +45,4 @@ export function OrdersToolbar({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[3] },
   chips: { flexShrink: 1, minWidth: 0 },
-  end: { marginLeft: 'auto' },
 });
