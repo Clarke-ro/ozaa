@@ -13,7 +13,7 @@ import { Button } from '@/ui/Button';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard } from '../../kit';
+import { EmptyCard, ListCard } from '../../kit';
 import { Text } from '@/ui/Text';
 import { CustomerCard } from './CustomerCard';
 import { customersCsv } from './customersCsv';
@@ -145,7 +145,7 @@ export function CustomerList({
             }
           />
         ) : (
-          <View style={styles.rows}>
+          <ListCard>
             {items.map((customer) => (
               <CustomerCard
                 key={customer.id}
@@ -155,7 +155,7 @@ export function CustomerList({
                 onOpen={() => router.push(`/owner/customers/${customer.id}`)}
               />
             ))}
-          </View>
+          </ListCard>
         )}
         <Text style={[styles.note, { color: theme.meta }]}>{t('ownerMembers.footnote')}</Text>
       </View>
@@ -170,7 +170,6 @@ const styles = StyleSheet.create({
   // ignores hitSlop, so the box itself has to be big enough.
   xHit: { width: 32, height: 32, margin: -8, alignItems: 'center', justifyContent: 'center' },
   stack: { gap: tokens.space[4] },
-  rows: { gap: tokens.owner.controls.listGap },
   note: { fontSize: 14, lineHeight: 20 },
   controls: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: tokens.space[2] },
   search: {
@@ -186,5 +185,10 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.full,
   },
   // Fills the pill's height, so a tap anywhere on the pill lands in the field.
-  input: { flex: 1, alignSelf: 'stretch', fontFamily: fontFamily.regular, fontSize: tokens.owner.type.body.size },
+  input: {
+    flex: 1,
+    alignSelf: 'stretch',
+    fontFamily: fontFamily.regular,
+    fontSize: tokens.owner.type.body.size,
+  },
 });

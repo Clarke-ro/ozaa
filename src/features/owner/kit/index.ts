@@ -27,6 +27,7 @@ export { FigureCard, type Trend } from './FigureCard';
 export { PeriodSelect } from './PeriodSelect';
 export { RowMenu, type RowAction } from './RowMenu';
 export { SearchBox } from './SearchBox';
+export { ListCard, useRowCard } from './ListCard';
 export { downloadCsv } from './downloadCsv';
 export { FigureRow, type Figure } from './FigureRow';
 export { TitledSection } from './TitledSection';

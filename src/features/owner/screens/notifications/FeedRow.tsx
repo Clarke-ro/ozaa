@@ -13,7 +13,7 @@ import type { OwnerNotification } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useRowCard } from '../../kit';
 import { feedHref } from '../../data/useOwnerFeed';
 import { agoLabel } from './agoLabel';
 
@@ -42,6 +42,7 @@ export function FeedRow({
   compact?: boolean;
 }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   const router = useRouter();
   const Icon = ICONS[item.kind];
@@ -59,7 +60,7 @@ export function FeedRow({
       }}
       style={({ pressed }) => [
         styles.row,
-        cardStyle(theme),
+        card,
         compact && styles.compact,
         pressed && { backgroundColor: theme.wash },
       ]}

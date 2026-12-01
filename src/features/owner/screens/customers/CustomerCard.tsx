@@ -7,7 +7,7 @@ import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useRowCard } from '../../kit';
 import { initialsOf } from './initials';
 import { pickTag, TAG_TONE } from './customerTag';
 
@@ -28,6 +28,7 @@ export function CustomerCard({
   onOpen: () => void;
 }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   const name = customer.name || customer.phoneMasked;
   const tag = pickTag(customer);
@@ -43,7 +44,7 @@ export function CustomerCard({
       accessibilityHint={t('ownerMembers.openHint')}
       onPress={onOpen}
       style={({ pressed, hovered }) => [
-        cardStyle(theme),
+        card,
         styles.row,
         (pressed || hovered) && { backgroundColor: theme.wash },
       ]}

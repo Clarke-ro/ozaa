@@ -15,7 +15,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { cardStyle, EmptyCard, Toggle, toast } from '../../kit';
+import { EmptyCard, ListCard, Toggle, toast } from '../../kit';
 import { PromoSheet } from './PromoSheet';
 
 type Filter = 'all' | Promo['state'];
@@ -152,64 +152,70 @@ export function PromosScreen() {
                   <Text variant="title" accessibilityRole="header">
                     {t(`ownerPromos.states.${state}`)}
                   </Text>
-                  {group.map((promo) => {
-                    // Canvas icons: a gift for a free dish, a clock for a timed deal, a ticket for a code.
-                    const Icon =
-                      promo.kind === 'free_item'
-                        ? Gift
-                        : promo.startTime
-                          ? Clock
-                          : promo.code
-                            ? Ticket
-                            : Percent;
-                    return (
-                      <View key={promo.id} style={[cardStyle(theme), styles.card]}>
-                        <Icon size={22} color={theme.text} />
-                        <View style={styles.copy}>
-                          <View style={styles.titleRow}>
-                            <Text variant="body-strong" numberOfLines={1} style={styles.shrink}>
-                              {promo.name}
-                            </Text>
-                            <View
-                              style={[
-                                styles.tag,
-                                { backgroundColor: tones[STATE_TONE[promo.state]].bg },
-                              ]}
-                            >
-                              <Text
+                  <ListCard>
+                    {group.map((promo) => {
+                      // Canvas icons: a gift for a free dish, a clock for a timed deal, a ticket for a code.
+                      const Icon =
+                        promo.kind === 'free_item'
+                          ? Gift
+                          : promo.startTime
+                            ? Clock
+                            : promo.code
+                              ? Ticket
+                              : Percent;
+                      return (
+                        <View key={promo.id} style={styles.card}>
+                          <Icon size={22} color={theme.text} />
+                          <View style={styles.copy}>
+                            <View style={styles.titleRow}>
+                              <Text variant="body-strong" numberOfLines={1} style={styles.shrink}>
+                                {promo.name}
+                              </Text>
+                              <View
                                 style={[
-                                  styles.tagText,
-                                  { color: tones[STATE_TONE[promo.state]].ink },
+                                  styles.tag,
+                                  { backgroundColor: tones[STATE_TONE[promo.state]].bg },
                                 ]}
                               >
-                                {t(`ownerPromos.states.${promo.state}`)}
-                              </Text>
+                                <Text
+                                  style={[
+                                    styles.tagText,
+                                    { color: tones[STATE_TONE[promo.state]].ink },
+                                  ]}
+                                >
+                                  {t(`ownerPromos.states.${promo.state}`)}
+                                </Text>
+                              </View>
                             </View>
+                            <Text
+                              variant="caption"
+                              numberOfLines={2}
+                              style={{ color: theme.muted }}
+                            >
+                              {summary(promo)}
+                            </Text>
                           </View>
-                          <Text variant="caption" numberOfLines={2} style={{ color: theme.muted }}>
-                            {summary(promo)}
-                          </Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('ownerPromos.editA11y', { name: promo.name })}
+                            onPress={() => setEditing(promo)}
+                            style={({ pressed }) => [
+                              styles.icon,
+                              pressed && { backgroundColor: theme.wash },
+                            ]}
+                          >
+                            <Pencil size={18} color={theme.muted} />
+                          </Pressable>
+                          <Toggle
+                            label={t('ownerPromos.onA11y', { name: promo.name })}
+                            value={promo.enabled}
+                            disabled={flip.isPending}
+                            onChange={() => flip.mutate(promo)}
+                          />
                         </View>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={t('ownerPromos.editA11y', { name: promo.name })}
-                          onPress={() => setEditing(promo)}
-                          style={({ pressed }) => [
-                            styles.icon,
-                            pressed && { backgroundColor: theme.wash },
-                          ]}
-                        >
-                          <Pencil size={18} color={theme.muted} />
-                        </Pressable>
-                        <Toggle
-                          label={t('ownerPromos.onA11y', { name: promo.name })}
-                          value={promo.enabled}
-                          disabled={flip.isPending}
-                          onChange={() => flip.mutate(promo)}
-                        />
-                      </View>
-                    );
-                  })}
+                      );
+                    })}
+                  </ListCard>
                 </View>
               );
             })}

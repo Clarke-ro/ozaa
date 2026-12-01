@@ -5,12 +5,13 @@ import type { WaiterCall } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useRowCard } from '../../kit';
 import { callTimes } from './callBoard';
 
 /** A finished call as one row (canvas): the table, what they asked for, and how fast it went. */
 export function CallDoneRow({ call }: { call: WaiterCall }) {
   const theme = useTheme();
+  const card = useRowCard();
   const { t } = useTranslation();
   const router = useRouter();
   const { pickedUp, done } = callTimes(call);
@@ -28,11 +29,7 @@ export function CallDoneRow({ call }: { call: WaiterCall }) {
       accessibilityRole="link"
       accessibilityLabel={t('ownerCalls.openA11y', { table: call.tableCode, reason })}
       onPress={() => router.push(`/owner/calls/${call.id}`)}
-      style={({ pressed }) => [
-        cardStyle(theme),
-        styles.row,
-        pressed && { backgroundColor: theme.wash },
-      ]}
+      style={({ pressed }) => [card, styles.row, pressed && { backgroundColor: theme.wash }]}
     >
       <Text style={styles.table} numberOfLines={1}>
         {t('ownerOrders.table', { code: call.tableCode })}

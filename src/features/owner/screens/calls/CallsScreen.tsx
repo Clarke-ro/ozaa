@@ -7,7 +7,7 @@ import { Text } from '@/ui/Text';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { useOwnerLayout } from '../../chrome/layout';
 import { averageResponseMinutes, ticketAge } from '../../desk/ops';
-import { CardGrid, ChipRow } from '../../kit';
+import { CardGrid, ChipRow, ListCard } from '../../kit';
 import { CALL_COLUMNS, callBoard, topReason, type CallColumn } from './callBoard';
 import { CallCard } from './CallCard';
 import { CallDoneRow } from './CallDoneRow';
@@ -72,11 +72,11 @@ export function CallsScreen() {
               {t(`ownerCalls.emptyColumn.${tab}`)}
             </Text>
           ) : tab === 'resolved' ? (
-            <View style={styles.rows}>
+            <ListCard>
               {shown.slice(0, DONE_SHOWN).map((call) => (
                 <CallDoneRow key={call.id} call={call} />
               ))}
-            </View>
+            </ListCard>
           ) : (
             <CardGrid columns={desktop ? 3 : wide ? 2 : 1} gap={tokens.owner.controls.listGap}>
               {shown.map((call) => (
@@ -103,6 +103,5 @@ export function CallsScreen() {
 const styles = StyleSheet.create({
   // Canvas: 24 px above the chips beyond the page's section gap, 20 px under them.
   stack: { gap: tokens.owner.controls.headGap, marginTop: tokens.space[6] },
-  rows: { gap: tokens.owner.controls.listGap },
   empty: { paddingVertical: tokens.space[4] },
 });
