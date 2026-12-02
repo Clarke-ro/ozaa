@@ -7,7 +7,6 @@ import type { MenuCategory, MenuItem, ModifierGroup } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { useOwnerSession } from '@/features/session';
-import { STOCK_ENABLED } from '@/lib/features';
 import { Button } from '@/ui/Button';
 import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
@@ -29,7 +28,7 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
   // The recipe's "+ Add ingredient" sits in the header, by Clarke's call on the canvas.
   const [addingIngredient, setAddingIngredient] = useState(false);
   const role = useOwnerSession((state) => state.role);
-  const recipes = STOCK_ENABLED && (role === 'owner' || role === 'manager');
+  const recipes = role === 'owner' || role === 'manager';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/owner/menu'));
   const fresh = dishId === 'new';
   const item = fresh ? null : (desk.menu.data?.items.find((i) => i.id === dishId) ?? null);

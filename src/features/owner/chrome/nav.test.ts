@@ -171,7 +171,7 @@ describe('sidebar groups', () => {
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
     expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
-    // Stock (Phase 8) sits after Calls; it shows wherever its server answers (the demo for now).
+    // Stock (Phase 8) sits after Calls.
     expect(byGroup.service).toEqual(['floor', 'calls', 'stock', 'scan', 'tables']);
     expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);

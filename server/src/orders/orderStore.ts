@@ -1,3 +1,4 @@
+import { takeStockForOrder } from '../stock/stockStore.ts';
 import { randomUUID } from 'node:crypto';
 import { and, asc, count, eq, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
@@ -159,10 +160,11 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
     const id = `ord_${randomUUID().replaceAll('-', '')}`;
     const at = new Date(input.now);
     const p = input.priced;
+    const number = (last?.n ?? 0) + 1;
     await tx.insert(orders).values({
       id,
       venueId: input.venueId,
-      number: (last?.n ?? 0) + 1,
+      number,
       businessDay,
       tableCode: input.tableCode,
       source: p.source,
@@ -204,6 +206,14 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
       })),
     );
     await claimPromos(tx, p.promoDiscounts);
+    // Stock (Phase 8): the dishes' recipes come off what is on hand, in this same transaction.
+    await takeStockForOrder(tx, {
+      venueId: input.venueId,
+      orderId: id,
+      orderNumber: number,
+      lines: p.lines,
+      at,
+    });
     await tx
       .insert(idempotencyKeys)
       .values({ scope, key: input.clientOrderId, status: 201, body: { orderId: id } });

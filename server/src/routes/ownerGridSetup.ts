@@ -111,6 +111,9 @@ export async function gridSetup() {
     await call('POST', `/owner/venues/${mamas}/devices/pair`, { name: 'Till' }, owner)
   ).json;
   const business = (await call('GET', '/owner/business', undefined, owner)).json;
+  const ingredient = (
+    await call('POST', `/owner/venues/${mamas}/ingredients`, { name: 'Rice', unit: 'kg' }, owner)
+  ).json;
 
   // Real ids for every {param} in a path. A missing one stays a made-up id.
   const ids: Record<string, string | undefined> = {
@@ -126,6 +129,7 @@ export async function gridSetup() {
     deviceId: device.device?.id ?? device.id,
     staffId: 'mem_usr_spare',
     locationId: business.locations?.[0]?.id,
+    ingredientId: ingredient.id,
   };
   const pathFor = (path: string) =>
     path.replace(/\{(\w+)\}/g, (_, name: string) => ids[name] ?? `${name}_none`);

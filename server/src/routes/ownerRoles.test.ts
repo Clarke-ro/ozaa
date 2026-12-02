@@ -17,7 +17,17 @@ const READ_ROOM: StaffRole[] = ['owner', 'manager', 'waiter', 'kitchen', 'viewer
 const LOYALTY_DESK: StaffRole[] = ['owner', 'manager', 'waiter', 'staff_scanner'];
 const EVERYONE: StaffRole[] = [...ROLE_ORDER];
 
+const STOCK: StaffRole[] = ['owner', 'manager', 'kitchen'];
 const ALLOWED: Record<string, StaffRole[]> = {
+  // Stock (BUILD.md 8.3): the kitchen reads stock and records waste and counts.
+  ownerListIngredients: STOCK,
+  ownerCreateIngredient: DESK,
+  ownerUpdateIngredient: DESK,
+  ownerDeleteIngredient: DESK,
+  ownerListStockChanges: STOCK,
+  ownerAddStockChange: STOCK,
+  ownerGetRecipe: DESK,
+  ownerSetRecipe: DESK,
   // Your own account: everyone signed in.
   getMe: EVERYONE,
   updateMyProfile: EVERYONE,
@@ -116,16 +126,6 @@ const ALLOWED: Record<string, StaffRole[]> = {
 // Left out of the grid, each for a reason.
 const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
-  // Phase 8 Stock: the server comes after Clarke approves the screens (frontend first). When it
-  // does, move each to ALLOWED with the roles named here.
-  ownerListIngredients: 'server later: owner, manager, kitchen',
-  ownerCreateIngredient: 'server later: owner, manager',
-  ownerUpdateIngredient: 'server later: owner, manager',
-  ownerDeleteIngredient: 'server later: owner, manager',
-  ownerListStockChanges: 'server later: owner, manager, kitchen',
-  ownerAddStockChange: 'server later: owner, manager; kitchen for waste and counts',
-  ownerGetRecipe: 'server later: owner, manager',
-  ownerSetRecipe: 'server later: owner, manager',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.

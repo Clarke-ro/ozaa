@@ -1,3 +1,4 @@
+import { soldOutByStock } from '../stock/stockStore.ts';
 import { guestServices } from '../shared/guestServices.ts';
 import { and, asc, avg, count, eq, gte, isNull, ne, sum } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
@@ -208,6 +209,7 @@ export async function menuOf(db: Db, venueId: string, now = Date.now()): Promise
     .select()
     .from(menuItems)
     .where(and(eq(menuItems.venueId, venueId), isNull(menuItems.deletedAt)));
+  const outOfStock = await soldOutByStock(db, venueId);
   const [version] = await db
     .select({ at: venues.menuUpdatedAt })
     .from(venues)
@@ -223,7 +225,11 @@ export async function menuOf(db: Db, venueId: string, now = Date.now()): Promise
       hidden: c.hidden,
       ...(c.schedule ? { schedule: c.schedule as MenuCategory['schedule'] } : {}),
     })),
-    items: items.map((row) => resolveDish(itemFromRow(row), library)),
+    // A dish whose recipe the stock can't cover reads sold out (Stock, Phase 8).
+    items: items.map((row) => {
+      const dish = resolveDish(itemFromRow(row), library);
+      return outOfStock.has(dish.id) ? { ...dish, available: false } : dish;
+    }),
     modifierGroups: library,
     mostOrderedIds: await mostOrderedOf(db, venueId, categories, items, now),
   };
