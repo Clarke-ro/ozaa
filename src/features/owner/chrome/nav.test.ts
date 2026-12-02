@@ -54,13 +54,20 @@ test('the old payout page is gone: payments are set up in Integrations', () => {
 test('with previews off, nobody sees the sample-data screens', () => {
   for (const role of ['owner', 'manager', 'waiter'] as const) {
     const ids = navFor(role, false).map((item) => item.id);
-    for (const preview of ['stock', 'pos', 'ai', 'marketing']) {
+    for (const preview of ['stock', 'ai', 'marketing']) {
       expect(ids).not.toContain(preview);
     }
   }
   expect(navFor('owner', true).map((item) => item.id)).toEqual(
     expect.arrayContaining(['stock', 'ai', 'marketing']),
   );
+});
+
+test('the register is for front-of-house staff, previews on or off; the kitchen has none', () => {
+  for (const role of ['owner', 'manager', 'waiter'] as const) {
+    expect(navFor(role, false).map((item) => item.id)).toContain('pos');
+  }
+  expect(navFor('kitchen', true).map((item) => item.id)).not.toContain('pos');
 });
 
 describe('phone tabs', () => {
@@ -153,7 +160,8 @@ describe('sidebar groups', () => {
     const byGroup = Object.fromEntries(
       navGroups('owner').map((entry) => [entry.group, entry.items.map((item) => item.id)]),
     );
-    expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'menu']);
+    // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
+    expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
     expect(byGroup.service).toEqual(['floor', 'calls', 'scan', 'tables']);
     expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
