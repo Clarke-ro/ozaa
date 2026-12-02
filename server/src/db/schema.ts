@@ -11,6 +11,7 @@ export * from './tables/guests.ts';
 export * from './tables/owner.ts';
 export * from './tables/media.ts';
 export * from './tables/connectors.ts';
+export * from './tables/stock.ts';
 
 /**
  * Payments started in the app (api/openapi.yaml Payment). One row per Paystack charge.

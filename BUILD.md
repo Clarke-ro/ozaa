@@ -705,8 +705,8 @@ Do each product the same way:
 
 - [x] 8.1 _contract_: ingredients, stock changes and recipes (`owner-stock`). _Done 2026-12-02 (#271)._
 - [x] 8.2 Stock screens on the mock (canvas Stock page, Clarke's go 2 Dec 2026). _Done 2026-12-02: Stock under Service for owners, managers and the kitchen; the list with on hand, low level, dishes that use it and status (tabs All, Running low, Out); Add and Edit ingredient; Change stock (delivery, waste, count; the kitchen gets waste and count) with an "After this" preview and recent changes; a Recipe section on the dish page with "+ Add ingredient" in the header, portions left and what runs out first. A sale uses its recipe and a dish the stock can't cover reads sold out (mock). Rules tdd in `src/lib/stock.ts`, shared with the server later. Only the demo lists Stock (`STOCK_ENABLED`) until its server exists._
-- [ ] **Review:** Clarke sees the Stock screens and says yes.
-- [ ] 8.3 Server: ingredients, changes, recipes, sales and cancels use stock, sold out from stock; move the stock calls from `SERVER_LATER` and `NOT_IN_GRID` into the real checks.
+- [x] **Review:** Clarke sees the Stock screens and says yes. _Merged #272 and said "merged next", 2 Dec 2026._
+- [x] 8.3 Server: ingredients, changes, recipes, sales and cancels use stock, sold out from stock. _Done 2026-12-02 (migration 0016). Amounts are stored as whole thousandths (0.25 kg is 250), like money in pesewas; the rules are `src/lib/stock.ts`, shared with the server. A saved order takes its recipes in the same transaction (never below 0, never refused there: the menu already reads sold out); any cancel, staff or expired hold, gives back exactly what its sales took. Staff changes are idempotent and log who. Roles: owners and managers do everything; the kitchen reads and records waste and counts. Stock is now listed on real-server builds too._
 
 Phase 6 is kept for launch hardening: E-VAT receipts, error monitoring, app store builds with EAS, and `expo-eas-update` for fixes.
 

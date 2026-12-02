@@ -1,7 +1,4 @@
-import type { components } from './api/schema';
-
-type StockLevel = components['schemas']['StockLevel'];
-type RecipeLine = components['schemas']['RecipeLine'];
+import type { RecipeLine, StockLevel } from './api/types';
 type StockKind = 'delivery' | 'waste' | 'count';
 
 /**
