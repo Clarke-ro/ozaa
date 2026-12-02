@@ -697,6 +697,10 @@ Do each product the same way:
 | 12    | 10 Insights                                                  |
 | 13    | 13 Setup (self-serve onboarding)                             |
 
+### Phase 7: POS (product 5)
+
+- [x] 7.1 Register v1 (canvas POS page, Clarke's go 2 Dec 2026): tap dishes into a counter order, charge it, hand over a receipt. _Done 2026-12-02 on the existing contract (the staff order and mark-paid calls), so it works on the mock and the real server. Register is a sidebar row after Orders for owners, managers and waiters. Cash shows the change, with quick amounts (exact, then the next round notes); card machine, transfer and MoMo to the venue's number are marked by staff. The receipt prints from the web app or shares as text to WhatsApp, and ends "Thank you. Come again." Logic tdd in `src/features/owner/pos/` (`register.ts`, `cash.ts`, `receiptText.ts`); `e2e/pos.spec.ts` runs on the mock and the real server. Charging a customer's MoMo through Paystack at the counter is not in v1 (it needs a contract change)._
+
 Phase 6 is kept for launch hardening: E-VAT receipts, error monitoring, app store builds with EAS, and `expo-eas-update` for fixes.
 
 **Roadmap only (do not build yet):**
@@ -797,19 +801,19 @@ Money on these screens goes through `formatMoney`. Sample venues stay GHS, so th
 
 Floor status is not saved on the table. `deriveFloor` reads orders and waiter calls. A call beats every other status. A served unpaid bill is waiting to pay. A ticket still in the kitchen is ordered. A guest with no order is seated. Anything else is free. Kitchen moves still use `orderTransition`. Only `ready` shows the guest food-ready banner, including over the game.
 
-| #   | Product   | Owner screen                                                                                                           | State                                                                       |
-| --- | --------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1   | Table     | Today, floor, orders, calls, menu, services, tables and QR, branding, staff                                            | Built on the mock                                                           |
-| 2   | Pay       | Payments list, MoMo or card or cash, full refund, settlement, payout line. Cash mark on the floor                      | Built on the mock. Paystack sandbox, `testMode`                             |
-| 3   | Loyalty   | Staff code confirmation, programme setup (stamps or points, rewards, tiers, expiry, birthday), members and redemptions | Built on the mock                                                           |
-| 4   | Reviews   | To check, Featured, Hidden, and written ratings with a private reply                                                   | Built on the mock                                                           |
-| 5   | POS       | Register shell                                                                                                         | Not built. Next is a counter order, cash, and a receipt                     |
-| 6   | Stock     | Stock shell                                                                                                            | Not built. Next is recipes and sold out when a recipe hits zero             |
-| 7   | Orders    | Kitchen tickets and the food-ready banner                                                                              | Built on the mock. Live push is still later                                 |
-| 8   | AI Waiter | AI waiter shell                                                                                                        | Not built. English first, then Twi, Ga and Ewe after a native-speaker check |
-| 9   | Marketing | Marketing shell                                                                                                        | Not built. Only members who ticked marketing, and that box stays separate   |
-| 10  | Insights  | Sales, top dishes, busy hours, repeat guests                                                                           | Built on the mock. Figures are marked Sample                                |
-| 13  | Setup     | Four steps. Name, tables, Wi-Fi, MoMo payout                                                                           | Built on the mock for the venue you are already signed into                 |
+| #   | Product   | Owner screen                                                                                                             | State                                                                       |
+| --- | --------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| 1   | Table     | Today, floor, orders, calls, menu, services, tables and QR, branding, staff                                              | Built on the mock                                                           |
+| 2   | Pay       | Payments list, MoMo or card or cash, full refund, settlement, payout line. Cash mark on the floor                        | Built on the mock. Paystack sandbox, `testMode`                             |
+| 3   | Loyalty   | Staff code confirmation, programme setup (stamps or points, rewards, tiers, expiry, birthday), members and redemptions   | Built on the mock                                                           |
+| 4   | Reviews   | To check, Featured, Hidden, and written ratings with a private reply                                                     | Built on the mock                                                           |
+| 5   | POS       | Register: counter order, charge (cash with change, card machine, transfer, MoMo to the venue), receipt (print, WhatsApp) | Built (7.1). Next: Paystack MoMo at the counter                             |
+| 6   | Stock     | Stock shell                                                                                                              | Not built. Next is recipes and sold out when a recipe hits zero             |
+| 7   | Orders    | Kitchen tickets and the food-ready banner                                                                                | Built on the mock. Live push is still later                                 |
+| 8   | AI Waiter | AI waiter shell                                                                                                          | Not built. English first, then Twi, Ga and Ewe after a native-speaker check |
+| 9   | Marketing | Marketing shell                                                                                                          | Not built. Only members who ticked marketing, and that box stays separate   |
+| 10  | Insights  | Sales, top dishes, busy hours, repeat guests                                                                             | Built on the mock. Figures are marked Sample                                |
+| 13  | Setup     | Four steps. Name, tables, Wi-Fi, MoMo payout                                                                             | Built on the mock for the venue you are already signed into                 |
 
 New contract paths, all owner auth: `GET /owner/venues/{id}/dashboard`, `GET .../floor`, `GET .../transactions`, `POST /owner/transactions/{id}/refund`, `GET .../written-reviews`, `POST /owner/written-reviews/{id}/reply`, `GET .../insights`.
 

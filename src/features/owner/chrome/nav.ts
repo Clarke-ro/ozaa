@@ -86,6 +86,8 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     roles: ['owner', 'manager', 'waiter', 'kitchen'],
     group: 'main',
   },
+  // The register (POS, Phase 7): counter orders, cash and receipts.
+  { id: 'pos', href: '/owner/pos', roles: FRONT, group: 'main' },
   { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
   { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'service' },
   { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'service' },
@@ -118,7 +120,6 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'settings', href: '/owner/settings', roles: ALL, group: 'personal' },
   { id: 'setup', href: '/owner/setup', roles: ['owner'], group: 'account', unlisted: true },
   { id: 'stock', href: '/owner/stock', roles: DESK, group: 'previews', preview: true },
-  { id: 'pos', href: '/owner/pos', roles: FRONT, group: 'previews', preview: true },
   { id: 'ai', href: '/owner/ai', roles: DESK, group: 'previews', preview: true },
   { id: 'marketing', href: '/owner/marketing', roles: DESK, group: 'previews', preview: true },
 ];
