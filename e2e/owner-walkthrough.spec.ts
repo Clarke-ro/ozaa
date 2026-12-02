@@ -56,7 +56,7 @@ test(
 );
 
 test(
-  'accepting a new order lowers the Orders badge, then Start cooking shows',
+  'accepting a new order lowers the Orders badge and sends it to the kitchen display',
   SERVER,
   async ({ page, request }) => {
     await placeOrder(request, 'mamas-kitchen', '7');
@@ -69,18 +69,25 @@ test(
     await page.getByRole('button', { name: 'Accept order', exact: true }).first().click();
     // The sample kitchen moves other tickets on its own over time, so only "fewer" is certain.
     await expect.poll(() => badge(page, 'Orders'), BADGE_WAIT).toBeLessThan(before);
-    // An accepted ticket stays under New, with Start cooking as its next step.
+    // The counter has no cooking step: an accepted ticket waits under In the kitchen.
+    await expect(page.getByText('Waiting to start').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start cooking', exact: true })).toHaveCount(0);
+    // The cooks start it on the kitchen display, full screen, and Exit comes back here.
+    await page.getByRole('button', { name: 'Kitchen display', exact: true }).click();
+    await expect(page).toHaveURL(/\/owner\/kitchen$/);
     await expect(
       page.getByRole('button', { name: 'Start cooking', exact: true }).first(),
     ).toBeVisible();
+    await page.getByRole('button', { name: 'Exit', exact: true }).click();
+    await expect(page).toHaveURL(/\/owner\/orders$/);
     // Opening one ticket loads that order on its own page, not the whole list.
     await page
-      .getByRole('button', { name: /, #\d+/ })
+      .getByRole('button', { name: /^Table \d+, #\d+/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/owner\/orders\/ord_/);
     await expect(page.getByRole('heading', { level: 1, name: /#\d+/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Mark paid', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Timeline', exact: true })).toBeVisible();
   },
 );
 

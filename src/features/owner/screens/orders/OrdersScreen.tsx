@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList } from 'lucide-react-native';
 import { useOwnerLayout } from '../../chrome/layout';
@@ -10,12 +12,16 @@ import { CreateOrderSheet } from './CreateOrderSheet';
 import { OrderBoard } from './OrderBoard';
 import { PageTabs } from '../../chrome/PageTabs';
 import { useOrderDesk } from './useOrderDesk';
+import { useOwnerSession } from '@/features/session';
+import { Button } from '@/ui/Button';
+import { tokens } from '@/theme/tokens';
 
 /**
- * Kitchen tickets. Wide screens: "Open" shows the board (New, Cooking and Ready side by side, each
- * with an arrow to see them all); Served, Rejected and All are lists. Phones have no board: one row
- * of tabs (New, Cooking, Ready, Served, Rejected, All) and the tickets of the picked one under it.
- * A card shows the dishes and only the next step this person may take; tapping it opens the order.
+ * The counter's view of every order. Wide screens: "Open" shows the board (New, In the kitchen and
+ * Ready side by side, each with an arrow to see them all); Served, Rejected and All are lists.
+ * Phones have no board: one row of tabs and the tickets of the picked one under it. The counter
+ * accepts, rejects and hands out; the cooks start and finish on the kitchen display, which owners
+ * and managers open from the header. Tapping a card opens the order, where every step still works.
  */
 export function OrdersScreen() {
   const { t } = useTranslation();
@@ -28,6 +34,9 @@ export function OrdersScreen() {
   const [creating, setCreating] = useState(false);
   const desk = useOrderDesk(range, !wide);
   const venue = desk.venue.data;
+  const router = useRouter();
+  const role = useOwnerSession((state) => state.role);
+  const mayCook = role === 'owner' || role === 'manager';
 
   const all = desk.orders.data?.items ?? [];
   const live = filter === 'open' || filter === 'new' || filter === 'cooking' || filter === 'ready';
@@ -47,12 +56,22 @@ export function OrdersScreen() {
       width="wide"
       // The period sits in the header beside Create order (Clarke, 1 Dec 2026).
       tools={
-        <PeriodSelect<OrderRange>
-          label={t('ownerOrders.range.label')}
-          value={range}
-          onChange={setRange}
-          options={ORDER_RANGES.map((id) => ({ id, label: t(`ownerOrders.range.${id}`) }))}
-        />
+        <View style={styles.tools}>
+          {mayCook ? (
+            <Button
+              label={t('ownerOrders.kitchenDisplay')}
+              tone="secondary"
+              size="md"
+              onPress={() => router.push('/owner/kitchen')}
+            />
+          ) : null}
+          <PeriodSelect<OrderRange>
+            label={t('ownerOrders.range.label')}
+            value={range}
+            onChange={setRange}
+            options={ORDER_RANGES.map((id) => ({ id, label: t(`ownerOrders.range.${id}`) }))}
+          />
+        </View>
       }
       action={
         desk.canCreate && venue ? (
@@ -89,7 +108,7 @@ export function OrdersScreen() {
           <CardGrid columns={desktop ? 3 : wide ? 2 : 1}>{shown.map(desk.card)}</CardGrid>
         )}
       </DeskWait>
-      {desk.paySheet}
+      {desk.sheets}
       {creating && venue ? (
         <CreateOrderSheet
           venueId={desk.venueId}
@@ -101,3 +120,7 @@ export function OrdersScreen() {
     </OwnerPage>
   );
 }
+
+const styles = StyleSheet.create({
+  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+});

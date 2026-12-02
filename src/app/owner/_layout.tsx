@@ -46,7 +46,7 @@ function OwnerArea() {
   if (!hydrated) return null;
   if (!token && !login) return <Redirect href="/owner/login" />;
   // Already signed in: skip the form and land where sign-in would have sent them.
-  if (token && login) return <Redirect href={role === 'kitchen' ? '/owner/orders' : '/owner'} />;
+  if (token && login) return <Redirect href={role === 'kitchen' ? '/owner/kitchen' : '/owner'} />;
   if (login) {
     return (
       <ThemeProvider theme={theme}>

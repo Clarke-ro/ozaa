@@ -104,7 +104,7 @@ function LoginForm() {
       if (!venue) throw new ApiError(403, 'not_staff', 'No venue');
       saveOwner({ accessToken, venueId: venue.venueId, role: venue.role, firstName: me.firstName });
       setLoading(false);
-      router.replace(venue.role === 'kitchen' ? '/owner/orders' : '/owner');
+      router.replace(venue.role === 'kitchen' ? '/owner/kitchen' : '/owner');
     })().catch((caught: unknown) => {
       setError(loginError(caught, step));
       setLoading(false);

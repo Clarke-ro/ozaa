@@ -33,6 +33,7 @@ import {
   Users,
   UtensilsCrossed,
   type LucideIcon,
+  ChefHat,
 } from 'lucide-react-native';
 import type { OwnerNavId } from './nav';
 
@@ -41,6 +42,7 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   dashboard: LayoutDashboard,
   floor: Grid2x2,
   orders: ClipboardList,
+  kitchen: ChefHat,
   calls: Bell,
   menu: UtensilsCrossed,
   loyalty: Gift,

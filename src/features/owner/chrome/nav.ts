@@ -20,6 +20,7 @@ export type OwnerNavId =
   | 'insights'
   | 'setup'
   | 'stock'
+  | 'kitchen'
   | 'pos'
   | 'ai'
   | 'marketing'
@@ -80,17 +81,20 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     roles: ['owner', 'manager', 'waiter', 'viewer'],
     group: 'main',
   },
-  {
-    id: 'orders',
-    href: '/owner/orders',
-    roles: ['owner', 'manager', 'waiter', 'kitchen'],
-    group: 'main',
-  },
+  // The counter takes orders in and hands them out; the kitchen cooks on its own screen.
+  { id: 'orders', href: '/owner/orders', roles: FRONT, group: 'main' },
   // The register (POS, Phase 7): counter orders, cash and receipts.
   { id: 'pos', href: '/owner/pos', roles: FRONT, group: 'main' },
   { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
   { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'service' },
   { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'service' },
+  // The kitchen display (Phase 9): full screen, for a tablet on the pass.
+  {
+    id: 'kitchen',
+    href: '/owner/kitchen',
+    roles: ['owner', 'manager', 'kitchen'],
+    group: 'service',
+  },
   // Stock (Phase 8): the kitchen records waste and counts.
   {
     id: 'stock',
@@ -147,7 +151,7 @@ const TABS: Record<StaffRole, readonly OwnerNavId[]> = {
   owner: ['dashboard', 'orders', 'menu', 'loyalty'],
   manager: ['dashboard', 'orders', 'menu', 'loyalty'],
   waiter: ['dashboard', 'floor', 'orders', 'calls'],
-  kitchen: ['orders'],
+  kitchen: ['kitchen', 'stock'],
   viewer: ['dashboard'],
   staff_scanner: ['scan'],
 };
@@ -256,7 +260,7 @@ export function canOpen(role: StaffRole, pathname: string): boolean {
 }
 
 /** Pages shown on their own, with no tab bar or sidebar, so the owner finishes one job. */
-const FOCUSED: readonly string[] = ['/owner/setup'];
+const FOCUSED: readonly string[] = ['/owner/setup', '/owner/kitchen'];
 
 export function isFocused(pathname: string): boolean {
   return FOCUSED.includes(pathname);

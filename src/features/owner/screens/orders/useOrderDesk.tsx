@@ -12,6 +12,7 @@ import { orderRange, type OrderRange } from '../../desk/orderRange';
 import { MarkPaidSheet } from './MarkPaidSheet';
 import { OrderCard } from './OrderCard';
 import { useOrderMove } from './useOrderMove';
+import { useRejectOrder } from './useRejectOrder';
 import { useVenuePay } from './useVenuePay';
 import { useNow } from '@/lib/useNow';
 
@@ -23,7 +24,9 @@ const TICK_MS = 30_000;
 /**
  * Everything a page of tickets needs, shared by Orders and the one-stage page (New, Cooking,
  * Ready): the orders for a date range, the clock for ticket ages, the next-step mutation, and
- * the "Mark paid" sheet. `card` draws one ticket with all of that wired in.
+ * the "Mark paid" sheet and the reject confirm. `card` draws one ticket with all of that wired in.
+ * These are the counter's pages, so a ticket only offers Accept, Reject and Served; the cooking
+ * steps are on the kitchen display.
  */
 export function useOrderDesk(range: OrderRange, compact: boolean) {
   const router = useRouter();
@@ -56,7 +59,9 @@ export function useOrderDesk(range: OrderRange, compact: boolean) {
   });
   const canCreate = role === 'owner' || role === 'manager' || role === 'waiter';
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
-  const move = useOrderMove(venueId, role);
+  const move = useOrderMove(venueId, role, true);
+  const reject = useRejectOrder(venueId);
+  const canReject = role === 'owner' || role === 'manager';
 
   const card = (order: Order) => (
     <OrderCard
@@ -69,6 +74,7 @@ export function useOrderDesk(range: OrderRange, compact: boolean) {
       onNext={() => move.run(order)}
       onOpen={() => router.push(`/owner/orders/${order.id}`)}
       onMarkPaid={canCreate ? () => setPaying(order) : undefined}
+      onReject={canReject ? () => reject.ask(order) : undefined}
       compact={compact}
     />
   );
@@ -83,5 +89,12 @@ export function useOrderDesk(range: OrderRange, compact: boolean) {
       />
     ) : null;
 
-  return { venueId, venue, orders, canCreate, card, paySheet };
+  const sheets = (
+    <>
+      {paySheet}
+      {reject.dialog}
+    </>
+  );
+
+  return { venueId, venue, orders, canCreate, card, sheets };
 }

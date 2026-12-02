@@ -47,6 +47,7 @@ export function OrderCard({
   onNext,
   onOpen,
   onMarkPaid,
+  onReject,
   compact,
 }: {
   order: Order;
@@ -59,6 +60,8 @@ export function OrderCard({
   onOpen: () => void;
   /** Set for staff who may mark orders paid; shown on unpaid tickets only. */
   onMarkPaid?: () => void;
+  /** Set for staff who may turn a new order away; shown beside Accept. */
+  onReject?: () => void;
   /** Phones: 16 px padding, tighter gaps and fewer dish lines than the canvas card. */
   compact?: boolean;
 }) {
@@ -74,11 +77,11 @@ export function OrderCard({
   });
   const shown = order.lines.slice(0, compact ? PREVIEW_LINES_PHONE : PREVIEW_LINES);
   const hidden = order.lines.length - shown.length;
-  // As on the canvas, "Mark paid" sits beside the first step only; later it lives on the order page.
-  const canMarkPaid =
-    onMarkPaid &&
-    order.paymentStatus !== 'paid' &&
-    (order.status === 'received' || order.status === 'accepted');
+  // A new ticket gets Accept and Reject. While the kitchen has it, the counter has no step to
+  // take, so "Mark paid" goes there instead; later it lives on the order page.
+  const inKitchen = order.status === 'accepted' || order.status === 'preparing';
+  const canMarkPaid = onMarkPaid && order.paymentStatus !== 'paid' && inKitchen;
+  const canReject = onReject && order.status === 'received';
   const tones = STATUS_TONES[theme.scheme];
   // Amber past 10 minutes, red past 20 (ticketAge); otherwise a quiet grey.
   const ageInk =
@@ -118,8 +121,6 @@ export function OrderCard({
               numberOfLines={1}
             >
               #{order.number} · {time}
-              {/* Both sit under New; this tells an accepted ticket from one nobody has taken yet. */}
-              {order.status === 'accepted' ? ` · ${t('statusLabel.accepted')}` : ''}
             </Text>
           </View>
           {deadline ? (
@@ -194,8 +195,14 @@ export function OrderCard({
         </Text>
       </View>
 
-      {next || canMarkPaid ? (
+      {next || canMarkPaid || canReject || inKitchen ? (
         <View style={styles.actions}>
+          {inKitchen && !next ? (
+            // The counter only watches here; the cooks move it on the kitchen display.
+            <Text style={[styles.sub, styles.state, { color: tones.info.ink }]}>
+              {t(`ownerOrders.inKitchen.${order.status}`)}
+            </Text>
+          ) : null}
           {next ? (
             <Button
               label={next}
@@ -206,13 +213,16 @@ export function OrderCard({
               style={styles.flex}
             />
           ) : null}
-          {canMarkPaid ? (
+          {canReject ? (
             <Button
-              label={t('ownerOrders.markPaid.open')}
+              label={t('ownerOrders.reject')}
               tone="secondary"
-              onPress={onMarkPaid}
-              style={!next && styles.flex}
+              labelColor={theme.error}
+              onPress={onReject}
             />
+          ) : null}
+          {canMarkPaid ? (
+            <Button label={t('ownerOrders.markPaid.open')} tone="secondary" onPress={onMarkPaid} />
           ) : null}
         </View>
       ) : null}
@@ -247,5 +257,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   num: { fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: tokens.space[2] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  state: { flex: 1, fontFamily: fontFamily.strong },
 });

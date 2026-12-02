@@ -16,10 +16,11 @@ export const ORDER_VIEWS: readonly OrderView[] = [
 /** Which Orders tab a ticket belongs in. A cancelled order shows as Rejected to staff. */
 export function orderTab(status: Order['status']): OrderTab {
   switch (status) {
-    // An accepted order stays under New until the kitchen starts it; its button says Start cooking.
+    // Only orders nobody has accepted are New. Once accepted, the kitchen has it (In the kitchen),
+    // whether or not cooking has started.
     case 'received':
-    case 'accepted':
       return 'new';
+    case 'accepted':
     case 'preparing':
       return 'cooking';
     case 'ready':

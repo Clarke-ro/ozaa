@@ -1,12 +1,9 @@
-import {
-  averageResponseMinutes,
-  orderTab,
-  orderTabCounts,
-  ticketAge,
-} from './ops';
+import { averageResponseMinutes, orderTab, orderTabCounts, ticketAge } from './ops';
 
-test('orders sort into New, Cooking, Ready and Done', () => {
+test('orders sort into New, In the kitchen, Ready and Done', () => {
   expect(orderTab('received')).toBe('new');
+  // Accepted means the kitchen has it, even before anyone starts cooking.
+  expect(orderTab('accepted')).toBe('cooking');
   expect(orderTab('preparing')).toBe('cooking');
   expect(orderTab('ready')).toBe('ready');
   expect(orderTab('served')).toBe('served');

@@ -40,7 +40,7 @@ export function OrderStageScreen({ stage }: { stage: BoardColumn }) {
           <CardGrid columns={desktop ? 3 : wide ? 2 : 1}>{list.map(desk.card)}</CardGrid>
         )}
       </DeskWait>
-      {desk.paySheet}
+      {desk.sheets}
     </OwnerPage>
   );
 }

@@ -1,5 +1,6 @@
 import {
   moveFor,
+  nextFrontMove,
   nextOrderMove,
   orderToast,
   orderTransition,
@@ -66,4 +67,18 @@ test('the move that reaches each status, for a server asked to set one', () => {
   expect(moveFor('preparing')).toBe('start');
   expect(moveFor('cancelled')).toBe('cancel');
   expect(moveFor('received')).toBeNull();
+});
+
+describe('nextFrontMove', () => {
+  it('offers the counter only Accept and Served; cooking moves belong to the kitchen screen', () => {
+    expect(nextFrontMove('received', 'owner')).toEqual({ move: 'accept', status: 'accepted' });
+    expect(nextFrontMove('accepted', 'owner')).toBeNull();
+    expect(nextFrontMove('preparing', 'manager')).toBeNull();
+    expect(nextFrontMove('ready', 'waiter')).toEqual({ move: 'serve', status: 'served' });
+  });
+
+  it('still follows what the role may do', () => {
+    expect(nextFrontMove('received', 'viewer')).toBeNull();
+    expect(nextFrontMove('ready', 'kitchen')).toBeNull();
+  });
 });
