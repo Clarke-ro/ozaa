@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn as signInStaff, type DemoStaff } from './signIn';
+import { REAL_SERVER, signIn as signInStaff, type DemoStaff } from './signIn';
 import { SERVER } from './tags';
 import { callWaiter, placeOrder } from './sampleData';
 
@@ -104,7 +104,8 @@ test(
 test('switching location changes the whole dashboard', SERVER, async ({ page }) => {
   await signIn(page);
   // Pages have no subtitle since 1 Dec 2026, so the location pill shows which venue is open.
-  await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
+  // "Table 4 needs a waiter" is the mock's sample call; the real server has no such call.
+  if (!REAL_SERVER) await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
   await page.getByRole('button', { name: /^Location: Mama's Kitchen/ }).click();
   await page.getByRole('radio', { name: /Bean There/ }).click();
   await expect(page.getByRole('button', { name: /^Location: Bean There/ })).toBeVisible();
