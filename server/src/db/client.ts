@@ -14,9 +14,11 @@ export const MIGRATIONS = fileURLToPath(new URL('../../drizzle', import.meta.url
  * Connects to Postgres. `prepare: false` because Supabase's connection pooler (the address to use
  * from Vercel Functions, which open many short connections) can't keep prepared statements.
  */
-export function connect(url: string, max = 10): { db: Db; close: () => Promise<void> } {
-  const client = postgres(url, { prepare: false, max });
-  return { db: drizzleClient(client), close: () => client.end() };
+export function connect(url: string, max = 6): { db: Db; close: () => Promise<void> } {
+  // idle_timeout: a connection unused for 20 s is closed, so a quiet server holds few of the
+  // pooler's 15 places. close() waits at most 5 s for queries still running, then ends them.
+  const client = postgres(url, { prepare: false, max, idle_timeout: 20 });
+  return { db: drizzleClient(client), close: () => client.end({ timeout: 5 }) };
 }
 
 /**

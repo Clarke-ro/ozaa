@@ -35,7 +35,13 @@ export async function enqueueJobs(
   );
 }
 
-/** How many unfinished jobs one round looks at. A round runs every minute. */
+function errorKind(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown';
+  const status = (error as { status?: unknown }).status;
+  return typeof status === 'number' ? `${error.name} ${status}` : error.name;
+}
+
+/** How many unfinished jobs one round looks at. A round runs every 20 seconds. */
 const ROUND = 50;
 
 /**
@@ -90,8 +96,9 @@ export async function runDueJobs(input: {
         .update(connectorJobs)
         .set({
           attempts,
-          // Only the error's kind: a channel's message can carry a customer's details.
-          lastError: error instanceof Error ? error.name : 'unknown',
+          // The error's kind and HTTP status (why it was refused), never its message or body:
+          // a channel's reply can carry a customer's details.
+          lastError: errorKind(error),
           ...(gaveUp
             ? { failedAt: new Date(now) }
             : { nextTryAt: new Date(now + retryDelayMs(attempts)) }),
