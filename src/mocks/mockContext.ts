@@ -1,3 +1,4 @@
+import { sellFromStock } from './mockOwnerStockCalls';
 import type { TokenSource } from '@/lib/api/client';
 import { ApiError, OfflineError } from '@/lib/api/errors';
 import { bestPromo } from '@/lib/promos';
@@ -164,6 +165,8 @@ export function createMockContext(options: MockOptions = {}) {
       readyAt: null,
     };
     world.orders.push({ order, receivedAt: now(), manual });
+    // Selling uses the dishes' recipes (Stock, Phase 8).
+    sellFromStock(world, venue.id, lines, order.number, now());
     if (applied) {
       const used = world.promos.find((promo) => promo.id === applied?.promoId);
       if (used) {

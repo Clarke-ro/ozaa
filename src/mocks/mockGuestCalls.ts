@@ -1,3 +1,4 @@
+import { soldOutByStock } from './mockOwnerStockCalls';
 import { setupOf } from './worldLookups';
 import { quoteBill } from '../features/pay/quoteBill';
 import { passedFee } from '@/lib/paystackFee';
@@ -55,7 +56,12 @@ export function mockGuestCalls(ctx: MockContext) {
       if (call?.ifNoneMatch === etag(withRanking))
         throw new ApiError(304, 'not_modified', 'Not modified');
       // Each dish's modifierGroups already holds its library groups, as on the real server.
-      return resolveMenu({ ...withRanking, venueId: venue.id });
+      // A dish whose recipe the stock can't cover reads sold out (Stock, Phase 8).
+      const outOfStock = soldOutByStock(world, venue.id);
+      const items = withRanking.items.map((item) =>
+        outOfStock.has(item.id) ? { ...item, available: false } : item,
+      );
+      return resolveMenu({ ...withRanking, items, venueId: venue.id });
     },
     async getWifi(slug) {
       await gate();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -7,11 +7,13 @@ import type { MenuCategory, MenuItem, ModifierGroup } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { useOwnerSession } from '@/features/session';
+import { STOCK_ENABLED } from '@/lib/features';
 import { Button } from '@/ui/Button';
 import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ConfirmDialog, EmptyCard } from '../../kit';
 import { DishForm } from './DishForm';
+import { RecipeSection } from '../stock/RecipeSection';
 import { useMenuDesk } from './useMenuDesk';
 
 /**
@@ -24,6 +26,10 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
   const [deleting, setDeleting] = useState(false);
+  // The recipe's "+ Add ingredient" sits in the header, by Clarke's call on the canvas.
+  const [addingIngredient, setAddingIngredient] = useState(false);
+  const role = useOwnerSession((state) => state.role);
+  const recipes = STOCK_ENABLED && (role === 'owner' || role === 'manager');
   const back = () => (router.canGoBack() ? router.back() : router.replace('/owner/menu'));
   const fresh = dishId === 'new';
   const item = fresh ? null : (desk.menu.data?.items.find((i) => i.id === dishId) ?? null);
@@ -42,6 +48,15 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
           : undefined
       }
       back={{ label: t('owner.menu'), onPress: back }}
+      action={
+        recipes && item ? (
+          <Button
+            label={`+ ${t('ownerStock.recipe.add')}`}
+            tone="secondary"
+            onPress={() => setAddingIngredient(true)}
+          />
+        ) : undefined
+      }
     >
       <DeskWait loading={loading} error={desk.menu.isError} onRetry={() => void desk.refresh()}>
         {fresh || item ? (
@@ -60,6 +75,16 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
             }}
             onCancel={back}
             onDelete={item ? () => setDeleting(true) : undefined}
+            recipe={
+              recipes && item ? (
+                <RecipeSection
+                  venueId={venueId}
+                  menuItemId={item.id}
+                  adding={addingIngredient}
+                  onAddingDone={() => setAddingIngredient(false)}
+                />
+              ) : null
+            }
           />
         ) : desk.menu.data ? (
           <EmptyCard
@@ -90,8 +115,11 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
 function DishBody({
   onCancel,
   onDelete,
+  recipe,
   ...props
 }: {
+  /** The Stock recipe, shown above Save once the dish exists. */
+  recipe: ReactNode;
   item: MenuItem | null;
   sections: MenuCategory[];
   defaultSectionId: string;
@@ -108,30 +136,33 @@ function DishBody({
   return (
     <DishForm {...props}>
       {(form) => (
-        <View style={styles.actions}>
-          {onDelete ? (
+        <>
+          {recipe}
+          <View style={styles.actions}>
+            {onDelete ? (
+              <Button
+                label={t('ownerMenu.deleteDish')}
+                tone="secondary"
+                labelColor={theme.error}
+                onPress={onDelete}
+                style={styles.short}
+              />
+            ) : null}
+            <View style={styles.spacer} />
             <Button
-              label={t('ownerMenu.deleteDish')}
+              label={t('ownerKit.cancel')}
               tone="secondary"
-              labelColor={theme.error}
-              onPress={onDelete}
+              onPress={onCancel}
               style={styles.short}
             />
-          ) : null}
-          <View style={styles.spacer} />
-          <Button
-            label={t('ownerKit.cancel')}
-            tone="secondary"
-            onPress={onCancel}
-            style={styles.short}
-          />
-          <Button
-            label={props.item ? t('ownerMenu.saveDish') : t('ownerMenu.addDish')}
-            loading={form.saving}
-            onPress={form.submit}
-            style={styles.short}
-          />
-        </View>
+            <Button
+              label={props.item ? t('ownerMenu.saveDish') : t('ownerMenu.addDish')}
+              loading={form.saving}
+              onPress={form.submit}
+              style={styles.short}
+            />
+          </View>
+        </>
       )}
     </DishForm>
   );

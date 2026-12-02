@@ -1,6 +1,13 @@
 import type {
   BillQuote,
   Channel,
+  Ingredient,
+  IngredientInput,
+  IngredientPatch,
+  Recipe,
+  RecipeLine,
+  StockChange,
+  StockChangeInput,
   ChannelKind,
   ChannelPatch,
   ChowdeckKeysInput,
@@ -193,6 +200,29 @@ export type ApiClient = {
   ): Promise<ModifierGroup>;
   /** Also takes the group off every dish that used it. */
   ownerDeleteModifierGroup(venueId: string, groupId: string): Promise<void>;
+  /** Stock (Phase 8): ingredients, their changes, and each dish's recipe. */
+  ownerListIngredients(venueId: string): Promise<{ items: Ingredient[] }>;
+  ownerCreateIngredient(venueId: string, body: IngredientInput): Promise<Ingredient>;
+  ownerUpdateIngredient(
+    venueId: string,
+    ingredientId: string,
+    body: IngredientPatch,
+  ): Promise<Ingredient>;
+  /** Also takes the ingredient off every recipe. */
+  ownerDeleteIngredient(venueId: string, ingredientId: string): Promise<void>;
+  ownerListStockChanges(venueId: string, ingredientId: string): Promise<{ items: StockChange[] }>;
+  ownerAddStockChange(
+    venueId: string,
+    ingredientId: string,
+    body: StockChangeInput,
+    call?: Call,
+  ): Promise<Ingredient>;
+  ownerGetRecipe(venueId: string, menuItemId: string): Promise<Recipe>;
+  ownerSetRecipe(
+    venueId: string,
+    menuItemId: string,
+    body: { lines: RecipeLine[] },
+  ): Promise<Recipe>;
   ownerDeleteItem(venueId: string, itemId: string): Promise<void>;
   ownerListTables(venueId: string): Promise<{ items: Table[] }>;
   ownerCreateTables(venueId: string, body: { codes: string[] }): Promise<{ items: Table[] }>;

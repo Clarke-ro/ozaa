@@ -59,6 +59,8 @@ export type World = {
   devices: (ScannerDevice & { venueId: string })[];
   /** Chowdeck channel settings by venue id. Like the real server, never the keys themselves. */
   chowdeck: Record<string, ChowdeckState>;
+  /** Stock (Phase 8) by venue id: ingredients, changes and recipes. */
+  stock: Record<string, import('./stockSeed').VenueStock>;
   /** E-VAT setup by venue id. Kept off the public venue: the TIN is the owner's business. */
   tax: Record<string, TaxSetup>;
   /** Owner-only, by venue id: the WhatsApp number for order alerts. Never on the public venue. */

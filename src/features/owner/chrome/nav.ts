@@ -1,5 +1,5 @@
 import type { StaffRole } from '@/features/orders';
-import { PREVIEWS_ENABLED } from '@/lib/features';
+import { PREVIEWS_ENABLED, STOCK_ENABLED } from '@/lib/features';
 
 export type OwnerNavId =
   | 'dashboard'
@@ -91,6 +91,14 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
   { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'service' },
   { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'service' },
+  // Stock (Phase 8): the kitchen records waste and counts. Listed only where its server answers.
+  {
+    id: 'stock',
+    href: '/owner/stock',
+    roles: ['owner', 'manager', 'kitchen'],
+    group: 'service',
+    unlisted: !STOCK_ENABLED || undefined,
+  },
   {
     id: 'scan',
     href: '/owner/scan',
@@ -119,7 +127,6 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   // Everyone signed in has a profile; the page shows only the parts their role may change.
   { id: 'settings', href: '/owner/settings', roles: ALL, group: 'personal' },
   { id: 'setup', href: '/owner/setup', roles: ['owner'], group: 'account', unlisted: true },
-  { id: 'stock', href: '/owner/stock', roles: DESK, group: 'previews', preview: true },
   { id: 'ai', href: '/owner/ai', roles: DESK, group: 'previews', preview: true },
   { id: 'marketing', href: '/owner/marketing', roles: DESK, group: 'previews', preview: true },
 ];

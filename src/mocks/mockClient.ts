@@ -17,6 +17,7 @@ import { mockOwnerPromoCalls } from './mockOwnerPromoCalls';
 import { mockOwnerNotificationCalls } from './mockOwnerNotificationCalls';
 import { mockOwnerChannelCalls } from './mockOwnerChannelCalls';
 import { mockOwnerAddOnCalls } from './mockOwnerAddOnCalls';
+import { mockOwnerStockCalls } from './mockOwnerStockCalls';
 
 export type { MockOptions } from './mockContext';
 
@@ -102,6 +103,7 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
       ...mockOwnerNotificationCalls(ctx),
       ...mockOwnerChannelCalls(ctx),
       ...mockOwnerAddOnCalls(ctx),
+      ...mockOwnerStockCalls(ctx),
     },
     ctx,
   );

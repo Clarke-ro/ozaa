@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { DEMO } from './demo';
 
 /**
  * Roadmap previews (Stock, AI waiter, Marketing, Register) show sample data, not the venue's.
@@ -18,3 +19,9 @@ export const LIVE_PAYMENTS_ENABLED = false;
  * can send WhatsApp messages (Phase 5) and Clarke picks a WhatsApp provider (BUILD.md section 17).
  */
 export const WHATSAPP_ALERTS_ENABLED = false;
+
+/**
+ * Stock (Phase 8). Its screens run on the mock; its server comes after Clarke approves them
+ * (frontend first, AGENTS.md rule 1). Until then a real-server build doesn't list it.
+ */
+export const STOCK_ENABLED: boolean = DEMO;
