@@ -692,6 +692,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/venues/{venueId}/ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The venue's ingredients with what is on hand, the low level and the dishes that use each.
+         * @description Owners, managers and kitchen staff. Sorted by name.
+         */
+        get: operations["ownerListIngredients"];
+        put?: never;
+        /** Add an ingredient. Owners and managers. */
+        post: operations["ownerCreateIngredient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/ingredients/{ingredientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an ingredient. It comes off every recipe that used it. Owners and managers. */
+        delete: operations["ownerDeleteIngredient"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename an ingredient, change its unit or its low level. Owners and managers.
+         * @description What is on hand changes only through stock changes, so every change keeps who and why.
+         */
+        patch: operations["ownerUpdateIngredient"];
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/ingredients/{ingredientId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest changes to one ingredient (deliveries, waste, counts, sales), newest first, at most 50. */
+        get: operations["ownerListStockChanges"];
+        put?: never;
+        /**
+         * Record a delivery, waste or a count.
+         * @description Owners and managers record any kind; kitchen staff record waste and counts. A delivery adds `amount`, waste takes it away, a count sets what is on hand to `amount`. Dishes whose recipe can no longer be covered go sold out at once, and come back when stock is added.
+         */
+        post: operations["ownerAddStockChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/menu/items/{menuItemId}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What one portion of a dish uses, and how many portions the stock covers.
+         * @description Owner side only: guests never see recipes.
+         */
+        get: operations["ownerGetRecipe"];
+        /** Replace a dish's recipe. An empty list means the dish uses no tracked stock. Owners and managers. */
+        put: operations["ownerSetRecipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/venues/{venueId}/tables": {
         parameters: {
             query?: never;
@@ -2108,6 +2192,82 @@ export interface components {
                 pricePesewas: components["schemas"]["Pesewas"];
             }[];
         };
+        /**
+         * @description How an ingredient is counted. Amounts are in this unit, with up to 3 decimals (0.25 kg).
+         * @enum {string}
+         */
+        StockUnit: "kg" | "g" | "l" | "ml" | "piece";
+        StockAmount: number;
+        /**
+         * @description out: nothing left (on hand 0). low: at or under lowAt. Otherwise in_stock.
+         * @enum {string}
+         */
+        StockLevel: "in_stock" | "low" | "out";
+        Ingredient: {
+            id: string;
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            onHand: components["schemas"]["StockAmount"];
+            /** @description At or under this, the ingredient is running low. Null for no warning. */
+            lowAt: components["schemas"]["StockAmount"] | null;
+            level: components["schemas"]["StockLevel"];
+            /** @description The dishes whose recipe uses it. */
+            usedIn: {
+                menuItemId: components["schemas"]["MenuItemId"];
+                name: string;
+            }[];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IngredientInput: {
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            onHand?: components["schemas"]["StockAmount"];
+            lowAt?: components["schemas"]["StockAmount"] | null;
+        };
+        IngredientPatch: {
+            name?: string;
+            unit?: components["schemas"]["StockUnit"];
+            lowAt?: components["schemas"]["StockAmount"] | null;
+        };
+        /**
+         * @description sale: an order used it. cancel: a cancelled order gave it back. The others are recorded by staff.
+         * @enum {string}
+         */
+        StockChangeKind: "delivery" | "waste" | "count" | "sale" | "cancel";
+        StockChange: {
+            id: string;
+            kind: components["schemas"]["StockChangeKind"];
+            /** @description How much on hand moved, signed: +20 for a delivery, -1 for waste. */
+            delta: number;
+            onHandAfter: components["schemas"]["StockAmount"];
+            note: string | null;
+            /** @description The staff member's first name. Null for sales and cancels. */
+            byName: string | null;
+            /** @description The order behind a sale or cancel. */
+            orderNumber: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        StockChangeInput: {
+            /** @enum {string} */
+            kind: "delivery" | "waste" | "count";
+            amount: components["schemas"]["StockAmount"];
+            note?: string;
+        };
+        RecipeLine: {
+            ingredientId: string;
+            /** @description How much one portion uses, in the ingredient's unit. */
+            amount: number;
+        };
+        Recipe: {
+            menuItemId: components["schemas"]["MenuItemId"];
+            lines: components["schemas"]["RecipeLine"][];
+            /** @description Whole portions the stock covers. Null when the recipe is empty. */
+            portionsLeft: number | null;
+            /** @description The ingredient that runs out first. Null when the recipe is empty. */
+            limitingIngredientId: string | null;
+        };
         /** @description A library group as the owner saves it. min 1 and max 1 is a required single choice (a size, for example). */
         ModifierGroupInput: {
             name: components["schemas"]["LocalizedText"];
@@ -3463,6 +3623,7 @@ export interface components {
         WaiterCallId: string;
         CategoryId: string;
         MenuItemIdParam: components["schemas"]["MenuItemId"];
+        IngredientIdParam: string;
         ModifierGroupIdParam: string;
         ChannelKindParam: components["schemas"]["ChannelKind"];
         TableId: string;
@@ -4819,6 +4980,228 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerListIngredients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ingredients. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Ingredient"][];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerCreateIngredient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerDeleteIngredient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                ingredientId: components["parameters"]["IngredientIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerUpdateIngredient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                ingredientId: components["parameters"]["IngredientIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerListStockChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                ingredientId: components["parameters"]["IngredientIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["StockChange"][];
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerAddStockChange: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                ingredientId: components["parameters"]["IngredientIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockChangeInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded. The ingredient as it is now. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerGetRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                menuItemId: components["parameters"]["MenuItemIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerSetRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                menuItemId: components["parameters"]["MenuItemIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: components["schemas"]["RecipeLine"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     ownerListTables: {

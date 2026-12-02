@@ -54,6 +54,7 @@ tags:
   - name: owner-notifications
   - name: owner-profile
   - name: owner-channels
+  - name: owner-stock
   - name: webhooks
 security: []
 paths:
@@ -999,6 +1000,156 @@ paths:
       responses:
         '204': { description: Removed. }
         '403': { $ref: '#/components/responses/Forbidden' }
+  # ---------------------------------------------------------------- owner stock (Phase 8): ingredients, changes, recipes
+  /owner/venues/{venueId}/ingredients:
+    get:
+      tags: [owner-stock]
+      operationId: ownerListIngredients
+      security: [{ ownerAuth: [] }]
+      summary: The venue's ingredients with what is on hand, the low level and the dishes that use each.
+      description: "Owners, managers and kitchen staff. Sorted by name."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }]
+      responses:
+        '200':
+          description: Ingredients.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Ingredient' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [owner-stock]
+      operationId: ownerCreateIngredient
+      security: [{ ownerAuth: [] }]
+      summary: Add an ingredient. Owners and managers.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngredientInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ingredient' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /owner/venues/{venueId}/ingredients/{ingredientId}:
+    patch:
+      tags: [owner-stock]
+      operationId: ownerUpdateIngredient
+      security: [{ ownerAuth: [] }]
+      summary: Rename an ingredient, change its unit or its low level. Owners and managers.
+      description: "What is on hand changes only through stock changes, so every change keeps who and why."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/IngredientIdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IngredientPatch' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ingredient' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [owner-stock]
+      operationId: ownerDeleteIngredient
+      security: [{ ownerAuth: [] }]
+      summary: Delete an ingredient. It comes off every recipe that used it. Owners and managers.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/IngredientIdParam' }]
+      responses:
+        '204': { description: Deleted. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /owner/venues/{venueId}/ingredients/{ingredientId}/changes:
+    get:
+      tags: [owner-stock]
+      operationId: ownerListStockChanges
+      security: [{ ownerAuth: [] }]
+      summary: The latest changes to one ingredient (deliveries, waste, counts, sales), newest first, at most 50.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/IngredientIdParam' }]
+      responses:
+        '200':
+          description: Changes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/StockChange' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [owner-stock]
+      operationId: ownerAddStockChange
+      security: [{ ownerAuth: [] }]
+      summary: Record a delivery, waste or a count.
+      description: "Owners and managers record any kind; kitchen staff record waste and counts. A delivery adds `amount`, waste takes it away, a count sets what is on hand to `amount`. Dishes whose recipe can no longer be covered go sold out at once, and come back when stock is added."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/IngredientIdParam' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockChangeInput' }
+      responses:
+        '201':
+          description: Recorded. The ingredient as it is now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ingredient' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /owner/venues/{venueId}/menu/items/{menuItemId}/recipe:
+    get:
+      tags: [owner-stock]
+      operationId: ownerGetRecipe
+      security: [{ ownerAuth: [] }]
+      summary: What one portion of a dish uses, and how many portions the stock covers.
+      description: "Owner side only: guests never see recipes."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/MenuItemIdParam' }]
+      responses:
+        '200':
+          description: The recipe.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [owner-stock]
+      operationId: ownerSetRecipe
+      security: [{ ownerAuth: [] }]
+      summary: Replace a dish's recipe. An empty list means the dish uses no tracked stock. Owners and managers.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/MenuItemIdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                lines: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/RecipeLine' } }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /owner/venues/{venueId}/tables:
     get:
       tags: [owner-tables]
@@ -2457,6 +2608,11 @@ components:
       name: menuItemId
       required: true
       schema: { $ref: '#/components/schemas/MenuItemId' }
+    IngredientIdParam:
+      in: path
+      name: ingredientId
+      required: true
+      schema: { type: string, pattern: '^ing_[A-Za-z0-9]+$' }
     ModifierGroupIdParam:
       in: path
       name: groupId
@@ -2969,6 +3125,95 @@ components:
               id: { type: string }
               name: { $ref: '#/components/schemas/LocalizedText' }
               pricePesewas: { $ref: '#/components/schemas/Pesewas' }
+    StockUnit:
+      type: string
+      enum: [kg, g, l, ml, piece]
+      description: "How an ingredient is counted. Amounts are in this unit, with up to 3 decimals (0.25 kg)."
+    StockAmount:
+      type: number
+      minimum: 0
+      maximum: 1000000
+      multipleOf: 0.001
+    StockLevel:
+      type: string
+      enum: [in_stock, low, out]
+      description: "out: nothing left (on hand 0). low: at or under lowAt. Otherwise in_stock."
+    Ingredient:
+      type: object
+      required: [id, name, unit, onHand, lowAt, level, usedIn, updatedAt]
+      properties:
+        id: { type: string, pattern: '^ing_[A-Za-z0-9]+$' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { $ref: '#/components/schemas/StockUnit' }
+        onHand: { $ref: '#/components/schemas/StockAmount' }
+        lowAt:
+          oneOf: [{ $ref: '#/components/schemas/StockAmount' }, { type: 'null' }]
+          description: At or under this, the ingredient is running low. Null for no warning.
+        level: { $ref: '#/components/schemas/StockLevel' }
+        usedIn:
+          type: array
+          description: The dishes whose recipe uses it.
+          items:
+            type: object
+            required: [menuItemId, name]
+            properties:
+              menuItemId: { $ref: '#/components/schemas/MenuItemId' }
+              name: { type: string }
+        updatedAt: { type: string, format: date-time }
+    IngredientInput:
+      type: object
+      required: [name, unit]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { $ref: '#/components/schemas/StockUnit' }
+        onHand: { $ref: '#/components/schemas/StockAmount' }
+        lowAt:
+          oneOf: [{ $ref: '#/components/schemas/StockAmount' }, { type: 'null' }]
+    IngredientPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { $ref: '#/components/schemas/StockUnit' }
+        lowAt:
+          oneOf: [{ $ref: '#/components/schemas/StockAmount' }, { type: 'null' }]
+    StockChangeKind:
+      type: string
+      enum: [delivery, waste, count, sale, cancel]
+      description: "sale: an order used it. cancel: a cancelled order gave it back. The others are recorded by staff."
+    StockChange:
+      type: object
+      required: [id, kind, delta, onHandAfter, note, byName, orderNumber, createdAt]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/StockChangeKind' }
+        delta: { type: number, multipleOf: 0.001, description: 'How much on hand moved, signed: +20 for a delivery, -1 for waste.' }
+        onHandAfter: { $ref: '#/components/schemas/StockAmount' }
+        note: { type: ['string', 'null'], maxLength: 200 }
+        byName: { type: ['string', 'null'], description: "The staff member's first name. Null for sales and cancels." }
+        orderNumber: { type: ['integer', 'null'], description: The order behind a sale or cancel. }
+        createdAt: { type: string, format: date-time }
+    StockChangeInput:
+      type: object
+      required: [kind, amount]
+      properties:
+        kind: { type: string, enum: [delivery, waste, count] }
+        amount: { $ref: '#/components/schemas/StockAmount' }
+        note: { type: string, maxLength: 200 }
+    RecipeLine:
+      type: object
+      required: [ingredientId, amount]
+      properties:
+        ingredientId: { type: string, pattern: '^ing_[A-Za-z0-9]+$' }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 10000, multipleOf: 0.001, description: "How much one portion uses, in the ingredient's unit." }
+    Recipe:
+      type: object
+      required: [menuItemId, lines, portionsLeft, limitingIngredientId]
+      properties:
+        menuItemId: { $ref: '#/components/schemas/MenuItemId' }
+        lines: { type: array, items: { $ref: '#/components/schemas/RecipeLine' } }
+        portionsLeft: { type: ['integer', 'null'], minimum: 0, description: Whole portions the stock covers. Null when the recipe is empty. }
+        limitingIngredientId: { type: ['string', 'null'], description: The ingredient that runs out first. Null when the recipe is empty. }
     ModifierGroupInput:
       type: object
       required: [name, min, max, options]
