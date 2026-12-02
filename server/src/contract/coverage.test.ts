@@ -18,13 +18,40 @@ function testFiles(dir: string): string[] {
   });
 }
 
-test('every operation in the contract has a contract check in some test', () => {
+// Frontend first (AGENTS.md rule 1): a product's contract and mock come before its server, which
+// waits for Clarke's yes on the screens. Its operations wait here until then, by name.
+const SERVER_LATER: Record<string, string> = {
+  ownerListIngredients: 'Phase 8 Stock',
+  ownerCreateIngredient: 'Phase 8 Stock',
+  ownerUpdateIngredient: 'Phase 8 Stock',
+  ownerDeleteIngredient: 'Phase 8 Stock',
+  ownerListStockChanges: 'Phase 8 Stock',
+  ownerAddStockChange: 'Phase 8 Stock',
+  ownerGetRecipe: 'Phase 8 Stock',
+  ownerSetRecipe: 'Phase 8 Stock',
+};
+
+function checkedOperations(): Set<string> {
   const checked = new Set<string>();
   for (const file of testFiles(SRC)) {
     for (const match of readFileSync(file, 'utf8').matchAll(/expectContract\(\s*'(\w+)'/g)) {
       checked.add(match[1]!);
     }
   }
-  const missing = operationIds().filter((id) => !checked.has(id));
+  return checked;
+}
+
+test('every operation in the contract has a contract check in some test', () => {
+  const checked = checkedOperations();
+  const missing = operationIds().filter((id) => !checked.has(id) && !(id in SERVER_LATER));
   assert.deepEqual(missing, [], 'add an expectContract check for each, in the test that calls it');
+});
+
+test('the server-later list only holds operations that are in the contract and not yet built', () => {
+  const checked = checkedOperations();
+  const ids = new Set(operationIds());
+  for (const id of Object.keys(SERVER_LATER)) {
+    assert.ok(ids.has(id), `${id} is not in the contract`);
+    assert.ok(!checked.has(id), `${id} has a server check now: take it off SERVER_LATER`);
+  }
 });
