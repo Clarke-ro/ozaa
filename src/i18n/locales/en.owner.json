@@ -104,9 +104,6 @@
     "blocked": "That screen is for another role.",
     "notYet": "Not in this build",
     "shellStock": "Stock will watch ingredients and mark a dish sold out when a recipe runs out.",
-    "stockNext1": "Link each dish to the ingredients it uses.",
-    "stockNext2": "When a recipe hits zero, mark the dish sold out on the guest menu.",
-    "stockNext3": "Count stock after a paid order, not when the ticket is only received.",
     "shellPos": "The register will take a counter order, cash, and a receipt.",
     "shellAi": "The AI waiter will answer in English first. Twi, Ga and Ewe come after a native-speaker check.",
     "aiNext1": "Answer menu questions in English.",
@@ -965,17 +962,6 @@
     "prototype": "Interactive preview",
     "roadmap": "Planned capabilities",
     "phase3": "Phase 3",
-    "stock": {
-      "inStock": "In stock",
-      "lowStock": "Low stock",
-      "soldOut": "Sold out (86)",
-      "remaining": "{{qty}} left",
-      "auto86": "Auto-86 hides sold-out dishes from guest menus automatically.",
-      "rice": "Perfumed Rice (50kg bag)",
-      "tilapia": "Fresh Lake Tilapia",
-      "plantain": "Ripe Plantain",
-      "sobolo": "Ginger & Hibiscus (Sobolo)"
-    },
     "ai": {
       "tableGuest": "Table 4",
       "waiter": "Cravins AI",
@@ -2624,5 +2610,117 @@
     "failed": "That didn’t go through. Nothing was charged. Try again.",
     "paidFailed": "Order #{{number}} was sent to the kitchen but isn’t marked paid. Mark it paid on Orders.",
     "noDishesBody": "Try another section, or clear the search."
+  },
+  "ownerStock": {
+    "search": "Search ingredients",
+    "add": "Add ingredient",
+    "tabs": {
+      "label": "Show",
+      "all": "All",
+      "low": "Running low",
+      "out": "Out"
+    },
+    "head": {
+      "name": "Ingredient",
+      "onHand": "On hand",
+      "lowAt": "Low at",
+      "usedIn": "Used in",
+      "level": "Status"
+    },
+    "level": {
+      "in_stock": "In stock",
+      "low": "Running low",
+      "out": "Out"
+    },
+    "unit": {
+      "kg": "{{amount}} kg",
+      "g": "{{amount}} g",
+      "l": "{{amount}} l",
+      "ml": "{{amount}} ml",
+      "piece_one": "{{amount}} piece",
+      "piece_other": "{{amount}} pieces"
+    },
+    "unitName": {
+      "kg": "kg",
+      "g": "g",
+      "l": "l",
+      "ml": "ml",
+      "piece": "pieces"
+    },
+    "noLow": "No warning",
+    "nowhere": "Not in a recipe yet",
+    "moreDishes": "{{count}} dishes",
+    "change": "Change stock",
+    "edit": "Edit",
+    "delete": "Delete",
+    "rowMenu": "More for {{name}}",
+    "footnote": "Selling a dish uses up its recipe. When an ingredient runs out, its dishes go sold out on their own.",
+    "empty": "No ingredients yet",
+    "emptyBody": "Add what your kitchen uses, like rice or tilapia. Then give dishes a recipe.",
+    "noneHere": "Nothing here",
+    "noneHereBody": "No ingredient matches.",
+    "sheet": {
+      "newTitle": "Add ingredient",
+      "editTitle": "Edit {{name}}",
+      "name": "Name",
+      "namePlaceholder": "Rice",
+      "unit": "Counted in",
+      "onHand": "On hand now",
+      "lowAt": "Running low at",
+      "lowAtHint": "Leave empty for no warning.",
+      "save": "Save",
+      "saved": "Saved",
+      "errName": "Give it a name.",
+      "errAmount": "Use a number, like 2 or 0.25."
+    },
+    "changeSheet": {
+      "lead": "{{onHand}} on hand",
+      "leadLow": "{{onHand}} on hand · running low at {{lowAt}}",
+      "what": "What happened?",
+      "delivery": "Delivery",
+      "deliveryHint": "Adds to stock",
+      "waste": "Waste",
+      "wasteHint": "Spoilt or dropped",
+      "count": "Count",
+      "countHint": "Set what is there",
+      "amount_delivery": "How much came in?",
+      "amount_waste": "How much was lost?",
+      "amount_count": "How much is there now?",
+      "note": "Note (optional)",
+      "notePlaceholder": "From the cold store",
+      "after": "After this",
+      "recent": "Recent changes",
+      "noChanges": "No changes yet.",
+      "kind": {
+        "delivery": "delivery",
+        "waste": "waste",
+        "count": "count",
+        "sale": "sold",
+        "cancel": "given back"
+      },
+      "byWho": "{{what}} · {{who}}",
+      "order": "{{what}} · order #{{number}}",
+      "save": "Save",
+      "saved": "Stock saved",
+      "failed": "That didn’t save. Try again."
+    },
+    "confirmDelete": "Delete {{name}}?",
+    "confirmDeleteBody": "It comes off every recipe that uses it.",
+    "recipe": {
+      "title": "Recipe",
+      "lead": "What one portion uses. Each sale takes this from stock.",
+      "add": "Add ingredient",
+      "pick": "Pick an ingredient",
+      "amountFor": "Amount of {{name}}",
+      "remove": "Remove {{name}}",
+      "enough": "enough for {{count}}",
+      "none": "No recipe yet. This dish isn’t tracked in stock.",
+      "left_one": "{{count}} portion left",
+      "left_other": "{{count}} portions left",
+      "runsOut": "{{name}} runs out first. At 0 this dish shows Sold out on its own.",
+      "noIngredients": "Add ingredients on the Stock page first.",
+      "errAmount": "Give each ingredient an amount above 0."
+    },
+    "lowAtShort": "low at {{amount}}"
   }
 }

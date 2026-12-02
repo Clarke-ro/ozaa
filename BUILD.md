@@ -701,6 +701,13 @@ Do each product the same way:
 
 - [x] 7.1 Register v1 (canvas POS page, Clarke's go 2 Dec 2026): tap dishes into a counter order, charge it, hand over a receipt. _Done 2026-12-02 on the existing contract (the staff order and mark-paid calls), so it works on the mock and the real server. Register is a sidebar row after Orders for owners, managers and waiters. Cash shows the change, with quick amounts (exact, then the next round notes); card machine, transfer and MoMo to the venue's number are marked by staff. The receipt prints from the web app or shares as text to WhatsApp, and ends "Thank you. Come again." Logic tdd in `src/features/owner/pos/` (`register.ts`, `cash.ts`, `receiptText.ts`); `e2e/pos.spec.ts` runs on the mock and the real server. Charging a customer's MoMo through Paystack at the counter is not in v1 (it needs a contract change)._
 
+### Phase 8: Stock (product 6)
+
+- [x] 8.1 _contract_: ingredients, stock changes and recipes (`owner-stock`). _Done 2026-12-02 (#271)._
+- [x] 8.2 Stock screens on the mock (canvas Stock page, Clarke's go 2 Dec 2026). _Done 2026-12-02: Stock under Service for owners, managers and the kitchen; the list with on hand, low level, dishes that use it and status (tabs All, Running low, Out); Add and Edit ingredient; Change stock (delivery, waste, count; the kitchen gets waste and count) with an "After this" preview and recent changes; a Recipe section on the dish page with "+ Add ingredient" in the header, portions left and what runs out first. A sale uses its recipe and a dish the stock can't cover reads sold out (mock). Rules tdd in `src/lib/stock.ts`, shared with the server later. Only the demo lists Stock (`STOCK_ENABLED`) until its server exists._
+- [ ] **Review:** Clarke sees the Stock screens and says yes.
+- [ ] 8.3 Server: ingredients, changes, recipes, sales and cancels use stock, sold out from stock; move the stock calls from `SERVER_LATER` and `NOT_IN_GRID` into the real checks.
+
 Phase 6 is kept for launch hardening: E-VAT receipts, error monitoring, app store builds with EAS, and `expo-eas-update` for fixes.
 
 **Roadmap only (do not build yet):**
@@ -808,7 +815,7 @@ Floor status is not saved on the table. `deriveFloor` reads orders and waiter ca
 | 3   | Loyalty   | Staff code confirmation, programme setup (stamps or points, rewards, tiers, expiry, birthday), members and redemptions   | Built on the mock                                                           |
 | 4   | Reviews   | To check, Featured, Hidden, and written ratings with a private reply                                                     | Built on the mock                                                           |
 | 5   | POS       | Register: counter order, charge (cash with change, card machine, transfer, MoMo to the venue), receipt (print, WhatsApp) | Built (7.1). Next: Paystack MoMo at the counter                             |
-| 6   | Stock     | Stock shell                                                                                                              | Not built. Next is recipes and sold out when a recipe hits zero             |
+| 6   | Stock     | Ingredients, change stock (delivery, waste, count), recipes on the dish page                                             | Screens on the mock (8.2). Next: Clarke's review, then the server (8.3)     |
 | 7   | Orders    | Kitchen tickets and the food-ready banner                                                                                | Built on the mock. Live push is still later                                 |
 | 8   | AI Waiter | AI waiter shell                                                                                                          | Not built. English first, then Twi, Ga and Ewe after a native-speaker check |
 | 9   | Marketing | Marketing shell                                                                                                          | Not built. Only members who ticked marketing, and that box stays separate   |

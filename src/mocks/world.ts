@@ -1,3 +1,4 @@
+import { seedStock } from './stockSeed';
 import { blankVenue, samplePhone, seedVenueLoyalty } from '../features/loyalty/facts';
 import type { VenueLoyalty } from '../features/loyalty/facts';
 import type {
@@ -165,6 +166,7 @@ export function createWorld(now: number): World {
     notices: {},
     paymentSettings: samplePaymentSettings(venues, now),
     chowdeck: {},
+    stock: seedStock(now),
     offers,
     orders,
     calls: [],

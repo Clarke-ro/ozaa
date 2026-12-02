@@ -12,8 +12,8 @@ import {
   tabsFor,
 } from './nav';
 
-test('kitchen only sees the order tickets, plus their own profile', () => {
-  expect(navFor('kitchen').map((item) => item.id)).toEqual(['orders', 'settings']);
+test('kitchen sees the order tickets and stock, plus their own profile', () => {
+  expect(navFor('kitchen').map((item) => item.id)).toEqual(['orders', 'stock', 'settings']);
 });
 
 test('a waiter sees the floor, tickets and calls, and not payouts', () => {
@@ -54,13 +54,22 @@ test('the old payout page is gone: payments are set up in Integrations', () => {
 test('with previews off, nobody sees the sample-data screens', () => {
   for (const role of ['owner', 'manager', 'waiter'] as const) {
     const ids = navFor(role, false).map((item) => item.id);
-    for (const preview of ['stock', 'ai', 'marketing']) {
+    for (const preview of ['ai', 'marketing']) {
       expect(ids).not.toContain(preview);
     }
   }
   expect(navFor('owner', true).map((item) => item.id)).toEqual(
-    expect.arrayContaining(['stock', 'ai', 'marketing']),
+    expect.arrayContaining(['ai', 'marketing']),
   );
+});
+
+test('stock is for owners, managers and the kitchen; waiters and viewers have none', () => {
+  for (const role of ['owner', 'manager', 'kitchen'] as const) {
+    expect(navFor(role, false).map((item) => item.id)).toContain('stock');
+  }
+  for (const role of ['waiter', 'viewer'] as const) {
+    expect(navFor(role, true).map((item) => item.id)).not.toContain('stock');
+  }
 });
 
 test('the register is for front-of-house staff, previews on or off; the kitchen has none', () => {
@@ -162,7 +171,8 @@ describe('sidebar groups', () => {
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
     expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
-    expect(byGroup.service).toEqual(['floor', 'calls', 'scan', 'tables']);
+    // Stock (Phase 8) sits after Calls; it shows wherever its server answers (the demo for now).
+    expect(byGroup.service).toEqual(['floor', 'calls', 'stock', 'scan', 'tables']);
     expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
