@@ -15,6 +15,7 @@ import { clerkAdmin } from './owner/clerkAdmin.ts';
 import { arkeselSender } from './sms/arkesel.ts';
 import { supabaseStorage } from './media/storage.ts';
 import { sentryReport } from './monitor.ts';
+import { stopGracefully } from './shutdown.ts';
 import { chowdeckApi } from './connectors/chowdeck/client.ts';
 import { chowdeckConnector } from './connectors/chowdeck/connector.ts';
 import { runDueJobs } from './connectors/outbox.ts';
@@ -161,14 +162,17 @@ const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
   });
 });
 
-// Heroku sends SIGTERM on every deploy and daily restart, then waits 30 s before killing the
-// process. Stop taking new requests, let the ones in flight finish (a payment mid-way to Paystack),
-// then close the database connections.
+// Heroku sends SIGTERM on every deploy and daily restart, then kills the process 30 s later. Stop
+// taking requests, give the ones in flight (a payment mid-way to Paystack) 20 s, then always close
+// the database connections, so the pooler has room for the new server (src/shutdown.ts).
 process.once('SIGTERM', () => {
   log({ event: 'server_stopping' });
   clearInterval(recheck);
   if (outbox) clearInterval(outbox);
-  server.close(() => {
-    void close().finally(() => process.exit(0));
+  void stopGracefully({
+    server: server as unknown as Parameters<typeof stopGracefully>[0]['server'],
+    closeDb: close,
+    graceMs: 20_000,
+    exit: (code) => process.exit(code),
   });
 });

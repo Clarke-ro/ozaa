@@ -8,8 +8,11 @@ const base = {
   GUEST_TOKEN_SECRET: 's'.repeat(32),
 };
 
-test('the database pool defaults to 10 and stays inside a small pooler', () => {
-  assert.equal(readConfig(base).DATABASE_POOL_MAX, 10);
+// Supabase's session pooler allows 15 clients. During a deploy the old and new server overlap,
+// and the release step migrates with one more: 6 + 6 + 1 fits (2026-12-01 outage, 10 + 10 didn't).
+test('the database pool defaults to 6, so two servers and a migration fit in 15', () => {
+  assert.equal(readConfig(base).DATABASE_POOL_MAX, 6);
+  assert.ok(2 * readConfig(base).DATABASE_POOL_MAX + 1 <= 15);
   assert.equal(readConfig({ ...base, DATABASE_POOL_MAX: '12' }).DATABASE_POOL_MAX, 12);
   assert.throws(() => readConfig({ ...base, DATABASE_POOL_MAX: '0' }));
   assert.throws(() => readConfig({ ...base, DATABASE_POOL_MAX: '50' }));

@@ -94,7 +94,8 @@ test('a refused publish marks the channel failed, then retries', async () => {
   assert.equal(state.sync.state, 'failed');
   assert.equal(state.sync.problems[0]?.code, 'rejected');
   const [job] = await db.select().from(schema.connectorJobs);
-  assert.equal(job!.lastError, 'ChowdeckError');
+  // The status code says why (404 no such order, 409 wrong state…); the reply body is never kept.
+  assert.equal(job!.lastError, 'ChowdeckError 500');
 });
 
 test("accept, ready and reject call Chowdeck's order endpoints with what it needs", async () => {

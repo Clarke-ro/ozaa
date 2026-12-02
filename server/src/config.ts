@@ -31,9 +31,10 @@ const schema = z.object({
     .regex(/^postgres(ql)?:\/\//, {
       error: 'DATABASE_URL must start with postgres:// or postgresql://.',
     }),
-  // Connections this process keeps open. Supabase's session pooler on a small plan is often 15,
-  // so 10 leaves room for a migration. Raise it only after checking that pooler's limit.
-  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(10),
+  // Connections this process keeps open. Supabase's session pooler on a small plan allows 15, and
+  // during a deploy the old and new server overlap while the release step migrates: 6 + 6 + 1
+  // fits. Raise it only after checking that pooler's limit.
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(6),
   // Signs guest tokens (src/guest/token.ts). A long random string; changing it ends every visit.
   GUEST_TOKEN_SECRET: z
     .string({ error: 'GUEST_TOKEN_SECRET is missing. Put a long random string in server/.env.' })
