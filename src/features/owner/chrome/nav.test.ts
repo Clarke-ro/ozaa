@@ -12,8 +12,19 @@ import {
   tabsFor,
 } from './nav';
 
-test('kitchen sees the order tickets and stock, plus their own profile', () => {
-  expect(navFor('kitchen').map((item) => item.id)).toEqual(['orders', 'stock', 'settings']);
+test('kitchen sees the kitchen display and stock, plus their own profile', () => {
+  expect(navFor('kitchen').map((item) => item.id)).toEqual(['kitchen', 'stock', 'settings']);
+  expect(tabsFor('kitchen').map((item) => item.id)).toEqual(['kitchen', 'stock']);
+});
+
+test('the counter runs Orders; the kitchen display is for owners, managers and cooks', () => {
+  expect(navFor('waiter').map((item) => item.id)).toContain('orders');
+  expect(navFor('waiter').map((item) => item.id)).not.toContain('kitchen');
+  for (const role of ['owner', 'manager'] as const) {
+    expect(navFor(role).map((item) => item.id)).toEqual(
+      expect.arrayContaining(['orders', 'kitchen']),
+    );
+  }
 });
 
 test('a waiter sees the floor, tickets and calls, and not payouts', () => {
@@ -171,8 +182,8 @@ describe('sidebar groups', () => {
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
     expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
-    // Stock (Phase 8) sits after Calls.
-    expect(byGroup.service).toEqual(['floor', 'calls', 'stock', 'scan', 'tables']);
+    // The kitchen display (Phase 9), then Stock (Phase 8), sit after Calls.
+    expect(byGroup.service).toEqual(['floor', 'calls', 'kitchen', 'stock', 'scan', 'tables']);
     expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
@@ -248,8 +259,9 @@ describe('settings', () => {
 
 describe('canOpen', () => {
   it('lets a role open the pages its nav lists, and nested pages under them', () => {
-    expect(canOpen('kitchen', '/owner/orders')).toBe(true);
-    expect(canOpen('kitchen', '/owner/orders/abc')).toBe(true);
+    expect(canOpen('kitchen', '/owner/kitchen')).toBe(true);
+    expect(canOpen('waiter', '/owner/orders/abc')).toBe(true);
+    expect(canOpen('kitchen', '/owner/orders')).toBe(false);
     expect(canOpen('kitchen', '/owner/menu')).toBe(false);
   });
 
@@ -273,6 +285,8 @@ test('an old link to a moved page has the access of where it moved to', () => {
 
 test('setup is a focused flow: no tab bar or sidebar, on any screen size', () => {
   expect(isFocused('/owner/setup')).toBe(true);
+  // The kitchen display fills the tablet: no sidebar or tab bar.
+  expect(isFocused('/owner/kitchen')).toBe(true);
   expect(isFocused('/owner')).toBe(false);
   expect(isFocused('/owner/integrations')).toBe(false);
 });

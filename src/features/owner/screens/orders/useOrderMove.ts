@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
-import { nextOrderMove, type OrderStatus, type StaffRole } from '@/features/orders';
+import { nextFrontMove, nextOrderMove, type OrderStatus, type StaffRole } from '@/features/orders';
 import type { Order } from '@/lib/api/types';
 import { finishWord, statusKey } from '@/lib/orderTimeline';
 import { invalidateOwnerQueries } from '../../data/invalidateOwnerQueries';
@@ -10,9 +10,12 @@ import { toast } from '../../kit';
 
 /**
  * Move a ticket to its next stage, from Orders or from Today. Every screen that shows orders
- * (Orders, Floor, Today) refreshes after a move.
+ * (Orders, Floor, Today) refreshes after a move. `front` limits it to the counter's steps
+ * (Accept and Served) for the Orders board; the kitchen display does the cooking steps.
  */
-export function useOrderMove(venueId: string, role: StaffRole) {
+export function useOrderMove(venueId: string, role: StaffRole, front = false) {
+  const nextFor = (status: OrderStatus) =>
+    front ? nextFrontMove(status, role) : nextOrderMove(status, role);
   const { t } = useTranslation();
   const client = useQueryClient();
   const move = useMutation({
@@ -31,7 +34,7 @@ export function useOrderMove(venueId: string, role: StaffRole) {
   return {
     /** The next-step label for this person, or null when they have none for this ticket. */
     label: (order: Order) => {
-      const next = nextOrderMove(order.status, role);
+      const next = nextFor(order.status);
       if (!next) return null;
       // Pickup and delivery orders end as picked up or delivered, not served.
       return next.move === 'serve'
@@ -40,7 +43,7 @@ export function useOrderMove(venueId: string, role: StaffRole) {
     },
     busy: (order: Order) => move.isPending && move.variables?.id === order.id,
     run: (order: Order) => {
-      const next = nextOrderMove(order.status, role);
+      const next = nextFor(order.status);
       if (next) move.mutate({ id: order.id, status: next.status, source: order.source });
     },
   };

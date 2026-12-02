@@ -47,11 +47,11 @@ The name on everything is **Cravins**. Never mention TakeOrder anywhere: code, c
 
 ## 2. Who uses it
 
-| User                                 | Where                                                              | What they need                                                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Guest**                            | Phone browser (Android mostly, many low-end, often on mobile data) | Fast first load, big tap targets, clear money words, works on a weak signal, their language                                        |
-| **Owner**                            | Owner app on Android/iOS, or the same app on the web               | See orders and money, switch services, customise the page, moderate reviews, set up payouts                                        |
-| **Staff** (manager, waiter, kitchen) | Owner app with a smaller role                                      | Waiters: orders and waiter calls. Kitchen: move orders to Being prepared and Ready. Managers: everything except payouts and staff. |
+| User                                 | Where                                                              | What they need                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Guest**                            | Phone browser (Android mostly, many low-end, often on mobile data) | Fast first load, big tap targets, clear money words, works on a weak signal, their language                                                          |
+| **Owner**                            | Owner app on Android/iOS, or the same app on the web               | See orders and money, switch services, customise the page, moderate reviews, set up payouts                                                          |
+| **Staff** (manager, waiter, kitchen) | Owner app with a smaller role                                      | Waiters: orders and waiter calls. Kitchen: the kitchen display (Start cooking, Mark ready) and Stock. Managers: everything except payouts and staff. |
 
 ## 3. The product map
 
@@ -708,6 +708,19 @@ Do each product the same way:
 - [x] **Review:** Clarke sees the Stock screens and says yes. _Merged #272 and said "merged next", 2 Dec 2026._
 - [x] 8.3 Server: ingredients, changes, recipes, sales and cancels use stock, sold out from stock. _Done 2026-12-02 (migration 0016). Amounts are stored as whole thousandths (0.25 kg is 250), like money in pesewas; the rules are `src/lib/stock.ts`, shared with the server. A saved order takes its recipes in the same transaction (never below 0, never refused there: the menu already reads sold out); any cancel, staff or expired hold, gives back exactly what its sales took. Staff changes are idempotent and log who. Roles: owners and managers do everything; the kitchen reads and records waste and counts. Stock is now listed on real-server builds too._
 
+### Phase 9: Orders (product 7)
+
+Counter and kitchen split as in most POS systems (Clarke, 2 Dec 2026): the counter accepts or rejects new orders and hands out ready ones on Orders; the cooks start and finish them on a full-screen kitchen display.
+
+- [x] 9.1 Kitchen display and the counter's Orders board (canvas "Kitchen and orders" page, Clarke's go 2 Dec 2026). _Done 2026-12-02 on the existing contract: Kitchen (`/owner/kitchen`) is full screen with no sidebar, lanes To cook, Cooking and Done (last 10 minutes), big tickets with every dish, extras and the note, waited time amber past 10 minutes and red past 20, and one button per ticket (Start cooking, Mark ready). Orders is the counter's: New (Accept, Reject), In the kitchen (Waiting to start or Cooking, and Mark paid), Ready (Served, Picked up). Lane headers on both are light tints of the stage colour. Owners and managers open the kitchen from a "Kitchen display" button on Orders; kitchen staff land on it and see Kitchen and Stock only. The order's own page still offers every step, for a venue without a kitchen screen. Logic tdd: `kitchenLanes.ts`, `nextFrontMove`._
+- [ ] 9.2 _contract_: a venue setting to send table orders straight to the kitchen (off by default).
+- [ ] 9.3 The setting on the mock and in Ordering settings; table orders skip New when it is on.
+- [ ] 9.4 Server: the setting, and table orders saved as accepted when it is on.
+- [ ] 9.5 Undo on the kitchen display (a ready ticket back to Cooking). _Needs Clarke's yes: the contract has no ready -> preparing move today._
+- [ ] **Review:** Clarke sees the Orders and Kitchen screens and says yes.
+- [ ] 9.6 Order history.
+- [ ] 9.7 Live updates in place of polling.
+
 Phase 6 is kept for launch hardening: E-VAT receipts, error monitoring, app store builds with EAS, and `expo-eas-update` for fixes.
 
 **Roadmap only (do not build yet):**
@@ -839,4 +852,4 @@ stateDiagram-v2
   needs_waiter --> free: call resolved, nothing else open
 ```
 
-Roles. Owner sees every screen, including payouts and staff. Manager does not see payouts or staff. Waiter sees today, the floor, orders, calls and the register shell. Kitchen sees orders only. The guard is for the layout. The server still has to enforce it.
+Roles. Owner sees every screen, including payouts and staff. Manager does not see payouts or staff. Waiter sees today, the floor, orders, calls and the register shell. Kitchen sees the kitchen display and Stock. The guard is for the layout. The server still has to enforce it.

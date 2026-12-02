@@ -19,9 +19,9 @@ export const COLUMN_TONE: Record<BoardColumn, StatusTone> = {
 };
 
 /**
- * The kitchen board: New, Cooking and Ready, each a tall panel with its own header and its
- * tickets inside (Clarke, 1 Dec 2026), side by side on wide screens and one under the other on
- * phones. Each stage shows its oldest few tickets (2 on a phone, 3 wide) so the whole kitchen
+ * The counter's board: New, In the kitchen and Ready, each a tall panel with its own header and
+ * its tickets inside (Clarke, 1 Dec 2026), side by side on wide screens and one under the other on
+ * phones. Each header is a light tint of its stage colour with dark text (Clarke, 2 Dec 2026). Each stage shows its oldest few tickets (2 on a phone, 3 wide) so the whole kitchen
  * fits on one screen. Its header, with the count and an arrow, opens every ticket in that stage.
  */
 export function OrderBoard({
@@ -61,16 +61,17 @@ export function OrderBoard({
               accessibilityHint={t('ownerOrders.seeStage')}
               onPress={() => router.push(`/owner/orders/stage/${id}`)}
               scale={0.98}
-              style={styles.head}
+              style={[styles.head, { backgroundColor: tone.bg }]}
             >
-              {/* The stage colour as a dot as well as on the count, so it never rests on colour alone. */}
-              <View style={[styles.dot, { backgroundColor: tone.line }]} />
-              <Text accessibilityRole="header" style={styles.title}>
+              {/* The stage is named in words, so the colour is never the only clue. */}
+              <Text accessibilityRole="header" style={[styles.title, { color: tone.ink }]}>
                 {stage}
               </Text>
-              <Text style={[styles.countText, { color: theme.muted }]}>{list.length}</Text>
+              <View style={[styles.count, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.countText, { color: tone.ink }]}>{list.length}</Text>
+              </View>
               <View style={styles.spacer} />
-              <ChevronRight size={20} color={theme.meta} />
+              <ChevronRight size={20} color={tone.ink} />
             </PressableScale>
             {list.length === 0 ? (
               <View style={styles.empty}>
@@ -118,11 +119,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: tokens.space[2],
     minHeight: tokens.touchTarget,
-    paddingHorizontal: tokens.space[2],
+    paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.radius.md,
+    borderCurve: 'continuous',
   },
-  dot: { width: 10, height: 10, borderRadius: 5 },
   title: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
-  countText: { fontSize: 15, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  count: {
+    minWidth: 26,
+    paddingHorizontal: 8,
+    borderRadius: tokens.radius.full,
+    alignItems: 'center',
+  },
+  countText: {
+    fontSize: 13,
+    lineHeight: 22,
+    fontFamily: fontFamily.strong,
+    fontVariant: ['tabular-nums'],
+  },
   spacer: { flex: 1 },
   empty: { paddingVertical: tokens.space[10], alignItems: 'center' },
   emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

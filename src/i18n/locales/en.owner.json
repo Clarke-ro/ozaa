@@ -23,6 +23,7 @@
     "insights": "Insights",
     "setup": "Setup",
     "stock": "Stock",
+    "kitchen": "Kitchen",
     "pos": "Register",
     "ai": "AI waiter",
     "marketing": "Marketing",
@@ -217,6 +218,7 @@
       "setup": "First-time setup steps",
       "settings": "Your profile, language and sign out",
       "stock": "Ingredients and auto sold out",
+      "kitchen": "Tickets for the cooks, full screen",
       "pos": "Take orders at the counter",
       "ai": "Answers guest questions",
       "marketing": "Messages to guests who opted in",
@@ -1316,7 +1318,7 @@
     "lead": "Every ticket from tables and your menu link",
     "tabs": {
       "new": "New",
-      "cooking": "Cooking",
+      "cooking": "In the kitchen",
       "ready": "Ready",
       "served": "Served",
       "rejected": "Rejected",
@@ -1345,7 +1347,7 @@
     },
     "empty": {
       "new": "No new orders",
-      "cooking": "Nothing cooking",
+      "cooking": "Nothing in the kitchen",
       "ready": "Nothing waiting to go out",
       "served": "Nothing served yet",
       "rejected": "No rejected orders",
@@ -1465,10 +1467,18 @@
       }
     },
     "columnLabel": "{{stage}}, {{count}} orders",
+    "inKitchen": {
+      "accepted": "Waiting to start",
+      "preparing": "Cooking"
+    },
+    "reject": "Reject",
+    "rejectTitle": "Reject this order?",
+    "rejectBody": "The guest sees it as cancelled. This can't be undone.",
+    "kitchenDisplay": "Kitchen display",
     "seeStage": "Opens every ticket in this stage",
     "stageTitle": {
       "new": "New orders",
-      "cooking": "Cooking",
+      "cooking": "In the kitchen",
       "ready": "Ready to serve"
     },
     "readyAgo": "ready {{time}}",
@@ -2722,5 +2732,30 @@
       "errAmount": "Give each ingredient an amount above 0."
     },
     "lowAtShort": "low at {{amount}}"
+  },
+  "ownerKitchen": {
+    "title": "Kitchen",
+    "lanes": {
+      "toCook": "To cook",
+      "cooking": "Cooking",
+      "done": "Done · last 10 min"
+    },
+    "tabs": {
+      "toCook": "To cook",
+      "cooking": "Cooking",
+      "done": "Done"
+    },
+    "empty": {
+      "toCook": "Nothing to cook",
+      "cooking": "Nothing cooking",
+      "done": "Nothing finished in the last 10 minutes"
+    },
+    "laneLabel": "{{lane}}, {{count}} orders",
+    "summary_one": "{{count}} to cook",
+    "summary_other": "{{count}} to cook",
+    "oldest": "oldest {{count}} min",
+    "exit": "Exit",
+    "exitLabel": "Leave the kitchen display",
+    "done": "Done"
   }
 }
