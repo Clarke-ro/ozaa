@@ -2092,6 +2092,8 @@ export interface components {
             tax?: components["schemas"]["TaxSetup"];
             /** @description The number that gets new-order alerts on WhatsApp (Settings > Integrations). Owner only, never shown to guests. Null or missing means no alerts. Sending them waits for Phase 5. */
             whatsappAlerts?: components["schemas"]["GhanaPhone"] | null;
+            /** @description True: an order from a table is saved as accepted and goes straight to the kitchen display, with no one at the counter accepting it. Menu-link and outside-channel orders are still accepted by staff. Missing means false. Owner only. */
+            tableOrdersToKitchen?: boolean;
         };
         VenueSettingsPatch: {
             name?: string;
@@ -2126,6 +2128,8 @@ export interface components {
             tax?: components["schemas"]["TaxSetup"];
             /** @description See VenueSettings.whatsappAlerts. Null turns the alerts off. */
             whatsappAlerts?: components["schemas"]["GhanaPhone"] | null;
+            /** @description See VenueSettings.tableOrdersToKitchen. */
+            tableOrdersToKitchen?: boolean;
         };
         Wifi: {
             ssid: string;

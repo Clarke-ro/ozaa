@@ -3026,6 +3026,9 @@ components:
             whatsappAlerts:
               oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }]
               description: "The number that gets new-order alerts on WhatsApp (Settings > Integrations). Owner only, never shown to guests. Null or missing means no alerts. Sending them waits for Phase 5."
+            tableOrdersToKitchen:
+              type: boolean
+              description: "True: an order from a table is saved as accepted and goes straight to the kitchen display, with no one at the counter accepting it. Menu-link and outside-channel orders are still accepted by staff. Missing means false. Owner only."
     VenueSettingsPatch:
       type: object
       properties:
@@ -3058,6 +3061,7 @@ components:
         whatsappAlerts:
           oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }]
           description: "See VenueSettings.whatsappAlerts. Null turns the alerts off."
+        tableOrdersToKitchen: { type: boolean, description: See VenueSettings.tableOrdersToKitchen. }
     Wifi:
       type: object
       required: [ssid, security]
