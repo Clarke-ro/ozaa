@@ -119,7 +119,7 @@ The adapter reads the venue's sealed keys itself, so keys never sit in a job. Ch
 
 - **Pure parts with tests first:** `channelMenu(menu, channel)` (price rule, hidden dishes, size split), `chowdeckPayload(channelMenu)`, `mapChowdeckOrder(payload)`, `chowdeckStatus(status)` and `verifyChowdeckSignature`.
 - **Keys:** the venue's Chowdeck secret key and webhook secret are sealed like its Paystack key (`server/src/secrets/sealed.ts`). They never reach the app.
-- **Outbox:** a `connector_jobs` table (venue, channel, job, attempts, next try, last error, done, failed). `runDueJobs` sends due jobs oldest first; a venue's jobs on a channel go in order, so "ready" never beats "accept". Retries wait 30 s, doubling, at most an hour, and stop after 8 tries (marked failed). The runner starts inside the server with the first adapter (5b.11), like the payment re-check.
+- **Outbox:** a `connector_jobs` table (venue, channel, job, attempts, next try, last error, done, failed). `runDueJobs` sends due jobs oldest first; each order's jobs go in order, so "ready" never beats "accept", and one stuck order doesn't hold up others or the menu. Retries wait 30 s, doubling, at most an hour, and stop after 8 tries (marked failed). The runner starts inside the server with the first adapter (5b.11), like the payment re-check.
 - **Inbox:** a `connector_events` table with a unique key per event (the order reference plus the category). `recordEvent` says true only the first time, so a retried webhook does nothing the second time.
 - **Our reference = our id.** Chowdeck upserts by our `reference`, so dish ids need no mapping table. Only Chowdeck's category numbers are stored.
 
