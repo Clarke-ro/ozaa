@@ -8,13 +8,36 @@ const TIMEOUT_MS = 15_000;
 
 export type ChowdeckKeys = { merchantReference: string; secretKey: string };
 
-/** A call Chowdeck refused or didn't answer. The outbox keeps only its name, never the body. */
+/**
+ * A call Chowdeck refused or didn't answer. The outbox keeps its status and Chowdeck's short
+ * reason ("Order has already been accepted"), never the rest of the reply: cut to 120 characters,
+ * with any run of digits that could be a phone number taken out.
+ */
 export class ChowdeckError extends Error {
   readonly status: number;
-  constructor(status: number) {
+  readonly reason: string;
+  /** True when trying again can't help: a 4xx other than a timeout or "too many requests". */
+  readonly permanent: boolean;
+  constructor(status: number, reason = '') {
     super(`Chowdeck answered ${status}`);
     this.name = 'ChowdeckError';
     this.status = status;
+    this.reason = reason;
+    this.permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
+  }
+}
+
+async function reasonOf(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { message?: unknown };
+    if (typeof body.message !== 'string') return '';
+    return body.message
+      .replace(/\+?\d[\d\s-]{5,}\d/g, '…')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+  } catch {
+    return '';
   }
 }
 
@@ -34,7 +57,7 @@ export function chowdeckApi(opts: { fetch?: typeof fetch; baseUrl?: string } = {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) throw new ChowdeckError(res.status);
+    if (!res.ok) throw new ChowdeckError(res.status, await reasonOf(res));
   }
 
   const order = (ref: string) => `/order/${encodeURIComponent(ref)}`;

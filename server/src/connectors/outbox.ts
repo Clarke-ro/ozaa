@@ -35,11 +35,17 @@ export async function enqueueJobs(
   );
 }
 
+// What the outbox may keep about a failure: the error's name, its HTTP status and the channel's
+// short reason when the adapter supplies one (already cleaned of anything personal).
 function errorKind(error: unknown): string {
   if (!(error instanceof Error)) return 'unknown';
-  const status = (error as { status?: unknown }).status;
-  return typeof status === 'number' ? `${error.name} ${status}` : error.name;
+  const { status, reason } = error as { status?: unknown; reason?: unknown };
+  const kind = typeof status === 'number' ? `${error.name} ${status}` : error.name;
+  return typeof reason === 'string' && reason ? `${kind}: ${reason}` : kind;
 }
+
+/** An adapter marks an error permanent when retrying can't change the answer (a 400, say). */
+const isPermanent = (error: unknown) => (error as { permanent?: unknown })?.permanent === true;
 
 /** How many unfinished jobs one round looks at. A round runs every 20 seconds. */
 const ROUND = 50;
@@ -89,9 +95,10 @@ export async function runDueJobs(input: {
         .where(eq(connectorJobs.id, row.id));
       result.sent += 1;
     } catch (error) {
-      held.add(line);
       const attempts = row.attempts + 1;
-      const gaveUp = attempts >= MAX_ATTEMPTS;
+      // A permanent refusal fails now and frees the line; anything else waits and holds it.
+      const gaveUp = isPermanent(error) || attempts >= MAX_ATTEMPTS;
+      if (!gaveUp) held.add(line);
       await db
         .update(connectorJobs)
         .set({

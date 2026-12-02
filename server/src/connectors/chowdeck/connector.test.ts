@@ -15,6 +15,7 @@ type Call = { method: string; url: string; auth: string | null; body: unknown };
 function fakeChowdeck() {
   const calls: Call[] = [];
   let status = 200;
+  let message = 'x';
   const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({
       method: init?.method ?? 'GET',
@@ -22,14 +23,18 @@ function fakeChowdeck() {
       auth: new Headers(init?.headers).get('Authorization'),
       body: init?.body ? JSON.parse(String(init.body)) : null,
     });
-    return new Response(
-      JSON.stringify({ status: status < 300 ? 'success' : 'failed', message: 'x' }),
-      {
-        status,
-      },
-    );
+    return new Response(JSON.stringify({ status: status < 300 ? 'success' : 'failed', message }), {
+      status,
+    });
   }) as typeof globalThis.fetch;
-  return { calls, fetch, answer: (next: number) => (status = next) };
+  return {
+    calls,
+    fetch,
+    answer: (next: number, says = 'x') => {
+      status = next;
+      message = says;
+    },
+  };
 }
 
 async function setUp() {
@@ -95,7 +100,7 @@ test('a refused publish marks the channel failed, then retries', async () => {
   assert.equal(state.sync.problems[0]?.code, 'rejected');
   const [job] = await db.select().from(schema.connectorJobs);
   // The status code says why (404 no such order, 409 wrong state…); the reply body is never kept.
-  assert.equal(job!.lastError, 'ChowdeckError 500');
+  assert.equal(job!.lastError, 'ChowdeckError 500: x');
 });
 
 test("accept, ready and reject call Chowdeck's order endpoints with what it needs", async () => {
@@ -131,4 +136,34 @@ test('a venue that disconnected Chowdeck sends nothing; the job retries and fail
     .from(schema.connectorJobs)
     .orderBy(asc(schema.connectorJobs.createdAt));
   assert.equal(job!.lastError, 'ChowdeckNotConnected');
+});
+
+test("a refusal that a retry can't fix fails at once, with Chowdeck's short reason, and frees the line", async () => {
+  const { chowdeck, run, db } = await setUp();
+  chowdeck.answer(400, 'Order has already been accepted');
+  assert.deepEqual(await run({ kind: 'accept', ref: 'CD-1', prepMinutes: 15 }), {
+    sent: 0,
+    retrying: 0,
+    failed: 1,
+  });
+  const [job] = await db.select().from(schema.connectorJobs);
+  assert.equal(job!.lastError, 'ChowdeckError 400: Order has already been accepted');
+  // The next message for this venue isn't held behind it.
+  chowdeck.answer(200);
+  assert.equal((await run({ kind: 'ready', ref: 'CD-1' })).sent, 1);
+});
+
+test("Chowdeck's reason is kept short and never with a phone-like number in it", async () => {
+  const { chowdeck, run, db } = await setUp();
+  chowdeck.answer(422, `Customer 0241234567 unreachable ${'x'.repeat(300)}`);
+  await run({ kind: 'accept', ref: 'CD-1', prepMinutes: 15 });
+  const [job] = await db.select().from(schema.connectorJobs);
+  assert.doesNotMatch(job!.lastError ?? '', /0241234567/);
+  assert.ok((job!.lastError ?? '').length <= 160);
+});
+
+test('busy or broken answers (429, 5xx) are still tried again', async () => {
+  const { chowdeck, run } = await setUp();
+  chowdeck.answer(429, 'Too many requests');
+  assert.equal((await run({ kind: 'ready', ref: 'CD-1' })).retrying, 1);
 });
