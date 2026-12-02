@@ -54,6 +54,19 @@ export function nextOrderMove(
   return null;
 }
 
+// The counter (Orders) takes orders in and hands them out; the kitchen screen does the cooking
+// moves in between, as in most POS systems.
+const FRONT: OrderMove[] = ['accept', 'serve'];
+
+/** The next button on the Orders board: Accept or Served, never a cooking move. */
+export function nextFrontMove(
+  status: OrderStatus,
+  role: StaffRole,
+): { move: OrderMove; status: OrderStatus } | null {
+  const next = nextOrderMove(status, role);
+  return next && FRONT.includes(next.move) ? next : null;
+}
+
 export function orderTransition(
   status: OrderStatus,
   move: OrderMove,
