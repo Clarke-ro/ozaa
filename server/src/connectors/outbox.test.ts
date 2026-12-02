@@ -102,6 +102,31 @@ test('newer jobs for the same venue wait behind an older one, so ready never bea
   );
 });
 
+// The line is one order (or the menu), not the whole venue: one stuck order held every other
+// order and the menu behind it in the 2 Dec sandbox test.
+test('a stuck order holds only its own later jobs, not other orders or the menu', async () => {
+  const { db, sent, connectors, goDown } = await setUp();
+  await enqueueJobs(db, { venueId: 'ven_1', channel: 'chowdeck', jobs: [accept], now: NOW });
+  goDown(true);
+  await runDueJobs({ db, connectors, now: NOW + 5 });
+  goDown(false);
+  const other: ConnectorJob = { kind: 'accept', ref: 'CD-2', prepMinutes: 15 };
+  await enqueueJobs(db, { venueId: 'ven_1', channel: 'chowdeck', jobs: [ready], now: NOW + 6 });
+  await enqueueJobs(db, { venueId: 'ven_1', channel: 'chowdeck', jobs: [other], now: NOW + 7 });
+  await enqueueJobs(db, {
+    venueId: 'ven_1',
+    channel: 'chowdeck',
+    jobs: [{ kind: 'publish_menu' }],
+    now: NOW + 8,
+  });
+  await runDueJobs({ db, connectors, now: NOW + 10 });
+  // CD-1's ready waits for its accept; CD-2 and the menu go.
+  assert.deepEqual(
+    sent.map((s) => ('ref' in s.job ? `${s.job.kind}:${s.job.ref}` : s.job.kind)),
+    ['accept:CD-2', 'publish_menu'],
+  );
+});
+
 test(`after ${MAX_ATTEMPTS} failed tries a job is marked failed and left alone`, async () => {
   const { db, connectors, goDown } = await setUp();
   await enqueueJobs(db, { venueId: 'ven_1', channel: 'chowdeck', jobs: [accept], now: NOW });

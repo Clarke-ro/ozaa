@@ -51,9 +51,9 @@ const isPermanent = (error: unknown) => (error as { permanent?: unknown })?.perm
 const ROUND = 50;
 
 /**
- * Sends the jobs that are due, oldest first. Each venue's jobs on a channel go in order: while an
- * older one waits to retry, newer ones wait behind it, so Chowdeck never hears "ready" before
- * "accept". A failure is retried with growing waits, then marked failed after MAX_ATTEMPTS.
+ * Sends the jobs that are due, oldest first. Each order's jobs go in order: while an older one
+ * waits to retry, newer ones for that order wait behind it, so Chowdeck never hears "ready"
+ * before "accept". Other orders and the menu are not held up. A failure is retried with growing waits, then marked failed after MAX_ATTEMPTS.
  */
 export async function runDueJobs(input: {
   db: Db;
@@ -79,7 +79,10 @@ export async function runDueJobs(input: {
 
   const held = new Set<string>();
   for (const row of open) {
-    const line = `${row.venueId}:${row.channel}`;
+    // One line per order (or the venue's menu): an order's jobs go in order, so Chowdeck never
+    // hears "ready" before "accept", but one stuck order doesn't hold up the others.
+    const job = row.job as ConnectorJob;
+    const line = `${row.venueId}:${row.channel}:${'ref' in job ? job.ref : 'menu'}`;
     if (held.has(line)) continue;
     if (row.nextTryAt.getTime() > now) {
       held.add(line);
@@ -88,7 +91,7 @@ export async function runDueJobs(input: {
     const connector = connectors[row.channel];
     if (!connector) continue;
     try {
-      await connector.send(row.venueId, row.job as ConnectorJob);
+      await connector.send(row.venueId, job);
       await db
         .update(connectorJobs)
         .set({ doneAt: new Date(now), lastError: null })
