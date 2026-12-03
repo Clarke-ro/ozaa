@@ -1343,8 +1343,10 @@
       "serve": "Mark served",
       "served": "Mark served",
       "pickedUp": "Mark picked up",
-      "delivered": "Mark delivered"
+      "delivered": "Mark delivered",
+      "undo": "Undo"
     },
+    "undone": "Back to cooking",
     "empty": {
       "new": "No new orders",
       "cooking": "Nothing in the kitchen",

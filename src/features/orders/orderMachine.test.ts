@@ -64,10 +64,31 @@ describe('orderToast', () => {
 });
 
 test('the move that reaches each status, for a server asked to set one', () => {
-  expect(moveFor('accepted')).toBe('accept');
-  expect(moveFor('preparing')).toBe('start');
-  expect(moveFor('cancelled')).toBe('cancel');
-  expect(moveFor('received')).toBeNull();
+  expect(moveFor('received', 'accepted')).toBe('accept');
+  expect(moveFor('accepted', 'preparing')).toBe('start');
+  expect(moveFor('accepted', 'cancelled')).toBe('cancel');
+  expect(moveFor('accepted', 'received')).toBeNull();
+  expect(moveFor('received', 'ready')).toBeNull();
+});
+
+describe('undo', () => {
+  it('sends a ready ticket back to cooking, for the kitchen, owner and manager', () => {
+    expect(moveFor('ready', 'preparing')).toBe('undo');
+    expect(orderTransition('ready', 'undo', 'kitchen')).toBe('preparing');
+    expect(orderTransition('ready', 'undo', 'owner')).toBe('preparing');
+    expect(orderTransition('ready', 'undo', 'manager')).toBe('preparing');
+  });
+
+  it('is not open to waiters, and not once the order is served', () => {
+    expect(orderTransition('ready', 'undo', 'waiter')).toBeNull();
+    expect(orderTransition('served', 'undo', 'owner')).toBeNull();
+    expect(orderTransition('preparing', 'undo', 'kitchen')).toBeNull();
+  });
+
+  it('is never offered as the next button', () => {
+    expect(nextOrderMove('ready', 'kitchen')).toBeNull();
+    expect(nextOrderMove('ready', 'owner')).toEqual({ move: 'serve', status: 'served' });
+  });
 });
 
 describe('nextFrontMove', () => {

@@ -2,7 +2,7 @@
 import type { StaffRole } from './types.ts';
 
 export type OrderStatus = 'received' | 'accepted' | 'preparing' | 'ready' | 'served' | 'cancelled';
-export type OrderMove = 'accept' | 'start' | 'ready' | 'serve' | 'cancel';
+export type OrderMove = 'accept' | 'start' | 'ready' | 'serve' | 'cancel' | 'undo';
 export type { StaffRole };
 
 const NEXT: Record<OrderStatus, Partial<Record<OrderMove, OrderStatus>>> = {
@@ -11,17 +11,19 @@ const NEXT: Record<OrderStatus, Partial<Record<OrderMove, OrderStatus>>> = {
   received: { accept: 'accepted', cancel: 'cancelled' },
   accepted: { start: 'preparing', cancel: 'cancelled' },
   preparing: { ready: 'ready', cancel: 'cancelled' },
-  ready: { serve: 'served' },
+  // Undo is the one move back: a cook tapped Mark ready by mistake (Clarke, 2026-12-03). Once the
+  // food is served it is too late.
+  ready: { serve: 'served', undo: 'preparing' },
   served: {},
   cancelled: {},
 };
 
 const ALLOWED: Record<StaffRole, OrderMove[]> = {
-  owner: ['accept', 'start', 'ready', 'serve', 'cancel'],
-  manager: ['accept', 'start', 'ready', 'serve', 'cancel'],
+  owner: ['accept', 'start', 'ready', 'serve', 'cancel', 'undo'],
+  manager: ['accept', 'start', 'ready', 'serve', 'cancel', 'undo'],
   // Whoever sees a new order first, on the floor or in the kitchen, can accept it.
   waiter: ['accept', 'serve'],
-  kitchen: ['accept', 'start', 'ready'],
+  kitchen: ['accept', 'start', 'ready', 'undo'],
   viewer: [],
   staff_scanner: [],
 };
@@ -90,15 +92,12 @@ export function orderTransition(
   return NEXT[status][move] ?? null;
 }
 
-const MOVE_TO: Partial<Record<OrderStatus, OrderMove>> = {
-  accepted: 'accept',
-  preparing: 'start',
-  ready: 'ready',
-  served: 'serve',
-  cancelled: 'cancel',
-};
-
-/** Staff ask for a status ("set it to accepted"); this is the move that gets there. None reaches received. */
-export function moveFor(target: OrderStatus): OrderMove | null {
-  return MOVE_TO[target] ?? null;
+/**
+ * Staff ask for a status ("set it to accepted"); this is the move from `from` that gets there.
+ * The same target can need different moves (preparing is Start cooking from accepted, Undo from
+ * ready), so it looks at both. None reaches received.
+ */
+export function moveFor(from: OrderStatus, target: OrderStatus): OrderMove | null {
+  const moves = Object.entries(NEXT[from]) as [OrderMove, OrderStatus][];
+  return moves.find(([, to]) => to === target)?.[0] ?? null;
 }
