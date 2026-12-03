@@ -716,7 +716,8 @@ Counter and kitchen split as in most POS systems (Clarke, 2 Dec 2026): the count
 - [x] 9.2 _contract_: a venue setting to send table orders straight to the kitchen (off by default). _Done 2026-12-02: `tableOrdersToKitchen` on VenueSettings and VenueSettingsPatch, owner only; missing means false._
 - [x] 9.3 The setting on the mock and in Ordering settings; table orders skip New when it is on. _Done 2026-12-03: Settings > Ordering (renamed from Online ordering) starts with Table orders, one switch that saves at once, off by default. With it on, a guest's table order starts as accepted and shows under To cook on the kitchen display; pickup, delivery and orders staff type in still start as New. Rule tdd: `firstOrderStatus` in `orderMachine.ts`, shared with the server. Real-server builds hide the switch (`TABLE_TO_KITCHEN_ENABLED`) until 9.4._
 - [x] 9.4 Server: the setting, and table orders saved as accepted when it is on. _Done 2026-12-03 (migration 0017): `venues.table_orders_to_kitchen`, off by default, saved by owners and managers and never shown to guests. A guest's table order starts as accepted when it is on (`firstOrderStatus`, shared with the app); orders staff type in, menu-link and Chowdeck orders still start as New. With it on, accepted unpaid orders count toward one visit's open-order cap, so it still stops a flood of tickets. The switch now shows on real-server builds too._
-- [ ] 9.5 Undo on the kitchen display (a ready ticket back to Cooking). _Clarke said yes, 3 Dec 2026. The contract change (ready -> preparing) goes first, in its own PR._
+- [ ] 9.5 Undo on the kitchen display (a ready ticket back to Cooking). _Clarke said yes, 3 Dec 2026._
+  - [x] 9.5a Contract: allow ready -> preparing (the kitchen's Undo).
 - [ ] **Review:** Clarke sees the Orders and Kitchen screens and says yes.
 - [ ] 9.6 Order history.
 - [ ] 9.7 Live updates in place of polling.

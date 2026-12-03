@@ -856,7 +856,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Move an order forward. Only legal moves are accepted (see the Order state machine in BUILD.md). */
+        /** Move an order forward, or undo a Mark ready by mistake. Only legal moves are accepted (see the Order state machine in BUILD.md). */
         put: operations["ownerSetOrderStatus"];
         post?: never;
         delete?: never;
@@ -2460,7 +2460,7 @@ export interface components {
             webhookSecret: string;
         };
         /**
-         * @description Legal moves received->accepted->preparing->ready->served, and received, accepted or preparing->cancelled. `received` is a new order nobody has accepted yet; staff accept it before the kitchen starts cooking, and the guest sees it as accepted.
+         * @description Legal moves received->accepted->preparing->ready->served, and received, accepted or preparing->cancelled. `received` is a new order nobody has accepted yet; staff accept it before the kitchen starts cooking, and the guest sees it as accepted. One move goes back: ready->preparing, the kitchen's Undo for a ticket marked ready by mistake. It is only allowed while the order is still ready (not yet served).
          * @enum {string}
          */
         OrderStatus: "received" | "accepted" | "preparing" | "ready" | "served" | "cancelled";
@@ -5395,7 +5395,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Saved. Setting `ready` fires the guest's food-ready banner. */
+            /** @description Saved. Setting `ready` fires the guest's food-ready banner. Setting `preparing` on a `ready` order is the kitchen's Undo; it clears `readyAt`, so the banner goes away. */
             200: {
                 headers: {
                     [name: string]: unknown;
