@@ -120,6 +120,13 @@
       "when": 1796232178854,
       "tag": "0016_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796296954082,
+      "tag": "0017_table_to_kitchen",
+      "breakpoints": true
     }
   ]
 }

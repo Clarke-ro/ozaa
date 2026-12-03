@@ -1,11 +1,12 @@
 import { takeStockForOrder } from '../stock/stockStore.ts';
 import { randomUUID } from 'node:crypto';
-import { and, asc, count, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { idempotencyKeys, orderLines, orders } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
 import type { Order } from '../shared/types.ts';
 import { orderChannel } from '../shared/channels.ts';
+import { firstOrderStatus } from '../shared/orderMachine.ts';
 import {
   claimPromos,
   MAX_OPEN_UNPAID_ORDERS,
@@ -100,6 +101,9 @@ type SaveInput = {
   /** An outside channel's order (Chowdeck, 5b.11): its channel, reference and accept-by time.
    * It is saved already paid, by that channel. Left out for table and online orders. */
   outside?: { channel: 'chowdeck'; externalRef: string; acceptBy: number | null };
+  /** The venue sends guests' table orders straight to the kitchen (VenueSettings). Only the
+   * guest route passes it: orders staff type in, and outside channels, start as New. */
+  tableOrdersToKitchen?: boolean;
 };
 
 /**
@@ -140,7 +144,13 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
         .where(
           and(
             eq(orders.guestSessionId, input.guestSessionId),
-            eq(orders.status, 'received'),
+            // Normally only orders nobody has accepted count: once staff accept one, the guest
+            // may order again. When table orders go straight to the kitchen, nobody checks them
+            // first, so accepted ones count too and the cap still stops a flood of tickets.
+            inArray(
+              orders.status,
+              input.tableOrdersToKitchen ? ['received', 'accepted'] : ['received'],
+            ),
             eq(orders.paidPesewas, 0),
           ),
         );
@@ -171,7 +181,7 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
       channel: input.outside?.channel ?? orderChannel({ source: p.source }),
       externalRef: input.outside?.externalRef ?? null,
       acceptBy: input.outside?.acceptBy ? new Date(input.outside.acceptBy) : null,
-      status: 'received',
+      status: firstOrderStatus(p.source, input.tableOrdersToKitchen === true),
       subtotalPesewas: p.subtotalPesewas,
       taxes: p.taxes,
       promoDiscounts: p.promoDiscounts,
