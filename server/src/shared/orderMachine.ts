@@ -26,6 +26,20 @@ const ALLOWED: Record<StaffRole, OrderMove[]> = {
   staff_scanner: [],
 };
 
+/**
+ * How a new order starts. Normally it is New (`received`) until someone at the counter accepts
+ * it. A venue can send table orders straight to the kitchen (VenueSettings.tableOrdersToKitchen):
+ * the guest is already seated, so nobody needs to check it first. Pickup and delivery from the
+ * menu link still wait for Accept. A missing source is an older table order.
+ */
+export function firstOrderStatus(
+  source: 'table' | 'pickup' | 'delivery' | undefined,
+  tableOrdersToKitchen: boolean,
+): 'received' | 'accepted' {
+  const table = source === undefined || source === 'table';
+  return table && tableOrdersToKitchen ? 'accepted' : 'received';
+}
+
 /** The guest banner, including over the game, keys off this and nothing else. */
 export function showsFoodReady(status: OrderStatus): boolean {
   return status === 'ready';

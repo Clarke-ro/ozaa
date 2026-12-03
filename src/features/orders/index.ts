@@ -1,6 +1,7 @@
 export { OrderScreen } from './OrderScreen';
 export { StatusScreen } from './StatusScreen';
 export {
+  firstOrderStatus,
   moveFor,
   nextFrontMove,
   nextOrderMove,

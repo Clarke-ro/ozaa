@@ -65,6 +65,8 @@ export type World = {
   tax: Record<string, TaxSetup>;
   /** Owner-only, by venue id: the WhatsApp number for order alerts. Never on the public venue. */
   whatsappAlerts: Record<string, string | null>;
+  /** Owner-only, by venue id: table orders go straight to the kitchen (VenueSettings). */
+  tableOrdersToKitchen: Record<string, boolean>;
   promos: (Promo & { venueId: string })[];
   /** Venues that switched off the automatic stamp on paid orders. */
   noAutoStamp: Set<string>;

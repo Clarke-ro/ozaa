@@ -20,11 +20,16 @@ import { SaveBar, Section, SectionBody, Stepper, SwitchRow, toast } from '../../
 import { MoneyInput, SettingRow } from './SettingRow';
 import { Button } from '@/ui/Button';
 import { hereOnce } from '@/lib/here';
+import { TABLE_TO_KITCHEN_ENABLED } from '@/lib/features';
+import { TableOrdersSection } from './TableOrdersSection';
 
 const EXAMPLE_KM = 3;
 const EXAMPLE_FOOD = 5000;
 
-/** Orders from the menu link: on or off, pickup with a prep time, delivery with its fees. */
+/**
+ * How orders reach the venue: table orders straight to the kitchen or not, then orders from the
+ * menu link (on or off, pickup with a prep time, delivery with its fees).
+ */
 export function OnlineOrderingScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -92,7 +97,13 @@ export function OnlineOrderingScreen() {
         error={venue.isError}
         onRetry={() => void venue.refetch()}
       >
-        <Section note={error('method')}>
+        {TABLE_TO_KITCHEN_ENABLED && v ? (
+          <TableOrdersSection venueId={venueId} saved={v.tableOrdersToKitchen ?? false} />
+        ) : null}
+        <Section
+          title={TABLE_TO_KITCHEN_ENABLED ? t('ownerOrdering.linkOrders') : undefined}
+          note={error('method')}
+        >
           <SwitchRow
             icon={ShoppingBag}
             label={t('ownerOrdering.main')}

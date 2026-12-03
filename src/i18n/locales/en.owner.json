@@ -229,7 +229,7 @@
       "promos": "Codes and discounts",
       "integrations": "Payments and connected apps",
       "billing": "Your Cravins plan",
-      "ordering": "Pickup and delivery from your menu link",
+      "ordering": "Table orders, pickup and delivery",
       "sales": "Money, orders and top dishes"
     },
     "alertCalls_one": "1 waiter call is waiting.",
@@ -250,7 +250,7 @@
     "promos": "Promos and coupons",
     "integrations": "Integrations",
     "billing": "Billing",
-    "ordering": "Online ordering",
+    "ordering": "Ordering",
     "sales": "Sales",
     "err": {
       "unreachable": "Can't reach Cravins. Check your connection and try again.",
@@ -1888,7 +1888,7 @@
     "devices": "Phones and tablets your team uses to stamp loyalty cards",
     "feedback": "Private notes guests leave after their meal",
     "loyalty": "Your stamp card, its members and how it is doing",
-    "ordering": "Pickup and delivery orders from your menu link.",
+    "ordering": "How table, pickup and delivery orders reach you.",
     "reviews": "Public ratings from guests, and your replies",
     "services": "What guests can do from the table, and your Wi-Fi details",
     "settings": "Your account, your venue and how the app behaves",
@@ -2067,7 +2067,7 @@
       "business": "Business",
       "branding": "Branding",
       "services": "Services",
-      "ordering": "Online ordering",
+      "ordering": "Ordering",
       "socials": "Socials",
       "staff": "Staff",
       "devices": "Devices",
@@ -2154,7 +2154,11 @@
     "clear": "Clear"
   },
   "ownerOrdering": {
-    "lead": "Pickup and delivery orders from your menu link",
+    "lead": "How table, pickup and delivery orders reach you",
+    "tableOrders": "Table orders",
+    "toKitchen": "Send table orders straight to the kitchen",
+    "toKitchenHint": "Orders from a table skip New and show on the kitchen display at once. Pickup and delivery still wait for someone to accept them.",
+    "linkOrders": "Menu link orders",
     "main": "Take online orders",
     "mainOn": "On. Your menu link takes orders.",
     "mainOff": "Off. Your menu link shows the menu only.",

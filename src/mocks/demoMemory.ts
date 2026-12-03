@@ -33,6 +33,7 @@ const PARTS = [
   'business',
   'tax',
   'whatsappAlerts',
+  'tableOrdersToKitchen',
   'promos',
 ] as const satisfies readonly (keyof World)[];
 

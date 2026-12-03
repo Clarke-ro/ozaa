@@ -3,6 +3,7 @@ import type { TokenSource } from '@/lib/api/client';
 import { ApiError, OfflineError } from '@/lib/api/errors';
 import { bestPromo } from '@/lib/promos';
 import { orderChannel } from '@/lib/channels';
+import { firstOrderStatus } from '../features/orders/orderMachine';
 import { resolveDish } from '@/lib/addOns';
 import { taxLines } from '@/lib/tax';
 import type { AppliedPromo, Menu, Order, OrderLineInput, VenuePublic } from '@/lib/api/types';
@@ -145,7 +146,11 @@ export function createMockContext(options: MockOptions = {}) {
       number: 100 + world.orders.length,
       venueId: venue.id,
       tableCode,
-      status: 'received',
+      // A guest's table order can skip New when the venue sends them straight to the kitchen.
+      // Orders staff type in start as before.
+      status: manual
+        ? 'received'
+        : firstOrderStatus(extra.source, world.tableOrdersToKitchen[venue.id] ?? false),
       paymentStatus: 'unpaid',
       lines,
       subtotalPesewas: subtotal,
