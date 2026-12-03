@@ -234,6 +234,7 @@ export function guestRoutes(deps: GuestDeps) {
       note: input.note,
       priced,
       now: deps.now(),
+      tableOrdersToKitchen: row.tableOrdersToKitchen,
     });
     return c.json(order, 201);
   });

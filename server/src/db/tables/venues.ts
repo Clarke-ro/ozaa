@@ -47,6 +47,9 @@ export const venues = pgTable(
     tax: jsonb('tax'),
     // Owner only: where new-order alerts go on WhatsApp. Never sent to guests.
     whatsappAlerts: text('whatsapp_alerts'),
+    // Owner only: a guest's table order starts as accepted and goes straight to the kitchen
+    // (VenueSettings.tableOrdersToKitchen, BUILD.md 9.4). Off unless the owner turns it on.
+    tableOrdersToKitchen: boolean('table_orders_to_kitchen').notNull().default(false),
     // The menu's version (Menu.updatedAt): moved on by every owner change to the menu, so a
     // channel such as Chowdeck can tell it is out of date (BUILD.md 5b.9).
     menuUpdatedAt: at('menu_updated_at').notNull().defaultNow(),

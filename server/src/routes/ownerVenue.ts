@@ -32,12 +32,17 @@ const patchBody = z
     phone,
     whatsapp: phone,
     whatsappAlerts: phone.nullable(),
+    tableOrdersToKitchen: z.boolean(),
     // Shown to guests as a link, so only https: never javascript: or another scheme.
     googleReviewUrl: z.url({ protocol: /^https$/ }).nullable(),
     published: z.boolean(),
     languages: z.array(z.string().min(2).max(5)).max(10),
     hours: hoursInput,
-    location: z.object({ label: z.string().max(120).optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() }),
+    location: z.object({
+      label: z.string().max(120).optional(),
+      lat: z.number().min(-90).max(90).optional(),
+      lng: z.number().min(-180).max(180).optional(),
+    }),
     menuStyle: menuStyleInput,
     socials: socialsInput,
     onlineOrdering: onlineOrderingInput,
@@ -52,14 +57,25 @@ const patchBody = z
       security: z.enum(['WPA', 'WPA2', 'WPA3', 'WEP', 'nopass', 'OPEN']),
       hidden: z.boolean().optional(),
     }),
-    tax: z.object({ enabled: z.boolean(), pricesIncludeTax: z.boolean(), tin: z.string().regex(/^[A-Z][0-9]{10}$/).nullable().optional() }),
+    tax: z.object({
+      enabled: z.boolean(),
+      pricesIncludeTax: z.boolean(),
+      tin: z
+        .string()
+        .regex(/^[A-Z][0-9]{10}$/)
+        .nullable()
+        .optional(),
+    }),
     bannerMediaId: z.string().min(1),
     logoMediaId: z.string().min(1).nullable(),
   })
   .partial();
 
 const themeBody = z.object({
-  accent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
+  accent: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .nullable(),
   fontPair: z.enum(['cravins', 'serif', 'bold']),
 });
 const servicesBody = z.object({
@@ -88,21 +104,43 @@ export function ownerVenueRoutes(deps: OwnerDeps & { storage: MediaStorage | nul
   app.patch('/owner/venues/:venueId', async (c) => {
     const { row, role } = await venueFor(c, ROLES.menu);
     const input = await body(c, patchBody);
-    const { name, published, wifi, tax, whatsappAlerts, bannerMediaId, logoMediaId, location, menuStyle, noticeSettings, ...rest } = input;
+    const {
+      name,
+      published,
+      wifi,
+      tax,
+      whatsappAlerts,
+      tableOrdersToKitchen,
+      bannerMediaId,
+      logoMediaId,
+      location,
+      menuStyle,
+      noticeSettings,
+      ...rest
+    } = input;
     const profile = row.profile as VenueProfile;
     const change: Partial<VenueProfile> = { ...(rest as Partial<VenueProfile>) };
     // Saving one part of a nested setting keeps the others, as the demo does.
-    if (location) change.location = { ...profile.location, ...location } as VenueProfile['location'];
-    if (menuStyle) change.menuStyle = { ...profile.menuStyle, ...menuStyle } as VenueProfile['menuStyle'];
-    if (noticeSettings) change.noticeSettings = { ...(profile.noticeSettings ?? { banner: null, popup: null }), ...noticeSettings } as VenueProfile['noticeSettings'];
+    if (location)
+      change.location = { ...profile.location, ...location } as VenueProfile['location'];
+    if (menuStyle)
+      change.menuStyle = { ...profile.menuStyle, ...menuStyle } as VenueProfile['menuStyle'];
+    if (noticeSettings)
+      change.noticeSettings = {
+        ...(profile.noticeSettings ?? { banner: null, popup: null }),
+        ...noticeSettings,
+      } as VenueProfile['noticeSettings'];
     if (bannerMediaId) change.banner = await imageFor(db, deps.storage, row.id, bannerMediaId);
-    if (logoMediaId !== undefined) change.logo = logoMediaId === null ? null : await imageFor(db, deps.storage, row.id, logoMediaId);
+    if (logoMediaId !== undefined)
+      change.logo =
+        logoMediaId === null ? null : await imageFor(db, deps.storage, row.id, logoMediaId);
     const saved = await saveProfile(db, row, change, {
       ...(name !== undefined ? { name } : {}),
       ...(published !== undefined ? { published } : {}),
       ...(wifi !== undefined ? { wifi } : {}),
       ...(tax !== undefined ? { tax: { ...tax, tin: tax.tin ?? null } } : {}),
       ...(whatsappAlerts !== undefined ? { whatsappAlerts } : {}),
+      ...(tableOrdersToKitchen !== undefined ? { tableOrdersToKitchen } : {}),
     });
     return c.json(await settingsOf(db, saved, deps.now(), seesAlerts(role)));
   });
@@ -125,8 +163,11 @@ export function ownerVenueRoutes(deps: OwnerDeps & { storage: MediaStorage | nul
     const { row } = await venueFor(c, ROLES.menu);
     const input = await body(c, servicesBody);
     const ids = input.services.map((s) => s.id);
-    if (new Set(ids).size !== ids.length) throw new Problem(400, 'validation', 'Each service can be listed once.');
-    const saved = await saveProfile(db, row, { game: input.game } as Partial<VenueProfile>, { services: input.services });
+    if (new Set(ids).size !== ids.length)
+      throw new Problem(400, 'validation', 'Each service can be listed once.');
+    const saved = await saveProfile(db, row, { game: input.game } as Partial<VenueProfile>, {
+      services: input.services,
+    });
     return c.json(servicesOf(saved));
   });
 

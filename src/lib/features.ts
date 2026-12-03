@@ -18,10 +18,3 @@ export const LIVE_PAYMENTS_ENABLED = false;
  * can send WhatsApp messages (Phase 5) and Clarke picks a WhatsApp provider (BUILD.md section 17).
  */
 export const WHATSAPP_ALERTS_ENABLED = false;
-
-/**
- * "Send table orders straight to the kitchen" (BUILD.md 9.3). The demo has it now; real-server
- * builds hide it until the server saves and uses VenueSettings.tableOrdersToKitchen (9.4), so the
- * switch never looks saved when it isn't.
- */
-export const TABLE_TO_KITCHEN_ENABLED = process.env.EXPO_PUBLIC_API_MODE !== 'http';

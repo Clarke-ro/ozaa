@@ -1,0 +1,1 @@
+ALTER TABLE "venues" ADD COLUMN "table_orders_to_kitchen" boolean DEFAULT false NOT NULL;

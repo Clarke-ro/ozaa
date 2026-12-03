@@ -20,7 +20,6 @@ import { SaveBar, Section, SectionBody, Stepper, SwitchRow, toast } from '../../
 import { MoneyInput, SettingRow } from './SettingRow';
 import { Button } from '@/ui/Button';
 import { hereOnce } from '@/lib/here';
-import { TABLE_TO_KITCHEN_ENABLED } from '@/lib/features';
 import { TableOrdersSection } from './TableOrdersSection';
 
 const EXAMPLE_KM = 3;
@@ -97,13 +96,10 @@ export function OnlineOrderingScreen() {
         error={venue.isError}
         onRetry={() => void venue.refetch()}
       >
-        {TABLE_TO_KITCHEN_ENABLED && v ? (
+        {v ? (
           <TableOrdersSection venueId={venueId} saved={v.tableOrdersToKitchen ?? false} />
         ) : null}
-        <Section
-          title={TABLE_TO_KITCHEN_ENABLED ? t('ownerOrdering.linkOrders') : undefined}
-          note={error('method')}
-        >
+        <Section title={t('ownerOrdering.linkOrders')} note={error('method')}>
           <SwitchRow
             icon={ShoppingBag}
             label={t('ownerOrdering.main')}
