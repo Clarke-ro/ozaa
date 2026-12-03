@@ -72,9 +72,16 @@ export function KitchenScreen() {
             order={order}
             now={now}
             tint={LANE_TONE[id]}
-            next={id === 'done' ? null : move.label(order)}
+            next={
+              id !== 'done'
+                ? move.label(order)
+                : move.canUndo(order)
+                  ? t('ownerOrders.move.undo')
+                  : null
+            }
+            quiet={id === 'done'}
             busy={move.busy(order)}
-            onNext={() => move.run(order)}
+            onNext={() => (id === 'done' ? move.undo(order) : move.run(order))}
           />
         ))}
       </KitchenLane>
