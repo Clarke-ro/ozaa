@@ -25,6 +25,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         noticeSettings: world.notices[venue.slug] ?? { banner: null, popup: null },
         tax: world.tax[venueId] ?? { enabled: false, pricesIncludeTax: true, tin: null },
         whatsappAlerts: world.whatsappAlerts[venueId] ?? null,
+        tableOrdersToKitchen: world.tableOrdersToKitchen[venueId] ?? false,
       };
     },
     async ownerUpdateVenue(venueId, body) {
@@ -33,9 +34,20 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       const venue = venueById(world, venueId);
       // Tax and the alerts number stay off the public venue: guests never see the TIN or the
       // owner's alerts line.
-      const { bannerMediaId, logoMediaId, noticeSettings, tax, whatsappAlerts, ...fields } = body;
+      const {
+        bannerMediaId,
+        logoMediaId,
+        noticeSettings,
+        tax,
+        whatsappAlerts,
+        tableOrdersToKitchen,
+        ...fields
+      } = body;
       if (tax) world.tax[venueId] = tax;
       if (whatsappAlerts !== undefined) world.whatsappAlerts[venueId] = whatsappAlerts;
+      if (tableOrdersToKitchen !== undefined) {
+        world.tableOrdersToKitchen[venueId] = tableOrdersToKitchen;
+      }
       const banner = mockUploadedImage(bannerMediaId) ?? venue.banner;
       const logo = logoMediaId === null ? null : (mockUploadedImage(logoMediaId) ?? venue.logo);
       const next = {
@@ -59,6 +71,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         noticeSettings: world.notices[venue.slug] ?? { banner: null, popup: null },
         tax: world.tax[venueId] ?? { enabled: false, pricesIncludeTax: true, tin: null },
         whatsappAlerts: world.whatsappAlerts[venueId] ?? null,
+        tableOrdersToKitchen: world.tableOrdersToKitchen[venueId] ?? false,
       };
     },
     async ownerSetTheme(venueId, body) {

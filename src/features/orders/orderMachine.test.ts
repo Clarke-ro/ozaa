@@ -1,4 +1,5 @@
 import {
+  firstOrderStatus,
   moveFor,
   nextFrontMove,
   nextOrderMove,
@@ -80,5 +81,23 @@ describe('nextFrontMove', () => {
   it('still follows what the role may do', () => {
     expect(nextFrontMove('received', 'viewer')).toBeNull();
     expect(nextFrontMove('ready', 'kitchen')).toBeNull();
+  });
+});
+
+describe('firstOrderStatus', () => {
+  it('starts every order as new by default, so someone at the counter accepts it', () => {
+    expect(firstOrderStatus('table', false)).toBe('received');
+    expect(firstOrderStatus(undefined, false)).toBe('received');
+  });
+
+  it('sends a table order straight to the kitchen when the venue says so', () => {
+    expect(firstOrderStatus('table', true)).toBe('accepted');
+    // Older orders have no source; they came from a table.
+    expect(firstOrderStatus(undefined, true)).toBe('accepted');
+  });
+
+  it('still waits for Accept on pickup and delivery from the menu link', () => {
+    expect(firstOrderStatus('pickup', true)).toBe('received');
+    expect(firstOrderStatus('delivery', true)).toBe('received');
   });
 });

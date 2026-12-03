@@ -228,6 +228,7 @@ export function createWorld(now: number): World {
     devices: [],
     tax: {},
     whatsappAlerts: {},
+    tableOrdersToKitchen: {},
     promos: [],
     noAutoStamp: new Set(),
     notificationReads: new Map(),

@@ -66,7 +66,7 @@ const builtIn = (kind: ChannelKind): ChannelRefusal | null =>
         code: 'channel_built_in',
         message:
           kind === 'online'
-            ? 'Turn the menu link on or off in Online ordering.'
+            ? 'Turn the menu link on or off in Ordering.'
             : 'The table menu is always on.',
       };
 
