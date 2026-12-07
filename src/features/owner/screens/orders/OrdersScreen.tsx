@@ -12,13 +12,18 @@ import { CreateOrderSheet } from './CreateOrderSheet';
 import { OrderBoard } from './OrderBoard';
 import { PageTabs } from '../../chrome/PageTabs';
 import { useOrderDesk } from './useOrderDesk';
+import { OrderHistory } from './history/OrderHistory';
 import { useOwnerSession } from '@/features/session';
 import { Button } from '@/ui/Button';
 import { tokens } from '@/theme/tokens';
+import { DEFAULT_CURRENCY } from '@/lib/money';
+
+// Only a safety net while the venue loads; every venue has a zone in its opening hours.
+const FALLBACK_ZONE = 'Africa/Accra';
 
 /**
  * The counter's view of every order. Wide screens: "Open" shows the board (New, In the kitchen and
- * Ready side by side, each with an arrow to see them all); Served, Rejected and All are lists.
+ * Ready side by side, each with an arrow to see them all). History holds the finished orders.
  * Phones have no board: one row of tabs and the tickets of the picked one under it. The counter
  * accepts, rejects and hands out; the cooks start and finish on the kitchen display, which owners
  * and managers open from the header. Tapping a card opens the order, where every step still works.
@@ -29,7 +34,7 @@ export function OrdersScreen() {
   const [picked, setPicked] = useState<OrderFilter | null>(null);
   // Each layout starts on its own first chip and ignores one that only the other has.
   const filters = wide ? ORDER_FILTERS : PHONE_FILTERS;
-  const filter = picked && filters.includes(picked) ? picked : (filters[0] ?? 'all');
+  const filter = picked && filters.includes(picked) ? picked : (filters[0] ?? 'open');
   const [range, setRange] = useState<OrderRange>('today');
   const [creating, setCreating] = useState(false);
   const desk = useOrderDesk(range, !wide);
@@ -39,15 +44,13 @@ export function OrdersScreen() {
   const mayCook = role === 'owner' || role === 'manager';
 
   const all = desk.orders.data?.items ?? [];
-  const live = filter === 'open' || filter === 'new' || filter === 'cooking' || filter === 'ready';
   // Open orders are always the board on a wide screen (Clarke, 1 Dec 2026: no Board / List switch).
   const board = wide && filter === 'open';
-  // Oldest first while still in the kitchen (who has waited longest), newest first once done.
+  const history = filter === 'history';
+  // Oldest first while still in the kitchen: whoever has waited longest is at the top.
   const shown = all
     .filter((o) => inFilter(o.status, filter))
-    .sort((a, b) =>
-      !live ? b.createdAt.localeCompare(a.createdAt) : a.createdAt.localeCompare(b.createdAt),
-    );
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const create = () => setCreating(true);
 
   return (
@@ -91,23 +94,32 @@ export function OrdersScreen() {
         />
       }
     >
-      <DeskWait
-        loading={desk.orders.isPending}
-        error={desk.orders.isError}
-        onRetry={() => void desk.orders.refetch()}
-      >
-        {shown.length === 0 ? (
-          <EmptyCard
-            icon={ClipboardList}
-            title={t(`ownerOrders.empty.${filter}`)}
-            description={t('ownerOrders.emptyBody')}
-          />
-        ) : board ? (
-          <OrderBoard orders={shown} side={wide} renderCard={desk.card} />
-        ) : (
-          <CardGrid columns={desktop ? 3 : wide ? 2 : 1}>{shown.map(desk.card)}</CardGrid>
-        )}
-      </DeskWait>
+      {history ? (
+        <OrderHistory
+          range={range}
+          wide={wide}
+          currency={venue?.currency ?? DEFAULT_CURRENCY}
+          timeZone={venue?.hours.timezone ?? FALLBACK_ZONE}
+        />
+      ) : (
+        <DeskWait
+          loading={desk.orders.isPending}
+          error={desk.orders.isError}
+          onRetry={() => void desk.orders.refetch()}
+        >
+          {shown.length === 0 ? (
+            <EmptyCard
+              icon={ClipboardList}
+              title={t(`ownerOrders.empty.${filter}`)}
+              description={t('ownerOrders.emptyBody')}
+            />
+          ) : board ? (
+            <OrderBoard orders={shown} side={wide} renderCard={desk.card} />
+          ) : (
+            <CardGrid columns={desktop ? 3 : wide ? 2 : 1}>{shown.map(desk.card)}</CardGrid>
+          )}
+        </DeskWait>
+      )}
       {desk.sheets}
       {creating && venue ? (
         <CreateOrderSheet

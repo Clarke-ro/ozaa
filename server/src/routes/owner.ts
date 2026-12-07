@@ -5,7 +5,7 @@ import { idempotencyKeys, orderLines, orders, paymentSettings } from '../db/sche
 import { body, Problem } from '../http/problem.ts';
 import type { Log } from '../log.ts';
 import { stampPaidOrder } from '../loyalty/paidOrder.ts';
-import { listOwnerOrders } from '../orders/listOrders.ts';
+import { decodeCursor, listOwnerOrders } from '../orders/listOrders.ts';
 import { releaseExpiredHolds } from '../orders/orderInventory.ts';
 import { cancelOrder, orderById } from '../orders/orderStore.ts';
 import { jobsForMove } from '../connectors/jobs.ts';
@@ -184,14 +184,18 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
       if (value !== undefined && Number.isNaN(Date.parse(value)))
         throw new Problem(400, 'validation', 'Use a date like 2026-11-17T09:00:00Z.');
     }
-    const items = await listOwnerOrders(db, venueId, {
+    const cursor = c.req.query('cursor');
+    if (cursor !== undefined && !decodeCursor(cursor))
+      throw new Problem(400, 'validation', 'That page link has expired. Load the list again.');
+    const page = await listOwnerOrders(db, venueId, {
       statuses: statuses.data,
       since: since ? new Date(since) : undefined,
       until: until ? new Date(until) : undefined,
       updatedSince: updatedSince ? new Date(updatedSince) : undefined,
       live: c.req.query('live') === 'true',
+      cursor,
     });
-    return c.json({ items, nextCursor: null });
+    return c.json(page);
   });
 
   /** An order, the caller's role at its venue, and their membership there, if allowed. */

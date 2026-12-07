@@ -14,6 +14,8 @@ export function httpOwnerOrderCalls({ client, headers, ok }: HttpContext) {
               until: filter?.until,
               updatedSince: filter?.updatedSince,
               ...(filter?.live ? { live: true } : {}),
+              ...(filter?.status?.length ? { status: filter.status } : {}),
+              ...(filter?.cursor ? { cursor: filter.cursor } : {}),
             },
           },
           headers: headers('access'),

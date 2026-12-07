@@ -8,6 +8,7 @@ import { LIVE_PAYMENTS_ENABLED } from '@/lib/features';
 import { defaultPaymentSettings, findOrder, STAFF, venueById } from './world';
 import { accessOf, fresh, linkExtras, ownerOnly, staffRole } from './mockRules';
 import type { MockContext } from './mockContext';
+import { orderPage } from './orderPages';
 import type { StaffRole } from '@/lib/api/types';
 
 const handler = (staff: { phone: string; firstName: string; role: StaffRole }) => ({
@@ -34,9 +35,10 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
           if (at < since || at >= until) return false;
           if (Date.parse(order.updatedAt) < updatedSince) return false;
           if (filter?.live && !live.has(order.status)) return false;
+          if (filter?.status?.length && !filter.status.includes(order.status)) return false;
           return true;
         });
-      return { items, nextCursor: null as string | null };
+      return orderPage(items, filter?.cursor, !filter?.updatedSince);
     },
     async ownerGetOrder(orderId) {
       await gate();

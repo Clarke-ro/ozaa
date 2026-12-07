@@ -27,9 +27,7 @@ describe('order board', () => {
       new: 2,
       cooking: 1,
       ready: 1,
-      served: 1,
-      rejected: 1,
-      all: 6,
+      history: 2,
     });
   });
 
@@ -40,12 +38,15 @@ describe('order board', () => {
       'c',
       'd',
     ]);
-    expect(orders.filter((o) => inFilter(o.status, 'rejected')).map((o) => o.id)).toEqual(['f']);
+    // History is every finished order, served or rejected.
+    expect(orders.filter((o) => inFilter(o.status, 'history')).map((o) => o.id)).toEqual([
+      'e',
+      'f',
+    ]);
     // Phones pick one kitchen stage at a time from the chips.
     expect(orders.filter((o) => inFilter(o.status, 'new')).map((o) => o.id)).toEqual(['a', 'b']);
     expect(orders.filter((o) => inFilter(o.status, 'cooking')).map((o) => o.id)).toEqual(['c']);
     expect(orders.filter((o) => inFilter(o.status, 'ready')).map((o) => o.id)).toEqual(['d']);
-    expect(orders.filter((o) => inFilter(o.status, 'all'))).toHaveLength(6);
   });
 
   it('puts live orders in their column, oldest first', () => {
@@ -70,14 +71,15 @@ describe('isBoardColumn', () => {
 });
 
 describe('phone order chips', () => {
-  it('lists the three stages first, then the finished ones, with no Open chip', () => {
-    expect(PHONE_FILTERS).toEqual(['new', 'cooking', 'ready', 'served', 'rejected', 'all']);
+  it('lists the three stages first, then History, with no Open chip', () => {
+    expect(PHONE_FILTERS).toEqual(['new', 'cooking', 'ready', 'history']);
   });
 });
 
 describe('order tabs on a wide screen', () => {
   // Clarke (1 Dec 2026): one tab per stage, as Chowdeck's order tabs, with the board first.
-  test('the board first, then each stage, then served, rejected and all', () => {
-    expect(ORDER_FILTERS).toEqual(['open', 'new', 'cooking', 'ready', 'served', 'rejected', 'all']);
+  // Clarke (7 Dec 2026): Served, Rejected and All became one History tab.
+  test('the board first, then each stage, then History', () => {
+    expect(ORDER_FILTERS).toEqual(['open', 'new', 'cooking', 'ready', 'history']);
   });
 });

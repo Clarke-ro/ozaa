@@ -2,28 +2,14 @@ import type { Order } from '@/lib/api/types';
 import { orderTab } from './ops';
 
 /**
- * The chips above Orders. Wide screens: everything still in the kitchen (the board), done, turned
- * away, or all. Phones pick one kitchen stage at a time instead of a board (Clarke, 2026-11-14).
+ * The tabs above Orders. Wide screens: everything still in the kitchen (the board), one tab per
+ * stage, then History (finished orders: served and rejected, Clarke 7 Dec 2026). Phones pick one
+ * kitchen stage at a time instead of a board (Clarke, 2026-11-14).
  */
-export type OrderFilter = 'open' | 'new' | 'cooking' | 'ready' | 'served' | 'rejected' | 'all';
-/** Wide screens: the board first, then one tab per stage, as Chowdeck's order tabs (Clarke). */
-export const ORDER_FILTERS: readonly OrderFilter[] = [
-  'open',
-  'new',
-  'cooking',
-  'ready',
-  'served',
-  'rejected',
-  'all',
-];
-export const PHONE_FILTERS: readonly OrderFilter[] = [
-  'new',
-  'cooking',
-  'ready',
-  'served',
-  'rejected',
-  'all',
-];
+export type OrderFilter = 'open' | 'new' | 'cooking' | 'ready' | 'history';
+/** Wide screens: the board first, then one tab per stage, then History. */
+export const ORDER_FILTERS: readonly OrderFilter[] = ['open', 'new', 'cooking', 'ready', 'history'];
+export const PHONE_FILTERS: readonly OrderFilter[] = ['new', 'cooking', 'ready', 'history'];
 const EVERY_FILTER: readonly OrderFilter[] = ['open', ...PHONE_FILTERS];
 
 /** The board's three columns, in the order a ticket moves through them. */
@@ -36,9 +22,9 @@ export function isBoardColumn(value: unknown): value is BoardColumn {
 }
 
 export function inFilter(status: Order['status'], filter: OrderFilter): boolean {
-  if (filter === 'all') return true;
   const tab = orderTab(status);
   if (filter === 'open') return tab === 'new' || tab === 'cooking' || tab === 'ready';
+  if (filter === 'history') return tab === 'served' || tab === 'rejected';
   return tab === filter;
 }
 
@@ -50,9 +36,7 @@ export function filterCounts(
     new: 0,
     cooking: 0,
     ready: 0,
-    served: 0,
-    rejected: 0,
-    all: 0,
+    history: 0,
   };
   for (const o of orders) {
     for (const f of EVERY_FILTER) if (inFilter(o.status, f)) counts[f] += 1;
