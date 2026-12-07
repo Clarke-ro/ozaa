@@ -72,7 +72,7 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
       const row = accessOf(world, tokens);
       const staff = STAFF.find((person) => person.phone === row.phone);
       const live = findOrder(world, orderId);
-      const move = moveFor(body.status);
+      const move = moveFor(live.order.status, body.status);
       const next = move && staff ? orderTransition(live.order.status, move, staff.role) : null;
       if (!next || next !== body.status)
         throw new ApiError(409, 'illegal_move', 'That status change is not allowed');
@@ -84,7 +84,8 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
         ...live.order,
         status: next,
         updatedAt: at,
-        readyAt: next === 'ready' ? at : live.order.readyAt,
+        // Undo (ready back to preparing) clears it, so the guest's banner goes.
+        readyAt: next === 'ready' ? at : next === 'preparing' ? null : live.order.readyAt,
         servedAt: next === 'served' ? at : (live.order.servedAt ?? null),
         cancelReason:
           next === 'cancelled'

@@ -215,7 +215,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
       c,
       z.object({ status: STATUS, cancelReason: z.string().max(200).optional() }),
     );
-    const move = moveFor(input.status);
+    const move = moveFor(found.row.status, input.status);
     const next = move ? orderTransition(found.row.status, move, role) : null;
     if (!next || next !== input.status)
       throw new Problem(409, 'illegal_move', 'That status change is not allowed.');
@@ -262,6 +262,8 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           status: next,
           updatedAt: at,
           ...(next === 'ready' ? { readyAt: at } : {}),
+          // Undo: the food is not ready after all, so the guest's banner must go.
+          ...(next === 'preparing' ? { readyAt: null } : {}),
           ...(next === 'served' ? { servedAt: at } : {}),
         })
         .where(and(eq(orders.id, found.row.id), eq(orders.status, found.row.status)))

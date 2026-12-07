@@ -1,7 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
-import { nextFrontMove, nextOrderMove, type OrderStatus, type StaffRole } from '@/features/orders';
+import {
+  nextFrontMove,
+  nextOrderMove,
+  orderTransition,
+  type OrderStatus,
+  type StaffRole,
+} from '@/features/orders';
 import type { Order } from '@/lib/api/types';
 import { finishWord, statusKey } from '@/lib/orderTimeline';
 import { invalidateOwnerQueries } from '../../data/invalidateOwnerQueries';
@@ -19,10 +25,17 @@ export function useOrderMove(venueId: string, role: StaffRole, front = false) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const move = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: OrderStatus; source?: Order['source'] }) =>
-      api.ownerSetOrderStatus(id, { status }),
-    onSuccess: (_o, { status, source }) => {
-      toast.success(t(statusKey({ status, source })));
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: OrderStatus;
+      source?: Order['source'];
+      undo?: boolean;
+    }) => api.ownerSetOrderStatus(id, { status }),
+    onSuccess: (_o, { status, source, undo }) => {
+      toast.success(undo ? t('ownerOrders.undone') : t(statusKey({ status, source })));
       invalidateOwnerQueries(client, [
         ownerKeys.orders(venueId),
         ownerKeys.floor(venueId),
@@ -45,6 +58,12 @@ export function useOrderMove(venueId: string, role: StaffRole, front = false) {
     run: (order: Order) => {
       const next = nextFor(order.status);
       if (next) move.mutate({ id: order.id, status: next.status, source: order.source });
+    },
+    /** Whether this person can send a ready ticket back to cooking (the kitchen's Undo). */
+    canUndo: (order: Order) => orderTransition(order.status, 'undo', role) !== null,
+    undo: (order: Order) => {
+      if (orderTransition(order.status, 'undo', role))
+        move.mutate({ id: order.id, status: 'preparing', undo: true });
     },
   };
 }

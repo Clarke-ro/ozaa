@@ -15,21 +15,25 @@ import { orderPlace, waitedLabel } from '../orders/orderPlace';
 /**
  * One kitchen ticket, read from a step away: where it goes, the order number, how long it has
  * waited, every dish in large type with its extras, the guest's note, then one big button.
- * A finished ticket has no button; it only stays a while so the cooks see what went out.
+ * A finished ticket stays a while so the cooks see what went out; its only button is a quiet
+ * Undo, for a ticket marked ready by mistake.
  */
 export function KitchenTicket({
   order,
   now,
   tint,
   next,
+  quiet = false,
   busy,
   onNext,
 }: {
   order: Order;
   now: number;
   tint: StatusTone;
-  /** The button's words, or null on a finished ticket. */
+  /** The button's words, or null when this person has no move here. */
   next: string | null;
+  /** An outline button (Undo), so it never looks like the next step. */
+  quiet?: boolean;
   busy: boolean;
   onNext: () => void;
 }) {
@@ -80,7 +84,13 @@ export function KitchenTicket({
       </View>
 
       {next ? (
-        <Button label={next} tone="tinted" tint={tint} loading={busy} onPress={onNext} />
+        <Button
+          label={next}
+          tone={quiet ? 'secondary' : 'tinted'}
+          tint={tint}
+          loading={busy}
+          onPress={onNext}
+        />
       ) : null}
     </View>
   );
