@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Check, ChevronDown } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
@@ -18,12 +18,15 @@ export function PeriodSelect<T extends string>({
   value,
   options,
   onChange,
+  icon,
 }: {
   /** What the choice is about, e.g. "Period", read out before the current value. */
   label: string;
   value: T;
   options: readonly { id: T; label: string }[];
   onChange: (next: T) => void;
+  /** A small icon before the value, e.g. a calendar (Sales, Clarke's picture). */
+  icon?: ReactNode;
 }) {
   const theme = useTheme();
   // Matches the slim header buttons beside it on a phone.
@@ -45,6 +48,7 @@ export function PeriodSelect<T extends string>({
           { borderColor: theme.line, backgroundColor: pressed ? theme.wash : theme.surface },
         ]}
       >
+        {icon}
         <Text numberOfLines={1} style={styles.label}>
           {current}
         </Text>

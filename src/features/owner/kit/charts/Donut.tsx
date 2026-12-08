@@ -16,6 +16,7 @@ export function Donut({
   figure,
   caption,
   label,
+  gap = 0,
 }: {
   parts: readonly DonutPart[];
   size: number;
@@ -24,6 +25,11 @@ export function Donut({
   caption: string;
   /** What the ring shows, read by screen readers. */
   label: string;
+  /**
+   * Space between parts. With a gap, each part is its own piece with round ends, as in
+   * Clarke's picture (8 Dec 2026); without one the ring is solid.
+   */
+  gap?: number;
 }) {
   const theme = useTheme();
   const radius = (size - stroke) / 2;
@@ -37,13 +43,16 @@ export function Donut({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.wash}
+          stroke={gap > 0 ? 'transparent' : theme.wash}
           strokeWidth={stroke}
           fill="none"
         />
         {total > 0
           ? parts.map((p, i) => {
               const length = (p.value / total) * around;
+              // Round ends reach half the stroke past each end, so take that off as well.
+              const trim = gap > 0 ? gap + stroke : 0;
+              const shown = Math.max(0.01, length - trim);
               const arc = (
                 <Circle
                   key={i}
@@ -53,8 +62,9 @@ export function Donut({
                   stroke={p.color}
                   strokeWidth={stroke}
                   fill="none"
-                  strokeDasharray={`${length} ${around}`}
-                  strokeDashoffset={-start}
+                  strokeDasharray={`${shown} ${around}`}
+                  strokeDashoffset={-(start + trim / 2)}
+                  strokeLinecap={gap > 0 ? 'round' : 'butt'}
                   transform={`rotate(-90 ${size / 2} ${size / 2})`}
                 />
               );

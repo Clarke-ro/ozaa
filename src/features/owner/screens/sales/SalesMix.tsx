@@ -1,8 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SalesReport } from '@/lib/api/types';
-import { pesewas } from '@/lib/brand';
-import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -10,33 +8,20 @@ import { BarList, TitledSection } from '../../kit';
 import { paymentShares } from './salesModel';
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
-const SOURCES = ['table', 'pickup', 'delivery'] as const;
 
 /**
- * Three cards side by side (design canvas): how it was paid as a share of order value, where
- * orders came from, and how orders stand now.
+ * Two cards side by side: how it was paid as a share of order value, and how orders stand now.
+ * Where orders came from has its own card higher up the page.
  */
 export function SalesMix({ report: r, wide }: { report: SalesReport; wide: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const money = (amount: number) => formatMoney(pesewas(amount), r.currency);
   const payments = paymentShares(r).map((row) => ({
     key: row.key,
     label: row.key === 'unpaid' ? t('ownerSales.unpaid') : t(`ownerSales.method.${row.key}`),
     value: `${row.percent}%`,
     share: row.percent,
   }));
-  const sources = SOURCES.map((source) => {
-    const row = r.bySource.find((s) => s.source === source);
-    const orders = row?.orders ?? 0;
-    return {
-      key: source,
-      label: t(`ownerSales.source.${source}`),
-      sub: `· ${t('ownerSales.orders', { count: orders })}`,
-      value: money(row?.pesewas ?? 0),
-      share: pct(row?.pesewas ?? 0, r.valuePesewas),
-    };
-  });
   const s = r.byStatus;
   const inProgress = s.received + s.preparing + s.ready;
   const all = inProgress + s.served + s.cancelled;
@@ -59,9 +44,6 @@ export function SalesMix({ report: r, wide }: { report: SalesReport; wide: boole
         </TitledSection>
         <Text style={[styles.note, { color: theme.meta }]}>{t('ownerSales.paymentsNote')}</Text>
       </View>
-      <TitledSection title={t('ownerSales.bySource')} style={col} cardStyle={styles.card}>
-        <BarList rows={sources} />
-      </TitledSection>
       <TitledSection title={t('ownerSales.orderStatus')} style={col} cardStyle={styles.card}>
         <BarList rows={status} />
       </TitledSection>
