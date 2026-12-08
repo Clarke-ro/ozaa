@@ -126,6 +126,8 @@ const ALLOWED: Record<string, StaffRole[]> = {
 // Left out of the grid, each for a reason.
 const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
+  // Move it into ALLOWED (who may read orders) when 9.7b builds the stream.
+  ownerWatchVenue: 'BUILD.md 9.7b: the live-updates stream has no server route yet',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.
