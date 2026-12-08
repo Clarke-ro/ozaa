@@ -45,6 +45,7 @@ A summary of the brand Page for the coding agent. The numbers are in `tokens.jso
 - Spacing steps: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
 - Mobile grid: 4 columns, 20 px side margins, 12 px gutter. Touch targets are at least 44 px.
 - Radius: sm 8, md 12, lg 16, xl 24, full.
+- **Owner app controls:** buttons, header buttons, fields, search, chips, steppers and switches have 8 px corners, not pills (Clarke, 8 Dec 2026). Cards keep 16 px. Avatars, badges and count dots stay round. The guest app is unchanged.
 
 ## 5. Buttons and icons
 

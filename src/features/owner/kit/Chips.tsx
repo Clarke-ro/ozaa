@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: tokens.space[1],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   size: { minHeight: 40, paddingHorizontal: tokens.space[3] },
   // Canvas cuisine chips are a touch larger: 48 px tall, 20 px either side.

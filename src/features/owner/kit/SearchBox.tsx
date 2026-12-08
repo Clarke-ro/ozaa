@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   fixed: { flexGrow: 0, flexShrink: 0, flexBasis: 300 },
   input: { flex: 1, minWidth: 0, height: 40, fontFamily: fontFamily.regular, fontSize: 15 },

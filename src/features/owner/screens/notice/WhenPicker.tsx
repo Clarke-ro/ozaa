@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     minHeight: tokens.owner.controls.height,
     paddingHorizontal: tokens.space[4],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   flex: { flex: 1, fontFamily: fontFamily.regular },
   footer: { flexDirection: 'row', gap: tokens.space[3] },

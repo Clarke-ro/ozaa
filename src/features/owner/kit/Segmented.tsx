@@ -112,13 +112,12 @@ export function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  // Canvas switch: a warm grey track, 3 px inset, a 38 px white pill on the picked option.
-  // A two-line phone label makes the track taller; a fixed 22 px radius (half the one-line
-  // height) keeps the same corners instead of turning into a long oval.
+  // A warm grey track, 3 px inset, a 38 px white block on the picked option. The track's corners
+  // are the controls' 8 px; the block inside is 3 px less, so the gap around it stays even.
   track: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 22,
+    borderRadius: tokens.owner.controls.radius,
   },
   segment: {
     // Grow to share a wide track, but never squeeze a label narrower than its text.
@@ -127,13 +126,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: tokens.space[4],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius - 3,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
   equal: { flexBasis: 0 },
-  // The sliding white pill: the same 3 px inset as the track, full height of the options.
-  pill: { position: 'absolute', top: 3, bottom: 3, borderRadius: tokens.radius.full },
+  // The sliding white block: the same 3 px inset as the track, full height of the options.
+  pill: { position: 'absolute', top: 3, bottom: 3, borderRadius: tokens.owner.controls.radius - 3 },
   // Still shrinks if the words together are wider than the track; the label then wraps.
   // 40 px tall on a phone, a touch taller than the canvas's 38, so it isn't a thin strip.
   phone: { paddingHorizontal: tokens.space[2], flexShrink: 1, minWidth: 0, minHeight: 40 },

@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   plus: {
     width: tokens.touchTarget,
     height: tokens.touchTarget,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     alignItems: 'center',
     justifyContent: 'center',
   },

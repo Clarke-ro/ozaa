@@ -77,10 +77,10 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         { minHeight: tokens.button.height[size] },
-        // The owner app's buttons are pills, 48 px tall, with a light grey edge when secondary.
+        // The owner app's buttons: 48 px tall, 8 px corners, a light grey edge when secondary.
         theme.pill && {
           minHeight: tokens.owner.controls.height,
-          borderRadius: tokens.radius.full,
+          borderRadius: tokens.owner.controls.radius,
           paddingHorizontal: tokens.space[5],
         },
         slim && { minHeight: 40, paddingHorizontal: tokens.space[4], paddingVertical: 0 },

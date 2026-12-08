@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: tokens.space[4],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   deleteRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   flex: { flex: 1, minWidth: 220 },

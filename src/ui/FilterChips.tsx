@@ -140,15 +140,23 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  // Owner canvas chip: 40 px tall, 1 px edge, 15 px label, the count in a 28 px circle.
+  // Owner chip: 40 px tall, 8 px corners, 1 px edge, 15 px label, the count in a 28 px circle.
+  // Guest chips stay fully round.
   pillChip: {
     minHeight: tokens.owner.controls.chipHeight,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[4],
     borderWidth: 1,
     gap: tokens.space[2],
   },
   pillChipCount: { paddingRight: 6 },
-  slimChip: { minHeight: 34, paddingHorizontal: tokens.space[3], gap: 6, borderWidth: 1 },
+  slimChip: {
+    minHeight: 34,
+    paddingHorizontal: tokens.space[3],
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
+  },
   slimText: { fontSize: 14, lineHeight: 18, fontWeight: '400' },
   slimCount: {
     fontSize: 13,
