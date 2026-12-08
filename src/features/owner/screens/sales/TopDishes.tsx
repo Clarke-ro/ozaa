@@ -6,10 +6,8 @@ import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { chartColors, Donut, otherColor } from '../../kit';
+import { chartColors, Donut, otherColor, Panel, ShareLegend } from '../../kit';
 import { shortMoney } from '../insights/insightsModel';
-import { Panel } from './Panel';
-import { ShareLegend } from './ShareLegend';
 import { dishParts } from './overviewModel';
 
 /**

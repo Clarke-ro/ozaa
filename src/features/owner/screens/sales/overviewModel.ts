@@ -1,5 +1,6 @@
 import type { SalesReport } from '@/lib/api/types';
 import { formatWhen, parseWhen } from '../../desk/noticeForm';
+import { shares } from '../../kit/charts/chartMath';
 
 type Day = { date: string; pesewas: number };
 type Item = SalesReport['topItems'][number];
@@ -14,22 +15,6 @@ export function monthTotals(days: readonly Day[], year: number): number[] {
     months[m] = (months[m] ?? 0) + day.pesewas;
   }
   return months;
-}
-
-/**
- * Whole percents of the total that always add up to 100 (largest remainder): plain rounding
- * can show 33 + 33 + 33, which reads as a mistake on a donut's legend.
- */
-export function shares(values: readonly number[]): number[] {
-  const total = values.reduce((a, b) => a + b, 0);
-  if (total <= 0) return values.map(() => 0);
-  const exact = values.map((v) => (v / total) * 100);
-  const left = 100 - exact.reduce((sum, v) => sum + Math.floor(v), 0);
-  const order = exact
-    .map((v, i) => ({ i, rest: v - Math.floor(v) }))
-    .sort((a, b) => b.rest - a.rest)
-    .map((o) => o.i);
-  return exact.map((v, i) => Math.floor(v) + (order.indexOf(i) < left ? 1 : 0));
 }
 
 export type DishPart = { name: string | null; pesewas: number; percent: number };

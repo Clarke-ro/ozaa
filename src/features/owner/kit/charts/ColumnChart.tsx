@@ -4,7 +4,7 @@ import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { niceScale } from './chartMath';
+import { labelEvery, niceScale } from './chartMath';
 import type { Bar } from './BarChart';
 
 // Room on the left for the y-axis labels ("GH₵50k").
@@ -48,6 +48,7 @@ export function ColumnChart({
   const slot = bars.length ? plot / bars.length : 0;
   const barW = Math.min(36, slot * 0.6);
   const y = (v: number) => tokens.space[2] + (1 - v / top) * (height - tokens.space[2]);
+  const every = labelEvery(bars.length);
   const spoken = `${summary}. ${bars.map((b) => `${b.label}: ${format(b.value)}`).join(', ')}`;
 
   return (
@@ -131,7 +132,7 @@ export function ColumnChart({
                 : { color: theme.meta },
             ]}
           >
-            {bar.label}
+            {i % every === 0 || i === picked ? bar.label : ''}
           </Text>
         ))}
       </View>

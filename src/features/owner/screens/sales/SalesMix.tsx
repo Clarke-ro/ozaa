@@ -4,8 +4,7 @@ import type { SalesReport } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { BarList } from '../../kit';
-import { Panel } from './Panel';
+import { BarList, Panel } from '../../kit';
 import { paymentShares, statusCounts } from './salesModel';
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);

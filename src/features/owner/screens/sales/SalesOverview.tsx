@@ -12,10 +12,8 @@ import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { ownerKeys } from '../../data/keys';
 import { percentChange } from '../../desk/salesCompare';
-import { ColumnChart, PeriodSelect } from '../../kit';
+import { ColumnChart, PeriodSelect, Panel, ChangePill } from '../../kit';
 import { shortMoney } from '../insights/insightsModel';
-import { ChangePill } from './ChangePill';
-import { Panel } from './Panel';
 import { monthTotals, yearWindows } from './overviewModel';
 
 /**
