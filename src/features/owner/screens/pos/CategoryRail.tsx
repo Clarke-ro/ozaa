@@ -5,18 +5,20 @@ import {
   Cake,
   ChevronLeft,
   ChevronRight,
-  Coffee,
-  CupSoda,
-  Drumstick,
-  EggFried,
-  Fish,
-  LayoutGrid,
-  Salad,
-  SlidersHorizontal,
-  Soup,
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react-native';
+// Icons only the register uses come from their own files, so they load with this screen and
+// not in the icon bundle every guest downloads (e2e/js-budget.spec.ts).
+import Coffee from 'lucide-react-native/icons/coffee';
+import CupSoda from 'lucide-react-native/icons/cup-soda';
+import Drumstick from 'lucide-react-native/icons/drumstick';
+import EggFried from 'lucide-react-native/icons/egg-fried';
+import Fish from 'lucide-react-native/icons/fish';
+import LayoutGrid from 'lucide-react-native/icons/layout-grid';
+import Salad from 'lucide-react-native/icons/salad';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Soup from 'lucide-react-native/icons/soup';
 import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
