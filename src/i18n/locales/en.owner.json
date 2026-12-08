@@ -2813,27 +2813,46 @@
   },
   "ownerKitchen": {
     "title": "Kitchen",
-    "lanes": {
+    "refresh": "Refresh orders",
+    "search": "Search order, table or dish",
+    "chips": {
       "toCook": "To cook",
       "cooking": "Cooking",
-      "done": "Done · last 10 min"
+      "late": "Late",
+      "done": "Done"
     },
-    "tabs": {
+    "chipLabel": "{{chip}}, {{count}} orders",
+    "stage": {
       "toCook": "To cook",
       "cooking": "Cooking",
       "done": "Done"
     },
+    "how": {
+      "dineIn": "Dine in",
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "chowdeck": "Chowdeck delivery",
+      "takeaway": "Takeaway"
+    },
+    "walkIn": "Walk-in",
+    "dishNote": "Note: {{note}}",
+    "timing": {
+      "minutes": "{{count}} min",
+      "late": "Late by {{count}} min",
+      "doneEarly": "Done in {{minutes}} min · {{early}} min early",
+      "doneOnTime": "Done in {{minutes}} min · on time",
+      "doneLate": "Done in {{minutes}} min · {{late}} min late",
+      "targetLabel": "Target {{count}} minutes"
+    },
     "empty": {
+      "all": "Nothing to cook",
       "toCook": "Nothing to cook",
       "cooking": "Nothing cooking",
+      "late": "Nothing late",
       "done": "Nothing finished in the last 10 minutes"
     },
-    "laneLabel": "{{lane}}, {{count}} orders",
-    "summary_one": "{{count}} to cook",
-    "summary_other": "{{count}} to cook",
-    "oldest": "oldest {{count}} min",
+    "noMatch": "No orders match",
     "exit": "Exit",
-    "exitLabel": "Leave the kitchen display",
-    "done": "Done"
+    "exitLabel": "Leave the kitchen display"
   }
 }

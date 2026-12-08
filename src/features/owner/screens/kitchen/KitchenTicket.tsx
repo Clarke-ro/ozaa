@@ -1,123 +1,108 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Order } from '@/lib/api/types';
-import { STATUS_TONES, type StatusTone } from '@/theme/palette';
+import type { StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { cardStyle } from '../../kit';
-import { ticketAge } from '../../desk/ops';
-import { ChannelTag } from '../orders/ChannelTag';
-import { OrderNote } from '../orders/OrderNote';
-import { orderPlace, waitedLabel } from '../orders/orderPlace';
+import { ticketTiming } from '../../kitchen/ticketTiming';
+import { TicketHead } from './TicketHead';
+import { TicketLines } from './TicketLines';
+import { TicketProgress } from './TicketProgress';
+
+type Stage = 'toCook' | 'cooking' | 'done';
+const STAGE: Partial<Record<Order['status'], Stage>> = {
+  accepted: 'toCook',
+  preparing: 'cooking',
+  ready: 'done',
+};
+// The same colours as the counter's board: new work orange, cooking blue, finished green.
+const STAGE_TONE: Record<Stage, StatusTone> = { toCook: 'order', cooking: 'info', done: 'success' };
 
 /**
- * One kitchen ticket, read from a step away: where it goes, the order number, how long it has
- * waited, every dish in large type with its extras, the guest's note, then one big button.
- * A finished ticket stays a while so the cooks see what went out; its only button is a quiet
- * Undo, for a ticket marked ready by mistake.
+ * One kitchen ticket card (Clarke's picture, 8 Dec 2026): a tinted head with who it is for and
+ * the order number, the stage and the time it was placed, the dishes, the time bar, then one
+ * button. A late ticket's head turns a light red. A finished one keeps a quiet Undo, for a
+ * ticket marked ready by mistake.
  */
 export function KitchenTicket({
   order,
   now,
-  tint,
-  next,
+  action,
   quiet = false,
   busy,
-  onNext,
+  onAction,
+  shared = false,
 }: {
   order: Order;
   now: number;
-  tint: StatusTone;
   /** The button's words, or null when this person has no move here. */
-  next: string | null;
+  action: string | null;
   /** An outline button (Undo), so it never looks like the next step. */
   quiet?: boolean;
   busy: boolean;
-  onNext: () => void;
+  onAction: () => void;
+  /** In a row of several cards: share the row's width (a phone stacks them full width). */
+  shared?: boolean;
 }) {
   const theme = useTheme();
-  const { t } = useTranslation();
-  const tones = STATUS_TONES[theme.scheme];
-  const { where, channel } = orderPlace(order, t);
-  const age = ticketAge(order.createdAt, now);
-  // Amber past 10 minutes, red past 20, as on the Orders board.
-  const pill = age.tone === 'very_late' ? tones.alert : age.tone === 'late' ? tones.bill : null;
+  const { t, i18n } = useTranslation();
+  const stage = STAGE[order.status] ?? 'done';
+  const timing = ticketTiming(order, now);
+  const tone = timing.kind === 'late' ? 'alert' : STAGE_TONE[stage];
+  const placed = new Date(order.createdAt).toLocaleString(i18n.language, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   return (
-    <View style={[cardStyle(theme), styles.card]}>
-      <View style={styles.head}>
-        <View style={styles.flex}>
-          <ChannelTag channel={channel} />
-          <Text style={styles.where} numberOfLines={1}>
-            {where}
-          </Text>
-          <Text style={[styles.number, { color: theme.meta }]}>#{order.number}</Text>
-        </View>
-        <View
-          accessibilityLabel={t('ownerOrders.waitedLabel', { count: age.minutes })}
-          style={[styles.pill, { backgroundColor: pill ? pill.bg : theme.wash }]}
-        >
-          <Text style={[styles.pillText, { color: pill ? pill.ink : theme.muted }]}>
-            {waitedLabel(age.minutes, t)}
-          </Text>
-        </View>
+    <View style={[cardStyle(theme), styles.card, shared && styles.shared]}>
+      <TicketHead order={order} tone={tone} />
+      <View style={styles.meta}>
+        <Text style={[styles.stage, { color: theme.text }]}>
+          {t(`ownerKitchen.stage.${stage}`)}
+        </Text>
+        <Text style={[styles.placed, { color: theme.meta }]}>{placed}</Text>
       </View>
-
-      <View style={styles.lines}>
-        {order.lines.map((line) => {
-          const extra = [...(line.modifiers ?? []).map((m) => m.name), line.note]
-            .filter(Boolean)
-            .join(' · ');
-          return (
-            <View key={line.id} style={styles.line}>
-              <Text style={styles.qty}>{line.quantity}×</Text>
-              <View style={styles.flex}>
-                <Text style={styles.dish}>{line.name}</Text>
-                {extra ? <Text style={[styles.extra, { color: theme.muted }]}>{extra}</Text> : null}
-              </View>
-            </View>
-          );
-        })}
-        <OrderNote note={order.note} />
+      <View style={styles.body}>
+        <TicketLines order={order} />
       </View>
-
-      {next ? (
-        <Button
-          label={next}
-          tone={quiet ? 'secondary' : 'tinted'}
-          tint={tint}
-          loading={busy}
-          onPress={onNext}
-        />
-      ) : null}
+      <TicketProgress timing={timing} tone={STAGE_TONE[stage]} />
+      {action ? (
+        <View style={styles.foot}>
+          <Button
+            label={action}
+            tone={quiet ? 'secondary' : 'tinted'}
+            tint={STAGE_TONE[stage]}
+            loading={busy}
+            onPress={onAction}
+          />
+        </View>
+      ) : (
+        <View style={styles.end} />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: tokens.space[4], gap: tokens.space[3] },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[3] },
-  flex: { flex: 1, minWidth: 0 },
-  where: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.strong },
-  number: { fontSize: 15, lineHeight: 20 },
-  pill: {
-    paddingHorizontal: tokens.space[3],
-    paddingVertical: 4,
-    borderRadius: tokens.radius.full,
+  // The head runs to the card's edges, so the card clips it to its rounded corners.
+  card: { overflow: 'hidden', gap: tokens.space[3] },
+  shared: { flex: 1, minWidth: 0 },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: tokens.space[2],
+    paddingHorizontal: tokens.space[4],
   },
-  pillText: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
-  lines: { gap: tokens.space[2] },
-  line: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[2] },
-  // Big enough to read from the stove.
-  qty: {
-    minWidth: 32,
-    fontSize: 19,
-    lineHeight: 26,
-    fontFamily: fontFamily.strong,
-    fontVariant: ['tabular-nums'],
-  },
-  dish: { fontSize: 19, lineHeight: 26, fontFamily: fontFamily.strong },
-  extra: { fontSize: 15, lineHeight: 20 },
+  stage: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
+  placed: { fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  body: { flexGrow: 1 },
+  foot: { paddingHorizontal: tokens.space[4], paddingBottom: tokens.space[4] },
+  end: { height: tokens.space[1] },
 });
