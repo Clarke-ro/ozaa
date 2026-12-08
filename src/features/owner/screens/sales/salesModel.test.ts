@@ -1,4 +1,4 @@
-import { paymentShares } from './salesModel';
+import { paymentShares, statusCounts } from './salesModel';
 
 test('payment shares list every method in canvas order, zeros included, then not paid', () => {
   const rows = paymentShares({
@@ -21,4 +21,16 @@ test('payment shares list every method in canvas order, zeros included, then not
     { key: 'chowdeck', percent: 0 },
     { key: 'unpaid', percent: 22 },
   ]);
+});
+
+test('in progress counts every order not yet served or cancelled, accepted ones included', () => {
+  const counts = statusCounts({
+    received: 1,
+    accepted: 2,
+    preparing: 3,
+    ready: 4,
+    served: 10,
+    cancelled: 5,
+  });
+  expect(counts).toEqual({ inProgress: 10, completed: 10, cancelled: 5, all: 25 });
 });

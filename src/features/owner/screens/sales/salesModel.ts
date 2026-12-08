@@ -25,3 +25,22 @@ export function paymentShares(
     { key: 'unpaid', percent: pct(r.payments.unpaidPesewas, r.valuePesewas) },
   ];
 }
+
+/**
+ * Order status in three groups. In progress is every order still open: new, accepted, cooking
+ * or ready. Accepted used to be left out, so an accepted order showed in no group at all.
+ */
+export function statusCounts(s: SalesReport['byStatus']): {
+  inProgress: number;
+  completed: number;
+  cancelled: number;
+  all: number;
+} {
+  const inProgress = s.received + s.accepted + s.preparing + s.ready;
+  return {
+    inProgress,
+    completed: s.served,
+    cancelled: s.cancelled,
+    all: inProgress + s.served + s.cancelled,
+  };
+}

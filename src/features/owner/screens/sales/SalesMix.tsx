@@ -6,7 +6,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { BarList } from '../../kit';
 import { Panel } from './Panel';
-import { paymentShares } from './salesModel';
+import { paymentShares, statusCounts } from './salesModel';
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
@@ -23,13 +23,11 @@ export function SalesMix({ report: r, wide }: { report: SalesReport; wide: boole
     value: `${row.percent}%`,
     share: row.percent,
   }));
-  const s = r.byStatus;
-  const inProgress = s.received + s.preparing + s.ready;
-  const all = inProgress + s.served + s.cancelled;
+  const { inProgress, completed, cancelled, all } = statusCounts(r.byStatus);
   const status = [
     { key: 'progress', label: t('ownerSales.stats.inProgress'), count: inProgress },
-    { key: 'completed', label: t('ownerSales.stats.completed'), count: s.served },
-    { key: 'cancelled', label: t('ownerSales.stats.cancelled'), count: s.cancelled },
+    { key: 'completed', label: t('ownerSales.stats.completed'), count: completed },
+    { key: 'cancelled', label: t('ownerSales.stats.cancelled'), count: cancelled },
   ].map((row) => ({
     key: row.key,
     label: row.label,
