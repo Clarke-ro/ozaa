@@ -25,6 +25,19 @@ export function setQuantity(
   return lines.map((line) => (line.key === key ? { ...line, quantity } : line));
 }
 
+/** A note for the kitchen on one dish line ("no pepper"). Blank takes it off. */
+export function setLineNote(lines: readonly DraftLine[], key: string, note: string): DraftLine[] {
+  const kept = note.trim() || undefined;
+  return lines.map((line) => (line.key === key ? { ...line, note: kept } : line));
+}
+
+/** How many dishes each section chip covers, by section id, plus `all`. */
+export function sectionCounts(items: readonly MenuItem[]): Record<string, number> {
+  const counts: Record<string, number> = { all: items.length };
+  for (const item of items) counts[item.categoryId] = (counts[item.categoryId] ?? 0) + 1;
+  return counts;
+}
+
 /** Portions on the order, for "4 items" on the phone bar. */
 export function lineCount(lines: readonly DraftLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
