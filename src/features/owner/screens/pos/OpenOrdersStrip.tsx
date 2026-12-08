@@ -25,8 +25,8 @@ const STAGE_TONE: Record<LiveStage, StatusTone> = {
 };
 
 /**
- * Today's open orders as one slim line at the top of the register: "#28 · Table 9" and its stage
- * after a coloured dot. Tapping one opens the order. It reads the kitchen display's list (same
+ * Today's open orders at the top of the register: "Open orders" and the count on top, then one
+ * slim line of chips, "#28 · Table 9" and its stage after a coloured dot. Tapping one opens the order. It reads the kitchen display's list (same
  * query key), so the two screens share one request.
  */
 export function OpenOrdersStrip({ venueId }: { venueId: string }) {
@@ -45,9 +45,16 @@ export function OpenOrdersStrip({ venueId }: { venueId: string }) {
   const sorted = [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return (
     <View style={styles.line}>
-      <Text variant="caption" numberOfLines={1} style={[styles.label, { color: theme.muted }]}>
-        {t('ownerPos.openOrders', { count: items.length })}
-      </Text>
+      <View style={styles.head}>
+        <Text variant="caption" numberOfLines={1} style={[styles.label, { color: theme.muted }]}>
+          {t('ownerPos.openOrdersTitle')}
+        </Text>
+        <View style={[styles.total, { backgroundColor: theme.wash }]}>
+          <Text variant="caption" style={styles.totalText}>
+            {items.length}
+          </Text>
+        </View>
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -107,8 +114,10 @@ function OpenOrderChip({ order, onOpen }: { order: Order; onOpen: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
+  // The label on top, then the chips under it (Clarke, 8 Dec 2026), like Categories below.
+  line: { gap: tokens.space[2] },
   // The same quiet label as Categories: small grey capitals.
+  head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   label: {
     flexShrink: 0,
     fontSize: 12,
@@ -118,6 +127,15 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   row: { gap: tokens.space[2] },
+  total: {
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  totalText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
