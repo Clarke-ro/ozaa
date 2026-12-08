@@ -2266,7 +2266,10 @@
       "inProgress": "In progress",
       "cancelled": "Cancelled",
       "discounts": "Discounts given",
-      "refunds": "Refunds"
+      "refunds": "Refunds",
+      "total": "Total sales",
+      "growth": "Sales growth",
+      "cancelRate": "Cancelled"
     },
     "notes": {
       "value": "Cancelled orders not counted",
@@ -2276,7 +2279,9 @@
       "inProgress": "New, cooking or ready",
       "cancelled": "Rejected or cancelled",
       "discounts": "From sale prices",
-      "refunds": "Money given back"
+      "refunds": "Money given back",
+      "cancelRate_one": "1 order cancelled",
+      "cancelRate_other": "{{count}} orders cancelled"
     },
     "overTime": "Order value by day",
     "overTimeSummary": "Order value for each day in the range",
@@ -2347,7 +2352,38 @@
     "peakTip": "{{hour}} brings in the most money",
     "taxTitle": "Tax",
     "taxOffTitle": "Turn on E-VAT to see your tax totals",
-    "taxOffBody": "Sales before tax, VAT and levies for each period, ready for your monthly return."
+    "taxOffBody": "Sales before tax, VAT and levies for each period, ready for your monthly return.",
+    "welcome": "Welcome back, {{name}}!",
+    "welcomePlain": "Welcome back!",
+    "welcomeLead": "Here's how your business is doing.",
+    "period": "Period",
+    "exportReport": "Export report",
+    "before": "Before: {{amount}}",
+    "overview": "Sales overview",
+    "overviewSummary": "Sales for each month of the year",
+    "year": "Year",
+    "thisYear": "This year",
+    "lastYear": "Last year",
+    "fromLastYear": "From last year",
+    "others": "Others",
+    "performance": "Performance",
+    "performanceLead": "Orders each day",
+    "performanceLeadHour": "Orders each hour",
+    "performanceSummary": "Orders over the period",
+    "moreDetail": "More detail",
+    "activity": {
+      "title": "Recent activity",
+      "all": "View all",
+      "none": "Nothing has happened yet.",
+      "order": "New order #{{number}}",
+      "call": "Table {{table}}: {{reason}}",
+      "review_one": "{{name}} left a review, {{count}} star",
+      "review_other": "{{name}} left a review, {{count}} stars"
+    },
+    "busiestDays": "Busiest days",
+    "busiestLead": "Average a day",
+    "busiestSummary": "Average sales on each day of the week",
+    "paidSplit": "Online or in person"
   },
   "ownerPay": {
     "showDetails": "Show {{name}} details",
