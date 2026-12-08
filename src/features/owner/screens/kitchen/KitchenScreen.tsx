@@ -1,47 +1,44 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Order } from '@/lib/api/types';
-import type { StatusTone } from '@/theme/palette';
+import { RotateCw } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait } from '../../chrome/OwnerPage';
-import { PageTabs } from '../../chrome/PageTabs';
-import { ticketAge } from '../../desk/ops';
-import type { KitchenLanes } from '../../kitchen/kitchenLanes';
-import { KitchenLane } from './KitchenLane';
+import { CardGrid, SearchBox } from '../../kit';
+import { kitchenGrid, type KitchenFilter } from '../../kitchen/kitchenGrid';
+import { KitchenSummary } from './KitchenSummary';
 import { KitchenTicket } from './KitchenTicket';
 import { useKitchen } from './useKitchen';
 
-type LaneId = keyof KitchenLanes<Order>;
-const LANES: readonly LaneId[] = ['toCook', 'cooking', 'done'];
-// The same colours as the counter's board: new work orange, cooking blue, finished green.
-const LANE_TONE: Record<LaneId, StatusTone> = { toCook: 'order', cooking: 'info', done: 'success' };
+// A landscape tablet on the pass fits three tickets across; a portrait one two; a phone one.
+const THREE_FROM = 1024;
+const TWO_FROM = 640;
 
 /**
- * The kitchen display, full screen for a tablet on the pass. The counter accepts orders on
- * Orders; here the cooks tap Start cooking, then Mark ready, and the counter hands it out.
- * Wide screens show the three lanes side by side; phones pick one lane at a time.
+ * The kitchen display, full screen for a tablet on the pass: a grid of ticket cards with counts
+ * and a search above (Clarke's picture, 8 Dec 2026). The counter accepts orders on Orders; here
+ * the cooks tap Start cooking, then Mark ready, and the counter hands it out.
  */
 export function KitchenScreen() {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { wide } = useOwnerLayout();
-  const [picked, setPicked] = useState<LaneId>('toCook');
-  const { role, now, venue, orders, lanes, move } = useKitchen();
+  const [filter, setFilter] = useState<KitchenFilter>('all');
+  const [query, setQuery] = useState('');
+  const { role, now, venue, orders, move } = useKitchen();
 
-  const waiting = [...lanes.toCook, ...lanes.cooking];
-  const oldest = waiting.reduce(
-    (most, o) => Math.max(most, ticketAge(o.createdAt, now).minutes),
-    0,
-  );
+  const grid = kitchenGrid(orders.data?.items ?? [], now, filter, query);
+  const columns = width >= THREE_FROM ? 3 : width >= TWO_FROM ? 2 : 1;
   const clock = new Date(now).toLocaleTimeString(i18n.language, {
     hour: '2-digit',
     minute: '2-digit',
@@ -54,40 +51,6 @@ export function KitchenScreen() {
         ? router.back()
         : router.replace('/owner/orders');
 
-  const lane = (id: LaneId) => {
-    const title = t(`ownerKitchen.lanes.${id}`);
-    return (
-      <KitchenLane
-        key={id}
-        title={title}
-        label={t('ownerKitchen.laneLabel', { lane: title, count: lanes[id].length })}
-        count={lanes[id].length}
-        tone={LANE_TONE[id]}
-        empty={t(`ownerKitchen.empty.${id}`)}
-        bare={!wide}
-      >
-        {lanes[id].map((order) => (
-          <KitchenTicket
-            key={order.id}
-            order={order}
-            now={now}
-            tint={LANE_TONE[id]}
-            next={
-              id !== 'done'
-                ? move.label(order)
-                : move.canUndo(order)
-                  ? t('ownerOrders.move.undo')
-                  : null
-            }
-            quiet={id === 'done'}
-            busy={move.busy(order)}
-            onNext={() => (id === 'done' ? move.undo(order) : move.run(order))}
-          />
-        ))}
-      </KitchenLane>
-    );
-  };
-
   return (
     <View
       style={[
@@ -97,20 +60,17 @@ export function KitchenScreen() {
       ]}
     >
       <View style={styles.bar}>
-        <View style={styles.flex}>
+        <View style={styles.titleRow}>
           <Text accessibilityRole="header" style={styles.title}>
             {t('ownerKitchen.title')}
           </Text>
-          <Text style={[styles.sub, { color: theme.muted }]} numberOfLines={1}>
-            {[
-              wide ? venue.data?.name : null,
-              t('ownerKitchen.summary', { count: lanes.toCook.length }),
-              waiting.length ? t('ownerKitchen.oldest', { count: oldest }) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
+          <IconButton label={t('ownerKitchen.refresh')} onPress={() => void orders.refetch()}>
+            <RotateCw size={18} color={theme.text} />
+          </IconButton>
         </View>
+        <Text style={[styles.venue, { color: theme.muted }]} numberOfLines={1}>
+          {wide ? (venue.data?.name ?? '') : ''}
+        </Text>
         {wide ? <Text style={styles.clock}>{clock}</Text> : null}
         <Button
           label={t('ownerKitchen.exit')}
@@ -120,26 +80,54 @@ export function KitchenScreen() {
           onPress={exit}
         />
       </View>
+
+      <View style={[styles.tools, !wide && styles.toolsPhone]}>
+        <View style={styles.flex}>
+          <KitchenSummary counts={grid.counts} value={filter} onChange={setFilter} />
+        </View>
+        <SearchBox
+          value={query}
+          onChange={setQuery}
+          label={t('ownerKitchen.search')}
+          fixed={wide}
+        />
+      </View>
+
       <DeskWait
         loading={orders.isPending}
         error={orders.isError}
         onRetry={() => void orders.refetch()}
       >
-        {wide ? (
-          <View style={styles.lanes}>{LANES.map(lane)}</View>
+        {grid.tickets.length === 0 ? (
+          <Text style={[styles.empty, { color: theme.meta }]}>
+            {query.trim() ? t('ownerKitchen.noMatch') : t(`ownerKitchen.empty.${filter}`)}
+          </Text>
         ) : (
-          <View style={styles.phone}>
-            <PageTabs<LaneId>
-              label={t('ownerKitchen.title')}
-              value={picked}
-              onChange={setPicked}
-              tabs={LANES.map((id) => ({
-                id,
-                label: `${t(`ownerKitchen.tabs.${id}`)} · ${lanes[id].length}`,
-              }))}
-            />
-            {lane(picked)}
-          </View>
+          <ScrollView contentContainerStyle={styles.list}>
+            <CardGrid columns={columns} gap={tokens.space[4]}>
+              {grid.tickets.map((order) => {
+                const done = order.status === 'ready';
+                return (
+                  <KitchenTicket
+                    key={order.id}
+                    order={order}
+                    now={now}
+                    action={
+                      !done
+                        ? move.label(order)
+                        : move.canUndo(order)
+                          ? t('ownerOrders.move.undo')
+                          : null
+                    }
+                    quiet={done}
+                    busy={move.busy(order)}
+                    onAction={() => (done ? move.undo(order) : move.run(order))}
+                    shared={columns > 1}
+                  />
+                );
+              })}
+            </CardGrid>
+          </ScrollView>
         )}
       </DeskWait>
     </View>
@@ -155,15 +143,19 @@ const styles = StyleSheet.create({
   },
   pagePhone: { paddingHorizontal: tokens.space[4] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
-  flex: { flex: 1, minWidth: 0 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   title: { fontSize: 28, lineHeight: 34, fontFamily: fontFamily.strong },
-  sub: { fontSize: 15, lineHeight: 20 },
+  venue: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 20 },
+  flex: { flex: 1, minWidth: 0 },
   clock: {
     fontSize: 22,
     lineHeight: 28,
     fontFamily: fontFamily.strong,
     fontVariant: ['tabular-nums'],
   },
-  lanes: { flex: 1, minHeight: 0, flexDirection: 'row', gap: tokens.space[4] },
-  phone: { flex: 1, minHeight: 0, gap: tokens.space[4] },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
+  // Phones: the chips scroll on one line, the search sits under them.
+  toolsPhone: { flexDirection: 'column', alignItems: 'stretch', gap: tokens.space[3] },
+  list: { paddingBottom: tokens.space[4] },
+  empty: { fontSize: 15, lineHeight: 22, textAlign: 'center', paddingVertical: tokens.space[10] },
 });
