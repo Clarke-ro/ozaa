@@ -5,18 +5,29 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import type { Order } from '@/lib/api/types';
 import { POLL_MS } from '@/lib/polling';
+import { STATUS_TONES, type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { StatusPill } from '../../kit';
-import { STATUS_TONE, orderPlace } from '../orders/orderPlace';
+import { orderPlace } from '../orders/orderPlace';
+
+type LiveStage = 'received' | 'accepted' | 'preparing' | 'ready';
+
+// The kitchen's stage colours (new orange, cooking blue, ready green), as a small dot only: the
+// words stay grey so orange is left for Charge (brand.md; Clarke, 8 Dec 2026).
+const STAGE_TONE: Record<LiveStage, StatusTone> = {
+  received: 'order',
+  accepted: 'order',
+  preparing: 'info',
+  ready: 'success',
+};
 
 /**
- * Today's open orders along the top of the register (Register v2): number, where it goes, how
- * many dishes and its stage. Tapping one opens the order. It reads the kitchen display's list
- * (same query key), so the two screens share one request.
+ * Today's open orders as one slim line at the top of the register: "#28 · Table 9" and its stage
+ * after a coloured dot. Tapping one opens the order. It reads the kitchen display's list (same
+ * query key), so the two screens share one request.
  */
 export function OpenOrdersStrip({ venueId }: { venueId: string }) {
   const theme = useTheme();
@@ -33,66 +44,90 @@ export function OpenOrdersStrip({ venueId }: { venueId: string }) {
   // Oldest first: the order waiting longest is the one to look at.
   const sorted = [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return (
-    <View style={styles.wrap}>
-      <Text variant="body-strong">{t('ownerPos.openOrders', { count: items.length })}</Text>
+    <View style={styles.line}>
+      <Text variant="caption" numberOfLines={1} style={[styles.label, { color: theme.muted }]}>
+        {t('ownerPos.openOrders', { count: items.length })}
+      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
         {sorted.map((order) => (
-          <OpenOrderCard
+          <OpenOrderChip
             key={order.id}
             order={order}
             onOpen={() => router.push(`/owner/orders/${order.id}`)}
           />
         ))}
       </ScrollView>
-      <View style={[styles.rule, { backgroundColor: theme.line }]} />
     </View>
   );
 }
 
-function OpenOrderCard({ order, onOpen }: { order: Order; onOpen: () => void }) {
+function OpenOrderChip({ order, onOpen }: { order: Order; onOpen: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { where } = orderPlace(order, t);
-  const dishes = order.lines.reduce((sum, line) => sum + line.quantity, 0);
-  const stage = order.status === 'served' || order.status === 'cancelled' ? null : order.status;
+  const stage =
+    order.status === 'served' || order.status === 'cancelled' ? null : (order.status as LiveStage);
+  const stageWords = stage ? t(`ownerFloor.stage.${stage}`) : '';
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={t('ownerPos.openOrderLabel', { number: order.number, where })}
+      accessibilityHint={stageWords}
       onPress={onOpen}
       style={({ pressed }) => [
-        styles.card,
+        styles.chip,
         { borderColor: theme.line, backgroundColor: pressed ? theme.wash : theme.surface },
       ]}
     >
-      <View style={styles.cardHead}>
-        <Text variant="body-strong">#{order.number}</Text>
-        <Text variant="caption" style={[styles.shrink, { color: theme.muted }]} numberOfLines={1}>
-          {where} · {t('ownerPos.dishCount', { count: dishes })}
-        </Text>
-      </View>
+      <Text variant="caption" style={styles.number}>
+        #{order.number}
+      </Text>
+      <Text variant="caption" style={{ color: theme.text }} numberOfLines={1}>
+        {where}
+      </Text>
       {stage ? (
-        <StatusPill label={t(`ownerFloor.stage.${stage}`)} tone={STATUS_TONE[stage]} />
+        <>
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: STATUS_TONES[theme.scheme][STAGE_TONE[stage]].ink },
+            ]}
+          />
+          <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
+            {stageWords}
+          </Text>
+        </>
       ) : null}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: tokens.space[3] },
-  row: { gap: tokens.space[3] },
-  rule: { height: 1, marginTop: tokens.space[1] },
-  card: {
-    width: 200,
-    padding: tokens.space[3],
-    gap: tokens.space[2],
-    borderWidth: 1,
-    borderRadius: tokens.radius.md,
+  line: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
+  // The same quiet label as Categories: small grey capitals.
+  label: {
+    flexShrink: 0,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
-  cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: tokens.space[2] },
-  shrink: { flexShrink: 1 },
+  row: { gap: tokens.space[2] },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[2],
+    height: 36,
+    maxWidth: 280,
+    paddingHorizontal: tokens.space[3],
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
+  },
+  number: { fontWeight: '700' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
 });

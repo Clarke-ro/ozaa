@@ -1,4 +1,4 @@
-import type { Image, MenuItem } from '@/lib/api/types';
+import type { MenuItem } from '@/lib/api/types';
 import { isSoldOut } from '@/lib/dishRules';
 
 /** What the register's Filter sheet can narrow the dishes to. */
@@ -28,15 +28,4 @@ export function filterDishes(
 /** The number on the Filter button: one for "in stock", one per dietary tag. */
 export function activeFilterCount(filter: DishFilter): number {
   return (filter.inStock ? 1 : 0) + filter.dietary.length;
-}
-
-/**
- * The picture on a category card. Categories have no photo of their own, so it is the first dish
- * in that category with one (`all` looks at every dish). Null shows an icon instead.
- */
-export function categoryPhoto(items: readonly MenuItem[], categoryId: string): Image | null {
-  const found = items.find(
-    (item) => item.photo && (categoryId === 'all' || item.categoryId === categoryId),
-  );
-  return found?.photo ?? null;
 }

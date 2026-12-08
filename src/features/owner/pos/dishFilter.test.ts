@@ -1,5 +1,5 @@
 import type { MenuItem } from '@/lib/api/types';
-import { activeFilterCount, categoryPhoto, filterDishes, NO_FILTER } from './dishFilter';
+import { activeFilterCount, filterDishes, NO_FILTER } from './dishFilter';
 
 const NOW = Date.parse('2026-12-08T12:00:00Z');
 const dish = (id: string, extra: Partial<MenuItem> = {}) =>
@@ -38,16 +38,4 @@ test('dietary tags keep dishes that have every tag picked', () => {
 test('the Filter button counts each thing switched on', () => {
   expect(activeFilterCount(NO_FILTER)).toBe(0);
   expect(activeFilterCount({ inStock: true, dietary: ['vegan', 'halal'] })).toBe(3);
-});
-
-test("a category's card shows its first dish that has a photo, or none", () => {
-  const photo = { url: 'https://x/jollof.webp' };
-  const items = [
-    dish('noPhoto'),
-    dish('withPhoto', { photo } as Partial<MenuItem>),
-    dish('drink', { categoryId: 'drinks' }),
-  ];
-  expect(categoryPhoto(items, 'mains')?.url).toBe('https://x/jollof.webp');
-  expect(categoryPhoto(items, 'drinks')).toBeNull();
-  expect(categoryPhoto(items, 'all')?.url).toBe('https://x/jollof.webp');
 });

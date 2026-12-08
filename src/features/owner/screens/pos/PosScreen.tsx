@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,9 @@ import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
-import { activeFilterCount, categoryPhoto, filterDishes, NO_FILTER } from '../../pos/dishFilter';
+import { useOwnerPrefs } from '../../data/ownerPrefs';
+import { categoryIcon } from '../../pos/categoryIcon';
+import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
 import { CategoryRail } from './CategoryRail';
 import { ChargeSheet, type Paid } from './ChargeSheet';
@@ -42,6 +44,14 @@ export function PosScreen() {
   const { wide, desktop } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const data = usePosData(venueId);
+  // The register needs the room for dishes: fold the sidebar to icons while it is open, and put
+  // it back on the way out unless staff opened it again here (Clarke, 8 Dec 2026).
+  useEffect(() => {
+    const prefs = useOwnerPrefs.getState();
+    if (prefs.sidebarCollapsed) return;
+    prefs.setSidebarCollapsed(true);
+    return () => useOwnerPrefs.getState().setSidebarCollapsed(false);
+  }, []);
   const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
@@ -79,20 +89,19 @@ export function PosScreen() {
       onChange={setSection}
       filterCount={activeFilterCount(filter)}
       onFilter={() => setFiltering(true)}
+      search={<SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} />}
       items={[
         {
           id: 'all',
           label: t('ownerPos.all'),
           count: counts.all ?? 0,
-          photo: null,
-          kind: 'all',
+          icon: 'all',
         },
         ...sections.map((s) => ({
           id: s.id,
           label: s.name.en,
           count: counts[s.id] ?? 0,
-          photo: categoryPhoto(onMenu, s.id),
-          kind: s.kind,
+          icon: categoryIcon(s.name.en, s.kind),
         })),
       ]}
     />
@@ -170,11 +179,7 @@ export function PosScreen() {
   );
 
   return (
-    <OwnerPage
-      title={t('owner.pos')}
-      width="wide"
-      tools={<SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed />}
-    >
+    <OwnerPage title={t('owner.pos')} width="wide">
       <DeskWait
         loading={data.venue.isPending || data.menu.isPending}
         error={data.venue.isError || data.menu.isError}
@@ -192,8 +197,8 @@ export function PosScreen() {
                   description={t('ownerPos.noDishesBody')}
                 />
               ) : (
-                // Without the order panel the dishes take its room: one more tile a row.
-                <CardGrid columns={(desktop ? 4 : 3) + (lines.length === 0 ? 1 : 0)}>
+                // With the sidebar folded and no order panel, the dishes take the room.
+                <CardGrid columns={lines.length === 0 ? (desktop ? 6 : 4) : desktop ? 4 : 3}>
                   {tiles}
                 </CardGrid>
               )}
