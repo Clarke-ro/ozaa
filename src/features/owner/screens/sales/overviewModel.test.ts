@@ -1,4 +1,11 @@
-import { dishParts, monthTotals, shares, yearWindows } from './overviewModel';
+import {
+  cancelRate,
+  dishParts,
+  monthTotals,
+  shares,
+  weekdayAverages,
+  yearWindows,
+} from './overviewModel';
 
 describe('monthTotals', () => {
   it('adds each day of the year into its month and skips other years', () => {
@@ -58,5 +65,38 @@ describe('yearWindows', () => {
       current: { since: '2025-01-01T00:00:00.000Z', until: '2026-01-01T00:00:00.000Z' },
       before: { since: '2024-01-01T00:00:00.000Z', until: '2025-01-01T00:00:00.000Z' },
     });
+  });
+});
+
+describe('weekdayAverages', () => {
+  // 1 Dec 2026 is a Tuesday. 1 to 14 Dec has two of every weekday.
+  it('gives the average for each weekday, Monday first, counting quiet days as zero', () => {
+    const days = [
+      { date: '2026-12-01', pesewas: 1000 }, // Tue
+      { date: '2026-12-08', pesewas: 3000 }, // Tue
+      { date: '2026-12-05', pesewas: 500 }, // Sat
+    ];
+    const out = weekdayAverages(days, '2026-12-01', '2026-12-14');
+    expect(out).toEqual([0, 2000, 0, 0, 0, 250, 0]);
+  });
+  it('uses the days it was given when there is no range', () => {
+    const out = weekdayAverages([{ date: '2026-12-07', pesewas: 800 }], null, null);
+    expect(out[0]).toBe(800);
+  });
+  it('gives zeros for no days', () => {
+    expect(weekdayAverages([], null, null)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('cancelRate', () => {
+  it('is the share of all orders that were cancelled, as a whole percent', () => {
+    expect(
+      cancelRate({ received: 1, accepted: 0, preparing: 1, ready: 0, served: 6, cancelled: 2 }),
+    ).toBe(20);
+  });
+  it('is zero with no orders', () => {
+    expect(
+      cancelRate({ received: 0, accepted: 0, preparing: 0, ready: 0, served: 0, cancelled: 0 }),
+    ).toBe(0);
   });
 });

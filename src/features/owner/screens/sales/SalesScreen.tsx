@@ -15,8 +15,10 @@ import { ownerKeys } from '../../data/keys';
 import { formatWhen } from '../../desk/noticeForm';
 import { SALES_RANGES, salesRange, type SalesRangeId } from '../../desk/salesRange';
 import { downloadCsv, Field, PeriodSelect } from '../../kit';
+import { BusiestDays } from './BusiestDays';
 import { MoreDetail } from './MoreDetail';
 import { OrderSources } from './OrderSources';
+import { PaidSplit } from './PaidSplit';
 import { PerformanceCard } from './PerformanceCard';
 import { RecentActivity } from './RecentActivity';
 import { SalesOverview } from './SalesOverview';
@@ -163,6 +165,15 @@ export function SalesScreen() {
                 style={cell}
               />
               <PerformanceCard report={r} from={chartFrom} to={chartTo} style={cell} />
+            </View>
+            <View style={[styles.cards, wide && styles.row]}>
+              <BusiestDays
+                report={r}
+                from={chartFrom}
+                to={chartTo}
+                style={wide ? styles.twoThirds : undefined}
+              />
+              <PaidSplit report={r} style={cell} />
             </View>
             <MoreDetail report={r} wide={wide} />
           </View>

@@ -80,3 +80,38 @@ export function yearWindows(
     before: { since: newYear(year - 1, timeZone), until: newYear(year, timeZone) },
   };
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Average sales for each weekday, Monday first, over every day from `from` to `to` (YYYY-MM-DD),
+ * so a range with three Fridays and two Mondays still compares fairly. Days with no orders count
+ * as zero. Without a range (all time) it runs from the first to the last day given.
+ */
+export function weekdayAverages(
+  days: readonly Day[],
+  from: string | null,
+  to: string | null,
+): number[] {
+  const sorted = [...days].map((d) => d.date).sort();
+  const start = from ?? sorted[0];
+  const end = to ?? sorted[sorted.length - 1];
+  if (!start || !end) return Array.from({ length: 7 }, () => 0);
+  const byDate = new Map(days.map((d) => [d.date, d.pesewas]));
+  const totals = Array.from({ length: 7 }, () => 0);
+  const counts = Array.from({ length: 7 }, () => 0);
+  for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += DAY_MS) {
+    const date = new Date(t);
+    // getUTCDay counts from Sunday; shift so Monday is 0.
+    const w = (date.getUTCDay() + 6) % 7;
+    totals[w] = (totals[w] ?? 0) + (byDate.get(date.toISOString().slice(0, 10)) ?? 0);
+    counts[w] = (counts[w] ?? 0) + 1;
+  }
+  return totals.map((sum, w) => (counts[w] ? Math.round(sum / (counts[w] ?? 1)) : 0));
+}
+
+/** The share of all orders, cancelled ones included, that were cancelled. Whole percent. */
+export function cancelRate(s: SalesReport['byStatus']): number {
+  const all = s.received + s.accepted + s.preparing + s.ready + s.served + s.cancelled;
+  return all > 0 ? Math.round((s.cancelled / all) * 100) : 0;
+}

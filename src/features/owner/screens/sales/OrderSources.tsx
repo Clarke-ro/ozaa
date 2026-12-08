@@ -1,13 +1,12 @@
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SalesReport } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
-import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { chartColors } from '../../kit';
 import { Panel } from './Panel';
+import { ShareBar } from './ShareBar';
 import { ShareLegend } from './ShareLegend';
 import { shares } from './overviewModel';
 
@@ -39,24 +38,10 @@ export function OrderSources({ report: r, style }: { report: SalesReport; style?
         </Text>
       ) : (
         <>
-          <View style={styles.bar} importantForAccessibility="no-hide-descendants">
-            {rows
-              .filter((row) => row.percent > 0)
-              .map((row) => (
-                <View
-                  key={row.key}
-                  style={[styles.piece, { flex: row.percent, backgroundColor: row.color.swatch }]}
-                />
-              ))}
-          </View>
+          <ShareBar rows={rows} />
           <ShareLegend rows={rows} />
         </>
       )}
     </Panel>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', gap: 4, height: 28, marginVertical: tokens.space[2] },
-  piece: { borderRadius: 8, minWidth: 8 },
-});
