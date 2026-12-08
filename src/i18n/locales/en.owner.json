@@ -2668,6 +2668,7 @@
     "takeaway": "Takeaway",
     "atTable": "At a table",
     "whichTable": "Which table",
+    "changeTable": "{{table}}. Change table",
     "addLineNote": "Add a note",
     "addLineNoteFor": "Add a note for {{name}}",
     "lineNote": "Note for {{name}}",

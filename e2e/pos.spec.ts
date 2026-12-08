@@ -62,7 +62,11 @@ test(
     await page.getByRole('button', { name: /^Add Waakye special/ }).click();
     if (!wide) await page.getByRole('button', { name: /1 items · Review order/ }).click();
     await page.getByRole('radio', { name: 'At a table' }).click();
+    // One line for the table; it opens the list and closes once one is picked.
+    await page.getByRole('button', { name: /Change table$/ }).click();
     await page.getByRole('radio', { name: 'Table 3', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Table 3. Change table' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Table 3', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Add a note for Waakye special' }).click();
     await page.getByRole('textbox', { name: 'Note for Waakye special' }).fill('No shito');
     await page.getByRole('button', { name: 'Send to kitchen' }).click();
