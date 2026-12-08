@@ -83,7 +83,7 @@ export function TicketPanel({
           </PressableScale>
         ) : null}
       </View>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.body}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         <OrderWhere venueId={venueId} tableCode={tableCode} onTable={onTable} />
         {empty ? (
           <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
@@ -148,7 +148,8 @@ export function TicketPanel({
 }
 
 const styles = StyleSheet.create({
-  panel: { flex: 1, minHeight: 0 },
+  // Sized to the order on wide screens (the aside has a max height), filling the phone's sheet.
+  panel: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -159,6 +160,7 @@ const styles = StyleSheet.create({
   },
   titleCol: { gap: 2 },
   flex: { flex: 1 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   body: {
     paddingHorizontal: tokens.space[5],
     paddingBottom: tokens.space[4],

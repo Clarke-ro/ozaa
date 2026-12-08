@@ -14,11 +14,13 @@ import { Stepper } from '../../kit';
 
 // A register holds a few hundred portions at most; the stepper stops well above that.
 const MAX_PORTIONS = 99;
+// A thin frame round the photo, so the tile is mostly picture and only a line or two of words.
+const TILE_PAD = 6;
 
 /**
  * One dish on the register (Register v2, Clarke's POS inspiration, 8 Dec 2026). Wide screens: a
  * tile with the photo, name and price; tapping it adds one. Once it is in the order the tile is
- * outlined in black and shows − count + under the price. Phones (`row`): a list row with a +
+ * outlined in black and shows − count + over the photo's corner. Phones (`row`): a list row with a +
  * button and the count; − and + for a dish already added are in the order sheet. A sold-out dish is greyed and can't be added. Black, not orange: orange is kept for
  * the one Charge button (brand.md).
  */
@@ -99,7 +101,7 @@ export function DishTile({
           borderColor: count > 0 ? theme.text : theme.line,
           borderWidth: count > 0 ? 2 : 1,
           // The thicker outline must not push the tile's content about.
-          padding: count > 0 ? tokens.space[2] - 1 : tokens.space[2],
+          padding: count > 0 ? TILE_PAD - 1 : TILE_PAD,
         },
       ]}
     >
@@ -122,15 +124,19 @@ export function DishTile({
           )}
         </View>
         <View style={styles.copy}>
-          <Text variant="body-strong" style={{ color: ink }} numberOfLines={2}>
+          <Text variant="body-strong" style={{ color: ink }} numberOfLines={1}>
             {name}
           </Text>
-          <Text variant="body" style={{ color: soldOut ? theme.meta : theme.text }}>
+          <Text variant="caption" style={{ color: soldOut ? theme.meta : theme.muted }}>
             {soldOut ? t('ownerPos.soldOut') : price}
           </Text>
         </View>
       </PressableScale>
-      {stepper ? <View style={styles.foot}>{stepper}</View> : null}
+      {stepper ? (
+        // Over the photo's corner, not under the words, so every tile in a row stays the same
+        // height. A sibling of the tile's button: a button can't hold other buttons.
+        <View style={[styles.overlay, { backgroundColor: theme.surface }]}>{stepper}</View>
+      ) : null}
     </View>
   );
 }
@@ -142,9 +148,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     borderRadius: tokens.radius.md,
     borderCurve: 'continuous',
-    gap: tokens.space[2],
+    gap: tokens.space[1],
   },
-  press: { gap: tokens.space[2] },
+  press: { gap: tokens.space[1] + 2 },
   photo: {
     aspectRatio: 4 / 3,
     borderRadius: tokens.radius.sm,
@@ -153,8 +159,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   faded: { opacity: 0.4 },
-  copy: { gap: 2, paddingHorizontal: tokens.space[1] },
-  foot: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: tokens.space[1] },
+  copy: { gap: 0, paddingHorizontal: tokens.space[1], paddingBottom: tokens.space[1] },
+  overlay: {
+    position: 'absolute',
+    top: TILE_PAD + tokens.space[1],
+    right: TILE_PAD + tokens.space[1],
+    borderRadius: tokens.owner.controls.radius,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

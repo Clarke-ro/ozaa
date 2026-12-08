@@ -173,10 +173,16 @@ export function PosScreen() {
                   description={t('ownerPos.noDishesBody')}
                 />
               ) : (
-                <CardGrid columns={desktop ? 4 : 3}>{tiles}</CardGrid>
+                // Without the order panel the dishes take its room: one more tile a row.
+                <CardGrid columns={(desktop ? 4 : 3) + (lines.length === 0 ? 1 : 0)}>
+                  {tiles}
+                </CardGrid>
               )}
             </View>
-            <View style={[cardStyle(theme), styles.aside]}>{ticket}</View>
+            {/* The order panel only appears once a dish is in the order (Clarke, 8 Dec 2026). */}
+            {lines.length > 0 ? (
+              <View style={[cardStyle(theme), styles.aside]}>{ticket}</View>
+            ) : null}
           </View>
         ) : (
           <>
@@ -245,8 +251,8 @@ export function PosScreen() {
 const styles = StyleSheet.create({
   split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[5] },
-  // Tall enough for the where picker, a few dishes and both buttons without scrolling the page.
-  aside: { width: 380, height: 720, overflow: 'hidden' },
+  // As tall as the order, up to the point where its dishes scroll inside the panel.
+  aside: { width: 380, maxHeight: 720, overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
 });
