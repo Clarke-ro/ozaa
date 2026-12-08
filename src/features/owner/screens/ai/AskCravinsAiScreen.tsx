@@ -1,6 +1,7 @@
 import { makeStyles } from '@/ui/makeStyles';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react-native';
@@ -129,7 +130,7 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
 
         {/* Input Bar */}
         <View style={styles.inputBar}>
-          <TextInput
+          <TextField
             value={question}
             onChangeText={setQuestion}
             placeholder={t('ownerAi.placeholder')}

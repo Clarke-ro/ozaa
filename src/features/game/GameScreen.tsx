@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import * as Crypto from 'expo-crypto';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -93,7 +94,7 @@ export function GameScreen({ slug }: { slug: string }) {
           {t('game.sendFailed')}
         </Text>
       ) : null}
-      <TextInput
+      <TextField
         accessibilityLabel={t('game.nick')}
         value={nick}
         maxLength={NICK_MAX}

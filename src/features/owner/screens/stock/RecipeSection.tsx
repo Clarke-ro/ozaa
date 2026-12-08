@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
@@ -96,7 +97,7 @@ export function RecipeSection({
                 <Text variant="body-strong" style={styles.flex} numberOfLines={1}>
                   {name}
                 </Text>
-                <TextInput
+                <TextField
                   accessibilityLabel={t('ownerStock.recipe.amountFor', { name })}
                   value={drafts[line.ingredientId] ?? amountText(line.amount)}
                   onChangeText={(text) => setDrafts({ ...drafts, [line.ingredientId]: text })}

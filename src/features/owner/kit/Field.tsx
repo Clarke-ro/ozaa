@@ -1,5 +1,6 @@
 import { makeStyles } from '@/ui/makeStyles';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -19,7 +20,7 @@ export function Field({
       <Text variant="body-strong" style={{ fontSize: 14, lineHeight: 20, color: theme.muted }}>
         {label}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={label}
         placeholderTextColor={theme.meta}
         {...rest}

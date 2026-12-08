@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, X } from 'lucide-react-native';
 import type { ModifierGroup } from '@/lib/api/types';
@@ -40,7 +41,7 @@ export function GroupCard({
   return (
     <View style={[styles.card, { borderColor: theme.line, backgroundColor: theme.surface }]}>
       <View style={styles.row}>
-        <TextInput
+        <TextField
           accessibilityLabel={t('ownerMenu.groupName')}
           value={group.name.en}
           onChangeText={(text) => onChange({ ...group, name: { ...group.name, en: text } })}
@@ -69,7 +70,7 @@ export function GroupCard({
       ) : null}
       {group.options.map((option, index) => (
         <View key={option.id} style={styles.row}>
-          <TextInput
+          <TextField
             accessibilityLabel={t('ownerMenu.optionName')}
             value={option.name.en}
             onChangeText={(text) =>
@@ -129,7 +130,7 @@ function MoneyInput({
   const theme = useTheme();
   const [text, setText] = useState(value ? (value / 100).toFixed(2) : '');
   return (
-    <TextInput
+    <TextField
       accessibilityLabel={label}
       value={text}
       onChangeText={(next) => {

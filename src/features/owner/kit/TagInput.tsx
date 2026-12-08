@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { Plus } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { fontFamily, useTheme } from '@/ui/theme';
@@ -32,7 +33,7 @@ export function TagInput({
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <TextInput
+        <TextField
           value={text}
           onChangeText={(next) => {
             setText(next);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@/theme/tokens';
@@ -47,7 +48,7 @@ export function OrderInstructions({
       <Text variant="body-strong" style={styles.label}>
         {t('basket.instructionsLabel')}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={t('basket.instructionsLabel')}
         value={value}
         onChangeText={(text) => onChange(text.slice(0, MAX))}

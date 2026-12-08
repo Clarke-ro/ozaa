@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -129,7 +130,7 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
               <Plus size={18} color={theme.text} />
             </Pressable>
           </View>
-          <TextInput
+          <TextField
             accessibilityLabel={t('menu.note')}
             placeholder={t('menu.note')}
             placeholderTextColor={theme.meta}

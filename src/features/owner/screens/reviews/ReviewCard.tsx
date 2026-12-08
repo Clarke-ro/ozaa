@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useTranslation } from 'react-i18next';
 import { Star } from 'lucide-react-native';
 import type { WrittenReview } from '@/lib/api/types';
@@ -77,7 +78,7 @@ export function ReviewCard({
           </View>
         ) : writing ? (
           <View style={styles.replyBox}>
-            <TextInput
+            <TextField
               accessibilityLabel={t('ownerReviews.replyTo', { name: review.firstName })}
               value={draft}
               onChangeText={setDraft}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
@@ -127,7 +128,7 @@ export function ReviewScreen({ slug }: { slug: string }) {
             );
           })}
         </View>
-        <TextInput
+        <TextField
           accessibilityLabel={t('review.more')}
           value={text}
           onChangeText={setText}
