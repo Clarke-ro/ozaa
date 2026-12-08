@@ -4,7 +4,8 @@ import type { SalesReport } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { BarList, TitledSection } from '../../kit';
+import { BarList } from '../../kit';
+import { Panel } from './Panel';
 import { paymentShares } from './salesModel';
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -36,26 +37,28 @@ export function SalesMix({ report: r, wide }: { report: SalesReport; wide: boole
     share: pct(row.count, all),
   }));
   const col = wide ? styles.col : undefined;
+  // Same white cards as the rest of the page (Panel), with the title inside, side by side.
+  // BarList sits in its own View so the card's gap doesn't open up between its rows.
   return (
     <View style={[styles.row, !wide && styles.stack]}>
-      <View style={[col, styles.gap]}>
-        <TitledSection title={t('ownerSales.payments')} cardStyle={styles.card}>
+      <Panel title={t('ownerSales.payments')} style={col}>
+        <View>
           <BarList rows={payments} />
-        </TitledSection>
+        </View>
         <Text style={[styles.note, { color: theme.meta }]}>{t('ownerSales.paymentsNote')}</Text>
-      </View>
-      <TitledSection title={t('ownerSales.orderStatus')} style={col} cardStyle={styles.card}>
-        <BarList rows={status} />
-      </TitledSection>
+      </Panel>
+      <Panel title={t('ownerSales.orderStatus')} style={col}>
+        <View>
+          <BarList rows={status} />
+        </View>
+      </Panel>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
-  stack: { flexDirection: 'column', alignItems: 'stretch' },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: tokens.space[6] },
+  stack: { flexDirection: 'column' },
   col: { flex: 1, minWidth: 0 },
-  gap: { gap: tokens.space[2] },
-  card: { flex: 0, paddingVertical: 6, paddingHorizontal: tokens.owner.controls.cardPadding },
   note: { fontSize: 13, lineHeight: 18 },
 });
