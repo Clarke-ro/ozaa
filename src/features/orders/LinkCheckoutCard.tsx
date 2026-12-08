@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField, type TextFieldProps } from '@/ui/TextField';
 import { useTranslation } from 'react-i18next';
 import { Info, MapPin, ShieldCheck } from 'lucide-react-native';
 import type { OnlineOrdering } from '@/lib/api/types';
@@ -188,17 +189,14 @@ function Input({
   value: string;
   onChange: (text: string) => void;
   error: string | null;
-} & Pick<
-  React.ComponentProps<typeof TextInput>,
-  'autoComplete' | 'keyboardType' | 'placeholder' | 'multiline'
->) {
+} & Pick<TextFieldProps, 'autoComplete' | 'keyboardType' | 'placeholder' | 'multiline'>) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
       <Text variant="body-strong" style={styles.label}>
         {label}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}

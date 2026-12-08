@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useRetryKey } from '@/lib/retryKey';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -119,7 +120,7 @@ export function WaiterScreen({ slug }: { slug: string }) {
               </Pressable>
             );
           })}
-          <TextInput
+          <TextField
             value={note}
             onChangeText={setNote}
             maxLength={NOTE_MAX}
