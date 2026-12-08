@@ -10,25 +10,29 @@ import { isOnGuestMenu, isSoldOut } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { FilterChips } from '@/ui/FilterChips';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { PageTabs } from '../../chrome/PageTabs';
 import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
-import { addDish, lineCount } from '../../pos/register';
+import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishTile } from './DishTile';
+import { OpenOrdersStrip } from './OpenOrdersStrip';
 import { ReceiptSheet } from './ReceiptSheet';
 import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
+import { useSendToKitchen } from './useSendToKitchen';
 import type { DraftLine } from '../../desk/manualOrder';
 
 /**
- * The register (POS, Phase 7; canvas POS page): tap dishes into a counter order, charge it
- * (cash with change, card machine, transfer or MoMo to the venue's number) and hand over a
- * receipt. Wide screens show the dishes and the order side by side; phones a list and a bar that
- * opens the order. It uses the staff order and mark-paid calls Orders already has.
+ * The register (POS, Phase 7; Register v2 from Clarke's POS inspiration, 8 Dec 2026): today's
+ * open orders on top, section chips with counts, photo tiles to tap dishes into a counter order
+ * for takeaway or a table, then Send to kitchen (pay later) or Charge (cash with change and a
+ * pad, card machine, transfer or MoMo to the venue's number) and a receipt. Wide screens show
+ * the dishes and the order side by side; phones a list and a bar that opens the order. It uses
+ * the staff order and mark-paid calls Orders already has.
  */
 export function PosScreen() {
   const theme = useTheme();
@@ -40,6 +44,8 @@ export function PosScreen() {
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [note, setNote] = useState('');
+  // Null is takeaway; a code sends the order to that table.
+  const [tableCode, setTableCode] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ key: string; group: string } | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [charging, setCharging] = useState(false);
@@ -50,9 +56,10 @@ export function PosScreen() {
   const menu = data.menu.data;
   const sections = (menu?.categories ?? []).filter((c) => !c.hidden);
   const needle = query.trim().toLowerCase();
-  const dishes = (menu?.items ?? []).filter(
+  const onMenu = (menu?.items ?? []).filter(isOnGuestMenu);
+  const counts = sectionCounts(onMenu);
+  const dishes = onMenu.filter(
     (item) =>
-      isOnGuestMenu(item) &&
       (section === 'all' || item.categoryId === section) &&
       (!needle || item.name.en.toLowerCase().includes(needle)),
   );
@@ -79,8 +86,20 @@ export function PosScreen() {
     setPaid(null);
     setLines([]);
     setNote('');
+    setTableCode(null);
     setMissing(null);
     setClientOrderId(Crypto.randomUUID());
+  };
+  const sender = useSendToKitchen(venueId, () => {
+    setOrderOpen(false);
+    next();
+  });
+  const send = () => {
+    if (check.ok) sender.mutate({ clientOrderId, lines: check.lines, note, tableCode });
+    else if (check.reason === 'choice') {
+      setMissing({ key: check.key, group: check.group });
+      setOrderOpen(true);
+    }
   };
 
   const tiles = dishes.map((item, i) => (
@@ -93,18 +112,24 @@ export function PosScreen() {
       row={!wide}
       first={i === 0}
       onAdd={() => add(item.id)}
+      onCount={(n) => setLines(setQuantity(lines, item.id, n))}
     />
   ));
   const ticket = (
     <TicketPanel
+      venueId={venueId}
       titled={wide}
       lines={lines}
       check={check}
       missing={missing}
       note={note}
+      tableCode={tableCode}
       currency={data.currency}
+      sending={sender.isPending}
       onLines={setLines}
       onNote={setNote}
+      onTable={setTableCode}
+      onSend={send}
       onCharge={() => {
         setOrderOpen(false);
         charge();
@@ -119,13 +144,14 @@ export function PosScreen() {
       tools={<SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed />}
       tabs={
         sections.length > 0 ? (
-          <PageTabs<string>
+          <FilterChips<string>
             label={t('ownerPos.sections')}
             value={section}
             onChange={setSection}
-            tabs={[
-              { id: 'all', label: t('ownerPos.all') },
-              ...sections.map((s) => ({ id: s.id, label: s.name.en })),
+            gutter={0}
+            items={[
+              { id: 'all', label: t('ownerPos.all'), count: counts.all ?? 0 },
+              ...sections.map((s) => ({ id: s.id, label: s.name.en, count: counts[s.id] ?? 0 })),
             ]}
           />
         ) : undefined
@@ -139,6 +165,7 @@ export function PosScreen() {
         {wide ? (
           <View style={styles.split}>
             <View style={styles.dishes}>
+              <OpenOrdersStrip venueId={venueId} />
               {dishes.length === 0 ? (
                 <EmptyCard
                   icon={Store}
@@ -189,6 +216,7 @@ export function PosScreen() {
           clientOrderId={clientOrderId}
           lines={check.lines}
           note={note}
+          tableCode={tableCode}
           count={count}
           estimatePesewas={check.estimatePesewas}
           methods={data.methods}
@@ -216,8 +244,9 @@ export function PosScreen() {
 
 const styles = StyleSheet.create({
   split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
-  dishes: { flex: 1, minWidth: 0 },
-  aside: { width: 360, height: 640, overflow: 'hidden' },
+  dishes: { flex: 1, minWidth: 0, gap: tokens.space[5] },
+  // Tall enough for the where picker, a few dishes and both buttons without scrolling the page.
+  aside: { width: 380, height: 720, overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
 });

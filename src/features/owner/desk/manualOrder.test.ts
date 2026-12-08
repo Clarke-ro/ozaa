@@ -59,3 +59,15 @@ test('a line taken down to 0 is left out', () => {
   const result = manualOrder(lines);
   expect(result.ok && result.lines.length).toBe(1);
 });
+
+test("a dish's note is sent on its line for the kitchen; lines without one send none", () => {
+  const lines: DraftLine[] = [
+    { key: '1', item: sobolo, quantity: 1, picks: {}, note: 'No ice' },
+    { key: '2', item: sobolo, quantity: 1, picks: {} },
+  ];
+  const result = manualOrder(lines);
+  expect(result.ok && result.lines).toEqual([
+    { menuItemId: 'itm_s', quantity: 1, modifierOptionIds: [], note: 'No ice' },
+    { menuItemId: 'itm_s', quantity: 1, modifierOptionIds: [] },
+  ]);
+});

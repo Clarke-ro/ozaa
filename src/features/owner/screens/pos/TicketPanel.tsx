@@ -9,51 +9,69 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import type { DraftLine, ManualOrderCheck } from '../../desk/manualOrder';
 import { Field } from '../../kit';
-import { PickDishRow } from '../orders/PickDishRow';
-import { setQuantity } from '../../pos/register';
+import { lineCount, setLineNote, setQuantity } from '../../pos/register';
+import { OrderLine } from './OrderLine';
+import { OrderWhere } from './OrderWhere';
 
 /**
- * The counter order (canvas POS 1): each dish with − and +, its add-on choices when it has any
- * (the same row as Create order), a note, the estimated total and one Charge button. The total
- * is the register's estimate; the server prices the order when it is charged.
+ * The counter order (Register v2): takeaway or a table, each dish with − and +, its choices and
+ * its own note, a note for the whole order, the estimated total, and two ways to finish: Send to
+ * kitchen (they pay later, on Orders) or Charge. Charge is the one filled button (brand.md).
+ * The total is the register's estimate; the server prices the order when it is sent.
  */
 export function TicketPanel({
+  venueId,
   lines,
   check,
   missing,
   note,
+  tableCode,
   currency,
+  sending,
   onLines,
   onNote,
+  onTable,
+  onSend,
   onCharge,
   titled = true,
 }: {
-  /** False inside the phone's sheet, which already shows "Counter order" as its title. */
+  venueId: string;
+  /** False inside the phone's sheet, which already shows the title. */
   titled?: boolean;
   lines: DraftLine[];
   check: ManualOrderCheck;
   /** The required choice staff still have to pick, after Charge found it missing. */
   missing: { key: string; group: string } | null;
   note: string;
+  tableCode: string | null;
   currency: string;
+  /** Send to kitchen is on its way. */
+  sending: boolean;
   onLines: (next: DraftLine[]) => void;
   onNote: (next: string) => void;
+  onTable: (code: string | null) => void;
+  onSend: () => void;
   onCharge: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const total = check.ok ? formatMoney(pesewas(check.estimatePesewas), currency) : null;
+  const count = lineCount(lines);
+  const empty = lines.length === 0;
   return (
     <View style={styles.panel}>
       <View style={styles.head}>
-        {titled ? (
-          <Text variant="title" accessibilityRole="header">
-            {t('ownerPos.order')}
+        <View style={styles.titleCol}>
+          {titled ? (
+            <Text variant="title" accessibilityRole="header">
+              {t('ownerPos.order')}
+            </Text>
+          ) : null}
+          <Text variant="caption" style={{ color: theme.muted }}>
+            {t('ownerPos.itemCount', { count })}
           </Text>
-        ) : (
-          <View />
-        )}
-        {lines.length > 0 ? (
+        </View>
+        {!empty ? (
           <PressableScale
             accessibilityRole="button"
             onPress={() => onLines([])}
@@ -66,15 +84,15 @@ export function TicketPanel({
         ) : null}
       </View>
       <ScrollView style={styles.flex} contentContainerStyle={styles.body}>
-        {lines.length === 0 ? (
+        <OrderWhere venueId={venueId} tableCode={tableCode} onTable={onTable} />
+        {empty ? (
           <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
             {t('ownerPos.empty')}
           </Text>
         ) : (
           lines.map((line) => (
-            <PickDishRow
+            <OrderLine
               key={line.key}
-              item={line.item}
               line={line}
               currency={currency}
               missing={missing?.key === line.key ? missing.group : null}
@@ -85,10 +103,11 @@ export function TicketPanel({
                     : lines.map((l) => (l.key === line.key ? next : l)),
                 )
               }
+              onNote={(text) => onLines(setLineNote(lines, line.key, text))}
             />
           ))
         )}
-        {lines.length > 0 ? (
+        {!empty ? (
           <Field
             label={t('ownerPos.note')}
             value={note}
@@ -106,11 +125,23 @@ export function TicketPanel({
         <Text variant="caption" style={{ color: theme.meta }}>
           {t('ownerPos.estimate')}
         </Text>
-        <Button
-          label={total ? t('ownerPos.charge', { total }) : t('ownerPos.empty')}
-          disabled={lines.length === 0}
-          onPress={onCharge}
-        />
+        <View style={styles.actions}>
+          <Button
+            tone="secondary"
+            label={t('ownerPos.send')}
+            accessibilityHint={t('ownerPos.sendHint')}
+            disabled={empty}
+            loading={sending}
+            onPress={onSend}
+            style={styles.flex}
+          />
+          <Button
+            label={total ? t('ownerPos.charge', { total }) : t('ownerPos.chargeEmpty')}
+            disabled={empty || sending}
+            onPress={onCharge}
+            style={styles.flex}
+          />
+        </View>
       </View>
     </View>
   );
@@ -124,15 +155,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: tokens.space[5],
     paddingTop: tokens.space[5],
-    paddingBottom: tokens.space[2],
+    paddingBottom: tokens.space[3],
   },
+  titleCol: { gap: 2 },
   flex: { flex: 1 },
   body: {
     paddingHorizontal: tokens.space[5],
     paddingBottom: tokens.space[4],
-    gap: tokens.space[2],
+    gap: tokens.space[3],
   },
   empty: { paddingVertical: tokens.space[8], textAlign: 'center' },
   foot: { padding: tokens.space[5], gap: tokens.space[2], borderTopWidth: 1 },
   total: { flexDirection: 'row', justifyContent: 'space-between' },
+  actions: { flexDirection: 'row', gap: tokens.space[2], marginTop: tokens.space[1] },
 });

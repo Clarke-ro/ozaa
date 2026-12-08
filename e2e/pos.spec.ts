@@ -45,3 +45,39 @@ test(
     await expect(page.getByLabel('2 in the order')).toHaveCount(0);
   },
 );
+
+// Register v2 (BUILD.md 7.3): an order for a table, with a note on one dish, goes to the kitchen
+// unpaid; the cash pad types what the customer handed over.
+test(
+  'the register sends a table order to the kitchen to pay later, and the cash pad types the amount',
+  SERVER,
+  async ({ page }) => {
+    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+    await signIn(page);
+    await page.goto('/owner/pos');
+    await expect(page.getByRole('heading', { name: 'Register' }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await page.getByRole('button', { name: /^Add Waakye special/ }).click();
+    if (!wide) await page.getByRole('button', { name: /1 items · Review order/ }).click();
+    await page.getByRole('radio', { name: 'At a table' }).click();
+    await page.getByRole('radio', { name: 'Table 3', exact: true }).click();
+    await page.getByRole('button', { name: 'Add a note for Waakye special' }).click();
+    await page.getByRole('textbox', { name: 'Note for Waakye special' }).fill('No shito');
+    await page.getByRole('button', { name: 'Send to kitchen' }).click();
+    await expect(page.getByText(/^Order #\d+ sent to the kitchen\.$/)).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // The register is empty again, ready for the next customer.
+    await page.getByRole('button', { name: /^Add Sobolo/ }).click();
+    if (!wide) await page.getByRole('button', { name: /1 items · Review order/ }).click();
+    await page.getByRole('button', { name: /^Charge GH₵15/ }).click();
+    const charge = page.getByRole('dialog');
+    for (const key of ['2', '0'])
+      await charge.getByRole('button', { name: key, exact: true }).click();
+    await expect(charge.getByRole('textbox', { name: 'Cash received' })).toHaveValue('20');
+    await expect(charge.getByText('GH₵5', { exact: true })).toBeVisible();
+  },
+);

@@ -8,6 +8,8 @@ export type DraftLine = {
   item: MenuItem;
   quantity: number;
   picks: Record<string, string[]>;
+  /** For the kitchen, on this dish only. Sent on the line (OrderLineInput.note). */
+  note?: string;
 };
 
 export type ManualOrderCheck =
@@ -32,6 +34,7 @@ export function manualOrder(draft: readonly DraftLine[]): ManualOrderCheck {
       menuItemId: line.item.id,
       quantity: line.quantity,
       modifierOptionIds: Object.values(line.picks).flat(),
+      ...(line.note ? { note: line.note } : {}),
     })),
     estimatePesewas: kept.reduce(
       (sum, line) =>
