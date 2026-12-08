@@ -5,8 +5,9 @@ import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { SalesHourStaff, SalesTax } from './SalesHourStaff';
+import { SalesHourStaff } from './SalesHourStaff';
 import { SalesMix } from './SalesMix';
+import { SalesTax } from './SalesTax';
 import { StatCard } from './StatCard';
 
 /**
