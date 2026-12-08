@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     height: 52,
     paddingLeft: tokens.space[5],
     paddingRight: tokens.space[4],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     boxShadow: '0 6px 20px rgba(17, 17, 17, 0.12)',
   },
   label: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },

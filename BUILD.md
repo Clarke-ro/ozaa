@@ -700,6 +700,8 @@ Do each product the same way:
 ### Phase 7: POS (product 5)
 
 - [x] 7.1 Register v1 (canvas POS page, Clarke's go 2 Dec 2026): tap dishes into a counter order, charge it, hand over a receipt. _Done 2026-12-02 on the existing contract (the staff order and mark-paid calls), so it works on the mock and the real server. Register is a sidebar row after Orders for owners, managers and waiters. Cash shows the change, with quick amounts (exact, then the next round notes); card machine, transfer and MoMo to the venue's number are marked by staff. The receipt prints from the web app or shares as text to WhatsApp, and ends "Thank you. Come again." Logic tdd in `src/features/owner/pos/` (`register.ts`, `cash.ts`, `receiptText.ts`); `e2e/pos.spec.ts` runs on the mock and the real server. Charging a customer's MoMo through Paystack at the counter is not in v1 (it needs a contract change)._
+- [x] 7.2 Owner controls with 8 px corners instead of pills (Clarke, 8 Dec 2026, from his POS inspiration). _Done 2026-12-08: one token, `owner.controls.radius` (8), used by owner buttons, header buttons (venue switcher, bell, +), fields, search, chips, steppers, the switch and the sheet's close button. Cards keep 16 px; avatars, badges and count dots stay round. Guest screens are unchanged. Rule in `design/brand.md` section 4._
+- [ ] 7.3 Register v2 from Clarke's POS inspiration (8 Dec 2026), on the existing contract and in brand.md's colours: photo tiles, category chips, dine in or takeaway with a table, a note per dish, Send to kitchen (pay later), and a Collect payment sheet with method tiles, quick amounts and a number pad. Discounts, coupons and split bill at the counter need contract changes and come later.
 
 ### Phase 8: Stock (product 6)
 

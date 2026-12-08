@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     gap: tokens.space[1] + 2,
     minHeight: 40,
     paddingHorizontal: tokens.space[3] + 2,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
   dashed: { borderStyle: 'dashed' },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   small: {
     minHeight: 32,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     justifyContent: 'center',
   },
   strong: { fontFamily: fontFamily.strong },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: tokens.space[2],
     minHeight: 48,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1.5,
   },
 });

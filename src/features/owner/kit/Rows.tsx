@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: tokens.space[3],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   multi: {
     minHeight: 72,

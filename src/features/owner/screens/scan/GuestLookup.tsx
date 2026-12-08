@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: tokens.touchTarget + 4,
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[4],
     fontFamily: fontFamily.regular,
     fontSize: tokens.type.body.size,

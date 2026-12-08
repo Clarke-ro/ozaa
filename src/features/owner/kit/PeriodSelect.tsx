@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     minHeight: tokens.owner.controls.height,
     paddingHorizontal: tokens.space[4],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   slim: { minHeight: 40, paddingHorizontal: tokens.space[3], gap: tokens.space[1] },
   label: { fontSize: 15, lineHeight: 20 },

@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     minHeight: tokens.touchTarget,
     justifyContent: 'center',
     paddingHorizontal: tokens.space[4],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
   change: {

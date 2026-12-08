@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: 6,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   chipText: { fontSize: 14, lineHeight: 20 },
 });
