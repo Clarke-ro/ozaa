@@ -234,10 +234,19 @@ export type ApiClient = {
   /**
    * `since` (inclusive) and `until` (exclusive) are ISO times; leave both out for the newest orders.
    * `updatedSince` asks only for orders changed since then. `live` keeps the ones still in the kitchen.
+   * `status` keeps only those statuses. A full page has `nextCursor`; pass it back as `cursor`
+   * for the orders before it.
    */
   ownerListOrders(
     venueId: string,
-    filter?: { since?: string; until?: string; updatedSince?: string; live?: boolean },
+    filter?: {
+      since?: string;
+      until?: string;
+      updatedSince?: string;
+      live?: boolean;
+      status?: Order['status'][];
+      cursor?: string;
+    },
   ): Promise<{ items: Order[]; nextCursor?: string | null }>;
   /** One order. Use this for the order page, including orders older than the newest 300. */
   ownerGetOrder(orderId: string): Promise<Order>;

@@ -1320,10 +1320,8 @@
       "new": "New",
       "cooking": "In the kitchen",
       "ready": "Ready",
-      "served": "Served",
-      "rejected": "Rejected",
-      "all": "All",
-      "open": "All open"
+      "open": "All open",
+      "history": "History"
     },
     "table": "Table {{code}}",
     "takeaway": "Takeaway",
@@ -1351,9 +1349,6 @@
       "new": "No new orders",
       "cooking": "Nothing in the kitchen",
       "ready": "Nothing waiting to go out",
-      "served": "Nothing served yet",
-      "rejected": "No rejected orders",
-      "all": "No orders yet",
       "open": "Nothing in the kitchen"
     },
     "emptyBody": "Orders from the tables show here as soon as guests send them.",
@@ -1499,6 +1494,47 @@
     "channel": {
       "online": "Online",
       "chowdeck": "Chowdeck"
+    },
+    "history": {
+      "search": "Order number, table or name",
+      "filtersLabel": "Show",
+      "filters": {
+        "all": "All",
+        "served": "Served",
+        "rejected": "Rejected"
+      },
+      "summary_one": "{{count}} order · {{paid}} paid",
+      "summary_other": "{{count}} orders · {{paid}} paid",
+      "day_one": "{{count}} order, {{paid}}",
+      "day_other": "{{count}} orders, {{paid}}",
+      "today": "Today, {{date}}",
+      "yesterday": "Yesterday, {{date}}",
+      "columns": {
+        "order": "Order",
+        "time": "Time",
+        "items": "Items",
+        "channel": "Channel",
+        "payment": "Payment",
+        "total": "Total",
+        "status": "Status"
+      },
+      "channel": {
+        "table": "Table",
+        "pickup": "Pickup",
+        "delivery": "Delivery",
+        "chowdeck": "Chowdeck",
+        "counter": "Counter"
+      },
+      "rejected": "Rejected",
+      "older": "Show older orders",
+      "empty": {
+        "all": "No finished orders in this period",
+        "served": "Nothing served in this period",
+        "rejected": "No rejected orders in this period"
+      },
+      "emptySearch": "No orders match",
+      "emptyBody": "Served and rejected orders show here. Try a longer period.",
+      "rowLabel": "{{where}}, #{{number}}, {{status}}, {{total}}"
     }
   },
   "ownerCalls": {
