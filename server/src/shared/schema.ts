@@ -818,7 +818,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Orders dashboard. Poll every 5 s (realtime push comes later). */
+        /** Orders dashboard. Refetch when `GET /owner/venues/{venueId}/events` nudges `orders`; poll every 5 s when the stream is down, 30 s when it is up. */
         get: operations["ownerListOrders"];
         put?: never;
         /**
@@ -1070,7 +1070,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List waiter calls (owner app). */
+        /** List waiter calls (owner app). Refetch on a `waiterCalls` nudge from the events stream; poll as a fallback. */
         get: operations["ownerListWaiterCalls"];
         put?: never;
         post?: never;
@@ -1657,7 +1657,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Poll every 5 s with the orders board.
+         * Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
          * @description Read state is kept per staff member. Staff only get kinds their role may see.
          */
         get: operations["ownerListNotifications"];
@@ -1680,6 +1680,32 @@ export interface paths {
         put?: never;
         /** Mark some notifications, or all of them, as read for the signed-in staff member. */
         post: operations["ownerMarkNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live updates for the owner and kitchen screens. A stream that stays open and nudges the app when something changes.
+         * @description Server-Sent Events. Each message is a `VenueEvent` in its `data` line. A nudge carries no order
+         *     data: the app refetches that list (orders with `updatedSince`). The first message is always
+         *     `ready`, so the app refetches once to catch up after a reconnect. The server sends a comment
+         *     line (`: ping`) every 25 s so idle connections stay open.
+         *     Staff only get kinds their role may see (kitchen staff get no `waiterCalls`).
+         *     Send the token in the Authorization header, never in the address. If the stream is not
+         *     available or drops, the app falls back to polling every 5 s.
+         */
+        get: operations["ownerWatchVenue"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3466,6 +3492,18 @@ export interface components {
             discountGivenPesewas?: components["schemas"]["Pesewas"];
             /** Format: date-time */
             createdAt: string;
+        };
+        /**
+         * @description What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
+         *     moves and payments. `waiterCalls` covers calls and bill requests. `notifications` is the bell.
+         * @enum {string}
+         */
+        VenueEventKind: "ready" | "orders" | "waiterCalls" | "notifications";
+        /** @description One live nudge. No order or guest data, only what changed and when. */
+        VenueEvent: {
+            kind: components["schemas"]["VenueEventKind"];
+            /** Format: date-time */
+            at: string;
         };
         /** @enum {string} */
         OwnerNotificationKind: "order" | "call" | "bill" | "guest_note" | "review";
@@ -6863,6 +6901,30 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    ownerWatchVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stream. It stays open until the app closes it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["VenueEvent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     ownerGetLoyaltyCustomer: {

@@ -1209,7 +1209,7 @@ paths:
       tags: [owner-orders]
       operationId: ownerListOrders
       security: [{ ownerAuth: [] }]
-      summary: Orders dashboard. Poll every 5 s (realtime push comes later).
+      summary: Orders dashboard. Refetch when `GET /owner/venues/{venueId}/events` nudges `orders`; poll every 5 s when the stream is down, 30 s when it is up.
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
         - in: query
@@ -1543,7 +1543,7 @@ paths:
     get:
       tags: [owner-orders]
       operationId: ownerListWaiterCalls
-      summary: List waiter calls (owner app).
+      summary: List waiter calls (owner app). Refetch on a `waiterCalls` nudge from the events stream; poll as a fallback.
       security: [{ ownerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
@@ -2379,7 +2379,7 @@ paths:
     get:
       tags: [owner-notifications]
       operationId: ownerListNotifications
-      summary: Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Poll every 5 s with the orders board.
+      summary: Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
       description: Read state is kept per staff member. Staff only get kinds their role may see.
       security: [{ ownerAuth: [] }]
       parameters:
@@ -2431,6 +2431,31 @@ paths:
           content:
             application/json:
               schema: { type: object, required: [unreadCount], properties: { unreadCount: { type: integer, minimum: 0 } } }
+
+  # ---------------------------------------------------------------- owner: live updates
+  /owner/venues/{venueId}/events:
+    get:
+      tags: [owner-orders]
+      operationId: ownerWatchVenue
+      security: [{ ownerAuth: [] }]
+      summary: Live updates for the owner and kitchen screens. A stream that stays open and nudges the app when something changes.
+      description: |
+        Server-Sent Events. Each message is a `VenueEvent` in its `data` line. A nudge carries no order
+        data: the app refetches that list (orders with `updatedSince`). The first message is always
+        `ready`, so the app refetches once to catch up after a reconnect. The server sends a comment
+        line (`: ping`) every 25 s so idle connections stay open.
+        Staff only get kinds their role may see (kitchen staff get no `waiterCalls`).
+        Send the token in the Authorization header, never in the address. If the stream is not
+        available or drops, the app falls back to polling every 5 s.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }]
+      responses:
+        '200':
+          description: The stream. It stays open until the app closes it.
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/VenueEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   # ---------------------------------------------------------------- owner: one loyalty customer
   /owner/venues/{venueId}/loyalty/customers/{customerId}:
@@ -4572,6 +4597,19 @@ components:
             usageCount: { type: integer, minimum: 0 }
             discountGivenPesewas: { $ref: '#/components/schemas/Pesewas' }
             createdAt: { type: string, format: date-time }
+    VenueEventKind:
+      type: string
+      description: |
+        What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
+        moves and payments. `waiterCalls` covers calls and bill requests. `notifications` is the bell.
+      enum: [ready, orders, waiterCalls, notifications]
+    VenueEvent:
+      type: object
+      description: One live nudge. No order or guest data, only what changed and when.
+      required: [kind, at]
+      properties:
+        kind: { $ref: '#/components/schemas/VenueEventKind' }
+        at: { type: string, format: date-time }
     OwnerNotificationKind:
       type: string
       enum: [order, call, bill, guest_note, review]

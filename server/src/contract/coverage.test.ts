@@ -20,7 +20,9 @@ function testFiles(dir: string): string[] {
 
 // Frontend first (AGENTS.md rule 1): a product's contract and mock come before its server, which
 // waits for Clarke's yes on the screens. Its operations wait here until then, by name.
-const SERVER_LATER: Record<string, string> = {};
+const SERVER_LATER: Record<string, string> = {
+  ownerWatchVenue: 'BUILD.md 9.7b: the live-updates stream on the server.',
+};
 
 function checkedOperations(): Set<string> {
   const checked = new Set<string>();
