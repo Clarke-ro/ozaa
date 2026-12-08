@@ -23,15 +23,24 @@ export function etag(value: unknown): string {
   return `"${(hash >>> 0).toString(16)}"`;
 }
 
+/**
+ * Where a guest order that moves by itself has got to by `now`, without changing it. Staff-held
+ * and cancelled orders stay where they are. The live stream uses this to nudge each move (mockLive.ts).
+ */
+export function autoStatus(live: LiveOrder, now: number, fast: boolean): Order['status'] {
+  if (live.manual || live.order.status === 'cancelled') return live.order.status;
+  const scale = fast ? 10 : 1;
+  const elapsed = (now - live.receivedAt) * scale;
+  if (elapsed >= 90_000) return 'served';
+  if (elapsed >= 60_000) return 'ready';
+  if (elapsed >= 20_000) return 'preparing';
+  if (elapsed >= 10_000) return 'accepted';
+  return 'received';
+}
+
 export function fresh(world: World, live: LiveOrder, now: number, fast: boolean): Order {
   if (!live.manual && live.order.status !== 'cancelled') {
-    const scale = fast ? 10 : 1;
-    const elapsed = (now - live.receivedAt) * scale;
-    let status: Order['status'] = 'received';
-    if (elapsed >= 90_000) status = 'served';
-    else if (elapsed >= 60_000) status = 'ready';
-    else if (elapsed >= 20_000) status = 'preparing';
-    else if (elapsed >= 10_000) status = 'accepted';
+    const status = autoStatus(live, now, fast);
     if (status !== live.order.status) {
       live.order = {
         ...live.order,

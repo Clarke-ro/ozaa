@@ -25,7 +25,7 @@ import { TableDetail } from './TableDetail';
 import { useFloorActions } from './useFloorActions';
 import { MarkPaidSheet } from '../orders/MarkPaidSheet';
 import { useVenuePay } from '../orders/useVenuePay';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 import { useNow } from '@/lib/useNow';
 
 // Minutes since ordering only need to move once every half minute.
@@ -37,6 +37,8 @@ const TICK_MS = 30_000;
  * tap. Tapping a table opens its bill in a sheet.
  */
 export function FloorScreen() {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const { t } = useTranslation();
   const { wide, desktop } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
@@ -56,7 +58,7 @@ export function FloorScreen() {
     queryKey: ownerKeys.floor(venueId),
     queryFn: () => api.ownerGetFloor(venueId),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
 
   const items = floor.data?.items ?? [];
@@ -67,7 +69,7 @@ export function FloorScreen() {
     queryKey: ownerKeys.order(venueId, table?.orderId ?? ''),
     queryFn: () => api.ownerGetOrder(table?.orderId ?? ''),
     enabled: Boolean(venueId && table?.orderId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const bill = billQuery.data ?? null;
   // How long the table has been like this, from the server: since the call, or since the order moved.

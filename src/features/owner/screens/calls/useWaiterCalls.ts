@@ -5,10 +5,12 @@ import type { WaiterCallUpdate } from '@/lib/api/client';
 import { invalidateOwnerQueries } from '../../data/invalidateOwnerQueries';
 import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 
 /** The venue's waiter calls and bill requests, plus the "On my way" / "Done" update. */
 export function useWaiterCalls(venueId: string) {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const { t } = useTranslation();
   const client = useQueryClient();
   const key = ownerKeys.calls(venueId);
@@ -21,7 +23,7 @@ export function useWaiterCalls(venueId: string) {
         since: new Date(Date.now() - 86_400_000).toISOString(),
       }),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   // "On my way", "Done" or "Snooze 1 min", straight from a card on the board.
   const update = useMutation({
