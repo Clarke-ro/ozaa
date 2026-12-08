@@ -2683,7 +2683,21 @@
     "openOrders_other": "{{count}} open orders",
     "openOrderLabel": "Order #{{number}}, {{where}}. Open it.",
     "dishCount_one": "{{count}} dish",
-    "dishCount_other": "{{count}} dishes"
+    "dishCount_other": "{{count}} dishes",
+    "categories": "Categories",
+    "categoryLabel_one": "{{name}}, {{count}} dish",
+    "categoryLabel_other": "{{name}}, {{count}} dishes",
+    "filter": "Filter",
+    "filterOn_one": "Filter, {{count}} on",
+    "filterOn_other": "Filter, {{count}} on",
+    "previous": "Previous categories",
+    "next": "More categories",
+    "filterClear": "Clear",
+    "filterShow_one": "Show {{count}} dish",
+    "filterShow_other": "Show {{count}} dishes",
+    "inStockOnly": "In stock only",
+    "inStockHint": "Hide dishes that are sold out right now.",
+    "dietaryTitle": "Dietary"
   },
   "ownerStock": {
     "search": "Search ingredients",

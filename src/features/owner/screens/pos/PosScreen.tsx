@@ -10,14 +10,16 @@ import { isOnGuestMenu, isSoldOut } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { FilterChips } from '@/ui/FilterChips';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
+import { activeFilterCount, categoryPhoto, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
+import { CategoryRail } from './CategoryRail';
 import { ChargeSheet, type Paid } from './ChargeSheet';
+import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
 import { OpenOrdersStrip } from './OpenOrdersStrip';
 import { ReceiptSheet } from './ReceiptSheet';
@@ -28,7 +30,7 @@ import type { DraftLine } from '../../desk/manualOrder';
 
 /**
  * The register (POS, Phase 7; Register v2 from Clarke's POS inspiration, 8 Dec 2026): today's
- * open orders on top, section chips with counts, photo tiles to tap dishes into a counter order
+ * open orders on top, category cards with Filter, photo tiles to tap dishes into a counter order
  * for takeaway or a table, then Send to kitchen (pay later) or Charge (cash with change and a
  * pad, card machine, transfer or MoMo to the venue's number) and a receipt. Wide screens show
  * the dishes and the order side by side; phones a list and a bar that opens the order. It uses
@@ -42,6 +44,8 @@ export function PosScreen() {
   const data = usePosData(venueId);
   const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [filtering, setFiltering] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [note, setNote] = useState('');
   // Null is takeaway; a code sends the order to that table.
@@ -58,16 +62,44 @@ export function PosScreen() {
   const needle = query.trim().toLowerCase();
   const onMenu = (menu?.items ?? []).filter(isOnGuestMenu);
   const counts = sectionCounts(onMenu);
-  const dishes = onMenu.filter(
-    (item) =>
-      (section === 'all' || item.categoryId === section) &&
-      (!needle || item.name.en.toLowerCase().includes(needle)),
+  // A dish snoozed until 17:00 comes back on its own.
+  const now = useNow(60_000);
+  const dishes = filterDishes(
+    onMenu.filter(
+      (item) =>
+        (section === 'all' || item.categoryId === section) &&
+        (!needle || item.name.en.toLowerCase().includes(needle)),
+    ),
+    filter,
+    now,
+  );
+  const rail = (
+    <CategoryRail
+      value={section}
+      onChange={setSection}
+      filterCount={activeFilterCount(filter)}
+      onFilter={() => setFiltering(true)}
+      items={[
+        {
+          id: 'all',
+          label: t('ownerPos.all'),
+          count: counts.all ?? 0,
+          photo: null,
+          kind: 'all',
+        },
+        ...sections.map((s) => ({
+          id: s.id,
+          label: s.name.en,
+          count: counts[s.id] ?? 0,
+          photo: categoryPhoto(onMenu, s.id),
+          kind: s.kind,
+        })),
+      ]}
+    />
   );
   const check = manualOrder(lines);
   const count = lineCount(lines);
   const countOf = (id: string) => lines.find((l) => l.key === id)?.quantity ?? 0;
-  // A dish snoozed until 17:00 comes back on its own.
-  const now = useNow(60_000);
 
   const add = (id: string) => {
     const item = menu?.items.find((d) => d.id === id);
@@ -142,20 +174,6 @@ export function PosScreen() {
       title={t('owner.pos')}
       width="wide"
       tools={<SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed />}
-      tabs={
-        sections.length > 0 ? (
-          <FilterChips<string>
-            label={t('ownerPos.sections')}
-            value={section}
-            onChange={setSection}
-            gutter={0}
-            items={[
-              { id: 'all', label: t('ownerPos.all'), count: counts.all ?? 0 },
-              ...sections.map((s) => ({ id: s.id, label: s.name.en, count: counts[s.id] ?? 0 })),
-            ]}
-          />
-        ) : undefined
-      }
     >
       <DeskWait
         loading={data.venue.isPending || data.menu.isPending}
@@ -166,6 +184,7 @@ export function PosScreen() {
           <View style={styles.split}>
             <View style={styles.dishes}>
               <OpenOrdersStrip venueId={venueId} />
+              {rail}
               {dishes.length === 0 ? (
                 <EmptyCard
                   icon={Store}
@@ -186,6 +205,7 @@ export function PosScreen() {
           </View>
         ) : (
           <>
+            {rail}
             {dishes.length === 0 ? (
               <EmptyCard
                 icon={Store}
@@ -232,6 +252,14 @@ export function PosScreen() {
             setCharging(false);
             setPaid(done);
           }}
+        />
+      ) : null}
+      {filtering ? (
+        <DishFilterSheet
+          value={filter}
+          shown={dishes.length}
+          onChange={setFilter}
+          onClose={() => setFiltering(false)}
         />
       ) : null}
       {paid ? (

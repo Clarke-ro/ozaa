@@ -85,3 +85,23 @@ test(
     await expect(charge.getByText('GH₵5', { exact: true })).toBeVisible();
   },
 );
+
+// Register v2: category cards pick a section; Filter narrows the dishes and shows how many are on.
+test('the register picks a category from the cards and filters the dishes', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/owner/pos');
+  await expect(page.getByRole('heading', { name: 'Register' }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+
+  await page.getByRole('radio', { name: /^Drinks, 1 dish$/ }).click();
+  await expect(page.getByRole('button', { name: /^Add Sobolo/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Add Jollof & chicken/ })).toHaveCount(0);
+  await page.getByRole('radio', { name: /^All, \d+ dishes$/ }).click();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('switch', { name: 'In stock only' }).click();
+  await sheet.getByRole('button', { name: /^Show \d+ dish/ }).click();
+  await expect(page.getByRole('button', { name: 'Filter, 1 on' })).toBeVisible();
+});
