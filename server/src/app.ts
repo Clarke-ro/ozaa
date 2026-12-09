@@ -28,6 +28,7 @@ import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
 import { ownerStockRoutes } from './routes/ownerStock.ts';
+import { ownerReservationRoutes } from './routes/ownerReservations.ts';
 import { touchMenu } from './venues/menuVersion.ts';
 import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
@@ -246,6 +247,7 @@ export function createApp(deps: {
   if (deps.owner) app.route('/', ownerLinkRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerChannelRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerStockRoutes(deps.owner));
+  if (deps.owner) app.route('/', ownerReservationRoutes(deps.owner));
   if (deps.owner && deps.connectorsEnabled)
     app.route('/', chowdeckWebhookRoutes({ ...deps.owner, log: deps.log }));
   if (deps.owner) app.route('/', ownerOrderEntryRoutes(deps.owner));

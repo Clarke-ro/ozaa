@@ -134,6 +134,13 @@
       "when": 1796819411896,
       "tag": "0018_table_area_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796820944945,
+      "tag": "0019_reservations",
+      "breakpoints": true
     }
   ]
 }
