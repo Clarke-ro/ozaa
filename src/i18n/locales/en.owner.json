@@ -956,12 +956,11 @@
       "other": "Asked for something else"
     },
     "plan": {
-      "title": "Manage tables",
       "areas": "Areas",
       "noArea": "No area",
       "show": "Show",
       "listTab": "Tables",
-      "planTab": "Floor plan",
+      "planTab": "Floor",
       "tab": {
         "all": "All",
         "onDine": "On Dine"
@@ -980,7 +979,7 @@
         "calling": "Calling",
         "bill": "Bill"
       },
-      "needsYou": "Calling or bill",
+      "needsYou": "Needs you",
       "people_one": "{{count}} person",
       "people_other": "{{count}} people"
     }

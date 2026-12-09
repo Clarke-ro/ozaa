@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { FloorTable } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { FilterChips } from '@/ui/FilterChips';
-import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { NO_AREA, areaTabsOf, inArea } from './areaTabs';
 import { partyOf, seatsToDraw, tableShape } from './chairLayout';
+import { useOwnerLayout } from '../../../chrome/layout';
 import { Legend } from './Legend';
 import { PlanTable } from './PlanTable';
 import { planRows } from './planRows';
@@ -18,7 +18,7 @@ const FOUR_FROM = 640;
 const GAP = 16;
 
 /**
- * "Manage tables" from Clarke's picture: area tabs, the legend, then every table of that area on
+ * The floor plan from Clarke's picture: area tabs, the legend, then every table of that area on
  * a white card, laid out in rows like the picture (a big table takes two spots). Tables are placed
  * in table order; there is no dragging.
  */
@@ -39,6 +39,7 @@ export function FloorPlan({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { wide } = useOwnerLayout();
   const tabs = areaTabsOf(tables);
   const [chosen, setChosen] = useState<string | null>(null);
   // The first area until the owner picks one; none when the venue has no areas.
@@ -53,23 +54,20 @@ export function FloorPlan({
 
   return (
     <View style={styles.stack}>
-      <View style={styles.head}>
-        <Text variant="title" accessibilityRole="header">
-          {t('ownerFloor.plan.title')}
-        </Text>
-        {tabs.length > 1 && area ? (
-          <FilterChips
-            label={t('ownerFloor.plan.areas')}
-            value={area}
-            onChange={setChosen}
-            items={tabs.map((id) => ({
-              id,
-              label: id === NO_AREA ? t('ownerFloor.plan.noArea') : id,
-            }))}
-          />
-        ) : null}
-      </View>
-      <Legend />
+      {/* The area chips lead, with no heading before them (Clarke, 9 Dec 2026): the page title
+          already says Floor. */}
+      {tabs.length > 1 && area ? (
+        <FilterChips
+          label={t('ownerFloor.plan.areas')}
+          value={area}
+          onChange={setChosen}
+          items={tabs.map((id) => ({
+            id,
+            label: id === NO_AREA ? t('ownerFloor.plan.noArea') : id,
+          }))}
+        />
+      ) : null}
+      <Legend compact={!wide} />
       <View
         style={[styles.canvas, { backgroundColor: theme.surface, borderColor: theme.line }]}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width - PAD * 2)}
@@ -110,13 +108,6 @@ const PAD = 24;
 
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[4] },
-  head: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: tokens.space[3],
-  },
   canvas: {
     borderRadius: tokens.owner.controls.cardRadius,
     borderWidth: 1,

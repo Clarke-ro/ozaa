@@ -13,12 +13,11 @@ import { POLL_MS } from '@/lib/polling';
 import { reservationSettingsOf } from '@/lib/reservations';
 import { useNow } from '@/lib/useNow';
 import { tokens } from '@/theme/tokens';
-import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { ticketAge } from '../../desk/ops';
-import { EmptyCard } from '../../kit';
+import { EmptyCard, Segmented } from '../../kit';
 import { useWaiterCalls } from '../calls/useWaiterCalls';
 import { MarkPaidSheet } from '../orders/MarkPaidSheet';
 import { useVenuePay } from '../orders/useVenuePay';
@@ -39,7 +38,7 @@ type View_ = 'list' | 'plan';
 
 /**
  * The Tables page, laid out like Clarke's picture (9 Dec 2026, BUILD.md 9b.3): the list of tables
- * on the left, "Manage tables" with area tabs, a legend and the floor plan on the right. On a
+ * on the left; area tabs, a legend and the floor plan on the right. On a
  * phone the two halves are tabs. Tapping a table, in either, opens its bill in a sheet.
  */
 export function FloorScreen() {
@@ -117,13 +116,15 @@ export function FloorScreen() {
     <OwnerPage
       width="wide"
       title={t('owner.floor')}
-      tabs={
+      // Phones (Clarke, 9 Dec 2026): the Tables | Floor switch sits in the header, on the title's
+      // line. Wide screens show both halves side by side, as in his picture.
+      action={
         !wide && items.length > 0 ? (
-          <PageTabs<View_>
+          <Segmented<View_>
             label={t('ownerFloor.plan.show')}
             value={half}
             onChange={setHalf}
-            tabs={[
+            options={[
               { id: 'list', label: t('ownerFloor.plan.listTab') },
               { id: 'plan', label: t('ownerFloor.plan.planTab') },
             ]}

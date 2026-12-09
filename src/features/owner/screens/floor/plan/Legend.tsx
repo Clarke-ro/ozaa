@@ -7,24 +7,27 @@ import { useTheme } from '@/ui/theme';
 
 const LOOKS: readonly PlanTone[] = ['available', 'reserved', 'onDine'];
 
-/** The picture's legend (a dot and a word per colour), plus what the bell badge means. */
-export function Legend() {
+/**
+ * The picture's legend (a dot and a word per colour), plus what the bell badge means. Phones
+ * (Clarke, 9 Dec 2026): all four on one line, in smaller words.
+ */
+export function Legend({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const alert = STATUS_TONES[theme.scheme].alert;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, compact && styles.oneLine]}>
       {LOOKS.map((look) => (
         <View key={look} style={styles.item}>
           <View style={[styles.dot, { backgroundColor: PLAN_TONES[theme.scheme][look].chair }]} />
-          <Text variant="body" style={{ color: theme.muted }}>
+          <Text variant={compact ? 'caption' : 'body'} style={{ color: theme.muted }}>
             {t(`ownerFloor.plan.look.${look}`)}
           </Text>
         </View>
       ))}
       <View style={styles.item}>
-        <Bell size={14} color={alert.line} strokeWidth={2.25} />
-        <Text variant="body" style={{ color: theme.muted }}>
+        <Bell size={compact ? 12 : 14} color={alert.line} strokeWidth={2.25} />
+        <Text variant={compact ? 'caption' : 'body'} style={{ color: theme.muted }}>
           {t('ownerFloor.plan.needsYou')}
         </Text>
       </View>
@@ -34,6 +37,7 @@ export function Legend() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 6 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  oneLine: { flexWrap: 'nowrap', columnGap: 12, justifyContent: 'space-between' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
