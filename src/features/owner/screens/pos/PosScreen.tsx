@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,6 @@ import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
-import { useOwnerPrefs } from '../../data/ownerPrefs';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
@@ -45,14 +44,6 @@ export function PosScreen() {
   const { wide, desktop } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const data = usePosData(venueId);
-  // The register needs the room for dishes: fold the sidebar to icons while it is open, and put
-  // it back on the way out unless staff opened it again here (Clarke, 8 Dec 2026).
-  useEffect(() => {
-    const prefs = useOwnerPrefs.getState();
-    if (prefs.sidebarCollapsed) return;
-    prefs.setSidebarCollapsed(true);
-    return () => useOwnerPrefs.getState().setSidebarCollapsed(false);
-  }, []);
   const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
@@ -206,8 +197,8 @@ export function PosScreen() {
                   description={t('ownerPos.noDishesBody')}
                 />
               ) : (
-                // With the sidebar folded and no order panel, the dishes take the room.
-                <CardGrid columns={lines.length === 0 ? (desktop ? 6 : 4) : desktop ? 4 : 3}>
+                // Without the order panel the dishes take its room: one more tile a row.
+                <CardGrid columns={(desktop ? 4 : 3) + (lines.length === 0 ? 1 : 0)}>
                   {tiles}
                 </CardGrid>
               )}
