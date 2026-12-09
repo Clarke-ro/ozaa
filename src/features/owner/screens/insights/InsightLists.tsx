@@ -1,8 +1,6 @@
-import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Frown, Meh, Smile, type LucideIcon } from 'lucide-react-native';
 import type { InsightsReport } from '@/lib/api/types';
 import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
@@ -14,16 +12,14 @@ import { useOwnerSession } from '@/features/session';
 import { ownerKeys } from '../../data/keys';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { TitledSection } from '../../kit';
+import { otherColor, Panel, shares, ShareBar, ShareLegend } from '../../kit';
 import { moodTotals } from './insightsModel';
 
 type Props = { report: InsightsReport; style?: object };
 
-/** A row with a label, a figure on the right and a thin bar under them (canvas lists). */
+/** A dish row: its photo, name, how many were ordered and a thin bar (canvas lists). */
 function BarRow({
   photo,
-  icon: Icon,
-  iconInk,
   label,
   value,
   share,
@@ -32,8 +28,6 @@ function BarRow({
 }: {
   /** A dish photo on the left (canvas "Most viewed dishes"). */
   photo?: string | null;
-  icon?: LucideIcon;
-  iconInk?: string;
   label: string;
   value: string;
   share: number;
@@ -52,7 +46,6 @@ function BarRow({
           {photo ? <VenueImage url={photo} alt={label} style={StyleSheet.absoluteFill} /> : null}
         </View>
       ) : null}
-      {Icon ? <Icon size={20} color={iconInk ?? theme.muted} /> : null}
       <View style={styles.flex}>
         <View style={styles.top}>
           <Text style={[styles.name, styles.flex]} numberOfLines={1}>
@@ -93,62 +86,72 @@ export function TopDishesList({ report: r, style }: Props) {
   const top = [...r.topItems].sort((a, b) => b.count - a.count).slice(0, 5);
   const most = Math.max(1, ...top.map((d) => d.count));
   return (
-    <TitledSection title={t('ownerInsights.topDishes')} style={style} cardStyle={styles.listCard}>
+    <Panel title={t('ownerInsights.topDishes')} style={style}>
       {top.length === 0 ? (
-        <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
+        <Text variant="body" style={{ color: theme.muted }}>
           {t('ownerDash.noTrend')}
         </Text>
       ) : (
-        top.map((d, i) => (
-          <BarRow
-            key={d.name}
-            first={i === 0}
-            photo={photoOf(d.name)}
-            label={d.name}
-            value={t('ownerInsights.ordered', { count: d.count })}
-            share={(d.count / most) * 100}
-            ink={theme.fill}
-          />
-        ))
+        // Its own View, so the card's gap doesn't open up between the rows.
+        <View>
+          {top.map((d, i) => (
+            <BarRow
+              key={d.name}
+              first={i === 0}
+              photo={photoOf(d.name)}
+              label={d.name}
+              value={t('ownerInsights.ordered', { count: d.count })}
+              share={(d.count / most) * 100}
+              ink={theme.fill}
+            />
+          ))}
+        </View>
       )}
-    </TitledSection>
+    </Panel>
   );
 }
 
-/** How guests felt in their notes, one row per mood, and a way to read them. */
+/**
+ * How guests felt in their notes, as Sales' bar in pieces and its key: happy in green, so-so in
+ * grey and unhappy in red. Then a way to read the notes.
+ */
 export function MoodList({ report: r, style }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const tones = STATUS_TONES[theme.scheme];
   const mood = moodTotals(r);
-  const total = mood.positive + mood.neutral + mood.negative;
-  const rows = [
-    { key: 'positive', icon: Smile, ink: tones.success.line, count: mood.positive },
-    { key: 'neutral', icon: Meh, ink: theme.meta, count: mood.neutral },
-    { key: 'negative', icon: Frown, ink: tones.alert.line, count: mood.negative },
+  const parts = [
+    {
+      key: 'positive',
+      count: mood.positive,
+      color: { swatch: tones.success.line, ink: theme.success },
+    },
+    { key: 'neutral', count: mood.neutral, color: otherColor(theme) },
+    {
+      key: 'negative',
+      count: mood.negative,
+      color: { swatch: tones.alert.line, ink: theme.error },
+    },
   ] as const;
+  const percents = shares(parts.map((p) => p.count));
+  const rows = parts.map((p, i) => ({
+    key: p.key,
+    label: t(`ownerFeedback.mood.${p.key}`),
+    value: t('ownerInsights.notesCount', { count: p.count }),
+    percent: percents[i] ?? 0,
+    color: p.color,
+  }));
   return (
-    <TitledSection title={t('ownerInsights.mood')} style={style} cardStyle={styles.moodCard}>
-      {total === 0 ? (
-        <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
+    <Panel title={t('ownerInsights.mood')} style={style}>
+      {parts.every((p) => p.count === 0) ? (
+        <Text variant="body" style={{ color: theme.muted }}>
           {t('ownerDash.noTrend')}
         </Text>
       ) : (
         <>
-          {rows.map((row, i) => (
-            <Fragment key={row.key}>
-              <BarRow
-                first={i === 0}
-                icon={row.icon}
-                iconInk={row.ink}
-                label={t(`ownerFeedback.mood.${row.key}`)}
-                value={t('ownerInsights.notesCount', { count: row.count })}
-                share={(row.count / total) * 100}
-                ink={row.ink}
-              />
-            </Fragment>
-          ))}
+          <ShareBar rows={rows} />
+          <ShareLegend rows={rows} />
           <Button
             label={t('ownerInsights.readNotes')}
             tone="secondary"
@@ -157,21 +160,11 @@ export function MoodList({ report: r, style }: Props) {
           />
         </>
       )}
-    </TitledSection>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  listCard: {
-    paddingTop: 4,
-    paddingBottom: 8,
-    paddingHorizontal: tokens.owner.controls.cardPadding,
-  },
-  moodCard: {
-    paddingTop: 4,
-    paddingBottom: 16,
-    paddingHorizontal: tokens.owner.controls.cardPadding,
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   thumb: { width: 48, height: 48, borderRadius: 10, overflow: 'hidden' },
   flex: { flex: 1, minWidth: 0, gap: 6 },
@@ -180,6 +173,5 @@ const styles = StyleSheet.create({
   value: { fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
-  empty: { paddingVertical: tokens.space[4] },
-  more: { marginTop: tokens.space[2], minHeight: 44 },
+  more: { minHeight: 44 },
 });

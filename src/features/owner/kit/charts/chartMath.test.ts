@@ -1,4 +1,4 @@
-import { niceScale, smoothPath } from './chartMath';
+import { labelEvery, niceScale, shares, smoothPath } from './chartMath';
 
 describe('niceScale', () => {
   it('rounds the top up to a tidy step, with a tick for each step', () => {
@@ -29,5 +29,26 @@ describe('smoothPath', () => {
   });
   it('draws nothing for no points', () => {
     expect(smoothPath([])).toBe('');
+  });
+});
+
+describe('shares', () => {
+  it('gives whole percents that add up to exactly 100', () => {
+    const out = shares([1, 1, 1]);
+    expect(out.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(out).toEqual([34, 33, 33]);
+  });
+  it('gives zeros when there is nothing', () => {
+    expect(shares([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe('labelEvery', () => {
+  it('names every bar when there are twelve or fewer', () => {
+    expect(labelEvery(12)).toBe(1);
+  });
+  it('names about eight when there are more, so labels never collide', () => {
+    expect(labelEvery(24)).toBe(3);
+    expect(labelEvery(13)).toBe(2);
   });
 });

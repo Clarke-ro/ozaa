@@ -5,9 +5,8 @@ import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { ColumnChart } from '../../kit';
+import { ColumnChart, Panel } from '../../kit';
 import { shortMoney } from '../insights/insightsModel';
-import { Panel } from './Panel';
 import { weekdayAverages } from './overviewModel';
 
 // 5 Jan 2026 is a Monday: the seven days after it give the weekday names in the owner's language.

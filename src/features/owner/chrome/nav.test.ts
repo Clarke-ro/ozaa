@@ -38,7 +38,7 @@ test('a waiter sees the floor, tickets and calls, and not payouts', () => {
 test('a manager sees the venue tools except payouts and staff', () => {
   const ids = navFor('manager').map((item) => item.id);
   expect(ids).toContain('menu');
-  expect(ids).toContain('insights');
+  expect(ids).toContain('analytics');
   expect(ids).not.toContain('payments');
   expect(ids).not.toContain('staff');
 });
@@ -184,7 +184,8 @@ describe('sidebar groups', () => {
     expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
     // The kitchen display (Phase 9), then Stock (Phase 8), sit after Calls.
     expect(byGroup.service).toEqual(['floor', 'calls', 'kitchen', 'stock', 'scan', 'tables']);
-    expect(byGroup.growth).toEqual(['sales', 'insights', 'promos', 'links', 'notice']);
+    // Sales and Insights are one Analytics page with two tabs (Clarke, 8 Dec 2026).
+    expect(byGroup.growth).toEqual(['analytics', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
     expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
@@ -289,4 +290,13 @@ test('setup is a focused flow: no tab bar or sidebar, on any screen size', () =>
   expect(isFocused('/owner/kitchen')).toBe(true);
   expect(isFocused('/owner')).toBe(false);
   expect(isFocused('/owner/integrations')).toBe(false);
+});
+
+test('the old Sales and Insights links open Analytics, for whoever may see it', () => {
+  for (const path of ['/owner/sales', '/owner/insights']) {
+    expect(canOpen('owner', path)).toBe(true);
+    expect(canOpen('manager', path)).toBe(true);
+    expect(canOpen('waiter', path)).toBe(false);
+  }
+  expect(canOpen('waiter', '/owner/analytics')).toBe(false);
 });
