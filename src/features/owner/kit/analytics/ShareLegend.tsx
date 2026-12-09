@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import type { ChartColor } from '../../kit';
+import type { ChartColor } from '../charts';
 
 export type LegendRow = {
   key: string;

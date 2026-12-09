@@ -12,7 +12,7 @@ import { fontFamily, useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
 import { agoLabel } from '../notifications/agoLabel';
 import { mergeActivity, type Activity } from './activityModel';
-import { Panel } from './Panel';
+import { Panel } from '../../kit';
 
 const ROWS = 5;
 const ICONS = { order: ShoppingBag, call: BellRing, review: Star } as const;

@@ -17,7 +17,7 @@ export type OwnerNavId =
   | 'tables'
   | 'branding'
   | 'staff'
-  | 'insights'
+  | 'analytics'
   | 'setup'
   | 'stock'
   | 'kitchen'
@@ -34,8 +34,7 @@ export type OwnerNavId =
   | 'promos'
   | 'integrations'
   | 'billing'
-  | 'ordering'
-  | 'sales';
+  | 'ordering';
 
 // The sidebar groups, top to bottom. `personal` (your profile and settings) isn't in the list:
 // it sits behind the owner button at the bottom of the sidebar, and in More on a phone.
@@ -109,8 +108,8 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     group: 'service',
   },
   { id: 'tables', href: '/owner/tables', roles: DESK, group: 'service' },
-  { id: 'sales', href: '/owner/sales', roles: DESK, group: 'growth' },
-  { id: 'insights', href: '/owner/insights', roles: DESK, group: 'growth' },
+  // Sales (money) and Insights (guests) as one page with two tabs (Clarke, 8 Dec 2026).
+  { id: 'analytics', href: '/owner/analytics', roles: DESK, group: 'growth' },
   { id: 'promos', href: '/owner/promos', roles: DESK, group: 'growth' },
   { id: 'links', href: '/owner/links', roles: DESK, group: 'growth' },
   { id: 'notice', href: '/owner/notice', roles: DESK, group: 'growth' },
@@ -247,6 +246,9 @@ const MOVED: Readonly<Record<string, string>> = {
   '/owner/payments': '/owner/integrations',
   // Sections are edited on the Menu page (canvas redesign).
   '/owner/categories': '/owner/menu',
+  // Sales and Insights became the two tabs of Analytics (Clarke, 8 Dec 2026).
+  '/owner/sales': '/owner/analytics',
+  '/owner/insights': '/owner/analytics',
 };
 
 export function canOpen(role: StaffRole, pathname: string): boolean {

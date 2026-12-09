@@ -1,4 +1,6 @@
-import { InsightsScreen } from '@/features/owner/screens/insights/InsightsScreen';
+import { Redirect } from 'expo-router';
+
+// Insights is the Guests tab of Analytics now (Clarke, 8 Dec 2026). Old links land there.
 export default function Route() {
-  return <InsightsScreen />;
+  return <Redirect href="/owner/analytics?tab=guests" />;
 }

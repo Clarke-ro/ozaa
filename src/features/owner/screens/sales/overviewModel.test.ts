@@ -1,11 +1,4 @@
-import {
-  cancelRate,
-  dishParts,
-  monthTotals,
-  shares,
-  weekdayAverages,
-  yearWindows,
-} from './overviewModel';
+import { cancelRate, dishParts, monthTotals, weekdayAverages, yearWindows } from './overviewModel';
 
 describe('monthTotals', () => {
   it('adds each day of the year into its month and skips other years', () => {
@@ -20,17 +13,6 @@ describe('monthTotals', () => {
     expect(months[0]).toBe(150);
     expect(months[11]).toBe(7);
     expect(months.slice(1, 11).every((m) => m === 0)).toBe(true);
-  });
-});
-
-describe('shares', () => {
-  it('gives whole percents that add up to exactly 100', () => {
-    const out = shares([1, 1, 1]);
-    expect(out.reduce((a, b) => a + b, 0)).toBe(100);
-    expect(out).toEqual([34, 33, 33]);
-  });
-  it('gives zeros when there is nothing', () => {
-    expect(shares([0, 0])).toEqual([0, 0]);
   });
 });
 

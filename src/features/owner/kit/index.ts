@@ -11,6 +11,7 @@ export { StatTile } from './StatTile';
 export { StatusPill, type PillTone } from './StatusPill';
 export { Toggle } from '@/ui/Toggle';
 export { ToastHost, toast } from './Toast';
+export * from './analytics';
 export * from './charts';
 export { Segmented } from './Segmented';
 export { PhotoField } from './PhotoField';

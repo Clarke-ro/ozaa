@@ -4,7 +4,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
-import { cardStyle } from '../../kit';
+import { cardStyle } from '../cardStyle';
 
 /**
  * A white card with its title inside, top left, and a small control on the right (Clarke's
