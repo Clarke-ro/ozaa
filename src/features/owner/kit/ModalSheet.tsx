@@ -43,8 +43,8 @@ export interface ModalSheetProps {
 
 // On a tablet or desktop a full-screen form would stretch edge to edge, so it becomes a large centred panel.
 const WIDE = 840;
-// A drawer is wide enough for a dish form's two-column rows.
-const DRAWER_WIDTH = 560;
+// A drawer reaches well into the page, so a dish form has room (Clarke, 9 Dec 2026: further in).
+const DRAWER_WIDTH = 720;
 // iOS's sheet curve: quick to start, long gentle landing, never an ease-in.
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
 
@@ -70,6 +70,8 @@ export function ModalSheet({
   // Phones: a short sheet rises from the bottom edge, in thumb reach, like an iOS sheet. Wider
   // screens keep the centred panel.
   const bottom = !full && width < WIDE;
+  // On phones a drawer is pulled up to just under the status bar (Clarke, 9 Dec 2026).
+  const tall = drawer === true && bottom;
 
   const header = (
     <View
@@ -97,7 +99,8 @@ export function ModalSheet({
         onPress={onClose}
         style={({ pressed }) => [
           styles.close,
-          { backgroundColor: pressed ? theme.line : theme.wash },
+          // On a drawer's page colour the grey wash would vanish, so it is white there.
+          { backgroundColor: pressed ? theme.line : drawer ? theme.surface : theme.wash },
         ]}
       >
         <X size={20} color={theme.text} />
@@ -160,6 +163,7 @@ export function ModalSheet({
           styles.backdrop,
           bottom && styles.backdropBottom,
           side && styles.backdropSide,
+          tall && { paddingTop: insets.top + tokens.space[3] },
           { backgroundColor: theme.scrim },
         ]}
       >
@@ -181,7 +185,7 @@ export function ModalSheet({
           }
           style={[
             styles.holder,
-            side && styles.holderSide,
+            (side || tall) && styles.holderSide,
             { maxWidth: bottom ? undefined : side ? DRAWER_WIDTH : fullScreen ? 720 : maxWidth },
           ]}
         >
@@ -192,7 +196,10 @@ export function ModalSheet({
               styles.card,
               bottom && styles.cardBottom,
               side && styles.cardSide,
-              { backgroundColor: theme.surface, borderColor: theme.line },
+              tall && styles.cardTall,
+              // A drawer is a page of its own, so it takes the page colour, with white fields on it
+              // (Clarke, 9 Dec 2026); other sheets stay white.
+              { backgroundColor: drawer ? theme.bg : theme.surface, borderColor: theme.line },
             ]}
           >
             {body}
@@ -240,6 +247,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 20,
     borderRightWidth: 0,
   },
+  cardTall: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

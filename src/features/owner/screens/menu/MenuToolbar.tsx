@@ -38,6 +38,7 @@ export function MenuToolbar({
     <RowMenu
       label={t('ownerMenu.moreActions')}
       icon={MenuIcon}
+      header
       actions={[
         { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
         { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },

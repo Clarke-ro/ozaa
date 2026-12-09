@@ -20,11 +20,17 @@ export function RowMenu({
   label,
   actions,
   icon: Icon = EllipsisVertical,
+  header,
 }: {
   label: string;
   actions: RowAction[];
   /** The button's icon: ⋮ by default; Menu's header uses ☰ (Clarke, 9 Dec 2026). */
   icon?: LucideIcon;
+  /**
+   * In a page header: as tall as the header buttons beside it (40 px), white with a grey edge like
+   * them (Clarke, 9 Dec 2026: the ☰ was smaller than View menu).
+   */
+  header?: boolean;
 }) {
   const theme = useTheme();
   const { anchor, at, open, close } = useAnchoredMenu();
@@ -39,10 +45,18 @@ export function RowMenu({
         onPress={open}
         style={({ pressed }) => [
           styles.button,
-          { backgroundColor: pressed ? theme.line : theme.wash },
+          header
+            ? [
+                styles.header,
+                {
+                  borderColor: theme.line,
+                  backgroundColor: pressed ? theme.wash : theme.surface,
+                },
+              ]
+            : { backgroundColor: pressed ? theme.line : theme.wash },
         ]}
       >
-        <Icon size={18} color={theme.text} />
+        <Icon size={header ? 20 : 18} color={theme.text} />
       </Pressable>
       <AnchoredMenu at={at} onClose={close} label={label} width={MENU_WIDTH}>
         {actions.map(({ label: name, icon: Icon, onPress, destructive, disabled }) => {
@@ -79,6 +93,13 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Matches the slim header buttons (Button with SlimButtons): 40 px, 1 px edge, 8 px corners.
+  header: {
+    width: 40,
+    height: 40,
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
   },
   item: {
     flexDirection: 'row',
