@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
-  TextInput,
   View,
   useWindowDimensions,
   type TextInputProps,
 } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -34,7 +34,7 @@ export function InputRow({
         <Text variant="body" style={stacked ? undefined : styles.label}>
           {label}
         </Text>
-        <TextInput
+        <TextField
           accessibilityLabel={label}
           placeholderTextColor={theme.meta}
           multiline={multiline}
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: tokens.space[3],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   multi: {
     minHeight: 72,

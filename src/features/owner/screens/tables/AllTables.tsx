@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Download, Nfc, Printer } from 'lucide-react-native';
+import { Download, Nfc, Pencil, Printer } from 'lucide-react-native';
 import type { Table } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -24,6 +24,7 @@ export function AllTables({
   onPrint,
   onDownload,
   onNfc,
+  onEdit,
 }: {
   tables: Table[];
   styleLabel: string;
@@ -33,6 +34,8 @@ export function AllTables({
   onPrint: (table: Table) => void;
   onDownload: (table: Table) => void;
   onNfc: (table: Table) => void;
+  /** Owners and managers: change the name, area and seats. Missing for other roles. */
+  onEdit?: (table: Table) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -57,9 +60,29 @@ export function AllTables({
               {renderCard(table, cell)}
             </View>
             <View style={styles.foot}>
-              <Text style={styles.name} numberOfLines={1}>
-                {name(table)}
-              </Text>
+              <View style={styles.names}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {name(table)}
+                </Text>
+                {table.area || table.seats ? (
+                  <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
+                    {[
+                      table.area,
+                      table.seats ? t('ownerTables.seats', { count: table.seats }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                ) : null}
+              </View>
+              {onEdit ? (
+                <IconAction
+                  icon={Pencil}
+                  label={t('ownerTables.edit.one', { name: name(table) })}
+                  onPress={() => onEdit(table)}
+                  compact
+                />
+              ) : null}
               {canPrint ? (
                 <>
                   <IconAction
@@ -104,5 +127,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flex: 1, fontSize: 15, fontFamily: fontFamily.strong },
+  names: { flex: 1 },
+  name: { fontSize: 15, fontFamily: fontFamily.strong },
 });

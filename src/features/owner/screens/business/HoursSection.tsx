@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -41,7 +42,7 @@ export function HoursSection({ venue }: { venue: VenueSettings }) {
     else setBad(result.day);
   };
   const time = (i: number, key: 'opens' | 'closes', label: string) => (
-    <TextInput
+    <TextField
       accessibilityLabel={`${t(`ownerBusiness.dayFull.${i}`)}, ${label}`}
       value={days[i]?.[key]}
       placeholder={key === 'opens' ? '11:00' : '22:00'}

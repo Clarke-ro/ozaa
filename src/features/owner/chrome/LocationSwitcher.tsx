@@ -230,11 +230,11 @@ const styles = StyleSheet.create({
     minHeight: tokens.touchTarget,
     maxWidth: 220,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: StyleSheet.hairlineWidth,
   },
   chipCopy: { flexShrink: 1 },
-  // The header pill: one 40 px line, 16 px before the name, 12 px after the arrow.
+  // The header button: one 40 px line, 16 px before the name, 12 px after the arrow.
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,13 +243,13 @@ const styles = StyleSheet.create({
     height: 40,
     paddingLeft: tokens.space[4],
     paddingRight: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
   pillCopy: { flexShrink: 1, minWidth: 0 },
   initial: { alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: tokens.type.caption.size + 1 },
-  // One card holds the menu; inside it each location is a pill the size of the location button.
+  // One card holds the menu; inside it each location is a row the size of the location button.
   menu: {
     position: 'absolute',
     gap: tokens.space[2],
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     gap: tokens.space[2],
     minHeight: tokens.touchTarget,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: StyleSheet.hairlineWidth,
   },
   optionCopy: { flex: 1, gap: 2 },

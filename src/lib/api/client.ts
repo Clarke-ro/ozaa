@@ -57,6 +57,10 @@ import type {
   StaffRole,
   StaffUser,
   Table,
+  TablePatch,
+  Reservation,
+  ReservationInput,
+  ReservationPatch,
   ThemeInput,
   VenuePublic,
   VenueSettings,
@@ -234,6 +238,25 @@ export type ApiClient = {
   ownerDeleteItem(venueId: string, itemId: string): Promise<void>;
   ownerListTables(venueId: string): Promise<{ items: Table[] }>;
   ownerCreateTables(venueId: string, body: { codes: string[] }): Promise<{ items: Table[] }>;
+  ownerUpdateTable(venueId: string, tableId: string, body: TablePatch): Promise<Table>;
+  /** One venue day ("2026-12-09"). Search runs in the app, so a phone never goes in a URL. */
+  ownerListReservations(venueId: string, date: string): Promise<{ items: Reservation[] }>;
+  ownerCreateReservation(
+    venueId: string,
+    body: ReservationInput,
+    call?: Call,
+  ): Promise<Reservation>;
+  ownerUpdateReservation(venueId: string, id: string, body: ReservationPatch): Promise<Reservation>;
+  ownerCancelReservation(venueId: string, id: string): Promise<Reservation>;
+  ownerMarkNoShow(venueId: string, id: string): Promise<Reservation>;
+  ownerSeatReservation(venueId: string, id: string, tableId?: string): Promise<Reservation>;
+  ownerRecordDeposit(
+    venueId: string,
+    id: string,
+    body: { method: ManualPaymentMethod },
+    call?: Call,
+  ): Promise<Reservation>;
+  ownerRefundDeposit(venueId: string, id: string): Promise<Reservation>;
   ownerGetTableQr(
     venueId: string,
     tableId: string,

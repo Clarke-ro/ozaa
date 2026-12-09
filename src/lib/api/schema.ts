@@ -810,6 +810,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/venues/{venueId}/tables/{tableId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a table's label, area or seat count. Owners and managers. */
+        patch: operations["ownerUpdateTable"];
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every booking on one day, in the venue's time zone, earliest first. Owners, managers and waiters.
+         * @description Search by name or phone happens in the app on this list, so a phone number never goes in a URL (Act 843).
+         */
+        get: operations["ownerListReservations"];
+        put?: never;
+        /**
+         * Add a booking. Owners, managers and waiters.
+         * @description The server sets the deposit from the venue's reservation settings (the server amount wins). 409 `table_taken` when the table already has a booking at an overlapping time.
+         */
+        post: operations["ownerCreateReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a booking. Only while it is booked.
+         * @description 409 `not_booked` once it is seated, cancelled or a no-show; 409 `table_taken` on an overlap. The deposit amount does not change.
+         */
+        patch: operations["ownerUpdateReservation"];
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a booking. Only while it is booked. A paid deposit stays paid until staff record a refund. */
+        post: operations["ownerCancelReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The guest did not come. Only while booked, and from 15 minutes after the booking time (409 `too_early`). */
+        post: operations["ownerMarkNoShow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}/seat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The guests have arrived and sit down. The table then shows as seated on the floor.
+         * @description tableId is the table they sit at; missing means the booked table. 422 when neither is set. 409 `table_busy` when someone is already at that table.
+         */
+        post: operations["ownerSeatReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff mark the deposit paid (cash, card machine, bank transfer or MoMo to the merchant number). Owners, managers and waiters.
+         * @description Cravins never holds the money: it goes to the venue as with any manual payment. 409 `deposit_not_due` when there is no deposit or it is already paid. A repeat with the same Idempotency-Key changes nothing.
+         */
+        post: operations["ownerRecordDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/reservations/{reservationId}/deposit/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff record that a paid deposit was given back. Owners and managers.
+         * @description Only records it; staff give the money back the way it came. 409 `deposit_not_paid` unless the deposit is paid.
+         */
+        post: operations["ownerRefundDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/venues/{venueId}/orders": {
         parameters: {
             query?: never;
@@ -2119,6 +2274,7 @@ export interface components {
             whatsappAlerts?: components["schemas"]["GhanaPhone"] | null;
             /** @description True: an order from a table is saved as accepted and goes straight to the kitchen display, with no one at the counter accepting it. Menu-link and outside-channel orders are still accepted by staff. Missing means false. Owner only. */
             tableOrdersToKitchen?: boolean;
+            reservations?: components["schemas"]["ReservationSettings"];
         };
         VenueSettingsPatch: {
             name?: string;
@@ -2155,6 +2311,7 @@ export interface components {
             whatsappAlerts?: components["schemas"]["GhanaPhone"] | null;
             /** @description See VenueSettings.tableOrdersToKitchen. */
             tableOrdersToKitchen?: boolean;
+            reservations?: components["schemas"]["ReservationSettings"];
         };
         Wifi: {
             ssid: string;
@@ -2174,6 +2331,20 @@ export interface components {
              * @example https://cravins.app/mamas-kitchen/t/12
              */
             qrUrl?: string;
+            area?: components["schemas"]["TableArea"];
+            seats?: components["schemas"]["TableSeats"];
+        };
+        /**
+         * @description The part of the room the table is in, as the owner names it (Main Dining, Terrace, Outdoor). Each name is a tab on the Tables page. Null or missing means no area.
+         * @example Terrace
+         */
+        TableArea: string | null;
+        /** @description How many people the table seats. The floor plan draws 5 or more as a wide table. Null or missing means not set yet. */
+        TableSeats: number | null;
+        TablePatch: {
+            label?: string;
+            area?: components["schemas"]["TableArea"];
+            seats?: components["schemas"]["TableSeats"];
         };
         /** @enum {string} */
         Dietary: "vegetarian" | "vegan" | "gluten_free" | "halal" | "spicy";
@@ -3023,6 +3194,98 @@ export interface components {
             since?: string | null;
             /** @description The staff member who looks after this table, if one is set. */
             waiterFirstName?: string | null;
+            area?: components["schemas"]["TableArea"];
+            seats?: components["schemas"]["TableSeats"];
+            /** @description The next booking at this table still to arrive today, or the one seated at it now. The app shows a free table as reserved from the venue's holdMinutes before startsAt. Null or missing: none. */
+            nextBooking?: components["schemas"]["FloorBooking"] | null;
+        };
+        /** @description A booking as the floor sees it. No name or phone: those stay on the reservation (Act 843). */
+        FloorBooking: {
+            reservationId: components["schemas"]["ReservationIdValue"];
+            /** Format: date-time */
+            startsAt: string;
+            partySize: number;
+            /** @enum {string} */
+            status: "booked" | "seated";
+        };
+        ReservationIdValue: string;
+        /**
+         * @description booked can move to seated, cancelled or no_show. Those three are final.
+         * @enum {string}
+         */
+        ReservationStatus: "booked" | "seated" | "cancelled" | "no_show";
+        /** @description A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. They are kept: nothing is deleted on a timer until Clarke sets how long to keep them, alongside the Data Protection Commission registration (9 Dec 2026). */
+        Reservation: {
+            id: components["schemas"]["ReservationIdValue"];
+            /** @description Null means no table chosen yet. */
+            tableId: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            durationMinutes: number;
+            partySize: number;
+            name: string | null;
+            /** @description Optional. Null when the guest gave none. */
+            phone: components["schemas"]["GhanaPhone"] | null;
+            note: string | null;
+            status: components["schemas"]["ReservationStatus"];
+            /** Format: date-time */
+            seatedAt: string | null;
+            deposit: components["schemas"]["ReservationDeposit"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description Set by the server from the venue's settings when the booking is made. Staff mark it paid by hand; it is not taken off the bill. */
+        ReservationDeposit: {
+            amountPesewas: components["schemas"]["Pesewas"];
+            /** @enum {string} */
+            status: "due" | "paid" | "refunded";
+            method: components["schemas"]["ManualPaymentMethod"] | null;
+            /** Format: date-time */
+            paidAt: string | null;
+        };
+        ReservationInput: {
+            /** Format: date-time */
+            startsAt: string;
+            /** @description Missing means the venue's defaultMinutes. */
+            durationMinutes?: number;
+            partySize: number;
+            tableId?: string | null;
+            name: string;
+            phone?: components["schemas"]["GhanaPhone"] | null;
+            note?: string | null;
+        };
+        ReservationPatch: {
+            /** Format: date-time */
+            startsAt?: string;
+            durationMinutes?: number;
+            partySize?: number;
+            tableId?: string | null;
+            name?: string;
+            phone?: components["schemas"]["GhanaPhone"] | null;
+            note?: string | null;
+        };
+        /** @description Settings > Reservations. Missing on a venue means 90 minutes, a 60-minute hold and no deposit. */
+        ReservationSettings: {
+            /**
+             * @description How long a booking keeps its table unless staff change it.
+             * @default 90
+             */
+            defaultMinutes: number;
+            /**
+             * @description How long before a booking its free table shows as reserved.
+             * @default 60
+             */
+            holdMinutes: number;
+            deposit: components["schemas"]["DepositRule"];
+        };
+        /** @description off: no deposit. per_guest: amountPesewas times the party size. per_booking: amountPesewas once. */
+        DepositRule: {
+            /**
+             * @default off
+             * @enum {string}
+             */
+            mode: "off" | "per_guest" | "per_booking";
+            amountPesewas: components["schemas"]["Pesewas"];
         };
         VenueTransaction: {
             id: string;
@@ -3667,6 +3930,7 @@ export interface components {
         IngredientIdParam: string;
         ModifierGroupIdParam: string;
         ChannelKindParam: components["schemas"]["ChannelKind"];
+        ReservationId: components["schemas"]["ReservationIdValue"];
         TableId: string;
         Cursor: string;
     };
@@ -5324,6 +5588,279 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
+        };
+    };
+    ownerUpdateTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                tableId: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TablePatch"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Table"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    ownerListReservations: {
+        parameters: {
+            query: {
+                /** @description The venue's local day, for example 2026-12-09. */
+                date: string;
+            };
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Reservation"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerCreateReservation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    ownerUpdateReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    ownerCancelReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    ownerMarkNoShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    ownerSeatReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    tableId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Seated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    ownerRecordDeposit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    method: components["schemas"]["ManualPaymentMethod"];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    ownerRefundDeposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     ownerListOrders: {

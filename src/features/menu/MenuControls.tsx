@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react-native';
 import type { MenuCategory } from '@/lib/api/types';
@@ -51,6 +53,7 @@ export function MenuControls({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const searching = query.trim().length > 0;
   const tabs = [
     ...(allTab ? [{ id: 'all', label: t('menu.allSections') }] : []),
@@ -71,9 +74,11 @@ export function MenuControls({
       style={[styles.bar, { backgroundColor: background ?? theme.bg, borderColor: theme.line }]}
     >
       {searchOpen && !hideSearch ? (
-        <View style={[styles.search, { backgroundColor: theme.wash }]}>
+        <View style={[styles.search, { backgroundColor: theme.wash }, ring]}>
           <Search size={18} color={theme.muted} />
-          <TextInput
+          <TextField
+            inBox
+            {...focusProps}
             value={query}
             onChangeText={onQuery}
             placeholder={t('menu.searchHint')}

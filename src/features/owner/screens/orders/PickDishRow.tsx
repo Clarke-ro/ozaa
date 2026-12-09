@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     justifyContent: 'center',
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
 });

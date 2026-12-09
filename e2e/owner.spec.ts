@@ -13,7 +13,7 @@ const tabs = [
 // Everything else the owner reaches from More. Previews are labelled "<name>, Preview".
 // The Register preview is off unless PREVIEWS_ENABLED=true; payments are set up in Integrations.
 const moreItems = [
-  ['Floor', 'owner-floor'],
+  ['Manage tables', 'owner-floor'],
   ['Calls', 'owner-calls'],
   ['Scan and stamp', 'owner-scan'],
   ['QR codes and links', 'owner-tables'],
@@ -23,7 +23,6 @@ const moreItems = [
   ['Custom links', 'owner-links'],
   ['Feedback', 'owner-feedback'],
   ['Reviews', 'owner-reviews'],
-  ['Insights', 'owner-insights'],
   ['Staff', 'owner-staff'],
   ['Scanner devices', 'owner-devices'],
   ['Business and locations', 'owner-business'],
@@ -34,7 +33,8 @@ const moreItems = [
   ['Integrations', 'owner-integrations'],
   ['Billing', 'owner-billing'],
   ['Ordering', 'owner-ordering'],
-  ['Sales', 'owner-sales'],
+  ['Reservations', 'owner-reservations'],
+  ['Analytics', 'owner-analytics'],
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
@@ -44,6 +44,7 @@ const settingsTabs: Record<string, string> = {
   Branding: 'Branding',
   Services: 'Services',
   Ordering: 'Ordering',
+  Reservations: 'Reservations',
   'Social links': 'Socials',
   Staff: 'Staff',
   'Scanner devices': 'Devices',

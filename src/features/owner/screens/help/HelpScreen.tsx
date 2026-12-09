@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
@@ -14,6 +16,7 @@ import { StillStuck } from './StillStuck';
 /** Answers to common questions, grouped and searchable, then a way to reach us. */
 export function HelpScreen() {
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -24,9 +27,13 @@ export function HelpScreen() {
   return (
     <OwnerPage title={t('ownerChrome.help')}>
       <View style={styles.stack}>
-        <View style={[styles.search, { borderColor: theme.line, backgroundColor: theme.surface }]}>
+        <View
+          style={[styles.search, { borderColor: theme.line, backgroundColor: theme.surface }, ring]}
+        >
           <Search size={16} color={theme.meta} />
-          <TextInput
+          <TextField
+            inBox
+            {...focusProps}
             accessibilityLabel={t('ownerHelp.search')}
             placeholder={t('ownerHelp.search')}
             placeholderTextColor={theme.meta}
@@ -78,7 +85,7 @@ const styles = StyleSheet.create({
     minHeight: tokens.owner.controls.height,
     paddingHorizontal: tokens.space[4],
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
   },
   input: { flex: 1, minHeight: 40, fontFamily: fontFamily.regular, fontSize: 15, padding: 0 },
   list: { padding: 0, overflow: 'hidden' },

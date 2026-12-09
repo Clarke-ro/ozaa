@@ -6,9 +6,10 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, ownerAuth, setAccessToken } from '@/lib/api';
@@ -52,6 +53,7 @@ export function OwnerLogin() {
 // they read the outer theme, and in dark mode the text took dark colours on a light card.
 function LoginForm() {
   const theme = useTheme();
+  const phoneFocus = useFocusRing();
   const styles = useStyles();
   const { t } = useTranslation();
   const router = useRouter();
@@ -162,7 +164,7 @@ function LoginForm() {
                 <Text variant="caption" style={styles.inputLabel}>
                   {t(byEmail ? 'owner.email' : 'owner.phone')}
                 </Text>
-                <View style={styles.phoneInputWrapper}>
+                <View style={[styles.phoneInputWrapper, phoneFocus.ring]}>
                   {byEmail ? null : (
                     <View style={styles.phonePrefixBadge}>
                       <Text variant="body-strong" style={styles.prefixText}>
@@ -170,7 +172,9 @@ function LoginForm() {
                       </Text>
                     </View>
                   )}
-                  <TextInput
+                  <TextField
+                    inBox
+                    {...phoneFocus.focusProps}
                     accessibilityLabel={t(byEmail ? 'owner.email' : 'owner.phone')}
                     value={phone}
                     onChangeText={setPhone}
@@ -215,7 +219,7 @@ function LoginForm() {
                       </Text>
                     </Pressable>
                   </View>
-                  <TextInput
+                  <TextField
                     accessibilityLabel={t('owner.code')}
                     value={code}
                     onChangeText={setCode}

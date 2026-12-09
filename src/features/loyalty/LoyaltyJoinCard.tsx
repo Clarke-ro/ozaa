@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { DEMO } from '@/lib/demo';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -58,14 +59,14 @@ export function LoyaltyJoinCard({
       <Text variant="body" style={{ color: theme.muted }}>
         {t('loyalty.joinLead', { name: venueName })}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={t('loyalty.firstName')}
         value={firstName}
         onChangeText={onFirstName}
         placeholder={t('loyalty.firstName')}
         style={[styles.input, { borderColor: theme.line, backgroundColor: theme.surface }]}
       />
-      <TextInput
+      <TextField
         accessibilityLabel={t('loyalty.phone')}
         value={phone}
         onChangeText={onPhone}
@@ -73,7 +74,7 @@ export function LoyaltyJoinCard({
         placeholder={t('loyalty.phone')}
         style={[styles.input, { borderColor: theme.line, backgroundColor: theme.surface }]}
       />
-      <TextInput
+      <TextField
         accessibilityLabel={t('loyalty.birthday')}
         value={birthday}
         onChangeText={onBirthday}
@@ -81,7 +82,7 @@ export function LoyaltyJoinCard({
         style={[styles.input, { borderColor: theme.line, backgroundColor: theme.surface }]}
       />
       {sent ? (
-        <TextInput
+        <TextField
           accessibilityLabel={t('loyalty.code')}
           value={code}
           onChangeText={onCode}

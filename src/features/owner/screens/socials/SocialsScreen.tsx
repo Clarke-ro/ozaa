@@ -1,4 +1,5 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -65,7 +66,7 @@ export function SocialsScreen() {
           {Logo ? <Logo /> : null}
           <Text variant="body">{t(`ownerSocials.${key}`)}</Text>
         </View>
-        <TextInput
+        <TextField
           accessibilityLabel={t(`ownerSocials.${key}`)}
           value={draft.value[key]}
           onChangeText={(text) => draft.set(key, text)}

@@ -19,7 +19,7 @@ const SHORTCUTS: readonly OwnerNavId[] = [
   'menu',
   'tables',
   'links',
-  'insights',
+  'analytics',
   'notice',
   'loyalty',
   'feedback',

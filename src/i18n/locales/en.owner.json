@@ -9,7 +9,7 @@
     "sample": "Sample code is 123456.",
     "sampleLogin": "{{venue}} · {{name}} ({{role}})",
     "dashboard": "Overview",
-    "floor": "Floor",
+    "floor": "Manage tables",
     "orders": "Orders",
     "calls": "Calls",
     "menu": "Menu",
@@ -20,7 +20,6 @@
     "tables": "QR codes and links",
     "branding": "Branding",
     "staff": "Staff",
-    "insights": "Insights",
     "setup": "Setup",
     "stock": "Stock",
     "kitchen": "Kitchen",
@@ -121,7 +120,7 @@
     "description": "Description",
     "location": "Location",
     "business": "Business and locations",
-    "emptyFloor": "Add a table to see the floor.",
+    "emptyFloor": "Add a table to see it here.",
     "serviceOrder": "This is the order guests see.",
     "gameTarget": "Game stamp at score",
     "bannerPhoto": "Banner photo",
@@ -211,7 +210,6 @@
       "loyalty": "Stamp card, members and rewards",
       "feedback": "Private notes from guests",
       "reviews": "Ratings and replies",
-      "insights": "Top dishes, busy hours and guest mood",
       "staff": "Who can sign in and what they see",
       "devices": "Phones paired for scanning",
       "business": "Business name and locations",
@@ -230,7 +228,8 @@
       "integrations": "Payments and connected apps",
       "billing": "Your Cravins plan",
       "ordering": "Table orders, pickup and delivery",
-      "sales": "Money, orders and top dishes"
+      "analytics": "Sales, guests and how they come back",
+      "reservations": "Booking length and deposits"
     },
     "alertCalls_one": "1 waiter call is waiting.",
     "alertCalls_other": "{{count}} waiter calls are waiting.",
@@ -257,7 +256,9 @@
       "notStaff": "That email isn't linked to a Cravins venue. Check the spelling, or ask the owner to add you.",
       "unavailable": "Sign-in isn't answering right now. Try again in a minute.",
       "ref": "Reference: {{ref}}"
-    }
+    },
+    "analytics": "Analytics",
+    "reservations": "Reservations"
   },
   "ownerKit": {
     "location": "Location",
@@ -466,6 +467,25 @@
       "again": "Try again",
       "start": "Write tag",
       "waiting": "Hold the NFC tag to the back of your phone and keep it still."
+    },
+    "seats_one": "1 seat",
+    "seats_other": "{{count}} seats",
+    "edit": {
+      "one": "Edit {{name}}",
+      "title": "Edit table",
+      "name": "Name",
+      "area": "Area",
+      "areaHint": "For example Main Dining, Terrace or Outdoor. Each area gets its own tab in Manage tables.",
+      "areaPick": "Areas you already use",
+      "seats": "Seats",
+      "seatsHint": "How many people it seats, 1 to 20. Leave blank if you're not sure.",
+      "save": "Save table",
+      "saved": "Table saved",
+      "err": {
+        "label": "Give the table a name, up to 30 letters.",
+        "area": "Keep the area to 30 letters.",
+        "seats": "Seats must be a whole number from 1 to 20."
+      }
     }
   },
   "ownerFeedback": {
@@ -499,11 +519,22 @@
     "show": "Show"
   },
   "ownerMenu": {
+    "publish": "Publish menu",
+    "viewMenu": "View menu",
+    "unpublish": "Unpublish menu",
+    "confirmUnpublishTitle": "Unpublish your menu?",
+    "confirmUnpublishBody": "Guests will see a page that says the menu isn’t open yet. You can publish it again at any time.",
+    "grid": {
+      "filter": "Filter",
+      "filterTitle": "Show dishes",
+      "show_one": "Show {{count}} dish",
+      "show_other": "Show {{count}} dishes",
+      "reorder": "Reorder dishes"
+    },
     "lead": "What guests see when they scan",
     "moreActions": "More menu actions",
     "addHere": "Add a dish here",
     "editSectionShort": "Edit section",
-    "addFirst": "Add the first dish",
     "noSection": "No section",
     "noMatchBody": "Change the search or the filter to see more dishes.",
     "showAll": "Show all dishes",
@@ -531,8 +562,6 @@
     "moveUpShort": "Move up",
     "moveDownShort": "Move down",
     "hidden": "Hidden",
-    "dishCount_one": "1 dish",
-    "dishCount_other": "{{count}} dishes",
     "noSections": "No sections yet",
     "noSectionsBody": "Start with a section such as Mains or Drinks, then add dishes to it.",
     "noDishes": "No dishes here yet",
@@ -657,39 +686,19 @@
     "left_one": "{{count}} left",
     "left_other": "{{count}} left",
     "live": {
-      "mode": "How to edit the menu",
-      "list": "List",
-      "phone": "Your guest menu, as guests see it",
       "reorder": "Reorder dishes in {{name}}",
       "reorderTitle": "Order of {{name}}",
       "reorderLead": "Drag a dish by its handle. Guests see this order when Dish order is set to Your order.",
-      "hiddenDish": "Hidden from guests",
-      "addTo": "Add a dish to {{name}}",
-      "link": "Your live menu",
-      "view": "View menu",
       "published": "Menu is published",
-      "publishedOn": "Guests can see your menu and order.",
-      "publishedOff": "Hidden. Guests see a page that says the menu isn’t open yet.",
-      "online": "Online ordering",
-      "walkIn": "Walk-in",
-      "walkInPhone": "Your table page, as walk-in guests see it",
-      "backToTable": "Back to the table page",
-      "walkInTitle": "Walk-in guests",
-      "walkInBody": "Guests at a table scan its QR code and land on this page. Tap Menu in the preview to edit the dine-in menu.",
-      "editServices": "Edit services",
-      "tableCodes": "Table QR codes",
-      "changesNote": "Changes show here and on the guest menu straight away.",
       "publishedShort": "Published · guests can order",
       "unpublishedShort": "Not published · guests cannot see it"
     },
     "showTitle": "Show on the menu",
     "popular": "Popular",
-    "addSection": "Add a section",
     "renameSection": "Rename {{name}}",
     "hideSectionA11y": "Hide {{name}} from guests",
     "showSectionA11y": "Show {{name}} to guests",
     "reorderSections": "Reorder sections",
-    "previewTitle": "Guest preview",
     "details": "Details",
     "extras": "Extras",
     "saveDish": "Save dish",
@@ -918,22 +927,6 @@
     "billHeading": "On the bill",
     "qty_one": "{{count}}×",
     "qty_other": "{{count}}×",
-    "legend": {
-      "free": "Free",
-      "occupied": "Occupied",
-      "paying": "Bill",
-      "calling": "Calling"
-    },
-    "inUse": "{{count}} of {{total}}",
-    "inUseLabel": "tables in use",
-    "pickTable": "Pick a table to see its bill and what to do next.",
-    "tables_one": "{{count}} table",
-    "tables_other": "{{count}} tables",
-    "group": {
-      "attention": "Needs you",
-      "eating": "Eating",
-      "free": "Free"
-    },
     "stage": {
       "received": "New order",
       "accepted": "Accepted",
@@ -942,14 +935,8 @@
       "served": "Served"
     },
     "noOrder": "No order yet",
-    "inUseLead": "{{count}} of {{total}} tables in use",
     "filter": {
-      "label": "Show",
-      "all": "All tables",
-      "calling": "Needs you",
-      "eating": "Eating",
-      "paying": "Waiting to pay",
-      "free": "Free"
+      "label": "Show"
     },
     "askedFor": {
       "water": "Asked for water",
@@ -958,6 +945,35 @@
       "order_more": "Wants to order more",
       "clean_table": "Asked to clear the table",
       "other": "Asked for something else"
+    },
+    "plan": {
+      "areas": "Areas",
+      "noArea": "No area",
+      "show": "Show",
+      "listTab": "Tables",
+      "planTab": "Floor",
+      "tab": {
+        "all": "All",
+        "reservation": "Reservation",
+        "onDine": "On Dine"
+      },
+      "look": {
+        "available": "Available",
+        "reserved": "Reserved",
+        "onDine": "On Dine"
+      },
+      "block": {
+        "available": "Free",
+        "reserved": "Booked",
+        "onDine": "On Dine"
+      },
+      "need": {
+        "calling": "Calling",
+        "bill": "Bill"
+      },
+      "needsYou": "Needs you",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people"
     }
   },
   "ownerShell": {
@@ -1240,7 +1256,6 @@
     "showChart": "Chart"
   },
   "ownerInsights": {
-    "lead": "Who came, what they looked at, and whether they came back",
     "range": {
       "today": "Today",
       "7d": "Last 7 days",
@@ -1740,7 +1755,7 @@
     "tablesExist_other": "You have {{count}} tables already.",
     "skip": "Skip",
     "printQr": "Print table QR codes",
-    "openFloor": "Open the floor",
+    "openFloor": "Manage your tables",
     "err": {
       "name": "Add the venue name."
     },
@@ -1934,7 +1949,8 @@
     "customers": "Guests who joined your loyalty card",
     "floor": "Every table at a glance. Tap one to see its bill and act on it.",
     "scan": "Scan a guest's loyalty card to add a stamp or give a reward",
-    "socials": "Your social pages and contact details on the guest page"
+    "socials": "Your social pages and contact details on the guest page",
+    "reservations": "How long a booking keeps its table, and whether guests pay a deposit."
   },
   "ownerNotes": {
     "title": "Notifications",
@@ -2111,7 +2127,8 @@
       "devices": "Devices",
       "integrations": "Integrations",
       "billing": "Billing",
-      "settings": "Profile"
+      "settings": "Profile",
+      "reservations": "Reservations"
     }
   },
   "ownerSoon": {
@@ -2266,7 +2283,10 @@
       "inProgress": "In progress",
       "cancelled": "Cancelled",
       "discounts": "Discounts given",
-      "refunds": "Refunds"
+      "refunds": "Refunds",
+      "total": "Total sales",
+      "growth": "Sales growth",
+      "cancelRate": "Cancelled"
     },
     "notes": {
       "value": "Cancelled orders not counted",
@@ -2276,7 +2296,9 @@
       "inProgress": "New, cooking or ready",
       "cancelled": "Rejected or cancelled",
       "discounts": "From sale prices",
-      "refunds": "Money given back"
+      "refunds": "Money given back",
+      "cancelRate_one": "1 order cancelled",
+      "cancelRate_other": "{{count}} orders cancelled"
     },
     "overTime": "Order value by day",
     "overTimeSummary": "Order value for each day in the range",
@@ -2347,7 +2369,37 @@
     "peakTip": "{{hour}} brings in the most money",
     "taxTitle": "Tax",
     "taxOffTitle": "Turn on E-VAT to see your tax totals",
-    "taxOffBody": "Sales before tax, VAT and levies for each period, ready for your monthly return."
+    "taxOffBody": "Sales before tax, VAT and levies for each period, ready for your monthly return.",
+    "welcome": "Welcome back, {{name}}!",
+    "welcomePlain": "Welcome back!",
+    "period": "Period",
+    "exportReport": "Export report",
+    "before": "Before: {{amount}}",
+    "overview": "Sales overview",
+    "overviewSummary": "Sales for each month of the year",
+    "year": "Year",
+    "thisYear": "This year",
+    "lastYear": "Last year",
+    "fromLastYear": "From last year",
+    "others": "Others",
+    "performance": "Performance",
+    "performanceLead": "Orders each day",
+    "performanceLeadHour": "Orders each hour",
+    "performanceSummary": "Orders over the period",
+    "moreDetail": "More detail",
+    "activity": {
+      "title": "Recent activity",
+      "all": "View all",
+      "none": "Nothing has happened yet.",
+      "order": "New order #{{number}}",
+      "call": "Table {{table}}: {{reason}}",
+      "review_one": "{{name}} left a review, {{count}} star",
+      "review_other": "{{name}} left a review, {{count}} stars"
+    },
+    "busiestDays": "Busiest days",
+    "busiestLead": "Average a day",
+    "busiestSummary": "Average sales on each day of the week",
+    "paidSplit": "Online or in person"
   },
   "ownerPay": {
     "showDetails": "Show {{name}} details",
@@ -2630,7 +2682,6 @@
     "add": "Add {{name}}, {{price}}",
     "soldOut": "Sold out",
     "soldOutLabel": "{{name}}, sold out",
-    "inOrder": "{{count}} in the order",
     "order": "Counter order",
     "clear": "Clear",
     "empty": "Tap a dish to start an order.",
@@ -2661,7 +2712,42 @@
     "thanks": "Thank you. Come again.",
     "failed": "That didn’t go through. Nothing was charged. Try again.",
     "paidFailed": "Order #{{number}} was sent to the kitchen but isn’t marked paid. Mark it paid on Orders.",
-    "noDishesBody": "Try another section, or clear the search."
+    "noDishesBody": "Try another section, or clear the search.",
+    "inOrderOf": "{{name}}, {{count}} in the order",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "where": "Where it goes",
+    "takeaway": "Takeaway",
+    "atTable": "At a table",
+    "whichTable": "Which table",
+    "changeTable": "{{table}}. Change table",
+    "addLineNote": "Add a note",
+    "addLineNoteFor": "Add a note for {{name}}",
+    "lineNote": "Note for {{name}}",
+    "lineNotePlaceholder": "No pepper, well done…",
+    "send": "Send to kitchen",
+    "sendHint": "They pay later, from Orders.",
+    "sent": "Order #{{number}} sent to the kitchen.",
+    "chargeEmpty": "Charge",
+    "keypad": "Cash pad",
+    "keyBack": "Delete",
+    "openOrdersTitle": "Open orders",
+    "openOrdersLabel_one": "Open orders, {{count}} open. Go to Orders.",
+    "openOrdersLabel_other": "Open orders, {{count}} open. Go to Orders.",
+    "categories": "Categories",
+    "categoryLabel_one": "{{name}}, {{count}} dish",
+    "categoryLabel_other": "{{name}}, {{count}} dishes",
+    "filter": "Filter",
+    "filterOn_one": "Filter, {{count}} on",
+    "filterOn_other": "Filter, {{count}} on",
+    "previous": "Previous categories",
+    "next": "More categories",
+    "filterClear": "Clear",
+    "filterShow_one": "Show {{count}} dish",
+    "filterShow_other": "Show {{count}} dishes",
+    "inStockOnly": "In stock only",
+    "inStockHint": "Hide dishes that are sold out right now.",
+    "dietaryTitle": "Dietary"
   },
   "ownerStock": {
     "search": "Search ingredients",
@@ -2777,27 +2863,166 @@
   },
   "ownerKitchen": {
     "title": "Kitchen",
-    "lanes": {
+    "refresh": "Refresh orders",
+    "search": "Search order, table or dish",
+    "chips": {
       "toCook": "To cook",
       "cooking": "Cooking",
-      "done": "Done · last 10 min"
+      "late": "Late",
+      "done": "Done"
     },
-    "tabs": {
+    "chipLabel": "{{chip}}, {{count}} orders",
+    "stage": {
       "toCook": "To cook",
       "cooking": "Cooking",
       "done": "Done"
     },
+    "how": {
+      "dineIn": "Dine in",
+      "pickup": "Pickup",
+      "delivery": "Delivery",
+      "chowdeck": "Chowdeck delivery",
+      "takeaway": "Takeaway"
+    },
+    "walkIn": "Walk-in",
+    "dishNote": "Note: {{note}}",
+    "timing": {
+      "minutes": "{{count}} min",
+      "late": "Late by {{count}} min",
+      "doneEarly": "Done in {{minutes}} min · {{early}} min early",
+      "doneOnTime": "Done in {{minutes}} min · on time",
+      "doneLate": "Done in {{minutes}} min · {{late}} min late",
+      "targetLabel": "Target {{count}} minutes"
+    },
     "empty": {
+      "all": "Nothing to cook",
       "toCook": "Nothing to cook",
       "cooking": "Nothing cooking",
+      "late": "Nothing late",
       "done": "Nothing finished in the last 10 minutes"
     },
-    "laneLabel": "{{lane}}, {{count}} orders",
-    "summary_one": "{{count}} to cook",
-    "summary_other": "{{count}} to cook",
-    "oldest": "oldest {{count}} min",
+    "noMatch": "No orders match",
     "exit": "Exit",
-    "exitLabel": "Leave the kitchen display",
-    "done": "Done"
+    "exitLabel": "Leave the kitchen display"
+  },
+  "ownerAnalytics": {
+    "tab": {
+      "sales": "Sales",
+      "guests": "Guests"
+    },
+    "lead": {
+      "sales": "Here's how your business is doing.",
+      "guests": "Who came, what they looked at, and whether they came back"
+    },
+    "view": "Show"
+  },
+  "ownerReservations": {
+    "bookings": "Bookings",
+    "length": "Table kept for",
+    "lengthHint": "How long a booking keeps its table. Staff can change it on each booking.",
+    "hold": "Show as reserved",
+    "holdHint": "How early a free table shows as reserved in Manage tables.",
+    "before": "min before",
+    "min": "min",
+    "deposit": "Deposit",
+    "depositHow": "Deposit",
+    "mode": {
+      "off": "No deposit",
+      "per_guest": "Per guest",
+      "per_booking": "Per booking"
+    },
+    "amountGuest": "Amount per guest",
+    "amountBooking": "Amount per booking",
+    "example": "A party of {{count}} pays {{amount}} when they book.",
+    "depositNote": "Staff mark the deposit paid on the booking. The money goes to you, like cash or MoMo to your number. It is not taken off the bill.",
+    "err": {
+      "length": "Choose 30 to 360 minutes.",
+      "hold": "Choose 0 to 240 minutes.",
+      "amount": "Enter an amount above zero."
+    }
+  },
+  "ownerBookings": {
+    "add": "+ Add reservation",
+    "dayBefore": "Day before",
+    "dayAfter": "Day after",
+    "search": "Search guests",
+    "none": "No bookings this day",
+    "noneHint": "Add one with + Add reservation.",
+    "noMatch": "No booking matches",
+    "noMatchHint": "Try a name, a table or the last digits of a phone.",
+    "noName": "Guest",
+    "status": {
+      "booked": "Booked",
+      "seated": "Seated",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "meal": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner"
+    },
+    "deposit": {
+      "due": "Unpaid",
+      "paid": "Paid",
+      "refunded": "Refunded"
+    },
+    "depositDue": "Deposit due: {{amount}}",
+    "depositHow": "How was it paid?",
+    "markDeposit": "Mark deposit paid",
+    "depositPaid": "Deposit of {{amount}} paid by {{method}}.",
+    "refund": "Record a refund",
+    "seat": "Seat now",
+    "noShow": "No-show",
+    "cancel": "Cancel booking",
+    "keep": "Keep it",
+    "cancelTitle": "Cancel this booking?",
+    "cancelBody": "The table is free again for that time. A paid deposit stays paid until you record a refund.",
+    "closedNote": {
+      "seated": "These guests are seated. Their table is on the plan.",
+      "cancelled": "This booking was cancelled.",
+      "no_show": "The guests didn't come."
+    },
+    "form": {
+      "addTitle": "Add reservation",
+      "editTitle": "Booking",
+      "name": "Guest name",
+      "phone": "Phone (optional)",
+      "phoneHint": "Only to reach them about this booking. Never used for anything else.",
+      "time": "Time",
+      "timeHint": "24-hour, like 19:30",
+      "party": "Guests",
+      "table": "Table",
+      "noTable": "No table yet",
+      "length": "Table kept for",
+      "note": "Note (optional)",
+      "add": "Add reservation",
+      "save": "Save booking",
+      "err": {
+        "name": "Add the guest's name, up to 60 letters.",
+        "phone": "That phone number doesn't look right.",
+        "party": "Guests must be 1 to 30.",
+        "time": "Write the time like 19:30.",
+        "length": "Choose 30 to 360 minutes.",
+        "note": "Keep the note to 200 letters."
+      }
+    },
+    "done": {
+      "create": "Reservation added",
+      "update": "Booking saved",
+      "cancel": "Booking cancelled",
+      "noShow": "Marked as a no-show",
+      "seat": "Guests seated",
+      "deposit": "Deposit marked paid",
+      "refund": "Refund recorded"
+    },
+    "err": {
+      "table_taken": "That table is booked then. Pick another time or table.",
+      "table_busy": "Someone is at that table now. Pick another one.",
+      "not_booked": "This booking is closed, so it can't change.",
+      "too_early": "Wait until 15 minutes after the time to mark a no-show.",
+      "deposit_not_due": "There's no deposit to take on this booking.",
+      "deposit_not_paid": "The deposit isn't paid, so there's nothing to refund."
+    }
   }
 }

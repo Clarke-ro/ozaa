@@ -1,8 +1,12 @@
 import { embedSnippet, menuLink } from './menuLink';
 
 test('the menu link is the site address plus the venue slug, with no double slash', () => {
-  expect(menuLink('https://cravins.app', 'mamas-kitchen')).toBe('https://cravins.app/mamas-kitchen');
-  expect(menuLink('https://cravins.app/', 'mamas-kitchen')).toBe('https://cravins.app/mamas-kitchen');
+  expect(menuLink('https://cravins.app', 'mamas-kitchen')).toBe(
+    'https://cravins.app/mamas-kitchen',
+  );
+  expect(menuLink('https://cravins.app/', 'mamas-kitchen')).toBe(
+    'https://cravins.app/mamas-kitchen',
+  );
 });
 
 test('the embed snippet is an iframe of the menu link with a readable title', () => {

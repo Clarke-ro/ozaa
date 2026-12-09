@@ -25,6 +25,7 @@ import { seedPromos } from './seedPromos';
 import { chowdeckOrder, kitchenQueue } from './kitchenQueue';
 import type { LiveOrder, World } from './worldTypes';
 import { seedOwnerDesk } from './seedOwnerDesk';
+import { seedReservations } from './reservationSeed';
 import {
   samplePaymentSettings,
   staffDetail,
@@ -229,6 +230,8 @@ export function createWorld(now: number): World {
     tax: {},
     whatsappAlerts: {},
     tableOrdersToKitchen: {},
+    reservationSettings: {},
+    reservations: [],
     promos: [],
     noAutoStamp: new Set(),
     notificationReads: new Map(),
@@ -243,6 +246,7 @@ export function createWorld(now: number): World {
     seq: 100,
   };
   seedOwnerDesk(world, now);
+  seedReservations(world, now);
   seedHistory(world, now);
   seedMembers(world);
   seedPromos(world, now);

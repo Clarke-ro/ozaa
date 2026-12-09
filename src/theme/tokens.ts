@@ -186,6 +186,11 @@ export const tokens = {
     xl: 24,
     full: 999,
   },
+  focus: {
+    use: 'The ring on a text field while it has the cursor: the theme fill (brand orange, or the venue colour on guest pages), drawn over the field edge so nothing moves (brand.md: orange on focus rings).',
+    ring: 2,
+    offset: -1,
+  },
   grid: {
     mobile: {
       columns: 4,
@@ -331,8 +336,9 @@ export const tokens = {
       line: 14,
     },
     controls: {
-      use: 'Owner buttons, fields and chips from the canvas: fully rounded, 48 px tall, 1 px grey edge on secondary. Cards: 16 px corners, 1 px edge, 20 px padding.',
+      use: 'Owner buttons, fields and chips: 8 px corners (Clarke, 8 Dec 2026; were fully rounded), 48 px tall, 1 px grey edge on secondary. Cards: 16 px corners, 1 px edge, 20 px padding.',
       height: 48,
+      radius: 8,
       chipHeight: 40,
       cardRadius: 16,
       cardPadding: 20,

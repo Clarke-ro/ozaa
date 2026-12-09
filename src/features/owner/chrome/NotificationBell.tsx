@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   bell: {
     width: tokens.touchTarget,
     height: tokens.touchTarget,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',

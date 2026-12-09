@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Banknote, CreditCard, Landmark, Smartphone, type LucideIcon } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { ManualPaymentMethod, Order, OrderLineInput } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
@@ -13,12 +14,22 @@ import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
 import { Field, ModalSheet, toast } from '../../kit';
 import { changeFor, quickCash } from '../../pos/cash';
+import { pressKey } from '../../pos/keypad';
+import { Keypad } from './Keypad';
+
+// One icon per way to pay, so the tiles read at a glance on a busy counter.
+const METHOD_ICON: Record<ManualPaymentMethod, LucideIcon> = {
+  cash: Banknote,
+  card_machine: CreditCard,
+  bank_transfer: Landmark,
+  momo_merchant: Smartphone,
+};
 
 export type Paid = { order: Order; method: ManualPaymentMethod; tenderedPesewas: number | null };
 
 /**
- * Charge (canvas POS 2): how they paid, and for cash what was handed over and the change. Mark
- * paid sends the counter order, then marks it paid. Both calls carry keys made once per order,
+ * Collect payment (Register v2): how they paid as tiles, and for cash what was handed over (typed,
+ * a quick amount, or the pad) and the change. Mark paid sends the counter order, then marks it paid. Both calls carry keys made once per order,
  * so a retry after a dropped connection never makes a second order or a second payment.
  */
 export function ChargeSheet({
@@ -26,6 +37,7 @@ export function ChargeSheet({
   clientOrderId,
   lines,
   note,
+  tableCode,
   count,
   estimatePesewas,
   methods,
@@ -37,6 +49,8 @@ export function ChargeSheet({
   clientOrderId: string;
   lines: OrderLineInput[];
   note: string;
+  /** Null for takeaway. */
+  tableCode: string | null;
   count: number;
   estimatePesewas: number;
   methods: ManualPaymentMethod[];
@@ -62,7 +76,7 @@ export function ChargeSheet({
         saved ??
         (await api.ownerCreateOrder(
           venueId,
-          { clientOrderId, lines, tableCode: null, note: note.trim() || undefined },
+          { clientOrderId, lines, tableCode, note: note.trim() || undefined },
           { idempotencyKey: clientOrderId },
         ));
       setSaved(order);
@@ -110,18 +124,28 @@ export function ChargeSheet({
       <View style={styles.methods} accessibilityRole="radiogroup">
         {methods.map((m) => {
           const on = m === method;
+          const Icon = METHOD_ICON[m];
           return (
             <Pressable
               key={m}
               accessibilityRole="radio"
               aria-checked={on}
+              accessibilityLabel={t(`ownerOrders.method.${m}`)}
               onPress={() => setMethod(m)}
               style={[
                 styles.method,
-                { borderColor: on ? theme.ink : theme.line, borderWidth: on ? 2 : 1 },
+                {
+                  borderColor: on ? theme.ink : theme.line,
+                  borderWidth: on ? 2 : 1,
+                  // The thicker edge must not make the picked tile jump.
+                  padding: on ? tokens.space[3] - 1 : tokens.space[3],
+                },
               ]}
             >
-              <Text variant={on ? 'body-strong' : 'body'}>{t(`ownerOrders.method.${m}`)}</Text>
+              <Icon size={22} color={on ? theme.ink : theme.muted} />
+              <Text variant={on ? 'body-strong' : 'body'} numberOfLines={1}>
+                {t(`ownerOrders.method.${m}`)}
+              </Text>
             </Pressable>
           );
         })}
@@ -147,6 +171,7 @@ export function ChargeSheet({
               </Pressable>
             ))}
           </View>
+          <Keypad onKey={(key) => setCashText((text) => pressKey(text, key))} />
           {change ? (
             <View style={[styles.change, { backgroundColor: theme.wash }]}>
               <Text variant="body-strong" style={!change.ok && { color: theme.error }}>
@@ -172,20 +197,23 @@ class PaidFailed extends Error {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
+  // Four tiles a row on a wide sheet, two on a phone.
   method: {
     flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 52,
+    flexBasis: '22%',
+    minWidth: 104,
+    minHeight: 72,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: tokens.space[4],
-    borderRadius: 14,
+    gap: tokens.space[1],
+    borderRadius: tokens.owner.controls.radius,
   },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   chip: {
     minHeight: tokens.touchTarget,
     justifyContent: 'center',
     paddingHorizontal: tokens.space[4],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
   change: {
@@ -193,6 +221,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: tokens.space[4],
-    borderRadius: 14,
+    borderRadius: tokens.owner.controls.radius,
   },
 });

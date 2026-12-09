@@ -68,6 +68,20 @@ export function staffDetail(key: string, now: number) {
   };
 }
 
+// Mama's Kitchen's room, like Clarke's picture (9 Dec 2026): big tables for 8 to 10 and small ones
+// for 2 to 4, across three areas. Other sample venues leave area and seats unset.
+const MAMAS_LAYOUT: Record<string, { area: string; seats: number }> = {
+  '1': { area: 'Main Dining', seats: 8 },
+  '2': { area: 'Main Dining', seats: 2 },
+  '3': { area: 'Main Dining', seats: 2 },
+  '4': { area: 'Main Dining', seats: 4 },
+  '5': { area: 'Main Dining', seats: 2 },
+  '6': { area: 'Main Dining', seats: 8 },
+  '7': { area: 'Terrace', seats: 10 },
+  '8': { area: 'Terrace', seats: 2 },
+  '12': { area: 'Outdoor', seats: 4 },
+};
+
 export function tablesFor(slug: string, code: string): Table[] {
   const codes = [code, '1', '2', '3', '4', '5', '6', '7', '8'];
   const unique = [...new Set(codes)];
@@ -76,6 +90,7 @@ export function tablesFor(slug: string, code: string): Table[] {
     code: item,
     label: `Table ${item}`,
     qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, item),
+    ...(slug === 'mamas-kitchen' ? MAMAS_LAYOUT[item] : {}),
   }));
 }
 

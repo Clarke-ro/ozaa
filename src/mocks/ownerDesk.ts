@@ -10,6 +10,7 @@ import { calendarDay, summarizeDay } from '../features/owner/desk/daySummary';
 import { deriveFloor, type FloorOrder } from '../features/owner/floor/floorStatus';
 import { refundCharge } from '../features/owner/desk/refund';
 import { venueById, type World } from './world';
+import { nextBookingFor } from './reservationSeed';
 
 function text(value: { en?: string } | string | undefined): string {
   if (!value) return '';
@@ -34,7 +35,7 @@ function asFloorOrder(order: Order): FloorOrder {
   };
 }
 
-export function floorFor(world: World, venueId: string) {
+export function floorFor(world: World, venueId: string, now: number = Date.now()) {
   const tables = world.tables[venueId] ?? [];
   const orders = ordersOf(world, venueId);
   const calls = world.calls.filter((call) => call.venueId === venueId);
@@ -53,7 +54,12 @@ export function floorFor(world: World, venueId: string) {
         : table.status === 'free'
           ? null
           : (order?.updatedAt ?? null);
-    return { ...table, since, waiterFirstName: call?.staffFirstName ?? null };
+    return {
+      ...table,
+      since,
+      waiterFirstName: call?.staffFirstName ?? null,
+      nextBooking: nextBookingFor(world, venueId, table.id, now),
+    };
   });
   return { items };
 }

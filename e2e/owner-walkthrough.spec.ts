@@ -47,7 +47,7 @@ test(
     // Back on the board, the call has left Waiting and the count dropped by one.
     await expect.poll(() => badge(page, 'Calls'), BADGE_WAIT).toBe(callsBefore - 1);
 
-    await nav(page, 'Floor');
+    await nav(page, 'Manage tables');
     await expect(page.getByText('Needs a waiter')).toHaveCount(0);
     await nav(page, 'Overview');
     await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
@@ -135,19 +135,25 @@ test(
   },
 );
 
-test('a waiter sees only the floor jobs, and Sales is closed to them', SERVER, async ({ page }) => {
-  await signIn(page, 'Kwesi');
-  await expect(page.getByRole('button', { name: 'Floor', exact: true }).first()).toBeVisible();
-  for (const hidden of [
-    'Sales',
-    'Business and locations',
-    'Billing',
-    'Integrations',
-    'Promos and coupons',
-  ]) {
-    await expect(page.getByRole('button', { name: hidden, exact: true })).toHaveCount(0);
-  }
-});
+test(
+  'a waiter sees only the floor jobs, and Analytics is closed to them',
+  SERVER,
+  async ({ page }) => {
+    await signIn(page, 'Kwesi');
+    await expect(
+      page.getByRole('button', { name: 'Manage tables', exact: true }).first(),
+    ).toBeVisible();
+    for (const hidden of [
+      'Analytics',
+      'Business and locations',
+      'Billing',
+      'Integrations',
+      'Promos and coupons',
+    ]) {
+      await expect(page.getByRole('button', { name: hidden, exact: true })).toHaveCount(0);
+    }
+  },
+);
 
 test(
   'a venue with no history shows honest empty states, not sample numbers',
@@ -159,10 +165,11 @@ test(
     await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
     await nav(page, 'Promos and coupons');
     await expect(page.getByText('No promos yet')).toBeVisible();
-    await nav(page, 'Insights');
-    await expect(page.getByText('Sample', { exact: true })).toHaveCount(0);
-    await nav(page, 'Sales');
+    await nav(page, 'Analytics');
     await expect(page.getByText('No earlier period to compare with.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show: Sales', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Guests', exact: true }).click();
+    await expect(page.getByText('Sample', { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   },
 );

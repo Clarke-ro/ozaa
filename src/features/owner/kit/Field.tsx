@@ -1,5 +1,6 @@
 import { makeStyles } from '@/ui/makeStyles';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -19,7 +20,7 @@ export function Field({
       <Text variant="body-strong" style={{ fontSize: 14, lineHeight: 20, color: theme.muted }}>
         {label}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={label}
         placeholderTextColor={theme.meta}
         {...rest}
@@ -47,10 +48,10 @@ const useStyles = makeStyles((theme) => ({
   // Grows to share a row with another field, but keeps its own height in a column.
   wrap: { gap: tokens.space[2], flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 120 },
   input: {
-    // Canvas fields: 48 px pills with 15 px text; a multi-line box keeps 16 px corners.
+    // Fields: 48 px tall, 8 px corners like the buttons, 15 px text.
     minHeight: tokens.owner.controls.height,
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[4] + 2,
     fontFamily: 'Inter_400',
     fontSize: 15,
@@ -58,7 +59,6 @@ const useStyles = makeStyles((theme) => ({
   },
   multi: {
     minHeight: 96,
-    borderRadius: tokens.owner.controls.cardRadius,
     paddingTop: tokens.space[3],
     textAlignVertical: 'top',
   },

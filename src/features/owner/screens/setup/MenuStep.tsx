@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, Plus, X } from 'lucide-react-native';
+import { Plus, X } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
@@ -90,7 +90,6 @@ export function MenuStep({
                       : { backgroundColor: theme.white, borderColor: theme.line },
                   ]}
                 >
-                  {on ? <Check size={14} color={theme.white} strokeWidth={3} /> : null}
                   <Text variant="body-strong" style={{ color: on ? theme.white : theme.text }}>
                     {name}
                   </Text>
@@ -240,7 +239,7 @@ const styles = StyleSheet.create({
     gap: tokens.space[1] + 2,
     minHeight: 40,
     paddingHorizontal: tokens.space[3] + 2,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
   dashed: { borderStyle: 'dashed' },
@@ -273,7 +272,7 @@ const styles = StyleSheet.create({
   small: {
     minHeight: 32,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     justifyContent: 'center',
   },
   strong: { fontFamily: fontFamily.strong },
@@ -283,7 +282,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: tokens.space[2],
     minHeight: 48,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1.5,
   },
 });

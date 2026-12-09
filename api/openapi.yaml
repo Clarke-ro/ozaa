@@ -41,6 +41,7 @@ tags:
   - name: owner-venue
   - name: owner-menu
   - name: owner-tables
+  - name: owner-reservations
   - name: owner-orders
   - name: owner-reviews
   - name: owner-loyalty
@@ -1203,6 +1204,206 @@ paths:
             image/svg+xml: { schema: { type: string } }
             image/png: { schema: { type: string, contentMediaType: image/png } }
             application/pdf: { schema: { type: string, contentMediaType: application/pdf } }
+  /owner/venues/{venueId}/tables/{tableId}:
+    patch:
+      tags: [owner-tables]
+      operationId: ownerUpdateTable
+      security: [{ ownerAuth: [] }]
+      summary: Change a table's label, area or seat count. Owners and managers.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/TableId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TablePatch' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Table' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /owner/venues/{venueId}/reservations:
+    get:
+      tags: [owner-reservations]
+      operationId: ownerListReservations
+      security: [{ ownerAuth: [] }]
+      summary: Every booking on one day, in the venue's time zone, earliest first. Owners, managers and waiters.
+      description: "Search by name or phone happens in the app on this list, so a phone number never goes in a URL (Act 843)."
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - in: query
+          name: date
+          required: true
+          description: The venue's local day, for example 2026-12-09.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Reservation' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [owner-reservations]
+      operationId: ownerCreateReservation
+      security: [{ ownerAuth: [] }]
+      summary: Add a booking. Owners, managers and waiters.
+      description: "The server sets the deposit from the venue's reservation settings (the server amount wins). 409 `table_taken` when the table already has a booking at an overlapping time."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /owner/venues/{venueId}/reservations/{reservationId}:
+    patch:
+      tags: [owner-reservations]
+      operationId: ownerUpdateReservation
+      security: [{ ownerAuth: [] }]
+      summary: Change a booking. Only while it is booked.
+      description: "409 `not_booked` once it is seated, cancelled or a no-show; 409 `table_taken` on an overlap. The deposit amount does not change."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/ReservationId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationPatch' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /owner/venues/{venueId}/reservations/{reservationId}/cancel:
+    post:
+      tags: [owner-reservations]
+      operationId: ownerCancelReservation
+      security: [{ ownerAuth: [] }]
+      summary: Cancel a booking. Only while it is booked. A paid deposit stays paid until staff record a refund.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/ReservationId' }]
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /owner/venues/{venueId}/reservations/{reservationId}/no-show:
+    post:
+      tags: [owner-reservations]
+      operationId: ownerMarkNoShow
+      security: [{ ownerAuth: [] }]
+      summary: The guest did not come. Only while booked, and from 15 minutes after the booking time (409 `too_early`).
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/ReservationId' }]
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /owner/venues/{venueId}/reservations/{reservationId}/seat:
+    post:
+      tags: [owner-reservations]
+      operationId: ownerSeatReservation
+      security: [{ ownerAuth: [] }]
+      summary: The guests have arrived and sit down. The table then shows as seated on the floor.
+      description: "tableId is the table they sit at; missing means the booked table. 422 when neither is set. 409 `table_busy` when someone is already at that table."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/ReservationId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tableId: { type: string, pattern: '^tbl_[A-Za-z0-9]+$' }
+      responses:
+        '200':
+          description: Seated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /owner/venues/{venueId}/reservations/{reservationId}/deposit:
+    post:
+      tags: [owner-reservations]
+      operationId: ownerRecordDeposit
+      security: [{ ownerAuth: [] }]
+      summary: Staff mark the deposit paid (cash, card machine, bank transfer or MoMo to the merchant number). Owners, managers and waiters.
+      description: "Cravins never holds the money: it goes to the venue as with any manual payment. 409 `deposit_not_due` when there is no deposit or it is already paid. A repeat with the same Idempotency-Key changes nothing."
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/ReservationId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { $ref: '#/components/schemas/ManualPaymentMethod' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /owner/venues/{venueId}/reservations/{reservationId}/deposit/refund:
+    post:
+      tags: [owner-reservations]
+      operationId: ownerRefundDeposit
+      security: [{ ownerAuth: [] }]
+      summary: Staff record that a paid deposit was given back. Owners and managers.
+      description: "Only records it; staff give the money back the way it came. 409 `deposit_not_paid` unless the deposit is paid."
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/ReservationId' }]
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /owner/venues/{venueId}/orders:
     get:
@@ -2648,6 +2849,11 @@ components:
       in: path
       required: true
       schema: { $ref: '#/components/schemas/ChannelKind' }
+    ReservationId:
+      in: path
+      name: reservationId
+      required: true
+      schema: { $ref: '#/components/schemas/ReservationIdValue' }
     TableId:
       in: path
       name: tableId
@@ -3054,6 +3260,7 @@ components:
             tableOrdersToKitchen:
               type: boolean
               description: "True: an order from a table is saved as accepted and goes straight to the kitchen display, with no one at the counter accepting it. Menu-link and outside-channel orders are still accepted by staff. Missing means false. Owner only."
+            reservations: { $ref: '#/components/schemas/ReservationSettings' }
     VenueSettingsPatch:
       type: object
       properties:
@@ -3087,6 +3294,7 @@ components:
           oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }]
           description: "See VenueSettings.whatsappAlerts. Null turns the alerts off."
         tableOrdersToKitchen: { type: boolean, description: See VenueSettings.tableOrdersToKitchen. }
+        reservations: { $ref: '#/components/schemas/ReservationSettings' }
     Wifi:
       type: object
       required: [ssid, security]
@@ -3103,6 +3311,25 @@ components:
         code: { type: string, example: '12' }
         label: { type: string, example: Table 12 }
         qrUrl: { type: string, format: uri, example: 'https://cravins.app/mamas-kitchen/t/12' }
+        area: { $ref: '#/components/schemas/TableArea' }
+        seats: { $ref: '#/components/schemas/TableSeats' }
+    TableArea:
+      type: ['string', 'null']
+      maxLength: 30
+      example: Terrace
+      description: "The part of the room the table is in, as the owner names it (Main Dining, Terrace, Outdoor). Each name is a tab on the Tables page. Null or missing means no area."
+    TableSeats:
+      type: ['integer', 'null']
+      minimum: 1
+      maximum: 20
+      description: "How many people the table seats. The floor plan draws 5 or more as a wide table. Null or missing means not set yet."
+    TablePatch:
+      type: object
+      minProperties: 1
+      properties:
+        label: { type: string, maxLength: 30 }
+        area: { $ref: '#/components/schemas/TableArea' }
+        seats: { $ref: '#/components/schemas/TableSeats' }
 
     Dietary:
       type: string
@@ -4053,6 +4280,92 @@ components:
         waiterReason: { oneOf: [{ $ref: '#/components/schemas/WaiterReason' }, { type: 'null' }] }
         since: { type: ['string', 'null'], format: date-time, description: When the table entered this status. Null for free tables. }
         waiterFirstName: { type: ['string', 'null'], description: "The staff member who looks after this table, if one is set." }
+        area: { $ref: '#/components/schemas/TableArea' }
+        seats: { $ref: '#/components/schemas/TableSeats' }
+        nextBooking:
+          oneOf: [{ $ref: '#/components/schemas/FloorBooking' }, { type: 'null' }]
+          description: "The next booking at this table still to arrive today, or the one seated at it now. The app shows a free table as reserved from the venue's holdMinutes before startsAt. Null or missing: none."
+    FloorBooking:
+      type: object
+      required: [reservationId, startsAt, partySize, status]
+      description: "A booking as the floor sees it. No name or phone: those stay on the reservation (Act 843)."
+      properties:
+        reservationId: { $ref: '#/components/schemas/ReservationIdValue' }
+        startsAt: { type: string, format: date-time }
+        partySize: { type: integer, minimum: 1, maximum: 30 }
+        status: { type: string, enum: [booked, seated] }
+    ReservationIdValue:
+      type: string
+      pattern: '^rsv_[A-Za-z0-9]+$'
+    ReservationStatus:
+      type: string
+      enum: [booked, seated, cancelled, no_show]
+      description: "booked can move to seated, cancelled or no_show. Those three are final."
+    Reservation:
+      type: object
+      required: [id, tableId, startsAt, durationMinutes, partySize, name, phone, note, status, seatedAt, deposit, createdAt]
+      description: "A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. They are kept: nothing is deleted on a timer until Clarke sets how long to keep them, alongside the Data Protection Commission registration (9 Dec 2026)."
+      properties:
+        id: { $ref: '#/components/schemas/ReservationIdValue' }
+        tableId: { type: ['string', 'null'], description: Null means no table chosen yet. }
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 30, maximum: 360 }
+        partySize: { type: integer, minimum: 1, maximum: 30 }
+        name: { type: ['string', 'null'], maxLength: 60 }
+        phone:
+          oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }]
+          description: Optional. Null when the guest gave none.
+        note: { type: ['string', 'null'], maxLength: 200 }
+        status: { $ref: '#/components/schemas/ReservationStatus' }
+        seatedAt: { type: ['string', 'null'], format: date-time }
+        deposit: { oneOf: [{ $ref: '#/components/schemas/ReservationDeposit' }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+    ReservationDeposit:
+      type: object
+      required: [amountPesewas, status, method, paidAt]
+      description: "Set by the server from the venue's settings when the booking is made. Staff mark it paid by hand; it is not taken off the bill."
+      properties:
+        amountPesewas: { $ref: '#/components/schemas/Pesewas' }
+        status: { type: string, enum: [due, paid, refunded] }
+        method: { oneOf: [{ $ref: '#/components/schemas/ManualPaymentMethod' }, { type: 'null' }] }
+        paidAt: { type: ['string', 'null'], format: date-time }
+    ReservationInput:
+      type: object
+      required: [startsAt, partySize, name]
+      properties:
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 30, maximum: 360, description: Missing means the venue's defaultMinutes. }
+        partySize: { type: integer, minimum: 1, maximum: 30 }
+        tableId: { type: ['string', 'null'], pattern: '^tbl_[A-Za-z0-9]+$' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        phone: { oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }] }
+        note: { type: ['string', 'null'], maxLength: 200 }
+    ReservationPatch:
+      type: object
+      minProperties: 1
+      properties:
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 30, maximum: 360 }
+        partySize: { type: integer, minimum: 1, maximum: 30 }
+        tableId: { type: ['string', 'null'], pattern: '^tbl_[A-Za-z0-9]+$' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        phone: { oneOf: [{ $ref: '#/components/schemas/GhanaPhone' }, { type: 'null' }] }
+        note: { type: ['string', 'null'], maxLength: 200 }
+    ReservationSettings:
+      type: object
+      required: [defaultMinutes, holdMinutes, deposit]
+      description: "Settings > Reservations. Missing on a venue means 90 minutes, a 60-minute hold and no deposit."
+      properties:
+        defaultMinutes: { type: integer, minimum: 30, maximum: 360, default: 90, description: How long a booking keeps its table unless staff change it. }
+        holdMinutes: { type: integer, minimum: 0, maximum: 240, default: 60, description: How long before a booking its free table shows as reserved. }
+        deposit: { $ref: '#/components/schemas/DepositRule' }
+    DepositRule:
+      type: object
+      required: [mode, amountPesewas]
+      description: "off: no deposit. per_guest: amountPesewas times the party size. per_booking: amountPesewas once."
+      properties:
+        mode: { type: string, enum: [off, per_guest, per_booking], default: off }
+        amountPesewas: { $ref: '#/components/schemas/Pesewas' }
     VenueTransaction:
       type: object
       required: [id, reference, orderId, orderNumber, method, amountPesewas, currency, status, settlement, createdAt, testMode]

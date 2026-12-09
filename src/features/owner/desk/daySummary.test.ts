@@ -74,11 +74,7 @@ test('alerts name calls, unpaid served bills and sold-out dishes', () => {
       },
     ],
   });
-  expect(summary.alerts.map((alert) => alert.code)).toEqual([
-    'calls',
-    'bills',
-    'sold_out',
-  ]);
+  expect(summary.alerts.map((alert) => alert.code)).toEqual(['calls', 'bills', 'sold_out']);
 });
 
 test('a bill clears once the order is paid, online or marked paid by staff', () => {

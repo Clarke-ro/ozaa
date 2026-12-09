@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -42,7 +43,7 @@ export function GuestLookup({
     <View style={[cardStyle(theme), styles.card]}>
       <Text variant="body-strong">{t('ownerScan.lookupTitle')}</Text>
       <View style={styles.findRow}>
-        <TextInput
+        <TextField
           accessibilityLabel={t('ownerScan.lookupLabel')}
           placeholder={t('ownerScan.lookupHint')}
           placeholderTextColor={theme.meta}
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: tokens.touchTarget + 4,
     borderWidth: 1,
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[4],
     fontFamily: fontFamily.regular,
     fontSize: tokens.type.body.size,

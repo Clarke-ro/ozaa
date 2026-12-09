@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Menu, ReceiptText, Search, ShoppingCart, X } from 'lucide-react-native';
@@ -36,13 +38,16 @@ export function OnlineTopBar({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  const { ring, focusProps } = useFocusRing();
   const count = useCart((state) => cartCount(linesFor(state, venue.slug)));
   const round = [styles.round, { backgroundColor: theme.wash }];
 
   const field = (autoFocus: boolean) => (
-    <View style={[styles.field, { backgroundColor: theme.wash }]}>
+    <View style={[styles.field, { backgroundColor: theme.wash }, ring]}>
       <Search size={18} color={theme.meta} strokeWidth={2} />
-      <TextInput
+      <TextField
+        inBox
+        {...focusProps}
         value={search.query}
         onChangeText={search.onQuery}
         placeholder={t('online.searchVenue', { name: venue.name })}

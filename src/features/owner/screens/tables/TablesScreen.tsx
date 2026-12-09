@@ -23,6 +23,9 @@ import { downloadQr, printHtml } from './qrActions';
 import { TableCard } from './TableCard';
 import { TableQrCard } from './TableQrCard';
 import { NfcTagSheet } from './NfcTagSheet';
+import { EditTableSheet } from './EditTableSheet';
+import { useEditTable } from './useEditTable';
+import { areasOf } from '../../desk/tableForm';
 import { CARD_ACCENTS } from './TableCardPreview';
 
 // The canvas draws the All tables cards at 62% of the big preview, smaller if the column is
@@ -46,6 +49,10 @@ export function TablesScreen() {
   // Cards with an NFC sticker say "scan or tap"; the tag holds the same link as the QR code.
   const [tap, setTap] = useState(false);
   const [tagFor, setTagFor] = useState<Table | null>(null);
+  const [editing, setEditing] = useState<Table | null>(null);
+  const role = useOwnerSession((state) => state.role);
+  const mayEdit = role === 'owner' || role === 'manager';
+  const edit = useEditTable(venueId, () => setEditing(null));
 
   const tables = useQuery({
     queryKey: ownerKeys.tables(venueId),
@@ -180,6 +187,7 @@ export function TablesScreen() {
                     downloadQr(table.qrUrl, `${venueName}-${table.code}`.replace(/\s+/g, '-'))
                   }
                   onNfc={setTagFor}
+                  onEdit={mayEdit ? setEditing : undefined}
                 />
               </View>
             )}
@@ -191,6 +199,15 @@ export function TablesScreen() {
         url={tagFor?.qrUrl ?? ''}
         onClose={() => setTagFor(null)}
       />
+      {editing ? (
+        <EditTableSheet
+          table={editing}
+          areas={areasOf(items)}
+          onClose={() => setEditing(null)}
+          onSave={(patch) => edit.mutate({ tableId: editing.id, patch })}
+          saving={edit.isPending}
+        />
+      ) : null}
       <AddTablesSheet
         visible={adding}
         onClose={() => setAdding(false)}
