@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, jsonb, pgTable, text, unique } from 'drizzle-orm/pg-core';
+import { boolean, check, integer, jsonb, pgTable, text, unique } from 'drizzle-orm/pg-core';
 import { at } from './columns.ts';
 
 /**
@@ -108,7 +108,15 @@ export const diningTables = pgTable(
       .references(() => venues.id, { onDelete: 'cascade' }),
     code: text('code').notNull(),
     label: text('label'),
+    // The part of the room (Main Dining, Terrace…) and how many it seats, for the floor plan
+    // (BUILD.md 9b.5). Null until the owner sets them.
+    area: text('area'),
+    seats: integer('seats'),
     createdAt: at('created_at').notNull().defaultNow(),
   },
-  (t) => [unique('dining_tables_venue_code').on(t.venueId, t.code)],
+  (t) => [
+    unique('dining_tables_venue_code').on(t.venueId, t.code),
+    // The contract's limit: 1 to 20 seats, or not set.
+    check('dining_tables_seats', sql`${t.seats} is null or ${t.seats} between 1 and 20`),
+  ],
 ).enableRLS();

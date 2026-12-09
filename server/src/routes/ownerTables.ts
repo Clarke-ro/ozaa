@@ -10,8 +10,20 @@ import type { Table } from '../shared/types.ts';
 import { venueRowById } from '../venues/venueData.ts';
 
 // A table code goes into the QR address (/slug/t/CODE), so keep it to letters, digits and dashes.
-const code = z.string().trim().regex(/^[A-Za-z0-9-]{1,12}$/, 'Use up to 12 letters, digits or dashes.');
+const code = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9-]{1,12}$/, 'Use up to 12 letters, digits or dashes.');
 const createBody = z.object({ codes: z.array(code).min(1).max(200) });
+// TablePatch: a missing field keeps what the table has; null (or a blank area) clears it.
+const patchBody = z
+  .object({
+    label: z.string().trim().min(1).max(30),
+    area: z.string().trim().max(30).nullable(),
+    seats: z.number().int().min(1).max(20).nullable(),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0);
 
 /** Tables and their QR stickers (api/openapi.yaml owner tables). */
 export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
@@ -29,12 +41,18 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
     label: row.label ?? `Table ${row.code}`,
     // The QR holds the real app's table page: scanning it starts a table visit.
     qrUrl: tableLink(deps.siteUrl, slug, row.code),
+    area: row.area,
+    seats: row.seats,
   });
 
   // Every staff member sees the tables (the floor and the orders desk name them).
   app.get('/owner/venues/:venueId/tables', async (c) => {
     const venue = await venueFor(c, ROLES.orders);
-    const rows = await db.select().from(diningTables).where(eq(diningTables.venueId, venue.id)).orderBy(asc(diningTables.createdAt));
+    const rows = await db
+      .select()
+      .from(diningTables)
+      .where(eq(diningTables.venueId, venue.id))
+      .orderBy(asc(diningTables.createdAt));
     // "2" before "10": tables sort by their number when they have one.
     rows.sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
     return c.json({ items: rows.map((row) => tableOf(venue.slug, row)) });
@@ -46,23 +64,67 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
     const codes = [...new Set((await body(c, createBody)).codes)];
     await db
       .insert(diningTables)
-      .values(codes.map((tableCode) => ({ id: `tbl_${crypto.randomUUID().replaceAll('-', '')}`, venueId: venue.id, code: tableCode, label: `Table ${tableCode}` })))
+      .values(
+        codes.map((tableCode) => ({
+          id: `tbl_${crypto.randomUUID().replaceAll('-', '')}`,
+          venueId: venue.id,
+          code: tableCode,
+          label: `Table ${tableCode}`,
+        })),
+      )
       .onConflictDoNothing();
-    const rows = await db.select().from(diningTables).where(and(eq(diningTables.venueId, venue.id), inArray(diningTables.code, codes)));
-    return c.json({ items: codes.map((tableCode) => tableOf(venue.slug, rows.find((row) => row.code === tableCode)!)) }, 201);
+    const rows = await db
+      .select()
+      .from(diningTables)
+      .where(and(eq(diningTables.venueId, venue.id), inArray(diningTables.code, codes)));
+    return c.json(
+      {
+        items: codes.map((tableCode) =>
+          tableOf(
+            venue.slug,
+            rows.find((row) => row.code === tableCode)!,
+          ),
+        ),
+      },
+      201,
+    );
+  });
+
+  /** A table's name, area and seats (BUILD.md 9b.5). Owners and managers, like adding tables. */
+  app.patch('/owner/venues/:venueId/tables/:tableId', async (c) => {
+    const venue = await venueFor(c, ROLES.menu);
+    const patch = await body(c, patchBody);
+    const change = {
+      ...patch,
+      ...(patch.area !== undefined ? { area: patch.area || null } : {}),
+    };
+    const [row] = await db
+      .update(diningTables)
+      .set(change)
+      .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)))
+      .returning();
+    if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
+    return c.json(tableOf(venue.slug, row));
   });
 
   /** The QR code as SVG, the same drawing the app shows. PNG and PDF come later. */
   app.get('/owner/venues/:venueId/tables/:tableId/qr', async (c) => {
     const venue = await venueFor(c, ROLES.menu);
     const format = c.req.query('format') ?? 'svg';
-    if (format !== 'svg') throw new Problem(400, 'format_not_ready', 'Download the SVG for now; it prints sharp at any size.');
+    if (format !== 'svg')
+      throw new Problem(
+        400,
+        'format_not_ready',
+        'Download the SVG for now; it prints sharp at any size.',
+      );
     const [row] = await db
       .select()
       .from(diningTables)
       .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)));
     if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
-    return c.body(qrSvg(tableLink(deps.siteUrl, venue.slug, row.code), 512), 200, { 'Content-Type': 'image/svg+xml' });
+    return c.body(qrSvg(tableLink(deps.siteUrl, venue.slug, row.code), 512), 200, {
+      'Content-Type': 'image/svg+xml',
+    });
   });
 
   return app;

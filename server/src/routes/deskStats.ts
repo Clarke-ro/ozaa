@@ -158,6 +158,8 @@ export async function floorOf(db: Db, venueId: string, slug: string, now: number
       code: table.code,
       label: table.label ?? `Table ${table.code}`,
       qrUrl: tableLink(siteUrl, slug, table.code),
+      area: table.area,
+      seats: table.seats,
     })),
     orders: recent,
     calls: calls.map((call) => ({ ...call, createdAt: call.createdAt.toISOString() })),
