@@ -29,6 +29,8 @@ export async function settingsOf(
     tax: (row.tax as VenueSettings['tax']) ?? NO_TAX,
     whatsappAlerts: alerts ? row.whatsappAlerts : null,
     tableOrdersToKitchen: row.tableOrdersToKitchen,
+    // Missing until the owner saves: the app then shows the defaults.
+    ...(profile.reservations ? { reservations: profile.reservations } : {}),
   };
 }
 

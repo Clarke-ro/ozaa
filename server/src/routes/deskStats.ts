@@ -6,6 +6,7 @@ import { deriveFloor, type FloorOrder } from '../shared/floorStatus.ts';
 import { tableLink } from '../shared/tableLink.ts';
 import type { OwnerDashboard } from '../shared/types.ts';
 import { zonedDayRange } from '../http/zonedDay.ts';
+import { floorBookings } from '../reservations/reservationStore.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -143,13 +144,14 @@ export async function latestTableOrders(
 
 /** Tables with a status worked out from orders and calls (the shared deriveFloor). */
 export async function floorOf(db: Db, venueId: string, slug: string, now: number, siteUrl: string) {
-  const [tables, recent, calls] = await Promise.all([
+  const [tables, recent, calls, bookings] = await Promise.all([
     db.select().from(diningTables).where(eq(diningTables.venueId, venueId)),
     latestTableOrders(db, venueId, new Date(now - DAY_MS)),
     db
       .select()
       .from(waiterCalls)
       .where(and(eq(waiterCalls.venueId, venueId), ne(waiterCalls.status, 'resolved'))),
+    floorBookings(db, venueId, now),
   ]);
   tables.sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
   const floor = deriveFloor({
@@ -163,7 +165,8 @@ export async function floorOf(db: Db, venueId: string, slug: string, now: number
     })),
     orders: recent,
     calls: calls.map((call) => ({ ...call, createdAt: call.createdAt.toISOString() })),
-    seatedCodes: [],
+    // Guests seated from a booking make their table "seated", like a walk-in with no order yet.
+    seatedCodes: tables.filter((table) => bookings.seatedTables.has(table.id)).map((t) => t.code),
   });
   const items = floor.map((table) => {
     const call = calls.find((item) => item.id === table.waiterCallId);
@@ -174,7 +177,12 @@ export async function floorOf(db: Db, venueId: string, slug: string, now: number
         : table.status === 'free'
           ? null
           : (order?.updatedAt ?? null);
-    return { ...table, since, waiterFirstName: call?.staffFirstName ?? null };
+    return {
+      ...table,
+      since,
+      waiterFirstName: call?.staffFirstName ?? null,
+      nextBooking: bookings.bookingFor(table.id),
+    };
   });
   return { items, openCalls: calls.length };
 }

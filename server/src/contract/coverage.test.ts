@@ -22,14 +22,6 @@ function testFiles(dir: string): string[] {
 // waits for Clarke's yes on the screens. Its operations wait here until then, by name.
 const SERVER_LATER: Record<string, string> = {
   ownerWatchVenue: 'BUILD.md 9.7b: the live-updates stream on the server.',
-  ownerListReservations: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerCreateReservation: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerUpdateReservation: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerCancelReservation: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerMarkNoShow: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerSeatReservation: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerRecordDeposit: 'BUILD.md 9b.6: tables and reservations on the server.',
-  ownerRefundDeposit: 'BUILD.md 9b.6: tables and reservations on the server.',
 };
 
 function checkedOperations(): Set<string> {
