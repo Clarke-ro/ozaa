@@ -34,7 +34,8 @@ export type OwnerNavId =
   | 'promos'
   | 'integrations'
   | 'billing'
-  | 'ordering';
+  | 'ordering'
+  | 'reservations';
 
 // The sidebar groups, top to bottom. `personal` (your profile and settings) isn't in the list:
 // it sits behind the owner button at the bottom of the sidebar, and in More on a phone.
@@ -121,6 +122,8 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'branding', href: '/owner/branding', roles: DESK, group: 'venue' },
   { id: 'services', href: '/owner/services', roles: DESK, group: 'venue' },
   { id: 'ordering', href: '/owner/ordering', roles: DESK, group: 'venue' },
+  // Booking length, hold time and deposits (BUILD.md 9b.2). Bookings themselves live on Floor.
+  { id: 'reservations', href: '/owner/reservations', roles: DESK, group: 'venue' },
   { id: 'socials', href: '/owner/socials', roles: DESK, group: 'venue' },
   { id: 'staff', href: '/owner/staff', roles: ['owner'], group: 'account' },
   { id: 'devices', href: '/owner/devices', roles: DESK, group: 'account' },

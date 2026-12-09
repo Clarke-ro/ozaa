@@ -9,7 +9,7 @@ import type { World } from './worldTypes';
  */
 
 // Bump when the sample data changes, so a copy saved from older samples is ignored.
-export const DEMO_MEMORY_VERSION = 2;
+export const DEMO_MEMORY_VERSION = 3;
 const KEY = 'cravins-demo-memory';
 
 // Loaded only when the demo memory is used (the app turns it on, tests don't), so tests never
@@ -34,6 +34,7 @@ const PARTS = [
   'tax',
   'whatsappAlerts',
   'tableOrdersToKitchen',
+  'reservationSettings',
   'promos',
 ] as const satisfies readonly (keyof World)[];
 

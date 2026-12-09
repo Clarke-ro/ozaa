@@ -47,6 +47,7 @@ const OWNER = [
   '/owner/branding',
   '/owner/services',
   '/owner/ordering',
+  '/owner/reservations',
   '/owner/socials',
   '/owner/integrations',
   '/owner/integrations/paystack',

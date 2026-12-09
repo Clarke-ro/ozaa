@@ -33,6 +33,7 @@ const moreItems = [
   ['Integrations', 'owner-integrations'],
   ['Billing', 'owner-billing'],
   ['Ordering', 'owner-ordering'],
+  ['Reservations', 'owner-reservations'],
   ['Analytics', 'owner-analytics'],
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
@@ -43,6 +44,7 @@ const settingsTabs: Record<string, string> = {
   Branding: 'Branding',
   Services: 'Services',
   Ordering: 'Ordering',
+  Reservations: 'Reservations',
   'Social links': 'Socials',
   Staff: 'Staff',
   'Scanner devices': 'Devices',

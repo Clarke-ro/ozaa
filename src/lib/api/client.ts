@@ -57,6 +57,7 @@ import type {
   StaffRole,
   StaffUser,
   Table,
+  TablePatch,
   ThemeInput,
   VenuePublic,
   VenueSettings,
@@ -226,6 +227,7 @@ export type ApiClient = {
   ownerDeleteItem(venueId: string, itemId: string): Promise<void>;
   ownerListTables(venueId: string): Promise<{ items: Table[] }>;
   ownerCreateTables(venueId: string, body: { codes: string[] }): Promise<{ items: Table[] }>;
+  ownerUpdateTable(venueId: string, tableId: string, body: TablePatch): Promise<Table>;
   ownerGetTableQr(
     venueId: string,
     tableId: string,

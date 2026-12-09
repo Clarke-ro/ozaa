@@ -25,6 +25,7 @@ import type {
 } from '@/lib/api/types';
 
 import type { HandledBy } from '@/lib/sales';
+import type { ReservationSettings } from '@/lib/reservations';
 
 /** The shape of the mock's in-memory world. */
 
@@ -67,6 +68,8 @@ export type World = {
   whatsappAlerts: Record<string, string | null>;
   /** Owner-only, by venue id: table orders go straight to the kitchen (VenueSettings). */
   tableOrdersToKitchen: Record<string, boolean>;
+  /** Owner-only, by venue id: booking length, hold time and deposit rule (VenueSettings). */
+  reservationSettings: Record<string, ReservationSettings>;
   promos: (Promo & { venueId: string })[];
   /** Venues that switched off the automatic stamp on paid orders. */
   noAutoStamp: Set<string>;
