@@ -20,6 +20,7 @@ const FILES = {
   'src/lib/paystackFee.ts': 'paystackFee.ts',
   'src/lib/payments.ts': 'payments.ts',
   'src/lib/notices.ts': 'notices.ts',
+  'src/lib/reservations.ts': 'reservations.ts',
   'src/features/pay/quoteBill.ts': 'quoteBill.ts',
   'src/features/orders/orderMachine.ts': 'orderMachine.ts',
   'src/features/waiter/waiterCallMachine.ts': 'waiterCallMachine.ts',

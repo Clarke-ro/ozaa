@@ -68,6 +68,15 @@ const patchBody = z
     }),
     bannerMediaId: z.string().min(1),
     logoMediaId: z.string().min(1).nullable(),
+    // ReservationSettings: stored on the profile, staff only (publicVenue leaves it out).
+    reservations: z.object({
+      defaultMinutes: z.number().int().min(30).max(360),
+      holdMinutes: z.number().int().min(0).max(240),
+      deposit: z.object({
+        mode: z.enum(['off', 'per_guest', 'per_booking']),
+        amountPesewas: z.number().int().min(0).max(100_000_000),
+      }),
+    }),
   })
   .partial();
 

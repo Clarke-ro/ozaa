@@ -27,6 +27,7 @@ import type {
   ModifierGroup,
   Offer,
   PaymentSettings,
+  ReservationSettings,
   StoreNotices,
   Table,
   VenuePublic,
@@ -48,7 +49,12 @@ export type VenueProfile = Omit<
   | 'payMethods'
   | 'payEnabled'
   | 'notices'
-> & { noticeSettings?: StoreNotices; offers?: Offer[] };
+> & {
+  noticeSettings?: StoreNotices;
+  offers?: Offer[];
+  /** Settings > Reservations. Staff only: kept off the public venue below. */
+  reservations?: ReservationSettings;
+};
 
 type VenueRow = typeof venues.$inferSelect;
 
@@ -84,7 +90,12 @@ export async function paymentSettingsOf(db: Db, venueId: string): Promise<Paymen
 
 /** A venue as guests see it: only switched-on services and live notices, how they can pay. */
 export async function publicVenue(db: Db, row: VenueRow, now: number): Promise<VenuePublic> {
-  const { noticeSettings, offers: _offers, ...profile } = row.profile as VenueProfile;
+  const {
+    noticeSettings,
+    offers: _offers,
+    reservations: _reservations,
+    ...profile
+  } = row.profile as VenueProfile;
   const pay = await paymentSettingsOf(db, row.id);
   const [loyalty] = await db
     .select({ programme: loyaltyPrograms.programme })
