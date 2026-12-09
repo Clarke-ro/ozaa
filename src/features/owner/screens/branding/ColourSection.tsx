@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react-native';
 import { hapticSelection } from '@/lib/haptics';
@@ -23,6 +25,7 @@ export function ColourSection({
   onTint: (tint: Tint) => void;
 }) {
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { t } = useTranslation();
   const bad = !isHex(accent);
   const look = buttonLook(accent, tint);
@@ -69,9 +72,11 @@ export function ColourSection({
         </View>
       </View>
       <View style={styles.checkRow}>
-        <View style={[styles.hexPill, { borderColor: bad ? theme.error : theme.line }]}>
+        <View style={[styles.hexPill, { borderColor: bad ? theme.error : theme.line }, ring]}>
           <View style={[styles.dot, { backgroundColor: bad ? theme.wash : accent }]} />
-          <TextInput
+          <TextField
+            inBox
+            {...focusProps}
             accessibilityLabel={t('ownerBranding.hex')}
             value={accent}
             onChangeText={(text) => onAccent(text.length >= 6 ? normaliseHex(text) : text)}

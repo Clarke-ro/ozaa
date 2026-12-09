@@ -1,12 +1,5 @@
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus, UtensilsCrossed, X } from 'lucide-react-native';
@@ -159,7 +152,7 @@ function DishBody({
         missingId={dish.showMissing ? (dish.missing?.id ?? null) : null}
         money={dish.money}
       />
-      <TextInput
+      <TextField
         accessibilityLabel={t('menu.note')}
         placeholder={t('menu.note')}
         placeholderTextColor={theme.meta}

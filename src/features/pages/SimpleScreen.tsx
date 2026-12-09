@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { Button } from '@/ui/Button';
@@ -62,7 +63,7 @@ export function SimpleScreen({
             <Text variant="body" style={{ color: theme.muted }}>
               {t('simple.feedbackLead')}
             </Text>
-            <TextInput
+            <TextField
               accessibilityLabel={t('simple.feedback')}
               value={message}
               onChangeText={setMessage}

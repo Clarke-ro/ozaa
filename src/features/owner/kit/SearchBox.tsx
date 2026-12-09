@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
@@ -21,6 +23,7 @@ export function SearchBox({
   fixed?: boolean;
 }) {
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { t } = useTranslation();
   return (
     <View
@@ -28,10 +31,13 @@ export function SearchBox({
         styles.box,
         fixed && styles.fixed,
         { backgroundColor: theme.surface, borderColor: theme.line },
+        ring,
       ]}
     >
       <Search size={16} color={theme.muted} />
-      <TextInput
+      <TextField
+        inBox
+        {...focusProps}
         value={value}
         onChangeText={onChange}
         placeholder={label}

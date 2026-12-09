@@ -1,5 +1,5 @@
 import type { MenuItem } from '@/lib/api/types';
-import { addDish, lineCount, setQuantity } from './register';
+import { addDish, lineCount, sectionCounts, setLineNote, setQuantity } from './register';
 
 const dish = (id: string, groups: MenuItem['modifierGroups'] = []) =>
   ({ id, name: { en: id }, pricePesewas: 6500, modifierGroups: groups }) as unknown as MenuItem;
@@ -25,4 +25,21 @@ test('− to zero takes the line off; + and − change only that line', () => {
 test('the count on the phone bar is every portion, not every line', () => {
   const lines = setQuantity(addDish(addDish([], dish('jollof')), dish('sobolo')), 'jollof', 2);
   expect(lineCount(lines)).toBe(3);
+});
+
+test('a note goes on its own dish line, trimmed; an empty note takes it off', () => {
+  const lines = addDish(addDish([], dish('jollof')), dish('sobolo'));
+  const noted = setLineNote(lines, 'jollof', '  no pepper ');
+  expect(noted.map((l) => l.note)).toEqual(['no pepper', undefined]);
+  expect(setLineNote(noted, 'jollof', '   ')[0]!.note).toBeUndefined();
+});
+
+test('section chips count the dishes staff can see in each section, and All counts them all', () => {
+  const items = [
+    { ...dish('jollof'), categoryId: 'mains' },
+    { ...dish('waakye'), categoryId: 'mains' },
+    { ...dish('sobolo'), categoryId: 'drinks' },
+  ] as MenuItem[];
+  expect(sectionCounts(items)).toEqual({ all: 3, mains: 2, drinks: 1 });
+  expect(sectionCounts([])).toEqual({ all: 0 });
 });

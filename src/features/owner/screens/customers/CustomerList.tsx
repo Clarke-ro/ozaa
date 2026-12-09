@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +40,7 @@ export function CustomerList({
   tag?: TagFilter;
 }) {
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   const { t } = useTranslation();
   const router = useRouter();
   const [ownSearch, setSearch] = useState('');
@@ -91,10 +94,16 @@ export function CustomerList({
           <>
             <View style={styles.controls}>
               <View
-                style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.line }]}
+                style={[
+                  styles.search,
+                  { backgroundColor: theme.surface, borderColor: theme.line },
+                  ring,
+                ]}
               >
                 <Search size={18} color={theme.meta} />
-                <TextInput
+                <TextField
+                  inBox
+                  {...focusProps}
                   value={search}
                   onChangeText={setSearch}
                   placeholder={t('ownerMembers.search')}

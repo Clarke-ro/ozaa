@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
+import { useFocusRing } from '@/ui/useFocusRing';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
@@ -52,12 +54,15 @@ export function MoneyInput({
   placeholder?: string;
 }) {
   const theme = useTheme();
+  const { ring, focusProps } = useFocusRing();
   return (
-    <View style={[styles.money, { borderColor: theme.line, backgroundColor: theme.surface }]}>
+    <View style={[styles.money, { borderColor: theme.line, backgroundColor: theme.surface }, ring]}>
       <Text variant="body" style={{ color: theme.meta }}>
         {currency}
       </Text>
-      <TextInput
+      <TextField
+        inBox
+        {...focusProps}
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}

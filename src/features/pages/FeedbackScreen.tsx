@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { TextField } from '@/ui/TextField';
 import { Toggle } from '@/ui/Toggle';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ export function FeedbackScreen({ slug }: { slug: string }) {
           {t('simple.feedbackLead')}
         </Text>
         <Text variant="body-strong">{t('simple.feedback')}</Text>
-        <TextInput
+        <TextField
           accessibilityLabel={t('simple.feedback')}
           value={message}
           onChangeText={setMessage}
@@ -104,7 +105,7 @@ export function FeedbackScreen({ slug }: { slug: string }) {
         </View>
         {share ? (
           <>
-            <TextInput
+            <TextField
               accessibilityLabel={t('pay.phone')}
               placeholder={t('pay.phone')}
               placeholderTextColor={theme.meta}

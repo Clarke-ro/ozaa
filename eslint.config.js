@@ -24,6 +24,14 @@ module.exports = defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['TextInput'],
+              message:
+                'Use TextField from @/ui/TextField, so the field gets the focus ring (tokens.focus).',
+            },
+          ],
           patterns: [
             {
               group: ['@/features/*/*'],
