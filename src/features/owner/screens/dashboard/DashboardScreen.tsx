@@ -59,6 +59,7 @@ export function DashboardScreen() {
       compactTitle
       // Phones: the location sits at the top, in the bar. Wide screens have it in the sidebar.
       barStart={<LocationSwitcher variant="chip" />}
+      switcher
     >
       <DeskWait
         loading={desk.isPending}
