@@ -125,6 +125,12 @@ test('a private note is scored for mood, hidden for two hours, then listed, sear
       .length,
     1,
   );
+  // Search never matches a phone: a number typed into it would sit in the address and the logs.
+  assert.equal(
+    (await call('GET', `/owner/venues/${mamas}/feedback?search=241112222`, undefined, owner)).json
+      .items.length,
+    0,
+  );
 
   const archived = await call(
     'PATCH',

@@ -86,12 +86,9 @@ export function mockOwnerDeskCalls(ctx: MockContext) {
       else if (query?.state === 'archived') items = items.filter((fb) => fb.archived);
       if (query?.search) {
         const q = query.search.toLowerCase();
-        items = items.filter(
-          (fb) =>
-            fb.text.toLowerCase().includes(q) ||
-            (fb.contactName?.toLowerCase().includes(q) ?? false) ||
-            (fb.contactPhone?.includes(q) ?? false),
-        );
+        // Like the server: the note's words only, never the guest's name or phone, which would
+        // sit in the web address. The owner app searches on the device instead.
+        items = items.filter((fb) => fb.text.toLowerCase().includes(q));
       }
       return { items };
     },
