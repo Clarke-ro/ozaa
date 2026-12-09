@@ -1,45 +1,51 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
+import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { ConfirmDialog, HeaderAdd, SearchBox } from '../../kit';
+import { HeaderAdd, SearchBox } from '../../kit';
+import { FilterButton } from '../pos/FilterButton';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
+import { DishDrawer } from './DishDrawer';
 import { filterDishes, type DishFilter } from './deskFilter';
+import { MenuConfirm, type MenuPending } from './MenuConfirm';
 import { MenuFilterSheet } from './MenuFilterSheet';
 import { MenuGrid } from './MenuGrid';
 import { MenuToolbar } from './MenuToolbar';
 import { PricesSheet } from './PricesSheet';
-import { PublishMenuCard } from './PublishMenuCard';
+import { PublishButton } from './PublishButton';
 import { ReorderSheet } from './ReorderSheet';
 import { SectionEditor } from './SectionEditor';
 import { SectionsSheet } from './SectionsSheet';
 import { useMenuDesk } from './useMenuDesk';
-
-type Pending = { kind: 'section'; section: MenuCategory } | { kind: 'soldOut'; items: MenuItem[] };
+import { isPublished } from '@/lib/menuStyle';
+import { useSaveVenue } from '../../data/useSaveVenue';
 
 type Sheet = 'sections' | 'filter' | 'reorder' | 'library';
 
 /**
- * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the publish switch, section
- * chips with counts and Filter, then every dish as a card with an
- * on-the-menu switch. Search sits in the header before Add dish, and the ⋮ menu last. Dishes open on
- * their own page, so the grid keeps its scroll place behind them.
+ * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the Register's category
+ * tiles, then every dish as a card with an on-the-menu switch. Adding or editing a dish opens a
+ * drawer over the grid, so the grid keeps its place. The header has search and Filter, Add dish,
+ * then Publish menu (View menu once published) and the ☰ menu.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
-  const router = useRouter();
+  const { wide } = useOwnerLayout();
+  const save = useSaveVenue(venueId);
+  // The dish open in the drawer: "new" to add one, else its id.
+  const [dish, setDish] = useState<string | null>(null);
   const [section, setSection] = useState('all');
   const [status, setStatus] = useState<DishFilter>('all');
   const [query, setQuery] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [editingSection, setEditingSection] = useState<MenuCategory | null | undefined>(undefined);
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [pending, setPending] = useState<MenuPending | null>(null);
   // The dishes "Change prices" works on: the ones shown when it was opened.
   const [pricing, setPricing] = useState<MenuItem[] | null>(null);
 
@@ -53,7 +59,8 @@ export function MenuScreen() {
     sections.map((s) => s.id),
     { status, section, query },
   );
-  const addDish = () => router.push('/owner/menu/dish/new');
+  const addDish = () => setDish('new');
+  const published = desk.venue.data ? isPublished(desk.venue.data) : false;
   const showAll = () => {
     setSection('all');
     setStatus('all');
@@ -64,6 +71,7 @@ export function MenuScreen() {
     if (!pending) return;
     if (pending.kind === 'section') desk.removeSection.mutate(pending.section.id);
     if (pending.kind === 'soldOut') desk.setAll.mutate({ items: pending.items, available: false });
+    if (pending.kind === 'unpublish') save.mutate({ published: false });
     setPending(null);
   };
 
@@ -71,25 +79,38 @@ export function MenuScreen() {
     <OwnerPage
       width="wide"
       title={t('owner.menu')}
-      // Search sits in the header before Add dish (Clarke, 1 Dec 2026); the ⋮ menu goes last,
-      // after the venue pill (Clarke, 9 Dec 2026).
+      // Search and Filter sit in the header before Add dish, as on the Register; Publish (or View
+      // menu) and the ☰ menu go last (Clarke, 9 Dec 2026).
       tools={
         sections.length > 0 ? (
-          <SearchBox value={query} onChange={setQuery} label={t('ownerMenu.search')} fixed />
+          <View style={styles.tools}>
+            {/* 300 px on wide screens; on a phone it shrinks so Filter fits beside it. */}
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              label={t('ownerMenu.search')}
+              fixed={wide}
+            />
+            <FilterButton count={status === 'all' ? 0 : 1} onPress={() => setSheet('filter')} />
+          </View>
         ) : undefined
       }
       more={
-        sections.length > 0 ? (
-          <MenuToolbar
-            busy={desk.setAll.isPending || desk.setPrices.isPending}
-            onSections={() => setSheet('sections')}
-            onReorder={() => setSheet('reorder')}
-            onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
-            onAllOn={() => desk.setAll.mutate({ items: shown, available: true })}
-            onPrices={() => setPricing(shown)}
-            onLibrary={() => setSheet('library')}
-          />
-        ) : undefined
+        <View style={styles.tools}>
+          {desk.venue.data ? <PublishButton venue={desk.venue.data} /> : null}
+          {sections.length > 0 ? (
+            <MenuToolbar
+              busy={desk.setAll.isPending || desk.setPrices.isPending}
+              onSections={() => setSheet('sections')}
+              onReorder={() => setSheet('reorder')}
+              onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
+              onAllOn={() => desk.setAll.mutate({ items: shown, available: true })}
+              onPrices={() => setPricing(shown)}
+              onLibrary={() => setSheet('library')}
+              onUnpublish={published ? () => setPending({ kind: 'unpublish' }) : undefined}
+            />
+          ) : null}
+        </View>
       }
       action={
         <HeaderAdd
@@ -104,26 +125,23 @@ export function MenuScreen() {
         error={desk.menu.isError || desk.venue.isError}
         onRetry={() => void desk.menu.refetch()}
       >
-        <View style={styles.stack}>
-          {desk.venue.data ? <PublishMenuCard venue={desk.venue.data} /> : null}
-          <MenuGrid
-            sections={sections}
-            dishes={all}
-            shown={shown}
-            section={section}
-            onSection={setSection}
-            filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
-            filterOn={status !== 'all'}
-            onFilter={() => setSheet('filter')}
-            onShowAll={showAll}
-            onNewSection={() => setEditingSection(null)}
-            currency={desk.currency}
-            timeZone={desk.timeZone}
-            onEditDish={(item) => router.push(`/owner/menu/dish/${item.id}`)}
-            onToggleDish={(item) => desk.toggle.mutate(item)}
-          />
-        </View>
+        <MenuGrid
+          sections={sections}
+          dishes={all}
+          shown={shown}
+          section={section}
+          onSection={setSection}
+          filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
+          onShowAll={showAll}
+          onNewSection={() => setEditingSection(null)}
+          currency={desk.currency}
+          timeZone={desk.timeZone}
+          onEditDish={(item) => setDish(item.id)}
+          onToggleDish={(item) => desk.toggle.mutate(item)}
+        />
       </DeskWait>
+
+      {dish ? <DishDrawer venueId={venueId} dishId={dish} onClose={() => setDish(null)} /> : null}
 
       <SectionsSheet
         visible={sheet === 'sections'}
@@ -196,23 +214,9 @@ export function MenuScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      <ConfirmDialog
-        visible={pending !== null}
-        destructive
-        title={
-          pending?.kind === 'soldOut'
-            ? t('ownerMenu.confirmSoldOutTitle', { count: pending.items.length })
-            : t('ownerMenu.confirmDeleteTitle')
-        }
-        message={
-          pending?.kind === 'section'
-            ? t('ownerMenu.confirmDeleteSection', {
-                name: pending.section.name.en,
-                count: sectionCount(pending.section.id),
-              })
-            : t('ownerMenu.confirmSoldOutBody')
-        }
-        confirmLabel={pending?.kind === 'soldOut' ? t('ownerMenu.allOff') : t('ownerMenu.delete')}
+      <MenuConfirm
+        pending={pending}
+        dishCount={sectionCount}
         onConfirm={confirm}
         onCancel={() => setPending(null)}
       />
@@ -221,5 +225,5 @@ export function MenuScreen() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: tokens.space[5] },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
 });

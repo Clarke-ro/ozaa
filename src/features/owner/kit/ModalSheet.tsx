@@ -10,7 +10,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  SlideInDown,
+  SlideInRight,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
@@ -29,10 +34,17 @@ export interface ModalSheetProps {
   fullScreen?: boolean;
   /** Pinned under the scroll area, e.g. the Save button, so it is always in reach. */
   footer?: ReactNode;
+  /**
+   * A drawer: on wide screens a full-height panel on the right edge, sliding in from the right; on
+   * phones the usual sheet pulled up from the bottom (Clarke, 9 Dec 2026, for adding a dish).
+   */
+  drawer?: boolean;
 }
 
 // On a tablet or desktop a full-screen form would stretch edge to edge, so it becomes a large centred panel.
 const WIDE = 840;
+// A drawer is wide enough for a dish form's two-column rows.
+const DRAWER_WIDTH = 560;
 // iOS's sheet curve: quick to start, long gentle landing, never an ease-in.
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
 
@@ -45,6 +57,7 @@ export function ModalSheet({
   maxWidth = 540,
   fullScreen,
   footer,
+  drawer,
 }: ModalSheetProps) {
   const theme = useTheme();
   // The system Modal's slide ignores Reduce Motion, so it is swapped for a fade by hand.
@@ -52,7 +65,8 @@ export function ModalSheet({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const full = fullScreen && width < WIDE;
+  const full = fullScreen && !drawer && width < WIDE;
+  const side = drawer === true && width >= WIDE;
   // Phones: a short sheet rises from the bottom edge, in thumb reach, like an iOS sheet. Wider
   // screens keep the centred panel.
   const bottom = !full && width < WIDE;
@@ -142,7 +156,12 @@ export function ModalSheet({
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <View
-        style={[styles.backdrop, bottom && styles.backdropBottom, { backgroundColor: theme.scrim }]}
+        style={[
+          styles.backdrop,
+          bottom && styles.backdropBottom,
+          side && styles.backdropSide,
+          { backgroundColor: theme.scrim },
+        ]}
       >
         <Pressable
           accessibilityRole="button"
@@ -156,9 +175,15 @@ export function ModalSheet({
           entering={
             bottom
               ? SlideInDown.duration(tokens.motion.sheet.duration).easing(SHEET_EASE)
-              : undefined
+              : side
+                ? SlideInRight.duration(tokens.motion.sheet.duration).easing(SHEET_EASE)
+                : undefined
           }
-          style={[styles.holder, { maxWidth: bottom ? undefined : fullScreen ? 720 : maxWidth }]}
+          style={[
+            styles.holder,
+            side && styles.holderSide,
+            { maxWidth: bottom ? undefined : side ? DRAWER_WIDTH : fullScreen ? 720 : maxWidth },
+          ]}
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -166,6 +191,7 @@ export function ModalSheet({
             style={[
               styles.card,
               bottom && styles.cardBottom,
+              side && styles.cardSide,
               { backgroundColor: theme.surface, borderColor: theme.line },
             ]}
           >
@@ -181,7 +207,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   backdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: tokens.space[4] },
   backdropBottom: { justifyContent: 'flex-end', padding: 0, paddingTop: tokens.space[12] },
+  backdropSide: { alignItems: 'flex-end', justifyContent: 'flex-start', padding: 0 },
   holder: { width: '100%', maxHeight: '92%' },
+  holderSide: { height: '100%', maxHeight: '100%' },
   card: {
     width: '100%',
     // Shrinks inside the holder's 92% cap; the ScrollView inside takes up the slack.
@@ -203,6 +231,14 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderBottomWidth: 0,
+  },
+  // A drawer: rounded where it meets the page, square at the screen's right edge.
+  cardSide: {
+    flex: 1,
+    borderRadius: 0,
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+    borderRightWidth: 0,
   },
   header: {
     flexDirection: 'row',

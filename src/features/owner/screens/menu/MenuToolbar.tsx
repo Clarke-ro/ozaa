@@ -1,18 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowDownUp,
-  CircleCheck,
-  CircleOff,
-  Layers,
-  ListOrdered,
-  Percent,
-} from 'lucide-react-native';
+import { CircleCheck, CircleOff, Layers, ListOrdered, Percent } from 'lucide-react-native';
+// Icons only Menu uses come from their own files, so they load with this screen and not in the
+// icon bundle every guest downloads (e2e/js-budget.spec.ts).
+import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import MenuIcon from 'lucide-react-native/icons/menu';
 import { RowMenu } from '../../kit';
 
 /**
- * The Menu page's ⋮ menu for the rarer jobs (manage sections, reorder dishes, add-on groups,
- * change prices, mark everything shown sold out or back on). It sits last on the header row,
- * after the venue pill (Clarke, 9 Dec 2026); the search box stays before Add dish.
+ * The Menu page's ☰ menu for the rarer jobs (manage sections, reorder dishes, add-on groups,
+ * change prices, mark everything shown sold out or back on, and unpublish the menu while it is
+ * published). It is the last thing on the header row (Clarke, 9 Dec 2026).
  */
 export function MenuToolbar({
   busy,
@@ -22,6 +20,7 @@ export function MenuToolbar({
   onAllOn,
   onPrices,
   onLibrary,
+  onUnpublish,
 }: {
   busy: boolean;
   onSections: () => void;
@@ -31,11 +30,14 @@ export function MenuToolbar({
   onAllOn: () => void;
   onPrices: () => void;
   onLibrary: () => void;
+  /** Only while the menu is published: asks before taking it off line. */
+  onUnpublish?: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <RowMenu
       label={t('ownerMenu.moreActions')}
+      icon={MenuIcon}
       actions={[
         { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
         { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
@@ -43,6 +45,16 @@ export function MenuToolbar({
         { label: t('ownerMenu.prices.action'), icon: Percent, onPress: onPrices, disabled: busy },
         { label: t('ownerMenu.allOffShort'), icon: CircleOff, onPress: onAllOff, disabled: busy },
         { label: t('ownerMenu.allOnShort'), icon: CircleCheck, onPress: onAllOn, disabled: busy },
+        ...(onUnpublish
+          ? [
+              {
+                label: t('ownerMenu.unpublish'),
+                icon: EyeOff,
+                onPress: onUnpublish,
+                destructive: true,
+              },
+            ]
+          : []),
       ]}
     />
   );

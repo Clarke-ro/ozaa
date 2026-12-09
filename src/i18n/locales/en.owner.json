@@ -520,6 +520,10 @@
   },
   "ownerMenu": {
     "publish": "Publish menu",
+    "viewMenu": "View menu",
+    "unpublish": "Unpublish menu",
+    "confirmUnpublishTitle": "Unpublish your menu?",
+    "confirmUnpublishBody": "Guests will see a page that says the menu isn’t open yet. You can publish it again at any time.",
     "grid": {
       "filter": "Filter",
       "filterTitle": "Show dishes",

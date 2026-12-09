@@ -1,17 +1,15 @@
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SearchX } from 'lucide-react-native';
-import type { MenuCategory, MenuItem, ModifierGroup } from '@/lib/api/types';
+import type { MenuCategory } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { useOwnerSession } from '@/features/session';
 import { Button } from '@/ui/Button';
-import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ConfirmDialog, EmptyCard } from '../../kit';
-import { DishForm } from './DishForm';
+import { DishBody } from './DishBody';
 import { RecipeSection } from '../stock/RecipeSection';
 import { useMenuDesk } from './useMenuDesk';
 
@@ -110,65 +108,3 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
     </OwnerPage>
   );
 }
-
-function DishBody({
-  onCancel,
-  onDelete,
-  recipe,
-  ...props
-}: {
-  /** The Stock recipe, shown above Save once the dish exists. */
-  recipe: ReactNode;
-  item: MenuItem | null;
-  sections: MenuCategory[];
-  defaultSectionId: string;
-  venueId: string;
-  currency: string;
-  library: ModifierGroup[];
-  timeZone: string;
-  onDone: () => void;
-  onCancel: () => void;
-  onDelete?: () => void;
-}) {
-  const theme = useTheme();
-  const { t } = useTranslation();
-  return (
-    <DishForm {...props}>
-      {(form) => (
-        <>
-          {recipe}
-          <View style={styles.actions}>
-            {onDelete ? (
-              <Button
-                label={t('ownerMenu.deleteDish')}
-                tone="secondary"
-                labelColor={theme.error}
-                onPress={onDelete}
-                style={styles.short}
-              />
-            ) : null}
-            <View style={styles.spacer} />
-            <Button
-              label={t('ownerKit.cancel')}
-              tone="secondary"
-              onPress={onCancel}
-              style={styles.short}
-            />
-            <Button
-              label={props.item ? t('ownerMenu.saveDish') : t('ownerMenu.addDish')}
-              loading={form.saving}
-              onPress={form.submit}
-              style={styles.short}
-            />
-          </View>
-        </>
-      )}
-    </DishForm>
-  );
-}
-
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  spacer: { flex: 1 },
-  short: { minHeight: 40 },
-});

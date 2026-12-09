@@ -16,7 +16,16 @@ export type RowAction = {
 const MENU_WIDTH = tokens.space[16] * 3 + tokens.space[4];
 
 /** The "⋮" button on a list row and the small menu of actions it opens under itself. */
-export function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
+export function RowMenu({
+  label,
+  actions,
+  icon: Icon = EllipsisVertical,
+}: {
+  label: string;
+  actions: RowAction[];
+  /** The button's icon: ⋮ by default; Menu's header uses ☰ (Clarke, 9 Dec 2026). */
+  icon?: LucideIcon;
+}) {
   const theme = useTheme();
   const { anchor, at, open, close } = useAnchoredMenu();
 
@@ -33,7 +42,7 @@ export function RowMenu({ label, actions }: { label: string; actions: RowAction[
           { backgroundColor: pressed ? theme.line : theme.wash },
         ]}
       >
-        <EllipsisVertical size={18} color={theme.text} />
+        <Icon size={18} color={theme.text} />
       </Pressable>
       <AnchoredMenu at={at} onClose={close} label={label} width={MENU_WIDTH}>
         {actions.map(({ label: name, icon: Icon, onPress, destructive, disabled }) => {
