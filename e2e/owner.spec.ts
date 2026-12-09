@@ -13,7 +13,7 @@ const tabs = [
 // Everything else the owner reaches from More. Previews are labelled "<name>, Preview".
 // The Register preview is off unless PREVIEWS_ENABLED=true; payments are set up in Integrations.
 const moreItems = [
-  ['Floor', 'owner-floor'],
+  ['Manage tables', 'owner-floor'],
   ['Calls', 'owner-calls'],
   ['Scan and stamp', 'owner-scan'],
   ['QR codes and links', 'owner-tables'],

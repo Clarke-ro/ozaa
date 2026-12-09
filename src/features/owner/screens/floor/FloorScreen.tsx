@@ -9,42 +9,47 @@ import { useOwnerSession } from '@/features/session';
 import { api } from '@/lib/api';
 import type { FloorTable, Order } from '@/lib/api/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
+import { POLL_MS } from '@/lib/polling';
+import { reservationSettingsOf } from '@/lib/reservations';
+import { useNow } from '@/lib/useNow';
 import { tokens } from '@/theme/tokens';
-import { PageTabs } from '../../chrome/PageTabs';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { ticketAge } from '../../desk/ops';
-import { EmptyCard } from '../../kit';
+import { EmptyCard, Segmented } from '../../kit';
 import { useWaiterCalls } from '../calls/useWaiterCalls';
-import { FloorBand } from './FloorBand';
-import { FloorCard } from './FloorCard';
-import { FLOOR_FILTERS, groupTables, inFloorFilter, type FloorFilter } from './floorGroups';
-import { FreeTile } from './FreeTile';
-import { TableDetail } from './TableDetail';
-import { useFloorActions } from './useFloorActions';
 import { MarkPaidSheet } from '../orders/MarkPaidSheet';
 import { useVenuePay } from '../orders/useVenuePay';
-import { POLL_MS } from '@/lib/polling';
-import { useNow } from '@/lib/useNow';
+import { roomOrder } from './plan/areaTabs';
+import { FloorPlan } from './plan/FloorPlan';
+import { SeatingColumn } from './SeatingColumn';
+import { seatDetail } from './seatDetail';
+import { TableDetail } from './TableDetail';
+import { useFloorActions } from './useFloorActions';
+import { useQuickAction } from './useQuickAction';
 
-// Minutes since ordering only need to move once every half minute.
+// Minutes since ordering, and "reserved" from the hold time, only need to move every half minute.
 const TICK_MS = 30_000;
+// The list column beside the plan, from Clarke's picture.
+const LIST_WIDTH = 320;
+
+type View_ = 'list' | 'plan';
+
 /**
- * The room, as on the design canvas: "5 of 9 tables in use" under the title, tabs to show one
- * kind of table, then the tables in three bands (needs you, eating, free). A table that needs
- * someone carries its one action on the card as a tinted button, so a call or a bill takes one
- * tap. Tapping a table opens its bill in a sheet.
+ * The Tables page, laid out like Clarke's picture (9 Dec 2026, BUILD.md 9b.3): the list of tables
+ * on the left; area tabs, a legend and the floor plan on the right. On a
+ * phone the two halves are tabs. Tapping a table, in either, opens its bill in a sheet.
  */
 export function FloorScreen() {
   const { t } = useTranslation();
-  const { wide, desktop } = useOwnerLayout();
+  const { wide } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const role = (useOwnerSession((state) => state.role) ?? 'waiter') as StaffRole;
   // A link like /owner/floor?table=tbl_4 (from a notification) opens that table straight away.
   const params = useLocalSearchParams<{ table?: string }>();
   const [picked, setPicked] = useState<string | null>(params.table ?? null);
-  const [filter, setFilter] = useState<FloorFilter>('all');
+  const [half, setHalf] = useState<View_>('list');
   const [paying, setPaying] = useState<Order | null>(null);
   const now = useNow(TICK_MS);
   const client = useQueryClient();
@@ -59,10 +64,10 @@ export function FloorScreen() {
     refetchInterval: POLL_MS.owner,
   });
 
-  const items = floor.data?.items ?? [];
+  // Number order everywhere, so area tabs and the plan read 1, 2, 3… like the room.
+  const items = roomOrder(floor.data?.items ?? []);
   const table = items.find((item) => item.id === picked || item.code === picked) ?? null;
-  // The sheet asks for this table's order only, once the table is open. The floor itself
-  // already carries the amount, so the room does not download every order.
+  // The sheet asks for this table's order only, once the table is open.
   const billQuery = useQuery({
     queryKey: ownerKeys.order(venueId, table?.orderId ?? ''),
     queryFn: () => api.ownerGetOrder(table?.orderId ?? ''),
@@ -70,120 +75,59 @@ export function FloorScreen() {
     refetchInterval: POLL_MS.owner,
   });
   const bill = billQuery.data ?? null;
-  // How long the table has been like this, from the server: since the call, or since the order moved.
-  const minutesOf = (item: FloorTable) => {
-    if (item.since) return ticketAge(item.since, now).minutes;
-    if (bill && item.orderId === bill.id) return ticketAge(bill.createdAt, now).minutes;
-    return null;
-  };
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
-  const mayTakePay = role === 'owner' || role === 'manager' || role === 'waiter';
-
-  // The one thing to do at a table that needs someone, right on its card.
-  const quickFor = (item: FloorTable) => {
-    if (item.status === 'needs_waiter' && item.waiterCallId) {
-      const id = item.waiterCallId;
-      const call = calls.data?.items.find((c) => c.id === id);
-      const next = call?.status === 'acknowledged' ? 'resolved' : 'acknowledged';
-      return {
-        label: next === 'acknowledged' ? t('owner.onTheWay') : t('owner.doneCall'),
-        busy: actions.answering,
-        tint: 'alert' as const,
-        onPress: () => actions.answerCall(id, next),
-      };
-    }
-    if (item.status === 'waiting_to_pay' && item.orderId && mayTakePay) {
-      const id = item.orderId;
-      return {
-        label: t('ownerOrders.markPaid.open'),
-        busy: false,
-        tint: 'bill' as const,
-        onPress: () => {
-          if (bill?.id === id) {
-            setPaying(bill);
-            return;
-          }
-          void api
-            .ownerGetOrder(id)
-            .then(setPaying)
-            .catch(() => undefined);
-        },
-      };
-    }
-    return undefined;
-  };
-
-  const detail = {
-    bill,
-    currency,
-    role,
+  const holdMinutes = reservationSettingsOf(venue.data?.reservations).holdMinutes;
+  const clock = new Date(now);
+  const name = (item: FloorTable) => item.label ?? t('ownerFloor.tableName', { name: item.code });
+  // How long the table has been like this, from the server: since the call, or the order moved.
+  const minutesOf = (item: FloorTable) => (item.since ? ticketAge(item.since, now).minutes : null);
+  const quickFor = useQuickAction({
+    calls: calls.data?.items ?? [],
     actions,
-    onMarkPaid: (order: Order) => {
-      // One sheet at a time: close the table, then ask how it was paid.
-      setPicked(null);
-      setPaying(order);
-    },
-  };
+    bill,
+    mayTakePay: role === 'owner' || role === 'manager' || role === 'waiter',
+    onPay: setPaying,
+  });
 
-  const room = (
-    <View style={styles.room}>
-      {groupTables(items.filter((item) => inFloorFilter(item.status, filter))).map((group) => (
-        <FloorBand
-          key={group.id}
-          group={group.id}
-          count={group.tables.length}
-          // Canvas grids: calls get wider cards (3 across), eating and free tables 4 across.
-          columns={
-            desktop
-              ? group.id === 'attention'
-                ? 3
-                : 4
-              : wide
-                ? 2
-                : group.id === 'attention'
-                  ? 1
-                  : 2
-          }
-        >
-          {group.tables.map((item) =>
-            group.id === 'free' ? (
-              <FreeTile
-                key={item.id}
-                code={item.code}
-                label={item.label}
-                selected={picked === item.id}
-                onPress={() => setPicked(item.id)}
-              />
-            ) : (
-              <FloorCard
-                key={item.id}
-                table={item}
-                minutes={minutesOf(item)}
-                currency={currency}
-                selected={picked === item.id}
-                onPress={() => setPicked(item.id)}
-                quick={quickFor(item)}
-              />
-            ),
-          )}
-        </FloorBand>
-      ))}
-    </View>
+  const list = (
+    <SeatingColumn
+      tables={items}
+      name={name}
+      holdMinutes={holdMinutes}
+      now={clock}
+      picked={picked}
+      onPick={setPicked}
+      detailOf={(item) => seatDetail(item, minutesOf(item), t)}
+      quickFor={quickFor}
+    />
+  );
+  const plan = (
+    <FloorPlan
+      tables={items}
+      name={name}
+      holdMinutes={holdMinutes}
+      now={clock}
+      picked={picked}
+      onPick={setPicked}
+    />
   );
 
   return (
     <OwnerPage
+      width="wide"
       title={t('owner.floor')}
-      tabs={
-        items.length > 0 ? (
-          <PageTabs<FloorFilter>
-            label={t('ownerFloor.filter.label')}
-            value={filter}
-            onChange={setFilter}
-            tabs={FLOOR_FILTERS.map((id) => ({
-              id,
-              label: t(`ownerFloor.filter.${id}`),
-            }))}
+      // Phones (Clarke, 9 Dec 2026): the Tables | Floor switch sits in the header, on the title's
+      // line. Wide screens show both halves side by side, as in his picture.
+      action={
+        !wide && items.length > 0 ? (
+          <Segmented<View_>
+            label={t('ownerFloor.plan.show')}
+            value={half}
+            onChange={setHalf}
+            options={[
+              { id: 'list', label: t('ownerFloor.plan.listTab') },
+              { id: 'plan', label: t('ownerFloor.plan.planTab') },
+            ]}
           />
         ) : undefined
       }
@@ -199,12 +143,31 @@ export function FloorScreen() {
             title={t('owner.emptyFloor')}
             description={t('ownerLead.floor')}
           />
+        ) : wide ? (
+          <View style={styles.columns}>
+            <View style={styles.list}>{list}</View>
+            <View style={styles.plan}>{plan}</View>
+          </View>
+        ) : half === 'list' ? (
+          list
         ) : (
-          room
+          plan
         )}
       </DeskWait>
       {table && (!table.orderId || bill || billQuery.isError) ? (
-        <TableDetail table={table} {...detail} onClose={() => setPicked(null)} />
+        <TableDetail
+          table={table}
+          bill={bill}
+          currency={currency}
+          role={role}
+          actions={actions}
+          onMarkPaid={(order) => {
+            // One sheet at a time: close the table, then ask how it was paid.
+            setPicked(null);
+            setPaying(order);
+          }}
+          onClose={() => setPicked(null)}
+        />
       ) : null}
       {paying ? (
         <MarkPaidSheet
@@ -223,6 +186,7 @@ export function FloorScreen() {
 }
 
 const styles = StyleSheet.create({
-  // The bands are panels now, so they need less air between them.
-  room: { gap: tokens.space[5] },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
+  list: { width: LIST_WIDTH },
+  plan: { flex: 1, minWidth: 0 },
 });

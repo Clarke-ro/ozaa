@@ -47,7 +47,7 @@ test(
     // Back on the board, the call has left Waiting and the count dropped by one.
     await expect.poll(() => badge(page, 'Calls'), BADGE_WAIT).toBe(callsBefore - 1);
 
-    await nav(page, 'Floor');
+    await nav(page, 'Manage tables');
     await expect(page.getByText('Needs a waiter')).toHaveCount(0);
     await nav(page, 'Overview');
     await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
@@ -140,7 +140,9 @@ test(
   SERVER,
   async ({ page }) => {
     await signIn(page, 'Kwesi');
-    await expect(page.getByRole('button', { name: 'Floor', exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Manage tables', exact: true }).first(),
+    ).toBeVisible();
     for (const hidden of [
       'Analytics',
       'Business and locations',
