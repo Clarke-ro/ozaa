@@ -42,6 +42,7 @@ export function OwnerPage({
   compactTitle,
   tabs,
   tools,
+  more,
   children,
 }: {
   title: string;
@@ -53,6 +54,8 @@ export function OwnerPage({
   subtitle?: string;
   /** The screen's single main action, shown on the right of the title. */
   action?: ReactNode;
+  /** A ⋮ menu for the page's rarer jobs: last on the header row, after the venue pill. */
+  more?: ReactNode;
   /** Pinned under the scroll area, e.g. a SaveBar. */
   footer?: ReactNode;
   /** Column width from the canvas: form 900 (Today, Floor, Calls, settings), mid 1000 (Menu, Tables, Sales, Insights, Loyalty), wide 1240 (Orders). */
@@ -97,6 +100,7 @@ export function OwnerPage({
             subtitle={wide && back ? subtitle : undefined}
             tools={wide ? tools : undefined}
             action={action}
+            more={more}
             bell={false}
             back={back}
             compact={compactTitle && !wide}

@@ -6,14 +6,14 @@ import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { ConfirmDialog, HeaderAdd } from '../../kit';
+import { ConfirmDialog, HeaderAdd, SearchBox } from '../../kit';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
 import { filterDishes, type DishFilter } from './deskFilter';
 import { MenuFilterSheet } from './MenuFilterSheet';
 import { MenuGrid } from './MenuGrid';
-import { MenuLinkStatus } from './MenuLinkStatus';
 import { MenuToolbar } from './MenuToolbar';
 import { PricesSheet } from './PricesSheet';
+import { PublishMenuCard } from './PublishMenuCard';
 import { ReorderSheet } from './ReorderSheet';
 import { SectionEditor } from './SectionEditor';
 import { SectionsSheet } from './SectionsSheet';
@@ -24,9 +24,9 @@ type Pending = { kind: 'section'; section: MenuCategory } | { kind: 'soldOut'; i
 type Sheet = 'sections' | 'filter' | 'reorder' | 'library';
 
 /**
- * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the menu link and its
- * publish switch, section chips with counts and Filter, then every dish as a card with an
- * on-the-menu switch. Search and the ⋮ menu sit in the header, before Add dish. Dishes open on
+ * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the publish switch, section
+ * chips with counts and Filter, then every dish as a card with an
+ * on-the-menu switch. Search sits in the header before Add dish, and the ⋮ menu last. Dishes open on
  * their own page, so the grid keeps its scroll place behind them.
  */
 export function MenuScreen() {
@@ -71,12 +71,16 @@ export function MenuScreen() {
     <OwnerPage
       width="wide"
       title={t('owner.menu')}
-      // Search and the ⋮ menu sit in the header, before Add dish (Clarke, 1 Dec 2026).
+      // Search sits in the header before Add dish (Clarke, 1 Dec 2026); the ⋮ menu goes last,
+      // after the venue pill (Clarke, 9 Dec 2026).
       tools={
         sections.length > 0 ? (
+          <SearchBox value={query} onChange={setQuery} label={t('ownerMenu.search')} fixed />
+        ) : undefined
+      }
+      more={
+        sections.length > 0 ? (
           <MenuToolbar
-            query={query}
-            onQuery={setQuery}
             busy={desk.setAll.isPending || desk.setPrices.isPending}
             onSections={() => setSheet('sections')}
             onReorder={() => setSheet('reorder')}
@@ -101,7 +105,7 @@ export function MenuScreen() {
         onRetry={() => void desk.menu.refetch()}
       >
         <View style={styles.stack}>
-          {desk.venue.data ? <MenuLinkStatus venue={desk.venue.data} /> : null}
+          {desk.venue.data ? <PublishMenuCard venue={desk.venue.data} /> : null}
           <MenuGrid
             sections={sections}
             dishes={all}

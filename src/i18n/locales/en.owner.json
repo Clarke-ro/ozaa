@@ -519,6 +519,7 @@
     "show": "Show"
   },
   "ownerMenu": {
+    "publish": "Publish menu",
     "grid": {
       "filter": "Filter",
       "filterTitle": "Show dishes",
@@ -684,7 +685,6 @@
       "reorder": "Reorder dishes in {{name}}",
       "reorderTitle": "Order of {{name}}",
       "reorderLead": "Drag a dish by its handle. Guests see this order when Dish order is set to Your order.",
-      "view": "View menu",
       "published": "Menu is published",
       "publishedShort": "Published · guests can order",
       "unpublishedShort": "Not published · guests cannot see it"

@@ -24,7 +24,7 @@ export function ShellScreen({
 }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  
+
   return (
     <OwnerPage title={title}>
       <View style={styles.stack}>

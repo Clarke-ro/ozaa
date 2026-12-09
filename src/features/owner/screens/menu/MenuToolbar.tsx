@@ -1,4 +1,3 @@
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDownUp,
@@ -8,17 +7,14 @@ import {
   ListOrdered,
   Percent,
 } from 'lucide-react-native';
-import { tokens } from '@/theme/tokens';
-import { RowMenu, SearchBox } from '../../kit';
+import { RowMenu } from '../../kit';
 
 /**
- * The Menu page's tools in its header (Clarke, 1 Dec 2026): a search box with a ⋮ menu beside it
- * for the rarer jobs (manage sections, reorder dishes, add-on groups, change prices, mark
- * everything listed sold out or back on). Which section shows is picked in the chips over the grid.
+ * The Menu page's ⋮ menu for the rarer jobs (manage sections, reorder dishes, add-on groups,
+ * change prices, mark everything shown sold out or back on). It sits last on the header row,
+ * after the venue pill (Clarke, 9 Dec 2026); the search box stays before Add dish.
  */
 export function MenuToolbar({
-  query,
-  onQuery,
   busy,
   onSections,
   onReorder,
@@ -27,8 +23,6 @@ export function MenuToolbar({
   onPrices,
   onLibrary,
 }: {
-  query: string;
-  onQuery: (next: string) => void;
   busy: boolean;
   onSections: () => void;
   /** Opens the sheet to drag dishes into order (the grid can't be dragged). */
@@ -40,23 +34,16 @@ export function MenuToolbar({
 }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.row}>
-      <SearchBox value={query} onChange={onQuery} label={t('ownerMenu.search')} fixed />
-      <RowMenu
-        label={t('ownerMenu.moreActions')}
-        actions={[
-          { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
-          { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
-          { label: t('ownerMenu.library.action'), icon: Layers, onPress: onLibrary },
-          { label: t('ownerMenu.prices.action'), icon: Percent, onPress: onPrices, disabled: busy },
-          { label: t('ownerMenu.allOffShort'), icon: CircleOff, onPress: onAllOff, disabled: busy },
-          { label: t('ownerMenu.allOnShort'), icon: CircleCheck, onPress: onAllOn, disabled: busy },
-        ]}
-      />
-    </View>
+    <RowMenu
+      label={t('ownerMenu.moreActions')}
+      actions={[
+        { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
+        { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
+        { label: t('ownerMenu.library.action'), icon: Layers, onPress: onLibrary },
+        { label: t('ownerMenu.prices.action'), icon: Percent, onPress: onPrices, disabled: busy },
+        { label: t('ownerMenu.allOffShort'), icon: CircleOff, onPress: onAllOff, disabled: busy },
+        { label: t('ownerMenu.allOnShort'), icon: CircleCheck, onPress: onAllOn, disabled: busy },
+      ]}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-});
