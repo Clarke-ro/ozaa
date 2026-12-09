@@ -88,7 +88,7 @@ test(
       await expect(page.getByRole('button', { name: /^Integrations/ }).first()).toBeVisible();
     }
     await page
-      .getByRole('button', { name: /^Floor/ })
+      .getByRole('button', { name: /^Manage tables/ })
       .first()
       .click();
 
