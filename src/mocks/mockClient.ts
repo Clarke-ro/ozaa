@@ -20,6 +20,7 @@ import { mockOwnerNotificationCalls } from './mockOwnerNotificationCalls';
 import { mockOwnerChannelCalls } from './mockOwnerChannelCalls';
 import { mockOwnerAddOnCalls } from './mockOwnerAddOnCalls';
 import { mockOwnerStockCalls } from './mockOwnerStockCalls';
+import { createMockLive } from './mockLive';
 
 export type { MockOptions } from './mockContext';
 
@@ -35,6 +36,8 @@ function rememberOwnerChanges(
   for (const [name, value] of Object.entries(api)) {
     if (typeof value !== 'function' || !(name.startsWith('owner') || name === 'updateMyProfile'))
       continue;
+    // The live stream changes nothing and returns a stop function, not a promise.
+    if (name === 'ownerWatchVenue') continue;
     const call = value as (...args: unknown[]) => Promise<unknown>;
     wrapped[name] = async (...args: unknown[]) => {
       const result = await call(...args);
@@ -91,25 +94,30 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
   );
   const { world } = ctx;
 
-  const api: ApiClient = stampMenuChanges(
-    {
-      ...mockAuthCalls(ctx),
-      ...mockGuestCalls(ctx),
-      ...mockGuestExtraCalls(ctx),
-      ...mockOwnerVenueCalls(ctx),
-      ...mockOwnerOrderCalls(ctx),
-      ...mockOwnerLoyaltyCalls(ctx),
-      ...mockOwnerDeskCalls(ctx),
-      ...mockOwnerBusinessCalls(ctx),
-      ...mockOwnerPromoCalls(ctx),
-      ...mockOwnerTableCalls(ctx),
-      ...mockOwnerReservationCalls(ctx),
-      ...mockOwnerNotificationCalls(ctx),
-      ...mockOwnerChannelCalls(ctx),
-      ...mockOwnerAddOnCalls(ctx),
-      ...mockOwnerStockCalls(ctx),
-    },
-    ctx,
+  const live = createMockLive(ctx);
+  const api: ApiClient = live.withNudges(
+    stampMenuChanges(
+      {
+        ...mockAuthCalls(ctx),
+        ...mockGuestCalls(ctx),
+        ...mockGuestExtraCalls(ctx),
+        ...mockOwnerVenueCalls(ctx),
+        ...mockOwnerOrderCalls(ctx),
+        ...mockOwnerLoyaltyCalls(ctx),
+        ...mockOwnerDeskCalls(ctx),
+        ...mockOwnerBusinessCalls(ctx),
+        ...mockOwnerPromoCalls(ctx),
+        ...mockOwnerTableCalls(ctx),
+        ...mockOwnerReservationCalls(ctx),
+        ...mockOwnerNotificationCalls(ctx),
+        ...mockOwnerChannelCalls(ctx),
+        ...mockOwnerAddOnCalls(ctx),
+        ...mockOwnerStockCalls(ctx),
+        // Replaced by the live stream in withNudges; here so the object is a whole ApiClient.
+        ownerWatchVenue: () => () => undefined,
+      },
+      ctx,
+    ),
   );
   return {
     api: options.remember ? rememberOwnerChanges(api, world) : api,

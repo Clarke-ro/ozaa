@@ -194,5 +194,5 @@ export function createMockContext(options: MockOptions = {}) {
 
   const settle = (reference: string) => settlePayment(world, tokens, now, reference);
 
-  return { world, tokens, now, fast, random, gate, placeOrder, remember, settle };
+  return { world, tokens, now, fast, random, isOnline, gate, placeOrder, remember, settle };
 }

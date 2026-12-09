@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import type { Order } from '@/lib/api/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 import { ownerKeys } from '../../data/keys';
 import { latestUpdatedAt, mergeOrderPages } from '../../desk/mergeOrders';
 import { orderRange, type OrderRange } from '../../desk/orderRange';
@@ -29,6 +29,8 @@ const TICK_MS = 30_000;
  * steps are on the kitchen display.
  */
 export function useOrderDesk(range: OrderRange, compact: boolean) {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
@@ -55,7 +57,7 @@ export function useOrderDesk(range: OrderRange, compact: boolean) {
       return { items, nextCursor: null };
     },
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const canCreate = role === 'owner' || role === 'manager' || role === 'waiter';
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
