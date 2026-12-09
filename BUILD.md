@@ -398,7 +398,7 @@ Most guests are on mobile data with a 2–3 GB phone. Treat these as requirement
 
 - **Budget:**
   - Guest home usable in under 3 s on Playwright "Slow 4G" with 4× CPU throttle.
-  - JS for the guest table home at most 510 KB gzipped, checked in CI by `e2e/js-budget.spec.ts`. This is a ceiling, not a target: about 290 KB is the framework (React, React Native Web, Expo Router), so lower it whenever the page gets lighter, and never raise it without asking Clarke (2026-11-22; was 350 KB).
+  - JS for the guest table home at most 500 KB gzipped, checked in CI by `e2e/js-budget.spec.ts`. This is a ceiling, not a target: about 290 KB is the framework (React, React Native Web, Expo Router), so lower it whenever the page gets lighter, and never raise it without asking Clarke (2026-11-22, was 350 KB; later lowered to 490; raised to 500 by Clarke on 2026-12-09, when the page measured 490).
   - Code and image files have their fingerprint in the name, so they're cached for a year (`vercel.json`). A returning guest downloads almost no JavaScript.
   - Lighthouse mobile performance 85 or higher for `/mamas-kitchen`.
 - **Images:**
