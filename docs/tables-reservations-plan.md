@@ -130,12 +130,12 @@ A booking holds a guest's name and phone. That is personal data.
 - **Not loyalty, not marketing.** A booking does not join loyalty or a customer list.
 - **Phone is optional** (name is required).
 - **Who sees it:** owner, manager and waiter. Not kitchen or viewer.
-- **Kept 30 days.** Common practice for booking apps is to keep guest details only as long as they are needed: for questions about a visit, disputes and no-shows. 30 days after the booking day the server wipes the name, phone and note. The booking's time, size, status and deposit stay, with no personal data, for the venue's numbers and accounts.
+- **Kept, for now.** Clarke, 9 Dec 2026: don't delete guest details while he works on the Data Protection Commission registration. The server keeps the name, phone and note, with no timed deletion, until he sets how long to keep them.
 
 ## 8. Clarke's answers (9 Dec 2026)
 
 1. DPC: build the server part, keep it switched off until registration.
-2. Keep guest details as standard apps do: 30 days after the booking day (section 7).
+2. ~~Keep guest details 30 days~~. Changed the same day: don't delete guest data yet; Clarke is working on data protection and will set how long to keep it (section 7).
 3. Colours: the picture's colours on the floor plan, the app's theme on buttons (section 2).
 4. Keep "Needs you" as a fourth legend entry.
 5. 90-minute bookings, Reserved from 60 minutes before: yes, and both are settings.
