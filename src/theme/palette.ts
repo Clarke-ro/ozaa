@@ -131,29 +131,32 @@ export const NEUTRALS: Record<Scheme, Neutrals> = {
   },
 };
 
-export type FloorTone = 'free' | 'occupied' | 'paying' | 'calling';
+export type PlanTone = 'available' | 'reserved' | 'onDine';
 
 /**
- * Table-card colours on the Floor screen. Each status family gets its own colour so a waiter can
- * read the room at a glance; the card also shows an icon and a word, so colour is never the only cue.
+ * The floor plan on the Tables page, in the colours of Clarke's picture (9 Dec 2026): lavender for
+ * available, mint and dark teal for reserved, peach and orange-red for on dine. Buttons and tabs
+ * stay in the app's orange. Table text is a shade darker than the picture so it reads at 4.5:1
+ * (palette.test.ts); every table also says its status in words, so colour is never the only cue.
  */
-export const FLOOR_TONES: Record<
+export const PLAN_TONES: Record<
   Scheme,
-  Record<FloorTone, { bg: string; ink: string; edge: string }>
+  Record<PlanTone, { fill: string; chair: string; ink: string }>
 > = {
   light: {
-    free: { bg: '#E7F6EC', ink: '#14532D', edge: '#86EFAC' },
-    occupied: { bg: '#E6EEFC', ink: '#1E3A8A', edge: '#93C5FD' },
-    paying: { bg: '#FEF3DC', ink: '#7C2D12', edge: '#FCD34D' },
-    calling: { bg: '#FDE8E8', ink: '#7F1D1D', edge: '#FCA5A5' },
+    available: { fill: '#EEF0FF', chair: '#6E77AB', ink: '#4F5A93' },
+    reserved: { fill: '#C1EAE5', chair: '#0B5D5D', ink: '#0B5D5D' },
+    onDine: { fill: '#FDE3DE', chair: '#CC4914', ink: '#A8380C' },
   },
   dark: {
-    free: { bg: '#0F2A1A', ink: '#A7F3C0', edge: '#166534' },
-    occupied: { bg: '#121F3D', ink: '#BFD3FE', edge: '#1E40AF' },
-    paying: { bg: '#2E2108', ink: '#FCD9A0', edge: '#92400E' },
-    calling: { bg: '#341414', ink: '#FECACA', edge: '#991B1B' },
+    available: { fill: '#23263A', chair: '#8E97C9', ink: '#C7CDF2' },
+    reserved: { fill: '#0F302C', chair: '#3FB8A6', ink: '#A7E8DE' },
+    onDine: { fill: '#3A1F16', chair: '#E8693A', ink: '#FFC2AA' },
   },
 };
+
+/** An empty chair on the plan: a grey outline, as in the picture. */
+export const PLAN_FREE_CHAIR: Record<Scheme, string> = { light: '#8A8A8D', dark: '#7A7A80' };
 
 export type StatusTone = 'order' | 'info' | 'success' | 'alert' | 'bill';
 
