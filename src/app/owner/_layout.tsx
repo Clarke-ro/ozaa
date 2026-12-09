@@ -4,7 +4,7 @@ import { Redirect, Stack, usePathname } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFreshOwnerToken, useOwnerSession } from '@/features/session';
-import { OwnerChrome, useOwnerPrefs } from '@/features/owner';
+import { OwnerChrome, useOwnerPrefs, useVenueLive } from '@/features/owner';
 import { isOwnerQuery } from '@/lib/queryPersist';
 import { cravinsOwnerDarkTheme, cravinsOwnerTheme, ThemeProvider } from '@/ui/theme';
 
@@ -27,6 +27,7 @@ export default function OwnerLayout() {
 
 function OwnerArea() {
   useFreshOwnerToken();
+  useVenueLive();
   const token = useOwnerSession((state) => state.accessToken);
   const hydrated = useOwnerSession((state) => state.hydrated);
   const role = useOwnerSession((state) => state.role);

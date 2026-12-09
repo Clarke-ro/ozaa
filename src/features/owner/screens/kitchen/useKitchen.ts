@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 import { useNow } from '@/lib/useNow';
 import { ownerKeys } from '../../data/keys';
 import { kitchenLanes } from '../../kitchen/kitchenLanes';
@@ -17,6 +17,8 @@ const TICK_MS = 30_000;
  * so any move anywhere refreshes it.
  */
 export function useKitchen() {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const role = useOwnerSession((state) => state.role) ?? 'kitchen';
   const now = useNow(TICK_MS);
@@ -25,7 +27,7 @@ export function useKitchen() {
     queryKey: [...ownerKeys.orders(venueId), 'kitchen'],
     queryFn: () => api.ownerListOrders(venueId, { live: true }),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const move = useOrderMove(venueId, role);
   const lanes = kitchenLanes(orders.data?.items ?? [], now);

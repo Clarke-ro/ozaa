@@ -9,10 +9,10 @@ import { useOwnerSession } from '@/features/session';
 import { api } from '@/lib/api';
 import type { FloorTable, Order } from '@/lib/api/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
-import { POLL_MS } from '@/lib/polling';
 import { countryForVenue } from '@/lib/phone';
 import { reservationSettingsOf } from '@/lib/reservations';
 import { useNow } from '@/lib/useNow';
+import { useOwnerPollMs } from '../../data/liveState';
 import { tokens } from '@/theme/tokens';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
@@ -54,6 +54,8 @@ export function FloorScreen() {
   const [picked, setPicked] = useState<string | null>(params.table ?? null);
   const [half, setHalf] = useState<View_>('list');
   const [paying, setPaying] = useState<Order | null>(null);
+  // 30 s while the live stream is up, 5 s when it is down (BUILD.md 9.7).
+  const pollMs = useOwnerPollMs();
   const now = useNow(TICK_MS);
   const client = useQueryClient();
   const actions = useFloorActions(venueId);
@@ -64,7 +66,7 @@ export function FloorScreen() {
     queryKey: ownerKeys.floor(venueId),
     queryFn: () => api.ownerGetFloor(venueId),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
 
   // Number order everywhere, so area tabs and the plan read 1, 2, 3… like the room.
@@ -75,7 +77,7 @@ export function FloorScreen() {
     queryKey: ownerKeys.order(venueId, table?.orderId ?? ''),
     queryFn: () => api.ownerGetOrder(table?.orderId ?? ''),
     enabled: Boolean(venueId && table?.orderId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const bill = billQuery.data ?? null;
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;

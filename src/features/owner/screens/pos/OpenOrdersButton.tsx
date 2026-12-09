@@ -4,12 +4,12 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList } from 'lucide-react-native';
 import { api } from '@/lib/api';
-import { POLL_MS } from '@/lib/polling';
 import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
+import { useOwnerPollMs } from '../../data/liveState';
 
 /**
  * Open orders on the register (Clarke, 9 Dec 2026): one button in the header, like a
@@ -20,11 +20,12 @@ export function OpenOrdersButton({ venueId }: { venueId: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const pollMs = useOwnerPollMs();
   const orders = useQuery({
     queryKey: [...ownerKeys.orders(venueId), 'kitchen'],
     queryFn: () => api.ownerListOrders(venueId, { live: true }),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const count = orders.data?.items.length ?? 0;
   return (

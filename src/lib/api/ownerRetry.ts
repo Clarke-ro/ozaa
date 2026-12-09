@@ -7,7 +7,10 @@ export type OnUnauthorized = () => Promise<boolean>;
 // Calls that send the owner or staff token (ownerAuth in api/openapi.yaml). `logout` is left out:
 // a 401 there means the token is already gone, which is what logging out wanted.
 const OWNER_TOKEN_CALLS = new Set(['getMe', 'deleteAccount']);
-const usesOwnerToken = (name: string) => name.startsWith('owner') || OWNER_TOKEN_CALLS.has(name);
+// The live stream returns a stop function, not a promise, and retries by itself (httpOwnerLive.ts).
+const SELF_RETRYING = new Set(['ownerWatchVenue']);
+const usesOwnerToken = (name: string) =>
+  !SELF_RETRYING.has(name) && (name.startsWith('owner') || OWNER_TOKEN_CALLS.has(name));
 
 /**
  * Owner access tokens expire after an hour. When an owner call comes back 401, ask for a new token

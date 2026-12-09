@@ -1,4 +1,4 @@
-import type { ApiClient, TokenSource } from './client';
+import type { ApiClient, LiveHandlers, TokenSource } from './client';
 import { createHttpContext } from './httpContext';
 import { httpAuthCalls } from './httpAuthCalls';
 import { httpGuestCalls } from './httpGuestCalls';
@@ -23,5 +23,32 @@ export function createHttpClient(baseUrl: string, tokens: TokenSource): ApiClien
     ...httpOwnerChannelCalls(ctx),
     ...httpOwnerStockCalls(ctx),
     ...httpOwnerReservationCalls(ctx),
+    ownerWatchVenue: (venueId, handlers) => watchLater(baseUrl, tokens, venueId, handlers),
+  };
+}
+
+/**
+ * The stream's code loads the first time an owner screen opens it (a dynamic import, split into
+ * its own file), so guest pages don't download it. If it can't load, polling carries on as before.
+ */
+function watchLater(
+  baseUrl: string,
+  tokens: TokenSource,
+  venueId: string,
+  handlers: LiveHandlers,
+): () => void {
+  let stop: (() => void) | null = null;
+  let closed = false;
+  handlers.onState('connecting');
+  import('./httpOwnerLive')
+    .then((module) => {
+      if (!closed) stop = module.httpOwnerLive(baseUrl, tokens).ownerWatchVenue(venueId, handlers);
+    })
+    .catch(() => {
+      if (!closed) handlers.onState('down');
+    });
+  return () => {
+    closed = true;
+    stop?.();
   };
 }

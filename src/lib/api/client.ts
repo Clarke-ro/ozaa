@@ -82,7 +82,9 @@ import type {
   PromoInput,
   PromoPatch,
   StaffProfilePatch,
+  VenueEvent,
 } from './types';
+import type { LiveState } from '../live/pollMs';
 
 /** What a waiter-call update sends: a status, a reply the guest sees (it also resolves), or a snooze. */
 export type WaiterCallUpdate = {
@@ -96,6 +98,12 @@ export type NotificationPage = {
   unreadCount: number;
   countsByKind: Record<string, number>;
   nextCursor?: string | null;
+};
+
+/** What the live stream tells its watcher: each nudge, and whether the stream is open. */
+export type LiveHandlers = {
+  onEvent: (event: VenueEvent) => void;
+  onState: (state: LiveState) => void;
 };
 
 export type TokenSource = {
@@ -397,6 +405,11 @@ export type ApiClient = {
   /** Leave ids out to mark everything read. */
   ownerMarkNotificationsRead(venueId: string, ids?: string[]): Promise<{ unreadCount: number }>;
   updateMyProfile(body: StaffProfilePatch): Promise<StaffUser>;
+  /**
+   * Opens the venue's live stream and keeps it open, reconnecting after 1, 2, 4 … 30 s when it
+   * drops. Returns a function that closes it for good. Not a promise: it runs until closed.
+   */
+  ownerWatchVenue(venueId: string, handlers: LiveHandlers): () => void;
 };
 
 export type { Currency };
