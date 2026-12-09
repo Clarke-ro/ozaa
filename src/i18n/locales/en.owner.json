@@ -936,22 +936,6 @@
     "billHeading": "On the bill",
     "qty_one": "{{count}}×",
     "qty_other": "{{count}}×",
-    "legend": {
-      "free": "Free",
-      "occupied": "Occupied",
-      "paying": "Bill",
-      "calling": "Calling"
-    },
-    "inUse": "{{count}} of {{total}}",
-    "inUseLabel": "tables in use",
-    "pickTable": "Pick a table to see its bill and what to do next.",
-    "tables_one": "{{count}} table",
-    "tables_other": "{{count}} tables",
-    "group": {
-      "attention": "Needs you",
-      "eating": "Eating",
-      "free": "Free"
-    },
     "stage": {
       "received": "New order",
       "accepted": "Accepted",
@@ -960,14 +944,8 @@
       "served": "Served"
     },
     "noOrder": "No order yet",
-    "inUseLead": "{{count}} of {{total}} tables in use",
     "filter": {
-      "label": "Show",
-      "all": "All tables",
-      "calling": "Needs you",
-      "eating": "Eating",
-      "paying": "Waiting to pay",
-      "free": "Free"
+      "label": "Show"
     },
     "askedFor": {
       "water": "Asked for water",
@@ -976,6 +954,35 @@
       "order_more": "Wants to order more",
       "clean_table": "Asked to clear the table",
       "other": "Asked for something else"
+    },
+    "plan": {
+      "title": "Manage tables",
+      "areas": "Areas",
+      "noArea": "No area",
+      "show": "Show",
+      "listTab": "Tables",
+      "planTab": "Floor plan",
+      "tab": {
+        "all": "All",
+        "onDine": "On Dine"
+      },
+      "look": {
+        "available": "Available",
+        "reserved": "Reserved",
+        "onDine": "On Dine"
+      },
+      "block": {
+        "available": "Free",
+        "reserved": "Booked",
+        "onDine": "On Dine"
+      },
+      "need": {
+        "calling": "Calling",
+        "bill": "Bill"
+      },
+      "needsYou": "Calling or bill",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people"
     }
   },
   "ownerShell": {

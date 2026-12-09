@@ -93,8 +93,9 @@ test(
       .click();
 
     // Serve table 3's order from its sheet. Once served and unpaid, its card says it is waiting
-    // for the bill.
-    const table3 = page.getByRole('button', { name: /^Table 3,/ });
+    // for the bill. Wide screens show each table twice (the list and the floor plan): the list
+    // card comes first.
+    const table3 = page.getByRole('button', { name: /^Table 3,/ }).first();
     const waitingForBill = page.getByRole('button', { name: /^Table 3, Waiting for the bill/ });
     await expect(table3).toBeVisible({ timeout: 15_000 });
     await expect(waitingForBill).toHaveCount(0);
@@ -102,7 +103,7 @@ test(
     for (const step of ['Accept order', 'Start cooking', 'Mark ready', 'Mark served']) {
       await page.getByRole('button', { name: step }).click();
     }
-    await expect(waitingForBill).toBeVisible({ timeout: 15_000 });
+    await expect(waitingForBill.first()).toBeVisible({ timeout: 15_000 });
     // The table's sheet is still open; its own Mark paid closes it and asks how it was paid.
     await page.getByRole('dialog').getByRole('button', { name: 'Mark paid' }).click();
     await expect(page.getByText(/^How did order #\d+ pay\?$/)).toBeVisible({ timeout: 15_000 });
