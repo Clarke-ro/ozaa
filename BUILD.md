@@ -737,7 +737,7 @@ Clarke's picture and yes, 9 Dec 2026. The plan, with his answers, is `docs/table
 
 - [x] 9b.1 _contract_: table area and seats (`ownerUpdateTable`); reservations (list by day, create, edit, cancel, no-show, seat); deposits staff mark paid or refunded; `ReservationSettings` on VenueSettings (length, hold, deposit rule); `FloorTable.area`, `seats` and `nextBooking`. _Done 2026-12-09. The server waits for 9b.5 and 9b.6, so the new calls are in `SERVER_LATER` and `NOT_IN_GRID`._
 - [ ] 9b.2 Settings on the mock: area and seats in an Edit table sheet on Tables and QR; Settings > Reservations (booking length, hold time, deposit off, per guest or per booking).
-- [ ] 9b.3 Tables page redesign on the mock, laid out like Clarke's picture: area tabs, legend (Available, Reserved, On Dine, Needs you), floor plan with chairs, the left list of seatings (All, On Dine). Today's call and bill actions stay.
+- [ ] 9b.3 Tables page redesign on the mock, laid out like Clarke's picture: area tabs, legend (Available, Reserved, On Dine), floor plan with chairs in the picture's colours (`PLAN_TONES`; buttons and tabs stay in the app's theme), a bell badge for calls and bills, the left list of seatings (All, On Dine). Today's call and bill actions stay.
 - [ ] 9b.4 Reservations on the mock: Reservation tab, date bar, search, booking cards, Add/Edit sheet, seat a booking, cancel, no-show, mark the deposit paid.
 - [ ] **Review:** Clarke sees the Tables, Reservations and settings screens and says yes.
 - [ ] 9b.5 Server: table area and seats (migration).

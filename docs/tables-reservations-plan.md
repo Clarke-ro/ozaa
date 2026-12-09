@@ -7,7 +7,7 @@ Sketched 8 Dec 2026. Clarke's answers came on 9 Dec 2026 (section 8). The checkl
 - **Tables page (Floor)** is laid out like Clarke's picture: a booking list on the left, "Manage Tables" with area tabs, a legend and a floor plan on the right.
 - **Tables** get an **area** (Main Dining, Terrace, Outdoor) and a **seat count**. The plan draws wide tables for 5 or more seats and square ones for 4 or fewer, with chairs around them.
 - **Reservations** are new: staff add a booking for a day, time, table and party size, with the guest's name and phone. They can edit, cancel, mark a no-show, or seat it.
-- **Deposits** are the owner's choice in Settings > Reservations: off, an amount per guest, or one amount per booking. Staff mark a deposit paid (cash, card machine, bank transfer, MoMo to the merchant number) or refunded. Cravins never holds the money.
+- **Deposits** are the owner's choice in Settings > Reservations: off, an amount per guest, or one amount per booking. Staff mark a deposit paid (cash, card machine, bank transfer, MoMo to the merchant number) or refunded. Cravins never holds the money. On a booking card, as in the picture, a paid deposit reads "Payment" with a green tick and a due one reads "Unpaid"; with no deposit the label is left out.
 
 On a phone (under 840 px) the two columns become two tabs: "Bookings" and "Plan".
 
@@ -17,16 +17,18 @@ The floor plan follows the picture: a soft grey canvas, rounded tables tinted by
 
 Tables are placed automatically, row by row in table order, like the picture's grid: a wide table takes two spots, a small one takes one. There is no dragging.
 
-Colours: Clarke said "both" (section 8, question 3). The default is the brand base (black and white, one orange filled button) with the status tints from `STATUS_TONES`:
+Colours (Clarke, 9 Dec 2026): **the floor plan uses the picture's colours; buttons, tabs and badges use the app's theme** (orange `#D24000`, black and white base). The status colours are new tokens (`PLAN_TONES`, light and dark), taken from the picture:
 
-| Legend    | Tone      | Meaning                                                |
-| --------- | --------- | ------------------------------------------------------ |
-| Available | `success` | Free, no booking within the hold time                  |
-| Reserved  | `bill`    | Free now, booked within the hold time                  |
-| On Dine   | `info`    | Someone is at the table (seated or ordered)            |
-| Needs you | `alert`   | A waiter call or a bill (added to the picture's three) |
+| Legend    | Table fill | Chairs and dot | Table text | Meaning                               |
+| --------- | ---------- | -------------- | ---------- | ------------------------------------- |
+| Available | `#EEF0FF`  | `#6E77AB`      | `#4F5A93`  | Free, no booking within the hold time |
+| Reserved  | `#C1EAE5`  | `#0B5D5D`      | `#0B5D5D`  | Free now, booked within the hold time |
+| On Dine   | `#FDE3DE`  | `#CC4914`      | `#A8380C`  | Someone is at the table               |
 
-Free chairs are grey outlines. New controls use 8 px corners (`tokens.owner.controls.radius`; that branch is not on `main` yet, so `tokens.radius.sm` until it is).
+- Table text on Available and On Dine is a shade darker than the picture, because the picture's text is 3.8:1 against its fill and the floor for text is 4.5:1 (now 5.8:1 and 5.3:1). A test checks every pair, light and dark.
+- Free chairs are grey outlines (`#8A8A8D`) on a near-white canvas (`#FCFBFC`). A table fills as many chairs as its party size; the rest stay outlines, as in the picture.
+- "Needs you" (Clarke kept it) is not a fourth fill, since the picture's On Dine is already orange-red: the table keeps its On Dine colour and gets a small bell badge with a word ("Calling", "Bill"), so it is never colour alone.
+- Selected area tab and the "+ Add reservation" button use the app's orange, not the picture's teal. New controls use 8 px corners (`tokens.owner.controls.radius`; that branch is not on `main` yet, so `tokens.radius.sm` until it is).
 
 ## 3. BUILD.md boxes
 
@@ -134,7 +136,7 @@ A booking holds a guest's name and phone. That is personal data.
 
 1. DPC: build the server part, keep it switched off until registration.
 2. Keep guest details as standard apps do: 30 days after the booking day (section 7).
-3. Colours: "both". To confirm what that means (see the 9b.3 PR): brand base with the picture's layout is the default.
+3. Colours: the picture's colours on the floor plan, the app's theme on buttons (section 2).
 4. Keep "Needs you" as a fourth legend entry.
 5. 90-minute bookings, Reserved from 60 minutes before: yes, and both are settings.
 6. Staff add bookings only; guests booking online comes later.
