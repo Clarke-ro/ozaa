@@ -128,6 +128,15 @@ const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
   // Move it into ALLOWED (who may read orders) when 9.7b builds the stream.
   ownerWatchVenue: 'BUILD.md 9.7b: the live-updates stream has no server route yet',
+  ownerUpdateTable: 'BUILD.md 9b.5: no server route yet',
+  ownerListReservations: 'BUILD.md 9b.6: no server route yet',
+  ownerCreateReservation: 'BUILD.md 9b.6: no server route yet',
+  ownerUpdateReservation: 'BUILD.md 9b.6: no server route yet',
+  ownerCancelReservation: 'BUILD.md 9b.6: no server route yet',
+  ownerMarkNoShow: 'BUILD.md 9b.6: no server route yet',
+  ownerSeatReservation: 'BUILD.md 9b.6: no server route yet',
+  ownerRecordDeposit: 'BUILD.md 9b.6: no server route yet',
+  ownerRefundDeposit: 'BUILD.md 9b.6: no server route yet',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.

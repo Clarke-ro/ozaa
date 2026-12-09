@@ -731,6 +731,18 @@ Counter and kitchen split as in most POS systems (Clarke, 2 Dec 2026): the count
   - [ ] 9.7b Server: the stream, and a nudge wherever an order, call or notification changes.
 - [x] 9.8 Kitchen display as a grid of ticket cards (Clarke's picture and go, 8 Dec 2026). _Done 2026-12-08 on the existing contract: Kitchen shows tickets in a grid (three across on a landscape tablet, two on a portrait one, one on a phone) under four chips with counts (To cook, Cooking, Late, Done; tap one to show only those) and a search for order number, table, name or dish. Each card has a light tint of its stage colour (light red when late), a round icon for how it leaves, the table or the customer's name with Dine in, Pickup, Delivery or Takeaway under it, and the order number on a white tag; then the stage and the time it was placed, the dishes with options and "×2", each dish's note in a grey box, dashed lines between dishes, and the order's note. A time bar runs from when the order was placed against one 20-minute target: "Late by 5 min" in red past it, "Done in 15 min · 5 min early" once ready. One button per ticket as before (Start cooking, Mark ready, Undo). Left out, as most kitchen screens do: Pause, a cooking-start timer, a target per dish, a token number, Print, and veg markers (Clarke, 8 Dec 2026). Logic tdd: `kitchen/ticketTiming.ts`, `kitchen/kitchenGrid.ts`; `e2e/kitchen.spec.ts`._
 
+### Phase 9b: Tables and reservations
+
+Clarke's picture and yes, 9 Dec 2026. The plan, with his answers, is `docs/tables-reservations-plan.md`. Contract box first, then one PR per box, each from `main`.
+
+- [x] 9b.1 _contract_: table area and seats (`ownerUpdateTable`); reservations (list by day, create, edit, cancel, no-show, seat); deposits staff mark paid or refunded; `ReservationSettings` on VenueSettings (length, hold, deposit rule); `FloorTable.area`, `seats` and `nextBooking`. _Done 2026-12-09. The server waits for 9b.5 and 9b.6, so the new calls are in `SERVER_LATER` and `NOT_IN_GRID`._
+- [ ] 9b.2 Settings on the mock: area and seats in an Edit table sheet on Tables and QR; Settings > Reservations (booking length, hold time, deposit off, per guest or per booking).
+- [ ] 9b.3 Tables page redesign on the mock, laid out like Clarke's picture: area tabs, legend (Available, Reserved, On Dine, Needs you), floor plan with chairs, the left list of seatings (All, On Dine). Today's call and bill actions stay.
+- [ ] 9b.4 Reservations on the mock: Reservation tab, date bar, search, booking cards, Add/Edit sheet, seat a booking, cancel, no-show, mark the deposit paid.
+- [ ] **Review:** Clarke sees the Tables, Reservations and settings screens and says yes.
+- [ ] 9b.5 Server: table area and seats (migration).
+- [ ] 9b.6 Server: reservations and deposits (migration, roles, wipe name, phone and note 30 days after the booking day). Built, but switched off on the live site (`RESERVATIONS_ENABLED`) until Clarke registers with the Data Protection Commission (section 17, item 4).
+
 Phase 6 is kept for launch hardening: E-VAT receipts, error monitoring, app store builds with EAS, and `expo-eas-update` for fixes.
 
 **Roadmap only (do not build yet):**
