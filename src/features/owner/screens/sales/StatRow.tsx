@@ -5,7 +5,7 @@ import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { percentChange } from '../../desk/salesCompare';
-import { StatCard } from './StatCard';
+import { StatCard } from '../../kit';
 
 /**
  * The four figures at the top of Sales (Clarke's picture): total sales, orders and average

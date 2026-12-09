@@ -15,8 +15,8 @@ const PAGES = [
   ['calls', '/owner/calls'],
   ['menu', '/owner/menu'],
   ['categories', '/owner/categories'],
-  ['sales', '/owner/sales'],
-  ['insights', '/owner/insights'],
+  ['analytics', '/owner/analytics'],
+  ['guests', '/owner/analytics?tab=guests'],
 ] as const;
 
 async function waitLoaded(page: Page) {

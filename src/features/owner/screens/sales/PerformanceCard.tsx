@@ -2,8 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { SalesReport } from '@/lib/api/types';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { hourLabel, LineChart } from '../../kit';
-import { Panel } from './Panel';
+import { hourLabel, LineChart, Panel } from '../../kit';
 
 const DAY_MS = 86_400_000;
 

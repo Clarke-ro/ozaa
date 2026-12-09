@@ -8,8 +8,8 @@ import { Text } from '@/ui/Text';
 import { SalesHourStaff } from './SalesHourStaff';
 import { SalesMix } from './SalesMix';
 import { SalesTax } from './SalesTax';
-import { StatCard } from './StatCard';
 import { cancelRate } from './overviewModel';
+import { StatCard } from '../../kit';
 
 /**
  * Everything Sales showed before the new layout that the picture has no place for: discounts,

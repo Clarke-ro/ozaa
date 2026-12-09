@@ -7,8 +7,7 @@ import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { BarChart, BarList, hourLabel } from '../../kit';
-import { Panel } from './Panel';
+import { BarChart, BarList, hourLabel, Panel } from '../../kit';
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 

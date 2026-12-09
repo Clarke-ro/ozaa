@@ -4,11 +4,8 @@ import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { chartColors, otherColor } from '../../kit';
-import { Panel } from './Panel';
-import { ShareBar } from './ShareBar';
-import { ShareLegend } from './ShareLegend';
-import { shares } from './overviewModel';
+import { chartColors, otherColor, Panel, ShareLegend, ShareBar } from '../../kit';
+import { shares } from '../../kit/charts/chartMath';
 
 /**
  * "Online or in person": the period's sales split by how they were paid, as one bar in pieces

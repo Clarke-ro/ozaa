@@ -28,7 +28,6 @@ import {
   Star,
   Store,
   TicketPercent,
-  TrendingUp,
   UserRoundSearch,
   Users,
   UtensilsCrossed,
@@ -54,7 +53,7 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   tables: QrCode,
   branding: Palette,
   staff: Users,
-  insights: ChartColumn,
+  analytics: ChartColumn,
   setup: ListChecks,
   stock: Store,
   pos: Receipt,
@@ -72,6 +71,5 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   integrations: Plug,
   billing: CreditCard,
   ordering: ShoppingBag,
-  sales: TrendingUp,
   more: Menu,
 };
