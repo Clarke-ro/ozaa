@@ -23,7 +23,8 @@ import { CategoryRail } from './CategoryRail';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
-import { OpenOrdersStrip } from './OpenOrdersStrip';
+import { FilterButton } from './FilterButton';
+import { OpenOrdersButton } from './OpenOrdersButton';
 import { ReceiptSheet } from './ReceiptSheet';
 import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
@@ -31,9 +32,9 @@ import { useSendToKitchen } from './useSendToKitchen';
 import type { DraftLine } from '../../desk/manualOrder';
 
 /**
- * The register (POS, Phase 7; Register v2 from Clarke's POS inspiration, 8 Dec 2026): today's
- * open orders on top, category cards with Filter, photo tiles to tap dishes into a counter order
- * for takeaway or a table, then Send to kitchen (pay later) or Charge (cash with change and a
+ * The register (POS, Phase 7; Register v2 from Clarke's POS inspiration, 8–9 Dec 2026): search,
+ * Filter and an Open orders button in the header, category icons first, photo tiles to tap
+ * dishes into a counter order for takeaway or a table, then Send to kitchen (pay later) or Charge (cash with change and a
  * pad, card machine, transfer or MoMo to the venue's number) and a receipt. Wide screens show
  * the dishes and the order side by side; phones a list and a bar that opens the order. It uses
  * the staff order and mark-paid calls Orders already has.
@@ -87,9 +88,6 @@ export function PosScreen() {
     <CategoryRail
       value={section}
       onChange={setSection}
-      filterCount={activeFilterCount(filter)}
-      onFilter={() => setFiltering(true)}
-      search={<SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} />}
       items={[
         {
           id: 'all',
@@ -179,7 +177,19 @@ export function PosScreen() {
   );
 
   return (
-    <OwnerPage title={t('owner.pos')} width="wide">
+    <OwnerPage
+      title={t('owner.pos')}
+      width="wide"
+      // Search and Filter on the header line, with Open orders as a button to the Orders page
+      // (Clarke, 9 Dec 2026). Phones put them under the title.
+      tools={
+        <>
+          <SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed={wide} />
+          <FilterButton count={activeFilterCount(filter)} onPress={() => setFiltering(true)} />
+          <OpenOrdersButton venueId={venueId} />
+        </>
+      }
+    >
       <DeskWait
         loading={data.venue.isPending || data.menu.isPending}
         error={data.venue.isError || data.menu.isError}
@@ -188,7 +198,6 @@ export function PosScreen() {
         {wide ? (
           <View style={styles.split}>
             <View style={styles.dishes}>
-              <OpenOrdersStrip venueId={venueId} />
               {rail}
               {dishes.length === 0 ? (
                 <EmptyCard
