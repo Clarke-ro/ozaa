@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import type { FloorTable, Order } from '@/lib/api/types';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { POLL_MS } from '@/lib/polling';
+import { countryForVenue } from '@/lib/phone';
 import { reservationSettingsOf } from '@/lib/reservations';
 import { useNow } from '@/lib/useNow';
 import { tokens } from '@/theme/tokens';
@@ -31,6 +32,8 @@ import { useQuickAction } from './useQuickAction';
 
 // Minutes since ordering, and "reserved" from the hold time, only need to move every half minute.
 const TICK_MS = 30_000;
+// Sample venues are in Accra; a venue with no hours set uses its clock too.
+const DEFAULT_TIME_ZONE = 'Africa/Accra';
 // The list column beside the plan, from Clarke's picture.
 const LIST_WIDTH = 320;
 
@@ -76,7 +79,8 @@ export function FloorScreen() {
   });
   const bill = billQuery.data ?? null;
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
-  const holdMinutes = reservationSettingsOf(venue.data?.reservations).holdMinutes;
+  const settings = reservationSettingsOf(venue.data?.reservations);
+  const holdMinutes = settings.holdMinutes;
   const clock = new Date(now);
   const name = (item: FloorTable) => item.label ?? t('ownerFloor.tableName', { name: item.code });
   // How long the table has been like this, from the server: since the call, or the order moved.
@@ -99,6 +103,17 @@ export function FloorScreen() {
       onPick={setPicked}
       detailOf={(item) => seatDetail(item, minutesOf(item), t)}
       quickFor={quickFor}
+      venue={{
+        venueId,
+        timeZone: venue.data?.hours?.timezone ?? DEFAULT_TIME_ZONE,
+        country: countryForVenue({
+          timezone: venue.data?.hours?.timezone,
+          currency: venue.data?.currency,
+        }),
+        currency,
+        defaultMinutes: settings.defaultMinutes,
+        mayRefund: role === 'owner' || role === 'manager',
+      }}
     />
   );
   const plan = (

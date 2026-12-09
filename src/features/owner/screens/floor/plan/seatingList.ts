@@ -1,9 +1,9 @@
 import type { FloorStatus } from '../../../floor/floorStatus';
 import { needsYou, roomLook, type RoomLook } from './roomLook';
 
-/** The tabs over the list beside the plan. Reservation joins them with bookings (BUILD.md 9b.4). */
-export type SeatingTab = 'all' | 'onDine';
-export const SEATING_TABS: readonly SeatingTab[] = ['all', 'onDine'];
+/** The tabs over the list beside the plan, as in Clarke's picture. */
+export type SeatingTab = 'all' | 'reservation' | 'onDine';
+export const SEATING_TABS: readonly SeatingTab[] = ['all', 'reservation', 'onDine'];
 
 type Seat = {
   status: FloorStatus;
@@ -27,17 +27,18 @@ export function seatingList<T extends Seat>(
   now: Date,
 ): T[] {
   return tables
-    .filter((table) => tab === 'all' || table.status !== 'free')
+    .filter((table) => tab === 'all' || (tab === 'onDine' && table.status !== 'free'))
     .map((table, index) => ({ table, index, rank: rank(table, holdMinutes, now) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((item) => item.table);
 }
 
+/** Counts for the table tabs. The Reservation tab counts bookings, from the day's list. */
 export function seatingCounts(
   tables: readonly Seat[],
   holdMinutes: number,
   now: Date,
-): Record<SeatingTab, number> {
+): Record<Exclude<SeatingTab, 'reservation'>, number> {
   return {
     all: tables.length,
     onDine: tables.filter((table) => roomLook(table, holdMinutes, now) === 'onDine').length,

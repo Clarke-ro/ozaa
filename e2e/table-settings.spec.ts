@@ -28,6 +28,11 @@ test('reservations: set a deposit per guest and see what a party pays', async ({
   await expect(page.getByText(/A party of 4 pays GH₵\s?200/)).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  // The demo writes its memory a moment after a change (saveDemoSoon): wait until the setting is
+  // stored on the device, so the reload can't beat the write.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('cravins-demo-memory') ?? ''))
+    .toContain('"per_guest"');
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Per guest', checked: true })).toBeVisible({
     timeout: 15_000,

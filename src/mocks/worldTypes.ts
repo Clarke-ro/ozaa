@@ -70,6 +70,8 @@ export type World = {
   tableOrdersToKitchen: Record<string, boolean>;
   /** Owner-only, by venue id: booking length, hold time and deposit rule (VenueSettings). */
   reservationSettings: Record<string, ReservationSettings>;
+  /** Table bookings (BUILD.md 9b.4). Live data, like orders: not kept in demo memory. */
+  reservations: import('./reservationSeed').MockReservation[];
   promos: (Promo & { venueId: string })[];
   /** Venues that switched off the automatic stamp on paid orders. */
   noAutoStamp: Set<string>;

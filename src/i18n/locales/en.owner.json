@@ -954,6 +954,7 @@
       "planTab": "Floor",
       "tab": {
         "all": "All",
+        "reservation": "Reservation",
         "onDine": "On Dine"
       },
       "look": {
@@ -2938,6 +2939,90 @@
       "length": "Choose 30 to 360 minutes.",
       "hold": "Choose 0 to 240 minutes.",
       "amount": "Enter an amount above zero."
+    }
+  },
+  "ownerBookings": {
+    "add": "+ Add reservation",
+    "dayBefore": "Day before",
+    "dayAfter": "Day after",
+    "search": "Search guests",
+    "none": "No bookings this day",
+    "noneHint": "Add one with + Add reservation.",
+    "noMatch": "No booking matches",
+    "noMatchHint": "Try a name, a table or the last digits of a phone.",
+    "noName": "Guest",
+    "status": {
+      "booked": "Booked",
+      "seated": "Seated",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "meal": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner"
+    },
+    "deposit": {
+      "due": "Unpaid",
+      "paid": "Paid",
+      "refunded": "Refunded"
+    },
+    "depositDue": "Deposit due: {{amount}}",
+    "depositHow": "How was it paid?",
+    "markDeposit": "Mark deposit paid",
+    "depositPaid": "Deposit of {{amount}} paid by {{method}}.",
+    "refund": "Record a refund",
+    "seat": "Seat now",
+    "noShow": "No-show",
+    "cancel": "Cancel booking",
+    "keep": "Keep it",
+    "cancelTitle": "Cancel this booking?",
+    "cancelBody": "The table is free again for that time. A paid deposit stays paid until you record a refund.",
+    "closedNote": {
+      "seated": "These guests are seated. Their table is on the plan.",
+      "cancelled": "This booking was cancelled.",
+      "no_show": "The guests didn't come."
+    },
+    "form": {
+      "addTitle": "Add reservation",
+      "editTitle": "Booking",
+      "name": "Guest name",
+      "phone": "Phone (optional)",
+      "phoneHint": "Only to reach them about this booking. Never used for anything else.",
+      "time": "Time",
+      "timeHint": "24-hour, like 19:30",
+      "party": "Guests",
+      "table": "Table",
+      "noTable": "No table yet",
+      "length": "Table kept for",
+      "note": "Note (optional)",
+      "add": "Add reservation",
+      "save": "Save booking",
+      "err": {
+        "name": "Add the guest's name, up to 60 letters.",
+        "phone": "That phone number doesn't look right.",
+        "party": "Guests must be 1 to 30.",
+        "time": "Write the time like 19:30.",
+        "length": "Choose 30 to 360 minutes.",
+        "note": "Keep the note to 200 letters."
+      }
+    },
+    "done": {
+      "create": "Reservation added",
+      "update": "Booking saved",
+      "cancel": "Booking cancelled",
+      "noShow": "Marked as a no-show",
+      "seat": "Guests seated",
+      "deposit": "Deposit marked paid",
+      "refund": "Refund recorded"
+    },
+    "err": {
+      "table_taken": "That table is booked then. Pick another time or table.",
+      "table_busy": "Someone is at that table now. Pick another one.",
+      "not_booked": "This booking is closed, so it can't change.",
+      "too_early": "Wait until 15 minutes after the time to mark a no-show.",
+      "deposit_not_due": "There's no deposit to take on this booking.",
+      "deposit_not_paid": "The deposit isn't paid, so there's nothing to refund."
     }
   }
 }
