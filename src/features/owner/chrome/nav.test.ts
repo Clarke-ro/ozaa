@@ -187,7 +187,14 @@ describe('sidebar groups', () => {
     // Sales and Insights are one Analytics page with two tabs (Clarke, 8 Dec 2026).
     expect(byGroup.growth).toEqual(['analytics', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
-    expect(byGroup.venue).toEqual(['business', 'branding', 'services', 'ordering', 'socials']);
+    expect(byGroup.venue).toEqual([
+      'business',
+      'branding',
+      'services',
+      'ordering',
+      'reservations',
+      'socials',
+    ]);
     expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
   });
 
@@ -233,7 +240,7 @@ describe('settings', () => {
       entry.items.map((item) => item.id),
     ]);
     expect(groups).toEqual([
-      ['venue', ['business', 'branding', 'services', 'ordering', 'socials']],
+      ['venue', ['business', 'branding', 'services', 'ordering', 'reservations', 'socials']],
       ['account', ['staff', 'devices', 'integrations', 'billing']],
       ['personal', ['settings']],
     ]);

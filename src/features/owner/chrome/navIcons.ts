@@ -2,6 +2,7 @@ import {
   Bell,
   BellDot,
   Building2,
+  CalendarClock,
   ChartColumn,
   ClipboardList,
   CreditCard,
@@ -71,5 +72,6 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   integrations: Plug,
   billing: CreditCard,
   ordering: ShoppingBag,
+  reservations: CalendarClock,
   more: Menu,
 };

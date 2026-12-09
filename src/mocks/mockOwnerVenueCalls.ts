@@ -26,6 +26,10 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         tax: world.tax[venueId] ?? { enabled: false, pricesIncludeTax: true, tin: null },
         whatsappAlerts: world.whatsappAlerts[venueId] ?? null,
         tableOrdersToKitchen: world.tableOrdersToKitchen[venueId] ?? false,
+        // Missing until the owner saves: the app then shows the defaults.
+        ...(world.reservationSettings[venueId]
+          ? { reservations: world.reservationSettings[venueId] }
+          : {}),
       };
     },
     async ownerUpdateVenue(venueId, body) {
@@ -41,8 +45,10 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         tax,
         whatsappAlerts,
         tableOrdersToKitchen,
+        reservations,
         ...fields
       } = body;
+      if (reservations) world.reservationSettings[venueId] = reservations;
       if (tax) world.tax[venueId] = tax;
       if (whatsappAlerts !== undefined) world.whatsappAlerts[venueId] = whatsappAlerts;
       if (tableOrdersToKitchen !== undefined) {
@@ -72,6 +78,10 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         tax: world.tax[venueId] ?? { enabled: false, pricesIncludeTax: true, tin: null },
         whatsappAlerts: world.whatsappAlerts[venueId] ?? null,
         tableOrdersToKitchen: world.tableOrdersToKitchen[venueId] ?? false,
+        // Missing until the owner saves: the app then shows the defaults.
+        ...(world.reservationSettings[venueId]
+          ? { reservations: world.reservationSettings[venueId] }
+          : {}),
       };
     },
     async ownerSetTheme(venueId, body) {

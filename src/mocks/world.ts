@@ -229,6 +229,7 @@ export function createWorld(now: number): World {
     tax: {},
     whatsappAlerts: {},
     tableOrdersToKitchen: {},
+    reservationSettings: {},
     promos: [],
     noAutoStamp: new Set(),
     notificationReads: new Map(),
