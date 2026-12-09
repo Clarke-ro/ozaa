@@ -10,13 +10,14 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { useSaveVenue } from '../../../data/useSaveVenue';
-import { menuLink } from '../../../desk/menuLink';
-import { cardStyle, toast, Toggle } from '../../../kit';
+import { useSaveVenue } from '../../data/useSaveVenue';
+import { menuLink } from '../../desk/menuLink';
+import { cardStyle, toast, Toggle } from '../../kit';
 
 /**
- * Under the phone on Menu (design canvas): the menu link, whether it is published, and Copy link /
- * View menu. The canvas has no other place to publish, so the switch stays here on the right.
+ * One slim line at the top of Menu: the menu link, whether it is published, Copy link, View menu
+ * and the publish switch. It used to sit under the guest preview; the previews went with the grid
+ * redesign (Clarke, 9 Dec 2026), and this is still the only place to publish the menu.
  */
 export function MenuLinkStatus({ venue }: { venue: VenueSettings }) {
   const theme = useTheme();
@@ -32,15 +33,7 @@ export function MenuLinkStatus({ venue }: { venue: VenueSettings }) {
   };
   return (
     <View style={[cardStyle(theme), styles.card]}>
-      <View style={styles.top}>
-        <Link2 size={20} color={theme.text} />
-        <View style={styles.flex} />
-        <Toggle
-          value={published}
-          label={t('ownerMenu.live.published')}
-          onChange={(next) => save.mutate({ published: next })}
-        />
-      </View>
+      <Link2 size={20} color={theme.text} />
       <View style={styles.words}>
         <Text style={styles.url} selectable numberOfLines={1}>
           {shown}
@@ -54,18 +47,23 @@ export function MenuLinkStatus({ venue }: { venue: VenueSettings }) {
           {published ? t('ownerMenu.live.publishedShort') : t('ownerMenu.live.unpublishedShort')}
         </Text>
       </View>
-      <View style={styles.row}>
+      <View style={styles.actions}>
         <Button
           label={t('ownerTables.copyLink')}
           tone="secondary"
+          size="md"
           onPress={() => void copy()}
-          style={styles.small}
         />
         <Button
           label={t('ownerMenu.live.view')}
           tone="secondary"
+          size="md"
           onPress={() => void Linking.openURL(url)}
-          style={styles.small}
+        />
+        <Toggle
+          value={published}
+          label={t('ownerMenu.live.published')}
+          onChange={(next) => save.mutate({ published: next })}
         />
       </View>
     </View>
@@ -73,12 +71,17 @@ export function MenuLinkStatus({ venue }: { venue: VenueSettings }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: tokens.space[3], padding: tokens.space[4] },
-  top: { flexDirection: 'row', alignItems: 'center' },
-  flex: { flex: 1 },
-  words: { gap: 2 },
-  url: { fontSize: 17, lineHeight: 22, fontFamily: fontFamily.strong },
-  state: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.strong },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
-  small: { minHeight: 40 },
+  // One line on wide screens; on a phone the buttons and switch drop under the link.
+  card: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: tokens.space[3],
+    paddingVertical: tokens.space[3],
+    paddingHorizontal: tokens.space[4],
+  },
+  words: { flex: 1, minWidth: 200, gap: 2 },
+  url: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
+  state: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.strong },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
 });
