@@ -49,3 +49,38 @@ test('Supabase: signs a one-file upload, reads the photo back, and saves the res
   assert.equal(put.headers.apikey, 'sb_secret_example_key_123');
   assert.equal(put.headers['Content-Type'], 'image/webp');
 });
+
+test('Supabase: deletes a file with the secret key, and logs a failure instead of throwing', async () => {
+  const seen: { url: string; method: string; headers: Record<string, string> }[] = [];
+  const logged: Record<string, unknown>[] = [];
+  let status = 200;
+  const fetchFn = (async (url: string, init?: RequestInit) => {
+    seen.push({
+      url,
+      method: init?.method ?? 'GET',
+      headers: (init?.headers ?? {}) as Record<string, string>,
+    });
+    return new Response('{}', { status });
+  }) as typeof fetch;
+  const storage = supabaseStorage({
+    url: 'https://p.supabase.co',
+    secretKey: 'sb_secret_example_key_123',
+    bucket: 'media',
+    fetchFn,
+    log: (entry) => void logged.push({ ...entry }),
+  });
+
+  await storage.remove('v1/a.jpg');
+  assert.equal(seen[0]!.method, 'DELETE');
+  assert.equal(seen[0]!.url, 'https://p.supabase.co/storage/v1/object/media/v1/a.jpg');
+  assert.equal(seen[0]!.headers.apikey, 'sb_secret_example_key_123');
+  assert.deepEqual(logged, []);
+
+  // Already gone is fine; anything else is logged with its status, never the file's name.
+  status = 404;
+  await storage.remove('v1/a.jpg');
+  assert.deepEqual(logged, []);
+  status = 500;
+  await storage.remove('v1/a.jpg');
+  assert.deepEqual(logged, [{ event: 'media_original_not_deleted', status: 500 }]);
+});

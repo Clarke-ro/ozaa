@@ -84,6 +84,7 @@ const app = createApp({
             url: config.SUPABASE_URL,
             secretKey: config.SUPABASE_SECRET_KEY,
             bucket: config.MEDIA_BUCKET,
+            log,
           })
         : null,
   },
