@@ -15,6 +15,7 @@ import { mockOwnerDeskCalls } from './mockOwnerDeskCalls';
 import { mockOwnerBusinessCalls } from './mockOwnerBusinessCalls';
 import { mockOwnerPromoCalls } from './mockOwnerPromoCalls';
 import { mockOwnerTableCalls } from './mockOwnerTableCalls';
+import { mockOwnerReservationCalls } from './mockOwnerReservationCalls';
 import { mockOwnerNotificationCalls } from './mockOwnerNotificationCalls';
 import { mockOwnerChannelCalls } from './mockOwnerChannelCalls';
 import { mockOwnerAddOnCalls } from './mockOwnerAddOnCalls';
@@ -102,6 +103,7 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
       ...mockOwnerBusinessCalls(ctx),
       ...mockOwnerPromoCalls(ctx),
       ...mockOwnerTableCalls(ctx),
+      ...mockOwnerReservationCalls(ctx),
       ...mockOwnerNotificationCalls(ctx),
       ...mockOwnerChannelCalls(ctx),
       ...mockOwnerAddOnCalls(ctx),

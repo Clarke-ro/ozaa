@@ -215,7 +215,7 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
     async ownerGetFloor(venueId) {
       await gate();
       accessOf(world, tokens);
-      return floorFor(world, venueId);
+      return floorFor(world, venueId, now());
     },
     async ownerListTransactions(venueId) {
       await gate();

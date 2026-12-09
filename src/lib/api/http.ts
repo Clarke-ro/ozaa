@@ -8,6 +8,7 @@ import { httpOwnerMoreCalls } from './httpOwnerMoreCalls';
 import { httpOwnerExtraCalls } from './httpOwnerExtraCalls';
 import { httpOwnerChannelCalls } from './httpOwnerChannelCalls';
 import { httpOwnerStockCalls } from './httpOwnerStockCalls';
+import { httpOwnerReservationCalls } from './httpOwnerReservationCalls';
 
 /** The app's client for the real server, one file per area. Every call is typed by api/openapi.yaml. */
 export function createHttpClient(baseUrl: string, tokens: TokenSource): ApiClient {
@@ -21,5 +22,6 @@ export function createHttpClient(baseUrl: string, tokens: TokenSource): ApiClien
     ...httpOwnerExtraCalls(ctx),
     ...httpOwnerChannelCalls(ctx),
     ...httpOwnerStockCalls(ctx),
+    ...httpOwnerReservationCalls(ctx),
   };
 }
