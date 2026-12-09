@@ -106,7 +106,7 @@ src/lib/api/httpOwnerReservationCalls.ts         new
 src/lib/api/client.ts                            + calls
 src/mocks/mockReservationCalls.ts (+ test)       new
 src/features/owner/screens/tables/EditTableSheet.tsx
-src/features/owner/screens/settings/ReservationSettings… (Settings > Reservations)
+src/features/owner/screens/reservations/ReservationSettingsScreen.tsx (Settings > Reservations)
 src/features/owner/screens/floor/
   FloorScreen.tsx            two columns, or two tabs on a phone
   roomLook.ts (+ test)

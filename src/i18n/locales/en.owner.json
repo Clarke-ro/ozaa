@@ -228,7 +228,8 @@
       "integrations": "Payments and connected apps",
       "billing": "Your Cravins plan",
       "ordering": "Table orders, pickup and delivery",
-      "analytics": "Sales, guests and how they come back"
+      "analytics": "Sales, guests and how they come back",
+      "reservations": "Booking length and deposits"
     },
     "alertCalls_one": "1 waiter call is waiting.",
     "alertCalls_other": "{{count}} waiter calls are waiting.",
@@ -256,7 +257,8 @@
       "unavailable": "Sign-in isn't answering right now. Try again in a minute.",
       "ref": "Reference: {{ref}}"
     },
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "reservations": "Reservations"
   },
   "ownerKit": {
     "location": "Location",
@@ -465,6 +467,25 @@
       "again": "Try again",
       "start": "Write tag",
       "waiting": "Hold the NFC tag to the back of your phone and keep it still."
+    },
+    "seats_one": "1 seat",
+    "seats_other": "{{count}} seats",
+    "edit": {
+      "one": "Edit {{name}}",
+      "title": "Edit table",
+      "name": "Name",
+      "area": "Area",
+      "areaHint": "For example Main Dining, Terrace or Outdoor. Each area gets its own tab on Floor.",
+      "areaPick": "Areas you already use",
+      "seats": "Seats",
+      "seatsHint": "How many people it seats, 1 to 20. Leave blank if you're not sure.",
+      "save": "Save table",
+      "saved": "Table saved",
+      "err": {
+        "label": "Give the table a name, up to 30 letters.",
+        "area": "Keep the area to 30 letters.",
+        "seats": "Seats must be a whole number from 1 to 20."
+      }
     }
   },
   "ownerFeedback": {
@@ -1930,7 +1951,8 @@
     "customers": "Guests who joined your loyalty card",
     "floor": "Every table at a glance. Tap one to see its bill and act on it.",
     "scan": "Scan a guest's loyalty card to add a stamp or give a reward",
-    "socials": "Your social pages and contact details on the guest page"
+    "socials": "Your social pages and contact details on the guest page",
+    "reservations": "How long a booking keeps its table, and whether guests pay a deposit."
   },
   "ownerNotes": {
     "title": "Notifications",
@@ -2107,7 +2129,8 @@
       "devices": "Devices",
       "integrations": "Integrations",
       "billing": "Billing",
-      "settings": "Profile"
+      "settings": "Profile",
+      "reservations": "Reservations"
     }
   },
   "ownerSoon": {
@@ -2894,5 +2917,30 @@
       "guests": "Who came, what they looked at, and whether they came back"
     },
     "view": "Show"
+  },
+  "ownerReservations": {
+    "bookings": "Bookings",
+    "length": "Table kept for",
+    "lengthHint": "How long a booking keeps its table. Staff can change it on each booking.",
+    "hold": "Show as reserved",
+    "holdHint": "How early a free table shows as reserved on Floor.",
+    "before": "min before",
+    "min": "min",
+    "deposit": "Deposit",
+    "depositHow": "Deposit",
+    "mode": {
+      "off": "No deposit",
+      "per_guest": "Per guest",
+      "per_booking": "Per booking"
+    },
+    "amountGuest": "Amount per guest",
+    "amountBooking": "Amount per booking",
+    "example": "A party of {{count}} pays {{amount}} when they book.",
+    "depositNote": "Staff mark the deposit paid on the booking. The money goes to you, like cash or MoMo to your number. It is not taken off the bill.",
+    "err": {
+      "length": "Choose 30 to 360 minutes.",
+      "hold": "Choose 0 to 240 minutes.",
+      "amount": "Enter an amount above zero."
+    }
   }
 }
