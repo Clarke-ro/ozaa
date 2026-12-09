@@ -52,14 +52,18 @@ function send(venueId: string, change: BookingChange): Promise<Reservation> {
   }
 }
 
-/** One day's bookings, and every change to them. A change refreshes the list and the floor. */
-export function useReservations(venueId: string, date: string, onDone: () => void) {
+/**
+ * One day's bookings, and every change to them. A change refreshes the list and the floor.
+ * `load` is false until someone opens the Reservation tab, so Manage tables asks for nobody's
+ * name or phone until it needs them (and works on a server without bookings yet).
+ */
+export function useReservations(venueId: string, date: string, onDone: () => void, load: boolean) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const list = useQuery({
     queryKey: ownerKeys.reservations(venueId, date),
     queryFn: () => api.ownerListReservations(venueId, date),
-    enabled: Boolean(venueId && date),
+    enabled: Boolean(venueId && date && load),
   });
   const change = useMutation({
     mutationFn: (next: BookingChange) => send(venueId, next),

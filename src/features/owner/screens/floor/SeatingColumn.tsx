@@ -54,11 +54,17 @@ export function SeatingColumn({
   const [date, setDate] = useState(() => venueDay(now.getTime(), venue.timeZone));
   // null: no sheet; 'new': adding; a booking: editing it.
   const [sheet, setSheet] = useState<Reservation | 'new' | null>(null);
-  const { list, change } = useReservations(venue.venueId, date, () => setSheet(null));
+  const { list, change } = useReservations(
+    venue.venueId,
+    date,
+    () => setSheet(null),
+    tab === 'reservation',
+  );
   const bookings = list.data?.items ?? [];
-  const counts = {
+  // The Reservation count shows once its list has loaded; before that the tab has no number.
+  const counts: Record<SeatingTab, number | undefined> = {
     ...seatingCounts(tables, holdMinutes, now),
-    reservation: bookingCount(bookings),
+    reservation: list.data ? bookingCount(bookings) : undefined,
   };
   const tableLabel = (id: string | null) => {
     const table = tables.find((item) => item.id === id);
