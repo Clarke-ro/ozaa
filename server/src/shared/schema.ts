@@ -3215,7 +3215,7 @@ export interface components {
          * @enum {string}
          */
         ReservationStatus: "booked" | "seated" | "cancelled" | "no_show";
-        /** @description A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. The server wipes them 30 days after the booking day; the booking, its times and any deposit stay for the venue's numbers and accounts. */
+        /** @description A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. They are kept: nothing is deleted on a timer until Clarke sets how long to keep them, alongside the Data Protection Commission registration (9 Dec 2026). */
         Reservation: {
             id: components["schemas"]["ReservationIdValue"];
             /** @description Null means no table chosen yet. */
@@ -3224,9 +3224,8 @@ export interface components {
             startsAt: string;
             durationMinutes: number;
             partySize: number;
-            /** @description Null once wiped. */
             name: string | null;
-            /** @description Optional. Null when the guest gave none, or once wiped. */
+            /** @description Optional. Null when the guest gave none. */
             phone: components["schemas"]["GhanaPhone"] | null;
             note: string | null;
             status: components["schemas"]["ReservationStatus"];
@@ -5617,6 +5616,7 @@ export interface operations {
                     "application/json": components["schemas"]["Table"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
@@ -5647,6 +5647,7 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
         };
     };
@@ -5677,6 +5678,7 @@ export interface operations {
                     "application/json": components["schemas"]["Reservation"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
@@ -5707,6 +5709,7 @@ export interface operations {
                     "application/json": components["schemas"]["Reservation"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -5792,6 +5795,7 @@ export interface operations {
                     "application/json": components["schemas"]["Reservation"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
@@ -5828,6 +5832,7 @@ export interface operations {
                     "application/json": components["schemas"]["Reservation"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
