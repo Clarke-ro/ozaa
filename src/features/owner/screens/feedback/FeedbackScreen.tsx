@@ -4,7 +4,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslation } from 'react-i18next';
 import { Inbox, Shield } from 'lucide-react-native';
 import { api } from '@/lib/api';
-import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -16,6 +15,7 @@ import { EmptyCard, SearchBox, toast } from '../../kit';
 import { AskCravinsAiScreen } from '../ai/AskCravinsAiScreen';
 import { FeedbackCard } from './FeedbackCard';
 import { useNow } from '@/lib/useNow';
+import { matchesSearch } from './feedbackSearch';
 
 type Tab = 'new' | 'archived' | 'ai';
 
@@ -27,15 +27,14 @@ export function FeedbackScreen() {
   const [tab, setTab] = useState<Tab>('new');
   const [search, setSearch] = useState('');
   const now = useNow(60_000);
-  const query = useDebouncedValue(search.trim());
+  const query = search.trim();
 
+  // The search is never sent: it is matched here on the device, so a guest's phone number typed
+  // into it can't land in a web address and the logs that keep them (privacy rule, AGENTS.md).
   const list = useQuery({
-    queryKey: [...ownerKeys.feedback(venueId), tab, query],
+    queryKey: [...ownerKeys.feedback(venueId), tab],
     queryFn: () =>
-      api.ownerListFeedback(venueId, {
-        state: tab === 'archived' ? 'archived' : 'new',
-        search: query || undefined,
-      }),
+      api.ownerListFeedback(venueId, { state: tab === 'archived' ? 'archived' : 'new' }),
     enabled: Boolean(venueId) && tab !== 'ai',
     placeholderData: keepPreviousData,
   });
@@ -51,9 +50,9 @@ export function FeedbackScreen() {
   });
 
   // Newest first, as on the canvas.
-  const items = [...(list.data?.items ?? [])].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  );
+  const items = (list.data?.items ?? [])
+    .filter((item) => matchesSearch(item, query))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
     <OwnerPage

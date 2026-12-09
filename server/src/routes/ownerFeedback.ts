@@ -37,22 +37,35 @@ const noteOf = (n: NoteRow): FeedbackItem => ({
 export function ownerFeedbackRoutes(deps: OwnerDeps) {
   const app = new Hono();
   const { db } = deps;
-  const managerAt = async (c: Context, venueId: string) => roleAt(await signedIn(c, deps), venueId, ROLES.menu);
+  const managerAt = async (c: Context, venueId: string) =>
+    roleAt(await signedIn(c, deps), venueId, ROLES.menu);
 
   app.get('/owner/venues/:venueId/written-reviews', async (c) => {
     await managerAt(c, c.req.param('venueId'));
-    const rows = await db.select().from(writtenReviews).where(eq(writtenReviews.venueId, c.req.param('venueId'))).orderBy(desc(writtenReviews.createdAt)).limit(300);
+    const rows = await db
+      .select()
+      .from(writtenReviews)
+      .where(eq(writtenReviews.venueId, c.req.param('venueId')))
+      .orderBy(desc(writtenReviews.createdAt))
+      .limit(300);
     return c.json({ items: rows.map(reviewOf) });
   });
 
   app.post('/owner/written-reviews/:writtenReviewId/reply', async (c) => {
     // Signed in first, so someone without a sign-in can't learn which review ids exist.
     const who = await signedIn(c, deps);
-    const [row] = await db.select().from(writtenReviews).where(eq(writtenReviews.id, c.req.param('writtenReviewId')));
+    const [row] = await db
+      .select()
+      .from(writtenReviews)
+      .where(eq(writtenReviews.id, c.req.param('writtenReviewId')));
     if (!row) throw new Problem(404, 'not_found', 'That review is gone.');
     roleAt(who, row.venueId, ROLES.menu);
     const input = await body(c, z.object({ text: z.string().trim().min(1).max(400) }));
-    const [saved] = await db.update(writtenReviews).set({ reply: input.text }).where(eq(writtenReviews.id, row.id)).returning();
+    const [saved] = await db
+      .update(writtenReviews)
+      .set({ reply: input.text })
+      .where(eq(writtenReviews.id, row.id))
+      .returning();
     return c.json(reviewOf(saved!));
   });
 
@@ -72,7 +85,10 @@ export function ownerFeedbackRoutes(deps: OwnerDeps) {
     const search = c.req.query('search')?.toLowerCase();
     const items = (await visibleNotes(venueId))
       .filter((n) => (state === 'new' ? !n.archived : state === 'archived' ? n.archived : true))
-      .filter((n) => !search || n.text.toLowerCase().includes(search) || (n.contactPhone?.includes(search) ?? false));
+      // The note's words only, never the guest's phone: a search sits in the web address, and
+      // addresses end up in logs, where phone numbers must never be (privacy rule, AGENTS.md).
+      // The owner app searches on the device and doesn't send this at all.
+      .filter((n) => !search || n.text.toLowerCase().includes(search));
     return c.json({ items: items.map(noteOf) });
   });
 
@@ -97,7 +113,9 @@ export function ownerFeedbackRoutes(deps: OwnerDeps) {
     const notes = (await visibleNotes(venueId)).map(noteOf);
     return c.json({
       reply: feedbackSummary(notes, input.question),
-      suggestions: notes.length ? ['What are my biggest complaints?', 'What are guests loving?', 'Summarise my notes'] : [],
+      suggestions: notes.length
+        ? ['What are my biggest complaints?', 'What are guests loving?', 'Summarise my notes']
+        : [],
     });
   });
 
