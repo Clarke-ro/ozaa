@@ -46,7 +46,7 @@ const STEP = (ITEM + tokens.space[3]) * 3;
 
 /**
  * The register's categories (Clarke's inspiration, 8 Dec 2026), the first line under the header:
- * a small grey label and ‹ ›, then a row of rounded icons with the name and dish count. Search and
+ * a small grey label and ‹ ›, then a row of rounded icons with the name and its dish count. Search and
  * Filter are in the header (Clarke, 9 Dec 2026). The
  * picked one is solid black with a white icon (orange stays for Charge, brand.md). Phones swipe
  * the row instead of arrows.
@@ -147,6 +147,7 @@ function Category({ item, on, onPress }: { item: RailCategory; on: boolean; onPr
       >
         <Icon size={26} color={on ? theme.surface : theme.text} strokeWidth={1.75} />
       </View>
+      {/* The count after the name, like Open orders (Clarke, 9 Dec 2026). */}
       <View style={styles.words}>
         <Text
           variant="caption"
@@ -155,9 +156,18 @@ function Category({ item, on, onPress }: { item: RailCategory; on: boolean; onPr
         >
           {item.label}
         </Text>
-        <Text variant="caption" style={[styles.dishes, { color: theme.meta }]}>
-          {t('ownerPos.dishCount', { count: item.count })}
-        </Text>
+        <View
+          style={[
+            styles.count,
+            on
+              ? { backgroundColor: theme.text, borderColor: theme.text }
+              : { backgroundColor: theme.surface, borderColor: theme.line },
+          ]}
+        >
+          <Text style={[styles.countText, { color: on ? theme.surface : theme.muted }]}>
+            {item.count}
+          </Text>
+        </View>
       </View>
     </PressableScale>
   );
@@ -222,7 +232,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  words: { alignItems: 'center', alignSelf: 'stretch' },
-  name: { textAlign: 'center', alignSelf: 'stretch' },
-  dishes: { fontSize: 12, lineHeight: 16 },
+  words: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: tokens.space[1],
+    alignSelf: 'stretch',
+  },
+  name: { flexShrink: 1 },
+  count: {
+    minWidth: 20,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
 });
