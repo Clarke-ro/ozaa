@@ -20,7 +20,6 @@
     "tables": "QR codes and links",
     "branding": "Branding",
     "staff": "Staff",
-    "insights": "Insights",
     "setup": "Setup",
     "stock": "Stock",
     "kitchen": "Kitchen",
@@ -211,7 +210,6 @@
       "loyalty": "Stamp card, members and rewards",
       "feedback": "Private notes from guests",
       "reviews": "Ratings and replies",
-      "insights": "Top dishes, busy hours and guest mood",
       "staff": "Who can sign in and what they see",
       "devices": "Phones paired for scanning",
       "business": "Business name and locations",
@@ -230,7 +228,7 @@
       "integrations": "Payments and connected apps",
       "billing": "Your Cravins plan",
       "ordering": "Table orders, pickup and delivery",
-      "sales": "Money, orders and top dishes"
+      "analytics": "Sales, guests and how they come back"
     },
     "alertCalls_one": "1 waiter call is waiting.",
     "alertCalls_other": "{{count}} waiter calls are waiting.",
@@ -257,7 +255,8 @@
       "notStaff": "That email isn't linked to a Cravins venue. Check the spelling, or ask the owner to add you.",
       "unavailable": "Sign-in isn't answering right now. Try again in a minute.",
       "ref": "Reference: {{ref}}"
-    }
+    },
+    "analytics": "Analytics"
   },
   "ownerKit": {
     "location": "Location",
@@ -1240,7 +1239,6 @@
     "showChart": "Chart"
   },
   "ownerInsights": {
-    "lead": "Who came, what they looked at, and whether they came back",
     "range": {
       "today": "Today",
       "7d": "Last 7 days",
@@ -2355,7 +2353,6 @@
     "taxOffBody": "Sales before tax, VAT and levies for each period, ready for your monthly return.",
     "welcome": "Welcome back, {{name}}!",
     "welcomePlain": "Welcome back!",
-    "welcomeLead": "Here's how your business is doing.",
     "period": "Period",
     "exportReport": "Export report",
     "before": "Before: {{amount}}",
@@ -2854,5 +2851,15 @@
     "noMatch": "No orders match",
     "exit": "Exit",
     "exitLabel": "Leave the kitchen display"
+  },
+  "ownerAnalytics": {
+    "tab": {
+      "sales": "Sales",
+      "guests": "Guests"
+    },
+    "lead": {
+      "sales": "Here's how your business is doing.",
+      "guests": "Who came, what they looked at, and whether they came back"
+    }
   }
 }

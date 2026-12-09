@@ -23,7 +23,6 @@ const moreItems = [
   ['Custom links', 'owner-links'],
   ['Feedback', 'owner-feedback'],
   ['Reviews', 'owner-reviews'],
-  ['Insights', 'owner-insights'],
   ['Staff', 'owner-staff'],
   ['Scanner devices', 'owner-devices'],
   ['Business and locations', 'owner-business'],
@@ -34,7 +33,7 @@ const moreItems = [
   ['Integrations', 'owner-integrations'],
   ['Billing', 'owner-billing'],
   ['Ordering', 'owner-ordering'],
-  ['Sales', 'owner-sales'],
+  ['Analytics', 'owner-analytics'],
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
