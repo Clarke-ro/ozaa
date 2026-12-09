@@ -41,12 +41,7 @@ describe('buildNotifications', () => {
       },
       now,
     );
-    expect(notes.map((n) => n.kind)).toEqual([
-      'call',
-      'order',
-      'feedback',
-      'staff_joined',
-    ]);
+    expect(notes.map((n) => n.kind)).toEqual(['call', 'order', 'feedback', 'staff_joined']);
     expect(notes[0]).toMatchObject({ href: '/owner/calls', tone: 'alert' });
     expect(notes.find((n) => n.kind === 'feedback')?.tone).toBe('alert');
   });

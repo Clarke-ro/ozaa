@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, Plus, X } from 'lucide-react-native';
+import { Plus, X } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
@@ -90,7 +90,6 @@ export function MenuStep({
                       : { backgroundColor: theme.white, borderColor: theme.line },
                   ]}
                 >
-                  {on ? <Check size={14} color={theme.white} strokeWidth={3} /> : null}
                   <Text variant="body-strong" style={{ color: on ? theme.white : theme.text }}>
                     {name}
                   </Text>

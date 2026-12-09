@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Check } from 'lucide-react-native';
 import { hapticSelection } from '@/lib/haptics';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -7,8 +6,9 @@ import { useOwnerLayout } from '../chrome/layout';
 import { useTheme } from '@/ui/theme';
 
 /**
- * Wrapping chips for picking one (`single`) or many. A picked chip gets a tick as well as the fill,
- * so the choice never rests on colour alone.
+ * Wrapping chips for picking one (`single`) or many. A picked chip is filled, with a dark edge and
+ * a bold label, so the choice never rests on colour alone; no tick (Clarke, 9 Dec 2026: the
+ * highlight is enough).
  */
 export function Chips<T extends string | number>({
   options,
@@ -70,7 +70,6 @@ export function Chips<T extends string | number>({
                 },
               ]}
             >
-              {on && !filled ? <Check size={14} color={theme.badgeInk} strokeWidth={3} /> : null}
               <Text
                 variant="body"
                 style={[

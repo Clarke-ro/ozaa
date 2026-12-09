@@ -12,7 +12,8 @@ import { NotificationBell } from './NotificationBell';
 /**
  * The top of every owner page, sitting on the page itself: the title on the left; on the right
  * the page's tools (search, period), its one action and the bell, then the venue pill on wide
- * screens. Buttons here are 40 px, as slim as the venue pill (Clarke, 1 Dec 2026). A page opened
+ * screens on Overview only, then the page's ⋮ menu if it has one (Clarke, 9 Dec 2026: the venue
+ * pill is only on Overview, and the ⋮ menu is last on the row). Buttons here are 40 px, as slim as the venue pill (Clarke, 1 Dec 2026). A page opened
  * from another one (one order, one customer) gets a small Back link above the title on wide
  * screens and a grey line under it saying which one. Phones use the system back gesture instead
  * (Clarke, 2026-11-14), and put the grey line under the whole row.
@@ -25,6 +26,8 @@ export function PageHeader({
   back,
   compact,
   tools,
+  more,
+  switcher,
 }: {
   title: string;
   /** Search or a period picker, before the action. */
@@ -35,6 +38,10 @@ export function PageHeader({
   back?: { label: string; onPress: () => void };
   /** A 20 px title instead of 24, for a long title on a phone (Today's greeting). */
   compact?: boolean;
+  /** The page's ⋮ menu: the last thing on the row, after the venue pill. */
+  more?: ReactNode;
+  /** Show the venue pill (wide screens). Only Overview does (Clarke, 9 Dec 2026). */
+  switcher?: boolean;
 }) {
   const theme = useTheme();
   const { wide } = useOwnerLayout();
@@ -79,7 +86,8 @@ export function PageHeader({
           </SlimButtons.Provider>
         ) : null}
         {bell ? <NotificationBell /> : null}
-        {wide ? <LocationSwitcher variant="pill" /> : null}
+        {wide && switcher ? <LocationSwitcher variant="pill" /> : null}
+        {more}
       </View>
       {wide ? null : lead}
     </View>
