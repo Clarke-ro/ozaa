@@ -3,6 +3,7 @@ import { api } from '@/lib/api';
 import type { OwnerNotification } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from './liveState';
 import { ownerKeys } from './keys';
 
 /**
@@ -10,12 +11,14 @@ import { ownerKeys } from './keys';
  * screen, the sidebar count, the phone bell and "Needs you" on Today always agree.
  */
 export function useOwnerFeed() {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs(POLL_MS.ownerNotifications);
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   return useQuery({
     queryKey: ownerKeys.notifications(venueId),
     queryFn: () => api.ownerListNotifications(venueId),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.ownerNotifications,
+    refetchInterval: pollMs,
   });
 }
 

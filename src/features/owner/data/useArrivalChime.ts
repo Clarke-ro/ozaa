@@ -7,7 +7,7 @@ import { chimeStep, type ChimeState } from '../desk/arrivals';
 import { latestUpdatedAt } from '../desk/mergeOrders';
 import { ownerKeys } from './keys';
 import { useOwnerPrefs } from './ownerPrefs';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from './liveState';
 
 const CHIME = require('../../../../assets/sounds/new-order.wav');
 
@@ -17,6 +17,8 @@ const CHIME = require('../../../../assets/sounds/new-order.wav');
  * Browsers only allow sound after someone has tapped the page, which signing in already does.
  */
 export function useArrivalChime() {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const role = useOwnerSession((state) => state.role);
   const on = useOwnerPrefs((state) => state.chime);
@@ -43,13 +45,13 @@ export function useArrivalChime() {
       return page;
     },
     enabled: Boolean(venueId) && hearsOrders,
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const calls = useQuery({
     queryKey: ownerKeys.calls(venueId),
     queryFn: () => api.ownerListWaiterCalls(venueId),
     enabled: Boolean(venueId) && hearsCalls,
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
 
   const seen = useRef<ChimeState>({ orders: null, calls: null });

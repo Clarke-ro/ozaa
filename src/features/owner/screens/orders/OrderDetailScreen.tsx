@@ -29,7 +29,7 @@ import { OrderNote } from './OrderNote';
 import { OrderPayment } from './OrderPayment';
 import { useOrderMove } from './useOrderMove';
 import { useVenuePay } from './useVenuePay';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 
 /**
  * One order on its own page (canvas): its kitchen and payment state with the next step, the
@@ -37,6 +37,8 @@ import { POLL_MS } from '@/lib/polling';
  * managers. It asks for this one order, including one older than the newest 300.
  */
 export function OrderDetailScreen({ orderId }: { orderId: string }) {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const { t } = useTranslation();
   const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
@@ -52,7 +54,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     queryKey: ownerKeys.order(venueId, orderId),
     queryFn: () => api.ownerGetOrder(orderId),
     enabled: Boolean(venueId && orderId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const move = useOrderMove(venueId, role);
   const order = orders.data ?? null;

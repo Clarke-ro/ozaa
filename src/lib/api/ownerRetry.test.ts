@@ -62,3 +62,14 @@ test('guest calls and other errors pass straight through', async () => {
   await expect(api.ownerGetDashboard('ven_1')).rejects.toMatchObject({ status: 403 });
   expect(onUnauthorized).not.toHaveBeenCalled();
 });
+
+test('the live stream is passed through as is: it returns a stop function, not a promise', () => {
+  const stop = jest.fn();
+  const base = fake({ ownerWatchVenue: () => stop });
+  const api = withOwnerRetry(base, () => async () => true);
+  const result = api.ownerWatchVenue('ven_1', {
+    onEvent: () => undefined,
+    onState: () => undefined,
+  });
+  expect(result).toBe(stop);
+});

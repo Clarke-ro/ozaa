@@ -13,7 +13,7 @@ import { QuickActions } from './QuickActions';
 import { SetupList } from './SetupList';
 import { NeedsYou } from './NeedsYou';
 import { StatsRow } from './StatsRow';
-import { POLL_MS } from '@/lib/polling';
+import { useOwnerPollMs } from '../../data/liveState';
 
 const SKELETON = tokens.space[16] + tokens.space[12];
 
@@ -24,6 +24,8 @@ const SKELETON = tokens.space[16] + tokens.space[12];
  * and a grid of shortcuts. Every block is a white card on the warm grey page, split by space.
  */
 export function DashboardScreen() {
+  // Slower while the live stream is open; see useVenueLive.
+  const pollMs = useOwnerPollMs();
   const { t } = useTranslation();
   const { wide } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
@@ -32,7 +34,7 @@ export function DashboardScreen() {
     queryKey: ownerKeys.dashboard(venueId),
     queryFn: () => api.ownerGetDashboard(venueId),
     enabled: Boolean(venueId),
-    refetchInterval: POLL_MS.owner,
+    refetchInterval: pollMs,
   });
   const venue = useQuery({
     queryKey: ownerKeys.venue(venueId),
