@@ -3215,7 +3215,7 @@ export interface components {
          * @enum {string}
          */
         ReservationStatus: "booked" | "seated" | "cancelled" | "no_show";
-        /** @description A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. The server wipes them 30 days after the booking day; the booking, its times and any deposit stay for the venue's numbers and accounts. */
+        /** @description A table booking taken by staff. Name, phone and note are personal data: never in a URL or a log, never shown on the floor, never used for loyalty or marketing. They are kept: nothing is deleted on a timer until Clarke sets how long to keep them, alongside the Data Protection Commission registration (9 Dec 2026). */
         Reservation: {
             id: components["schemas"]["ReservationIdValue"];
             /** @description Null means no table chosen yet. */
@@ -3224,9 +3224,8 @@ export interface components {
             startsAt: string;
             durationMinutes: number;
             partySize: number;
-            /** @description Null once wiped. */
             name: string | null;
-            /** @description Optional. Null when the guest gave none, or once wiped. */
+            /** @description Optional. Null when the guest gave none. */
             phone: components["schemas"]["GhanaPhone"] | null;
             note: string | null;
             status: components["schemas"]["ReservationStatus"];
