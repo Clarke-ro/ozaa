@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays } from 'lucide-react-native';
+import { CalendarDays, ChartColumn, Users } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
@@ -12,7 +12,6 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { OwnerPage } from '../../chrome/OwnerPage';
-import { PageTabs } from '../../chrome/PageTabs';
 import { ownerKeys } from '../../data/keys';
 import { SALES_RANGES, type SalesRangeId } from '../../desk/salesRange';
 import { downloadCsv, Field, PeriodSelect, StatusPill } from '../../kit';
@@ -29,8 +28,8 @@ const TABS: readonly AnalyticsTab[] = ['sales', 'guests'];
 
 /**
  * Analytics: Sales (money) and Guests (what was Insights) as two tabs of one page (Clarke,
- * 8 Dec 2026). The welcome, the period picker and the dates belong to the page, so switching tab
- * keeps the period. Export report sits in the header on the Sales tab; the Sample label on Guests.
+ * 8 Dec 2026). The welcome, the Sales or Guests choice, the period and the dates belong to the
+ * page, so switching between them keeps the period. Export report sits in the header on the Sales tab; the Sample label on Guests.
  */
 export function AnalyticsScreen() {
   const theme = useTheme();
@@ -65,25 +64,33 @@ export function AnalyticsScreen() {
       title={
         firstName ? t('ownerSales.welcome', { name: firstName }) : t('ownerSales.welcomePlain')
       }
-      tabs={
-        <PageTabs<AnalyticsTab>
-          label={t('owner.analytics')}
-          value={tab}
-          onChange={(next) => router.setParams({ tab: next })}
-          tabs={TABS.map((id) => ({ id, label: t(`ownerAnalytics.tab.${id}`) }))}
-        />
-      }
       tools={
-        <PeriodSelect<SalesRangeId>
-          label={t('ownerSales.period')}
-          value={period.range}
-          icon={<CalendarDays size={18} color={theme.text} />}
-          onChange={(range) => setPeriod((p) => ({ ...p, range }))}
-          options={[...SALES_RANGES, 'custom' as const].map((id) => ({
-            id,
-            label: t(`ownerSales.range.${id}`),
-          }))}
-        />
+        <>
+          {/* Sales or Guests, as a card like the period beside it (Clarke, 9 Dec 2026). */}
+          <PeriodSelect<AnalyticsTab>
+            label={t('ownerAnalytics.view')}
+            value={tab}
+            icon={
+              tab === 'sales' ? (
+                <ChartColumn size={18} color={theme.text} />
+              ) : (
+                <Users size={18} color={theme.text} />
+              )
+            }
+            onChange={(next) => router.setParams({ tab: next })}
+            options={TABS.map((id) => ({ id, label: t(`ownerAnalytics.tab.${id}`) }))}
+          />
+          <PeriodSelect<SalesRangeId>
+            label={t('ownerSales.period')}
+            value={period.range}
+            icon={<CalendarDays size={18} color={theme.text} />}
+            onChange={(range) => setPeriod((p) => ({ ...p, range }))}
+            options={[...SALES_RANGES, 'custom' as const].map((id) => ({
+              id,
+              label: t(`ownerSales.range.${id}`),
+            }))}
+          />
+        </>
       }
       action={
         tab === 'sales' ? (

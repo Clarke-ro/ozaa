@@ -2895,6 +2895,7 @@
     "lead": {
       "sales": "Here's how your business is doing.",
       "guests": "Who came, what they looked at, and whether they came back"
-    }
+    },
+    "view": "Show"
   }
 }

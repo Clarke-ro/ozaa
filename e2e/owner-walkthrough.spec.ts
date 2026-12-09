@@ -165,7 +165,8 @@ test(
     await expect(page.getByText('No promos yet')).toBeVisible();
     await nav(page, 'Analytics');
     await expect(page.getByText('No earlier period to compare with.')).toBeVisible();
-    await page.getByRole('tab', { name: 'Guests', exact: true }).click();
+    await page.getByRole('button', { name: 'Show: Sales', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Guests', exact: true }).click();
     await expect(page.getByText('Sample', { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   },
