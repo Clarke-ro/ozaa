@@ -30,6 +30,8 @@ test('a dish photo: upload URL, the file arrives, then the dish shows it with it
     height: 810,
   });
   assert.equal((await sharp(stored.get(copy) as Uint8Array).metadata()).format, 'webp');
+  // The phone's original (EXIF and GPS included) is deleted once the clean copy is in.
+  assert.equal(stored.has(`${mamas}/${slot.json.mediaId}.jpg`), false);
   const guest = (await call('GET', '/venues/mamas-kitchen/menu')).json.items.find(
     (i: { id: string }) => i.id === dish.id,
   );

@@ -1,4 +1,5 @@
 import { isTimeout, outboundSignal } from '../http/outbound.ts';
+import type { Log } from '../log.ts';
 
 /** Where photo files live. The real one is Supabase Storage; tests pass a small fake. */
 export type MediaStorage = {
@@ -10,6 +11,11 @@ export type MediaStorage = {
   download(path: string): Promise<Uint8Array | null>;
   /** Saves a file the server made (the resized copy) with the secret key. */
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  /**
+   * Deletes a file with the secret key: the phone's original once its clean copy is saved. Never
+   * throws, so an owner's save never fails over a clean-up; a file it couldn't delete is logged.
+   */
+  remove(path: string): Promise<void>;
 };
 
 // Uploads ask for 5 MB at most, but the signed URL can't enforce it. Refuse to read anything far
@@ -29,6 +35,8 @@ export function supabaseStorage(options: {
   bucket: string;
   fetchFn?: typeof fetch;
   timeoutMs?: number;
+  /** Where a failed delete is reported. Gets the status only, never the file's name. */
+  log?: Log;
 }): MediaStorage {
   const base = `${options.url.replace(/\/+$/, '')}/storage/v1`;
   const fetchFn = options.fetchFn ?? fetch;
@@ -78,6 +86,15 @@ export function supabaseStorage(options: {
         body: new Blob([bytes as Uint8Array<ArrayBuffer>]),
       });
       if (!res.ok) throw new Error(`Storage refused the resized photo (${res.status})`);
+    },
+    async remove(path) {
+      const res = await call(`${base}/object/${options.bucket}/${path}`, {
+        method: 'DELETE',
+        headers: auth,
+      }).catch(() => null);
+      // Already gone (404, or 400 as Supabase sometimes answers) counts as deleted.
+      if (res && (res.ok || res.status === 404 || res.status === 400)) return;
+      options.log?.({ event: 'media_original_not_deleted', status: res?.status ?? 'timeout' });
     },
   };
 }

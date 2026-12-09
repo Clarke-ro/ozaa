@@ -12,8 +12,8 @@ const notArrived = () =>
 /**
  * The photo behind a media id, as the contract's Image. It must belong to this venue and its file
  * must have arrived. The first time a dish or venue uses it, the server makes the copy guests load
- * (upright, resized for its kind, WebP, no EXIF: media/shrink.ts), saves it next to the original
- * and points the row at it, so later uses just read the row.
+ * (upright, resized for its kind, WebP, no EXIF: media/shrink.ts), saves it, points the row at it
+ * and deletes the original, so later uses just read the row.
  */
 export async function imageFor(
   db: Db,
@@ -45,5 +45,8 @@ export async function imageFor(
     .update(media)
     .set({ path, contentType: 'image/webp', width: made.width, height: made.height })
     .where(eq(media.id, row.id));
+  // The phone's original is public and may carry EXIF, GPS included. Now that the row points at
+  // the clean copy, nothing needs it: delete it (privacy finding, 9 Dec 2026).
+  await storage.remove(row.path);
   return { url: storage.publicUrl(path), width: made.width, height: made.height };
 }
