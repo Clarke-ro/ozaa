@@ -2,10 +2,11 @@ import { takeStockForOrder } from '../stock/stockStore.ts';
 import { randomUUID } from 'node:crypto';
 import { and, asc, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { idempotencyKeys, orderLines, orders } from '../db/schema.ts';
+import { idempotencyKeys, orderLines, orders, venues } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
 import type { Order } from '../shared/types.ts';
 import { orderChannel } from '../shared/channels.ts';
+import { calendarDay } from '../shared/daySummary.ts';
 import { firstOrderStatus } from '../shared/orderMachine.ts';
 import {
   claimPromos,
@@ -130,10 +131,17 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
       .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, input.clientOrderId)));
     if (seen) return (seen.body as { orderId: string }).orderId;
 
-    // One order at a time for this venue today. That makes the daily number and the open-order
-    // cap exact, and stock updates can't deadlock by locking dishes in different orders.
-    // A clash on the unique index still retries the whole insert.
-    const businessDay = new Date(input.now).toISOString().slice(0, 10);
+    // One order at a time for this venue today (in the venue's own timezone, not UTC). That makes
+    // the daily number and the open-order cap exact, and stock updates can't deadlock by locking
+    // dishes in different orders. A clash on the unique index still retries the whole insert.
+    const [venueZone] = await tx
+      .select({ timeZone: venues.timeZone })
+      .from(venues)
+      .where(eq(venues.id, input.venueId));
+    const businessDay = calendarDay(
+      new Date(input.now).toISOString(),
+      venueZone?.timeZone ?? 'Africa/Accra',
+    );
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`${input.venueId}:${businessDay}`}))`,
     );

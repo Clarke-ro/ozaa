@@ -171,3 +171,53 @@ test('inbox: the same event twice is new only the first time', async () => {
   assert.equal(await recordEvent(db, { ...event, now: NOW + 5_000 }), false);
   assert.equal(await recordEvent(db, { ...event, key: 'CD-1:ORDER_COMPLETE' }), true);
 });
+
+test('many backed-off jobs never starve a newly due job behind them', async () => {
+  const { db, sent, connectors, goDown } = await setUp();
+  goDown(true);
+  // Queue 55 failing orders (> ROUND=50) and back them all off.
+  for (let i = 0; i < 55; i += 1) {
+    await enqueueJobs(db, {
+      venueId: 'ven_1',
+      channel: 'chowdeck',
+      jobs: [{ kind: 'accept', ref: `CD-STUCK-${i}`, prepMinutes: 15 }],
+      now: NOW + i,
+    });
+  }
+  await runDueJobs({ db, connectors, now: NOW + 100 });
+  await runDueJobs({ db, connectors, now: NOW + 100 });
+
+  // Now Chowdeck is healthy and a brand-new order arrives while those 55 wait to retry.
+  goDown(false);
+  await enqueueJobs(db, {
+    venueId: 'ven_1',
+    channel: 'chowdeck',
+    jobs: [{ kind: 'accept', ref: 'CD-FRESH', prepMinutes: 15 }],
+    now: NOW + 200,
+  });
+  const res = await runDueJobs({ db, connectors, now: NOW + 200 });
+  assert.equal(res.sent, 1);
+  assert.deepEqual(
+    sent.map((s) => ('ref' in s.job ? s.job.ref : 'menu')),
+    ['CD-FRESH'],
+  );
+});
+
+test('two concurrent outbox runners never send the same job twice', async () => {
+  const { db } = await setUp();
+  const sent: string[] = [];
+  const slow: Connector = {
+    channel: 'chowdeck',
+    async send(_venueId, job) {
+      await new Promise((r) => setTimeout(r, 25));
+      sent.push('ref' in job ? job.ref : 'menu');
+    },
+  };
+  await enqueueJobs(db, { venueId: 'ven_1', channel: 'chowdeck', jobs: [accept], now: NOW });
+  const [a, b] = await Promise.all([
+    runDueJobs({ db, connectors: { chowdeck: slow }, now: NOW }),
+    runDueJobs({ db, connectors: { chowdeck: slow }, now: NOW }),
+  ]);
+  assert.equal(a.sent + b.sent, 1);
+  assert.deepEqual(sent, ['CD-1']);
+});

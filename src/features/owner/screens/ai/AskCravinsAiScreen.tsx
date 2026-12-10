@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TextField } from '@/ui/TextField';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Sparkles } from 'lucide-react-native';
+import { MessageSquare } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -67,7 +67,7 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
     <View style={styles.container}>
       <DeskCard style={styles.card}>
         <View style={styles.header}>
-          <IconTile icon={Sparkles} tone="tint" size={36} />
+          <IconTile icon={MessageSquare} tone="tint" size={36} />
           <View style={{ flex: 1 }}>
             <Text variant="title">{t('ownerAi.title')}</Text>
             <Text variant="caption" style={{ color: theme.meta }}>
@@ -115,7 +115,6 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
                           { borderColor: theme.line, backgroundColor: theme.surface },
                         ]}
                       >
-                        <Sparkles size={12} color={theme.fill} />
                         <Text variant="caption" style={{ color: theme.fill, fontWeight: '600' }}>
                           {s}
                         </Text>

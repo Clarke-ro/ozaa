@@ -118,3 +118,12 @@ test('the rider picking it up marks it served; Chowdeck rejecting another cancel
   // Chowdeck told us; we don't tell it back.
   assert.equal((await db.select().from(schema.connectorJobs)).length, 0);
 });
+
+test('a signed ORDER_CREATED we cannot read alerts monitoring without leaking customer details', async () => {
+  const { send, event, reported } = await setUp();
+  const broken = event('ORDER_CREATED', 'received', 'CD-BROKEN');
+  broken.payload.items = [];
+  assert.equal(await send(broken), 200);
+  assert.equal(reported.length, 1);
+  assert.doesNotMatch(reported[0]!.message, /0241234567|Kofi|Oxford/);
+});

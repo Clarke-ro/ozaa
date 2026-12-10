@@ -1,19 +1,19 @@
 # How Cravins is put together
 
-Last checked: 9 Nov 2026, `main` at `aa9bebb`. This is a map. For the plan and the rules, read `BUILD.md` and `AGENTS.md`.
+Last checked: 10 Dec 2026. This is a map. For the plan and the rules, read `BUILD.md` and `AGENTS.md`.
 
 ## The parts
 
-| Part | What it is | Where | How it runs |
-|---|---|---|---|
-| App | One Expo app (SDK 58, React Native 0.88, Expo Router) for guests and owners. Web for guests, web and Android for owners. | `src/` | `npx expo start --web`; Vercel builds it with `npx expo export -p web` into `dist/` |
-| Contract | The fixed API: 75 paths, 91 operations | `api/openapi.yaml` | Types are generated into `src/lib/api/schema.ts` (`npm run gen:api`) |
-| Mock API | The whole API in memory, in the app, with sample venues | `src/mocks/` | Default. `EXPO_PUBLIC_API_MODE=mock` |
-| Server | Hono on Postgres: guest sessions, menu, orders, bill quotes, payments with each venue's own Paystack keys (test keys only) | `server/` | `cd server && npm run dev`, then `EXPO_PUBLIC_API_MODE=http` |
-| Landing site | Astro marketing site | `landing/` | Its own Vercel project and CI (`.github/workflows/landing.yml`) |
-| Design | Renders to match, brand rules, tokens, logos | `design/` | Not shipped. `design/tokens.json` generates `src/theme/tokens.ts` |
+| Part         | What it is                                                                                                                                                                         | Where              | How it runs                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| App          | One Expo app (SDK 58, React Native 0.88, Expo Router) for guests and owners. Web for guests; web, tablet and phone for owners.                                                     | `src/`             | `npx expo start --web`; Vercel builds it with `npx expo export -p web` into `dist/` |
+| Contract     | The fixed API: 130 operations (129 server-tested; SSE stream `9.7b` pending)                                                                                                       | `api/openapi.yaml` | Types are generated into `src/lib/api/schema.ts` (`npm run gen:api`)                |
+| Mock API     | The whole API in memory, in the app, with sample venues                                                                                                                            | `src/mocks/`       | Default. `EXPO_PUBLIC_API_MODE=mock`                                                |
+| Server       | Hono + Drizzle on Supabase Postgres (19 migrations, RLS on every table): guests, orders, Paystack payments, Clerk auth, loyalty, stock, reservations, POS, and Chowdeck connectors | `server/`          | `cd server && npm run dev`, then `EXPO_PUBLIC_API_MODE=http`                        |
+| Landing site | Astro marketing site                                                                                                                                                               | `landing/`         | Its own Vercel project and CI (`.github/workflows/landing.yml`)                     |
+| Design       | Renders to match, brand rules, tokens, logos                                                                                                                                       | `design/`          | Not shipped. `design/tokens.json` generates `src/theme/tokens.ts`                   |
 
-There is no database and no real backend yet. The real server (Postgres, OTP sign-in, push) is Phase 5 in `BUILD.md` and waits for the UI approval gate.
+The real server (`server/`) runs on Heroku against Supabase Postgres in test mode (test Paystack keys, test Chowdeck keys, Clerk dev instance). Live money stays switched off until legal and launch checks pass (`BUILD.md` section 13).
 
 ## Folders in `src/`
 
@@ -38,14 +38,14 @@ Import rule (lint enforced): other code imports a feature from `@/features/<name
 
 App settings are read once, checked with zod, in `src/lib/env.ts`. Anything starting `EXPO_PUBLIC_` is built into the app, so it is public.
 
-| Variable | Default | What it does |
-|---|---|---|
-| `EXPO_PUBLIC_API_MODE` | `mock` | `mock` or `http` |
-| `EXPO_PUBLIC_API_URL` | `http://localhost:4000/v1` | Server address in `http` mode |
-| `EXPO_PUBLIC_DEMO_URL` | empty | Real builds: the demo build's address, for "Open Mama's Kitchen" on the start page |
-| `EXPO_PUBLIC_MOCK_LATENCY_MS`, `_FAIL_RATE`, `_FAST` | 400, 0, 0 | How slow and flaky the mock is, and whether orders move on by themselves quickly |
-| `EXPO_PUBLIC_SITE_URL` | `https://cravins.app` | Guest links when the app isn't on a web page |
-| `PREVIEWS_ENABLED` | `false` | Shows roadmap previews on sample data (build time, `app.config.ts`) |
+| Variable                                             | Default                    | What it does                                                                       |
+| ---------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_MODE`                               | `mock`                     | `mock` or `http`                                                                   |
+| `EXPO_PUBLIC_API_URL`                                | `http://localhost:4000/v1` | Server address in `http` mode                                                      |
+| `EXPO_PUBLIC_DEMO_URL`                               | empty                      | Real builds: the demo build's address, for "Open Mama's Kitchen" on the start page |
+| `EXPO_PUBLIC_MOCK_LATENCY_MS`, `_FAIL_RATE`, `_FAST` | 400, 0, 0                  | How slow and flaky the mock is, and whether orders move on by themselves quickly   |
+| `EXPO_PUBLIC_SITE_URL`                               | `https://cravins.app`      | Guest links when the app isn't on a web page                                       |
+| `PREVIEWS_ENABLED`                                   | `false`                    | Shows roadmap previews on sample data (build time, `app.config.ts`)                |
 
 Server settings live in `server/.env` (`server/.env.example`): `DATABASE_URL`, `GUEST_TOKEN_SECRET`, `ENCRYPTION_KEY`, `PORT`, `SITE_URL`, `ALLOWED_ORIGINS`.
 
@@ -78,11 +78,11 @@ Realtime is polling with React Query. Polling stops when the app is in the backg
 
 ## Sign-in and roles
 
-| Who | How | Token |
-|---|---|---|
-| Guest at a table | `POST /guest-sessions` | `guestAuth`, bound to venue and table |
-| Guest joining loyalty | phone OTP, purpose `guest_loyalty` | `loyaltyAuth` |
-| Owner and staff | phone OTP, purpose `owner_login` | `ownerAuth` access + refresh token |
+| Who                   | How                                | Token                                 |
+| --------------------- | ---------------------------------- | ------------------------------------- |
+| Guest at a table      | `POST /guest-sessions`             | `guestAuth`, bound to venue and table |
+| Guest joining loyalty | phone OTP, purpose `guest_loyalty` | `loyaltyAuth`                         |
+| Owner and staff       | phone OTP, purpose `owner_login`   | `ownerAuth` access + refresh token    |
 
 Owner tokens are saved by `src/features/session/sessionStore.ts` (secure store on a phone, browser storage on the web). `src/app/owner/_layout.tsx` sends anyone without a token to `/owner/login`. `canOpen(role, path)` in `src/features/owner/chrome/nav.ts` decides which pages each role sees: owner, manager, waiter, kitchen, viewer, staff_scanner.
 
@@ -100,13 +100,13 @@ All shapes are in `api/openapi.yaml` under `components/schemas`, and in TypeScri
 
 ## Checks
 
-| Command | What it checks |
-|---|---|
-| `npx tsc --noEmit` | Types (strict, `noUncheckedIndexedAccess`) |
-| `npx expo lint` | ESLint (Expo config plus project rules) |
-| `npm test` | Jest unit and mock API tests |
-| `npx expo export -p web && npx playwright test` | Browser tests on the built web app, 390×844 |
-| `cd server && npm test` | Payments sandbox tests (Node test runner, Paystack faked) |
-| `npx @redocly/cli lint api/openapi.yaml` | The contract |
+| Command                                         | What it checks                                            |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `npx tsc --noEmit`                              | Types (strict, `noUncheckedIndexedAccess`)                |
+| `npx expo lint`                                 | ESLint (Expo config plus project rules)                   |
+| `npm test`                                      | Jest unit and mock API tests                              |
+| `npx expo export -p web && npx playwright test` | Browser tests on the built web app, 390×844               |
+| `cd server && npm test`                         | Payments sandbox tests (Node test runner, Paystack faked) |
+| `npx @redocly/cli lint api/openapi.yaml`        | The contract                                              |
 
 CI (`.github/workflows/ci.yml`) runs all of them on every PR, also checks that generated files are up to date, and fails a PR that doesn't target `main`.

@@ -1,15 +1,15 @@
 # Cravins server
 
-Phase 5 has started (BUILD.md section 13). The server runs on Postgres: Supabase in production, a local Postgres or PGlite while building. It runs on Heroku as the app `cravins-api` (BUILD.md section 4). So far it has the Paystack sandbox slice from 2b, now storing payments in Postgres, and the guest side of the contract: table and menu-link sessions, venue, menu, Wi-Fi, offers, orders and bill quotes.
+The backend runs Hono + Drizzle on Postgres: Supabase in production, a local Postgres or PGlite while building, hosted on Heroku as `cravins-api` (`BUILD.md` section 4). It implements 129 of the 130 OpenAPI operations across 19 migrations: guest sessions, menu hub, orders, bill quotes, per-venue Paystack payments (test keys only), Clerk staff auth and roles, loyalty, stock and recipes, reservations and deposits, analytics, and Chowdeck connectors (`CONNECTORS_ENABLED`).
 
 ## Payments: each restaurant's own Paystack
 
-| Route | What it does |
-|---|---|
-| `POST /v1/payments` | Starts a MoMo charge or a card checkout for a bill quote |
-| `GET /v1/payments/{reference}` | The payment as we know it, refreshed from Paystack every 5 s while open |
-| `POST /v1/payments/{reference}/verify` | Asks Paystack now |
-| `POST /v1/webhooks/paystack` | Paystack's messages, believed only when signed with that venue's key |
+| Route                                  | What it does                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /v1/payments`                    | Starts a MoMo charge or a card checkout for a bill quote                |
+| `GET /v1/payments/{reference}`         | The payment as we know it, refreshed from Paystack every 5 s while open |
+| `POST /v1/payments/{reference}/verify` | Asks Paystack now                                                       |
+| `POST /v1/webhooks/paystack`           | Paystack's messages, believed only when signed with that venue's key    |
 
 - **The amount comes from the server's quote** (`POST /v1/orders/{id}/bill`), never from the app.
 - **Each payment uses the venue's own Paystack secret key**, so the money lands in that restaurant's account. Cravins holds no funds and has no key of its own.
@@ -19,14 +19,14 @@ Phase 5 has started (BUILD.md section 13). The server runs on Postgres: Supabase
 
 ## Guests (Phase 5.2)
 
-| Route | What it does |
-|---|---|
-| `POST /v1/guest-sessions` | A QR scan (with a table code) or a menu link (without). Returns a signed guest token for 4 hours |
-| `GET /v1/venues/{slug}`, `/menu`, `/offers` | Public venue details, menu and offers |
-| `GET /v1/venues/{slug}/wifi` | Only for a guest in a session at that venue |
-| `POST /v1/orders` | Prices the order on the server (sale prices, add-ons, the best promo, tax, delivery fee), takes stock and saves it. Sending the same `clientOrderId` again returns the first order |
-| `GET /v1/orders/{id}` | Your own order, or your table's while it's still open |
-| `POST /v1/orders/{id}/bill` | A 10-minute quote for paying: whole, equal split or your items, plus tip and any passed-on Paystack fee |
+| Route                                       | What it does                                                                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/guest-sessions`                   | A QR scan (with a table code) or a menu link (without). Returns a signed guest token for 4 hours                                                                                   |
+| `GET /v1/venues/{slug}`, `/menu`, `/offers` | Public venue details, menu and offers                                                                                                                                              |
+| `GET /v1/venues/{slug}/wifi`                | Only for a guest in a session at that venue                                                                                                                                        |
+| `POST /v1/orders`                           | Prices the order on the server (sale prices, add-ons, the best promo, tax, delivery fee), takes stock and saves it. Sending the same `clientOrderId` again returns the first order |
+| `GET /v1/orders/{id}`                       | Your own order, or your table's while it's still open                                                                                                                              |
+| `POST /v1/orders/{id}/bill`                 | A 10-minute quote for paying: whole, equal split or your items, plus tip and any passed-on Paystack fee                                                                            |
 
 - **No personal data in a guest session.** The guest token holds a random session id, the venue and the table, signed with `GUEST_TOKEN_SECRET`. The server keeps no session row.
 - **Shared rules.** Prices, promos, tax, delivery and bill splitting use the same code as the app. `npm run sync:server-shared` (repo root) copies those files into `src/shared/` and the sample fixtures into `seed/`. Don't edit the copies; CI fails if they drift.
@@ -35,16 +35,16 @@ Phase 5 has started (BUILD.md section 13). The server runs on Postgres: Supabase
 
 ## Owners and staff (Phase 5.2)
 
-| Route | Who | What it does |
-|---|---|---|
-| `GET /v1/me` | anyone signed in | Links the Clerk user to their staff record by verified phone on first sign-in, then lists their venues and roles |
-| `GET /v1/owner/venues/{id}/payment-settings` | owner | Paystack (last 4 of the key only), manual methods, fee passing |
-| `PUT …/payment-settings/paystack` | owner | Checks the keys with Paystack, then stores the secret sealed |
-| `POST …/paystack/test`, `DELETE …/paystack` | owner | Checks the saved key still works; disconnects |
-| `PUT …/payment-settings/manual`, `…/fees` | owner | Cash, card machine, bank, MoMo; the guest's share of the fee |
-| `GET /v1/owner/venues/{id}/orders` | all staff | The venue's orders, newest first |
-| `PUT /v1/owner/orders/{id}/status` | by role | Only legal moves (kitchen starts and readies, waiters serve) |
-| `POST /v1/owner/orders/{id}/manual-payment` | owner, manager, waiter | Marks the order paid by cash and the like. A repeat changes nothing |
+| Route                                        | Who                    | What it does                                                                                                     |
+| -------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/me`                                 | anyone signed in       | Links the Clerk user to their staff record by verified phone on first sign-in, then lists their venues and roles |
+| `GET /v1/owner/venues/{id}/payment-settings` | owner                  | Paystack (last 4 of the key only), manual methods, fee passing                                                   |
+| `PUT …/payment-settings/paystack`            | owner                  | Checks the keys with Paystack, then stores the secret sealed                                                     |
+| `POST …/paystack/test`, `DELETE …/paystack`  | owner                  | Checks the saved key still works; disconnects                                                                    |
+| `PUT …/payment-settings/manual`, `…/fees`    | owner                  | Cash, card machine, bank, MoMo; the guest's share of the fee                                                     |
+| `GET /v1/owner/venues/{id}/orders`           | all staff              | The venue's orders, newest first                                                                                 |
+| `PUT /v1/owner/orders/{id}/status`           | by role                | Only legal moves (kitchen starts and readies, waiters serve)                                                     |
+| `POST /v1/owner/orders/{id}/manual-payment`  | owner, manager, waiter | Marks the order paid by cash and the like. A repeat changes nothing                                              |
 
 - **Clerk proves who someone is; Cravins decides what they may do.** The token is checked with `CLERK_SECRET_KEY`, and it must have been made for one of `ALLOWED_ORIGINS`. Roles come from `staff_memberships`, never from Clerk.
 - **The first owner** comes from `SAMPLE_OWNER_PHONE` and `SAMPLE_OWNER_NAME` (Heroku settings, not git) while `SEED_SAMPLES=true`. They become owner of the sample venues.

@@ -10,10 +10,10 @@ const config: ExpoConfig = {
   slug: 'cravins',
   scheme: 'cravins',
   version: '1.0.0',
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'automatic',
-  ios: { supportsTablet: false, bundleIdentifier: 'app.cravins.owner' },
+  ios: { supportsTablet: true, bundleIdentifier: 'app.cravins.owner' },
   android: {
     package: 'app.cravins.owner',
     predictiveBackGestureEnabled: false,
@@ -43,7 +43,6 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-localization',
     'expo-image',
-    'expo-video',
     'expo-web-browser',
     'expo-asset',
     [
