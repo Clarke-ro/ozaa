@@ -124,6 +124,9 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
     roleAt(await signedIn(c, deps), venueId, ROLES.orders);
     const open = c.req.query('open') !== 'false';
     const since = c.req.query('since');
+    if (since !== undefined && Number.isNaN(Date.parse(since))) {
+      throw new Problem(400, 'validation', 'Use a date like 2026-11-17T09:00:00Z.');
+    }
     const rows = await db
       .select()
       .from(waiterCalls)

@@ -36,7 +36,12 @@ const orderBody = z.object({
       type: z.enum(['pickup', 'delivery']),
       contact: z.object({ name: z.string().min(1).max(60), phone }),
       address: z.string().max(200).optional(),
-      location: z.object({ lat: z.number(), lng: z.number() }).optional(),
+      location: z
+        .object({
+          lat: z.number().finite().min(-90).max(90),
+          lng: z.number().finite().min(-180).max(180),
+        })
+        .optional(),
     })
     .optional(),
 });

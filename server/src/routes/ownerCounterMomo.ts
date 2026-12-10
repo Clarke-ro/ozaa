@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { scopedPaymentKey } from '../db/paymentStore.ts';
 import { orders, payments as paymentRows, venues } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import type { Log } from '../log.ts';
@@ -41,11 +42,16 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
     if (!key) throw new Problem(400, 'idempotency_key_missing', 'Missing Idempotency-Key.');
     const input = await body(c, momoBody);
 
-    // An idempotent retry returns the original payment without re-checking order balance.
+    // An idempotent retry on the same order returns the original payment without re-checking order balance.
     const [repeat] = await db
       .select({ reference: paymentRows.reference })
       .from(paymentRows)
-      .where(eq(paymentRows.idempotencyKey, key));
+      .where(
+        and(
+          eq(paymentRows.idempotencyKey, scopedPaymentKey(orderId, key)),
+          eq(paymentRows.orderId, orderId),
+        ),
+      );
     const remaining = Math.max(0, found.order.totalPesewas - found.order.paidPesewas);
     if (!repeat) {
       if (found.order.status === 'cancelled') {

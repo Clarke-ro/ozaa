@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { Db } from '../db/client.ts';
+import { scopedPaymentKey } from '../db/paymentStore.ts';
 import { billQuotes, payments as paymentRows, venues } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
 import type { Log } from '../log.ts';
@@ -82,11 +82,16 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
     if (!quote || !found || !canSeeOrder(guest, found.row)) {
       throw new Problem(409, 'quote_expired', 'Your bill changed. Check it and try again.');
     }
-    // A retry with the same key gets its first payment back, even after the quote has expired.
+    // A retry with the same key on the same order gets its first payment back, even after the quote expires.
     const [repeat] = await db
       .select({ reference: paymentRows.reference })
       .from(paymentRows)
-      .where(eq(paymentRows.idempotencyKey, key));
+      .where(
+        and(
+          eq(paymentRows.idempotencyKey, scopedPaymentKey(quote.orderId, key)),
+          eq(paymentRows.orderId, quote.orderId),
+        ),
+      );
     if (!repeat) {
       // An unpaid order that sat too long has given its dish back. Don't charge it, and don't
       // start a payment that would keep the hold alive. Paystack is called later, in start().

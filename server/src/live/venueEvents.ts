@@ -28,6 +28,7 @@ export const SSE_PING = ': ping\n\n';
 
 type Listener = {
   role: StaffRole;
+  userId?: string;
   send: (event: VenueEvent) => void;
 };
 
@@ -41,13 +42,18 @@ export function createVenueEventHub(now: () => number = Date.now) {
   const byVenue = new Map<string, Set<Listener>>();
 
   return {
-    subscribe(venueId: string, role: StaffRole, send: (event: VenueEvent) => void): () => void {
+    subscribe(
+      venueId: string,
+      role: StaffRole,
+      send: (event: VenueEvent) => void,
+      userId?: string,
+    ): () => void {
       let set = byVenue.get(venueId);
       if (!set) {
         set = new Set();
         byVenue.set(venueId, set);
       }
-      const listener: Listener = { role, send };
+      const listener: Listener = { role, userId, send };
       set.add(listener);
       return () => {
         set.delete(listener);
@@ -77,6 +83,16 @@ export function createVenueEventHub(now: () => number = Date.now) {
       let total = 0;
       for (const set of byVenue.values()) total += set.size;
       return total;
+    },
+
+    userListenerCount(venueId: string, userId: string): number {
+      const listeners = byVenue.get(venueId);
+      if (!listeners) return 0;
+      let count = 0;
+      for (const listener of listeners) {
+        if (listener.userId === userId) count += 1;
+      }
+      return count;
     },
   };
 }

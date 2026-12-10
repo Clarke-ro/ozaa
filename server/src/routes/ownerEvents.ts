@@ -1,10 +1,14 @@
 import { Hono } from 'hono';
+import { Problem } from '../http/problem.ts';
 import { formatSseEvent, SSE_PING, type VenueEventHub } from '../live/venueEvents.ts';
 import { roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
 import { venueRowById } from '../venues/venueData.ts';
 
 // Send a comment line every 25 s so Heroku's 55 s idle router timeout keeps the stream open.
 const DEFAULT_PING_MS = 25_000;
+// Bounds concurrent SSE streams on a single dyno so a stuck reconnect loop can't exhaust memory.
+const MAX_STREAMS_PER_USER = 5;
+const MAX_STREAMS_PER_VENUE = 50;
 
 export type OwnerEventsDeps = OwnerDeps & {
   events: VenueEventHub;
@@ -24,8 +28,15 @@ export function ownerEventsRoutes(deps: OwnerEventsDeps) {
 
   app.get('/owner/venues/:venueId/events', async (c) => {
     const venueId = c.req.param('venueId');
-    const role = roleAt(await signedIn(c, deps), venueId, ROLES.orders);
+    const who = await signedIn(c, deps);
+    const role = roleAt(who, venueId, ROLES.orders);
     await venueRowById(deps.db, venueId);
+    if (
+      deps.events.userListenerCount(venueId, who.user.id) >= MAX_STREAMS_PER_USER ||
+      deps.events.listenerCount(venueId) >= MAX_STREAMS_PER_VENUE
+    ) {
+      throw new Problem(429, 'rate_limited', 'Too many live tabs open. Close one and try again.');
+    }
 
     let cleanup = () => {};
     const stream = new ReadableStream<Uint8Array>({
@@ -39,9 +50,14 @@ export function ownerEventsRoutes(deps: OwnerEventsDeps) {
             stop();
           }
         };
-        const unsubscribe = deps.events.subscribe(venueId, role, (event) => {
-          write(formatSseEvent(event));
-        });
+        const unsubscribe = deps.events.subscribe(
+          venueId,
+          role,
+          (event) => {
+            write(formatSseEvent(event));
+          },
+          who.user.id,
+        );
         const ping = setInterval(() => write(SSE_PING), pingMs);
         ping.unref?.();
 

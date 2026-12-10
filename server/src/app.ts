@@ -179,6 +179,11 @@ export function createApp(deps: {
     windowMs: 60_000,
     now,
   });
+  const eventOpens = slidingWindow({
+    limit: 60,
+    windowMs: 60_000,
+    now,
+  });
   const webhookCalls = slidingWindow({
     limit: limits.webhooksPerMinute ?? WEBHOOKS_PER_MIN,
     windowMs: 60_000,
@@ -193,10 +198,12 @@ export function createApp(deps: {
     const method = c.req.method;
     if (method === 'OPTIONS') return next();
     const ip = clientIp(c.req.header('x-forwarded-for'));
-    // Backstops against abusive floods on public reads, owner endpoints, and webhooks.
+    // Backstops against abusive floods on public reads, owner endpoints, SSE opens, and webhooks.
     if (method === 'GET' && path.startsWith('/v1/venues/')) {
       if (!publicReads.hit(ip)) limited(path);
-    } else if (path.startsWith('/v1/owner/') && !path.endsWith('/events')) {
+    } else if (path.startsWith('/v1/owner/') && path.endsWith('/events')) {
+      if (!eventOpens.hit(ip)) limited(path);
+    } else if (path.startsWith('/v1/owner/')) {
       if (!ownerCalls.hit(ip)) limited(path);
     } else if (path.startsWith('/v1/webhooks/')) {
       if (!webhookCalls.hit(ip)) limited(path);

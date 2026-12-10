@@ -43,12 +43,18 @@ function changes(payment: Payment) {
   };
 }
 
+/** Scopes a payment Idempotency-Key to its order so colliding keys never cross orders or venues. */
+export function scopedPaymentKey(orderId: string, key: string): string {
+  return `${orderId}:${key}`;
+}
+
 /** Payments in Postgres. The payment service holds the rules; this only reads and writes rows. */
 export function paymentStore(db: Db) {
   return {
     /**
-     * Saves a new payment under the app's Idempotency-Key, unless that key already has one. The
-     * unique key makes Postgres the judge, so two taps at once still make a single payment.
+     * Saves a new payment under the app's Idempotency-Key (scoped to the order), unless that key
+     * already has one. The unique key makes Postgres the judge, so two taps at once still make a
+     * single payment, while colliding keys on different orders or venues stay isolated.
      */
     async claim(
       key: string,
@@ -56,11 +62,12 @@ export function paymentStore(db: Db) {
       venueSlug: string,
       quoteId: string | null = null,
     ): Promise<{ created: boolean; payment: Payment }> {
+      const scoped = scopedPaymentKey(payment.orderId, key);
       const inserted = await db
         .insert(payments)
         .values({
           reference: payment.reference,
-          idempotencyKey: key,
+          idempotencyKey: scoped,
           orderId: payment.orderId,
           venueSlug,
           method: payment.method,
@@ -79,7 +86,10 @@ export function paymentStore(db: Db) {
         .returning();
       const row = inserted[0];
       if (row) return { created: true, payment: toPayment(row) };
-      const [existing] = await db.select().from(payments).where(eq(payments.idempotencyKey, key));
+      const [existing] = await db
+        .select()
+        .from(payments)
+        .where(and(eq(payments.idempotencyKey, scoped), eq(payments.orderId, payment.orderId)));
       if (!existing) throw new Error('A claimed payment key had no payment.');
       return { created: false, payment: toPayment(existing) };
     },

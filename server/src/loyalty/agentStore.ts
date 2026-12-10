@@ -215,9 +215,22 @@ export async function decideLoyaltyAction(
     const [updated] = await tx
       .update(loyaltyAutomationActions)
       .set({ status: 'dismissed', decidedAt })
-      .where(eq(loyaltyAutomationActions.id, actionId))
+      .where(
+        and(
+          eq(loyaltyAutomationActions.id, actionId),
+          eq(loyaltyAutomationActions.venueId, venueId),
+          eq(loyaltyAutomationActions.status, 'pending'),
+        ),
+      )
       .returning();
-    return toAction(updated!);
+    if (!updated) {
+      throw new Problem(
+        400,
+        'action_already_decided',
+        'That outreach item has already been decided.',
+      );
+    }
+    return toAction(updated);
   }
 
   // Approve: re-verify Act 843 marketing consent and monthly budget cap right before sending.
@@ -240,6 +253,26 @@ export async function decideLoyaltyAction(
   }
 
   const finalMessage = input.message?.trim() || row.message;
+  // Claim the pending row atomically before dispatching so concurrent approvals cannot double-send.
+  const [updated] = await tx
+    .update(loyaltyAutomationActions)
+    .set({ status: 'sent', message: finalMessage, decidedAt })
+    .where(
+      and(
+        eq(loyaltyAutomationActions.id, actionId),
+        eq(loyaltyAutomationActions.venueId, venueId),
+        eq(loyaltyAutomationActions.status, 'pending'),
+      ),
+    )
+    .returning();
+  if (!updated) {
+    throw new Problem(
+      400,
+      'action_already_decided',
+      'That outreach item has already been decided.',
+    );
+  }
+
   await sender.send({
     venueId,
     actionId: row.id,
@@ -250,12 +283,7 @@ export async function decideLoyaltyAction(
     message: finalMessage,
   });
 
-  const [updated] = await tx
-    .update(loyaltyAutomationActions)
-    .set({ status: 'sent', message: finalMessage, decidedAt })
-    .where(eq(loyaltyAutomationActions.id, actionId))
-    .returning();
-  return toAction(updated!);
+  return toAction(updated);
 }
 
 async function loadLowRatingSignals(

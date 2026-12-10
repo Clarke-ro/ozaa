@@ -60,12 +60,25 @@ export function priceOrder(input: {
     if (check === 'out_of_range') {
       throw new Problem(422, 'quantity_out_of_range', `Change how many ${item.name.en} you want.`);
     }
-    const chosen = line.modifierOptionIds ?? [];
-    const modifiers = item.modifierGroups.flatMap((group) =>
-      group.options
-        .filter((option) => chosen.includes(option.id))
-        .map((option) => ({ name: option.name.en ?? '', pricePesewas: option.pricePesewas })),
+    const chosen = new Set(line.modifierOptionIds ?? []);
+    const knownOptionIds = new Set(
+      item.modifierGroups.flatMap((group) => group.options.map((option) => option.id)),
     );
+    for (const id of chosen) {
+      if (!knownOptionIds.has(id)) {
+        throw new Problem(422, 'validation', `Check your options for ${item.name.en}.`);
+      }
+    }
+    const modifiers = item.modifierGroups.flatMap((group) => {
+      const picked = group.options.filter((option) => chosen.has(option.id));
+      if (picked.length < group.min || picked.length > group.max) {
+        throw new Problem(422, 'validation', `Check your options for ${item.name.en}.`);
+      }
+      return picked.map((option) => ({
+        name: option.name.en ?? '',
+        pricePesewas: option.pricePesewas,
+      }));
+    });
     const extra = modifiers.reduce((sum, option) => sum + option.pricePesewas, 0);
     const unit = unitPrice(item);
     return {

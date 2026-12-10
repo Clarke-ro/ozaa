@@ -11,9 +11,14 @@ import {
   venues,
 } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
+import { clientIp, slidingWindow } from '../http/rateLimit.ts';
 import { meOf, type OwnerDeps } from '../owner/staff.ts';
 import { deriveTheme } from '../shared/deriveTheme.ts';
 import { NO_MANUAL } from '../venues/venueData.ts';
+
+const ONBOARD_PER_USER_PER_HOUR = 10;
+const ONBOARD_PER_IP_PER_HOUR = 30;
+const HOUR_MS = 60 * 60_000;
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const GHANA_PHONE = /^\+233[0-9]{9}$/;
@@ -106,6 +111,12 @@ function starterServicesFor(channels: readonly (typeof ORDER_CHANNELS)[number][]
 export function ownerOnboardingRoutes(deps: OwnerDeps) {
   const app = new Hono();
   const { db } = deps;
+  const perUser = slidingWindow({
+    limit: ONBOARD_PER_USER_PER_HOUR,
+    windowMs: HOUR_MS,
+    now: deps.now,
+  });
+  const perIp = slidingWindow({ limit: ONBOARD_PER_IP_PER_HOUR, windowMs: HOUR_MS, now: deps.now });
 
   app.post('/owner/onboarding', async (c) => {
     if (!deps.verify) {
@@ -114,6 +125,14 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
     const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
     const identity = token ? await deps.verify(token) : null;
     if (!identity) throw new Problem(401, 'unauthorized', 'Sign in again.');
+    const ip = clientIp(c.req.header('x-forwarded-for'));
+    if (!perUser.hit(identity.clerkUserId) || !perIp.hit(ip)) {
+      throw new Problem(
+        429,
+        'rate_limited',
+        'Too many signup attempts. Wait a little and try again.',
+      );
+    }
 
     const input = await body(c, onboardingBody);
     if (RESERVED_SLUGS.has(input.slug)) {
@@ -130,7 +149,8 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
       identity.firstName ||
       (identity.email ? identity.email.split('@')[0]?.slice(0, 40) : null) ||
       'Owner';
-    const phone = input.phone ?? identity.phone ?? null;
+    // Prefer Clerk's verified phone so a signed-in user cannot claim a different verified number.
+    const phone = identity.phone ?? input.phone ?? null;
     if (!phone || !GHANA_PHONE.test(phone)) {
       throw new Problem(400, 'phone_required', 'Enter a Ghana phone number, like 024 123 4567.');
     }
