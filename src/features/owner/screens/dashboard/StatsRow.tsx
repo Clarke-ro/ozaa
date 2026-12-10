@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Armchair, ChefHat, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import type { OwnerDashboard } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
-import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { canOpen } from '../../chrome/nav';
 import { salesLine } from '../../desk/dashboardModel';
@@ -23,10 +21,9 @@ const STAT_ICONS: Partial<Record<FigureKey, LucideIcon>> = {
 
 /**
  * The top of Today: the authoritative charcoal sales card (2 parts wide on desktop), then three
- * crisp operational stat cards (Orders today, In kitchen, Open tables) with vivid icon badges.
+ * crisp operational stat cards (Orders today, In kitchen, Open tables) with neutral left icons.
  */
 export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
-  const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const { wide } = useOwnerLayout();
@@ -40,25 +37,15 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
     line.percent !== null && (line.tone === 'up' || line.tone === 'down')
       ? { percent: line.percent, tone: line.tone }
       : undefined;
-  const tones = STATUS_TONES[theme.scheme];
-
-  const iconStyle = (key: FigureKey) => {
-    if (key === 'ordersToday') return { bg: tones.info.bg, color: tones.info.ink };
-    if (key === 'pending') return { bg: tones.order.bg, color: tones.order.ink };
-    return { bg: tones.success.bg, color: tones.success.ink };
-  };
 
   const small = cards.map((f) => {
     const text = figureText(f, d.currency, t);
-    const look = iconStyle(f.key);
     return (
       <StatCard
         key={f.key}
         label={text.label}
         value={text.value}
         icon={STAT_ICONS[f.key]}
-        iconBg={look.bg}
-        iconColor={look.color}
         liveDot={f.key === 'pending' && f.value > 0}
         onPress={go(f)}
         compact={!wide}

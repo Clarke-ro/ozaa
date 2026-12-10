@@ -18,8 +18,6 @@ export function StatCard({
   label,
   value,
   icon: Icon,
-  iconBg,
-  iconColor,
   liveDot,
   onPress,
   compact,
@@ -27,8 +25,6 @@ export function StatCard({
   label: string;
   value: string;
   icon?: LucideIcon;
-  iconBg?: string;
-  iconColor?: string;
   /** Small orange live dot when an operational queue has active items. */
   liveDot?: boolean;
   /** Missing when this person may not open the page behind the number. */
@@ -49,16 +45,12 @@ export function StatCard({
       {/* Same 30 px top line height as HeroCard so every big figure aligns across the row. */}
       <View style={styles.top}>
         <View style={styles.labelGroup}>
-          {liveDot ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
+          {Icon ? <Icon size={16} color={theme.muted} strokeWidth={1.9} /> : null}
           <FitText style={[styles.label, { color: theme.muted, fontFamily: theme.fonts.strong }]}>
             {label}
           </FitText>
         </View>
-        {Icon ? (
-          <View style={[styles.iconBadge, { backgroundColor: iconBg ?? theme.wash }]}>
-            <Icon size={15} color={iconColor ?? theme.muted} strokeWidth={2.1} />
-          </View>
-        ) : null}
+        {liveDot ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
       </View>
       <FitText style={[styles.value, { fontFamily: theme.fonts.strong }]}>{value}</FitText>
     </>
@@ -110,16 +102,8 @@ const styles = StyleSheet.create({
   labelGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
     flexShrink: 1,
-  },
-  iconBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   phoneTop: {
     flexDirection: 'row',
@@ -130,6 +114,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
+    flexShrink: 0,
   },
   label: { fontSize: t.body.size, lineHeight: 20 },
   value: {

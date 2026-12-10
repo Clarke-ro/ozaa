@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, ScanLine, Star } from 'lucide-react-native';
 import type { OwnerDashboard } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
-import { STAR_GOLD, STATUS_TONES } from '@/theme/palette';
+import { STAR_GOLD } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
@@ -17,16 +17,15 @@ const tScale = tokens.owner.type;
 const STARS = [1, 2, 3, 4, 5] as const;
 
 /**
- * Vivid two-card summary band matching the top KPI row's scale and authority: Guest rating (bold
- * score + 5 gold stars + tinted star badge) beside Menu scans (bold count + warm tinted scan icon
- * badge). Both read straight from OwnerDashboard with no extra request.
+ * Two-card summary band matching the top KPI row's scale and clean neutral icon language:
+ * Guest rating (bold score + 5 gold stars) beside Menu scans (bold count + scan icon).
+ * Both read straight from OwnerDashboard with no extra request.
  */
 export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
-  const tones = STATUS_TONES[theme.scheme];
 
   const hasRatings = d.ratingCount > 0 && d.ratingAverage != null;
   const filledStars = hasRatings ? Math.round(d.ratingAverage ?? 0) : 0;
@@ -48,11 +47,7 @@ export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
         label={t('ownerDash.highlights.rating')}
         caption={ratingCaption}
         accessibilityLabel={`${t('ownerDash.highlights.rating')} ${ratingScore}, ${ratingCaption}`}
-        icon={
-          <View style={[styles.iconTile, { backgroundColor: tones.bill.bg }]}>
-            <Star size={16} color={tones.bill.ink} fill={STAR_GOLD} strokeWidth={1.8} />
-          </View>
-        }
+        icon={<Star size={16} color={theme.muted} strokeWidth={1.9} />}
         onPress={openReviews}
       >
         <View style={styles.ratingValueRow}>
@@ -80,11 +75,7 @@ export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
         label={t('ownerDash.highlights.scans')}
         caption={t('ownerDash.highlights.today')}
         accessibilityLabel={`${t('ownerDash.highlights.scans')} ${d.visitorsToday}, ${t('ownerDash.highlights.today')}`}
-        icon={
-          <View style={[styles.iconTile, { backgroundColor: theme.tint }]}>
-            <ScanLine size={16} color={theme.badgeInk} strokeWidth={2.2} />
-          </View>
-        }
+        icon={<ScanLine size={16} color={theme.muted} strokeWidth={1.9} />}
         onPress={openInsights}
       >
         <Text style={[styles.value, { color: theme.text, fontFamily: theme.fonts.strong }]}>
@@ -176,15 +167,8 @@ const styles = StyleSheet.create({
   headLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 7,
     flexShrink: 1,
-  },
-  iconTile: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   label: { fontSize: tScale.body.size, lineHeight: 20 },
   ratingValueRow: {
