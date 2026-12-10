@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { PressableScale } from '@/ui/PressableScale';
 import { ChevronRight } from 'lucide-react-native';
+import { HERO_SURFACE } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily } from '@/ui/theme';
 
 const c = tokens.owner.controls;
-const CHARCOAL = '#2A2A2D';
 
 /**
  * The day's main number on a charcoal card with white text, the first thing on Today ("Sales
@@ -33,7 +33,7 @@ export function HeroCard({
   /** Phones: no 136 px minimum and tighter padding, so the card is only as tall as its words. */
   compact?: boolean;
 }) {
-  const bg = CHARCOAL;
+  const bg = HERO_SURFACE;
   const ink = tokens.color.white.hex;
 
   return (

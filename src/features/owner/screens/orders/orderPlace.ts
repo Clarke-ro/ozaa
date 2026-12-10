@@ -84,3 +84,12 @@ export function paidLabel(order: Order, t: TFunction): string {
   }
   return t(`ownerOrders.paid.${order.paymentStatus}`);
 }
+
+/** Short payment method badge label ("MoMo", "Cash", "Card", "Transfer", "Chowdeck") beside "Paid". */
+export function paymentMethodTag(order: Order, t: TFunction): string | null {
+  const method = order.paymentMethod;
+  if (!method || (order.paymentStatus !== 'paid' && order.paymentStatus !== 'part_paid')) {
+    return null;
+  }
+  return t(`ownerOrders.methodShort.${method}`);
+}

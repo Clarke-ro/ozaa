@@ -1,4 +1,5 @@
 // Shared with the guest app, so it lives in src/ui.
+export { Card } from '@/ui/Card';
 export { ConfirmDialog } from '@/ui/ConfirmDialog';
 export { DeskCard } from './DeskCard';
 export { EmptyCard } from './EmptyCard';

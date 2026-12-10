@@ -1,6 +1,6 @@
 import { makeStyles } from '@/ui/makeStyles';
 import { useState } from 'react';
-import { Keyboard, Platform, Pressable, View } from 'react-native';
+import { Keyboard, Platform, Pressable, useColorScheme, View } from 'react-native';
 import { Mail, Phone } from 'lucide-react-native';
 import { TextField } from '@/ui/TextField';
 import { useFocusRing } from '@/ui/useFocusRing';
@@ -15,7 +15,7 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { cravinsTheme, ThemeProvider, useTheme } from '@/ui/theme';
+import { cravinsDarkTheme, cravinsTheme, ThemeProvider, useTheme } from '@/ui/theme';
 import { CravinsMark } from './kit';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { OnboardingForm } from './OnboardingForm';
@@ -35,10 +35,11 @@ function signInAddress(typed: string): string | null {
   return EMAIL.test(email) ? email : null;
 }
 
-/** The sign-in page always uses the Cravins look, never a venue's colours. */
+/** The sign-in page always uses Cravins colours (never a venue accent), inheriting Light/Dark mode. */
 export function OwnerLogin() {
+  const scheme = useColorScheme();
   return (
-    <ThemeProvider theme={cravinsTheme}>
+    <ThemeProvider theme={scheme === 'dark' ? cravinsDarkTheme : cravinsTheme}>
       <LoginForm />
     </ThemeProvider>
   );
@@ -336,10 +337,10 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: theme.line,
-    borderRadius: tokens.radius.sm,
-    backgroundColor: theme.white,
+    borderRadius: tokens.owner.controls.radius,
+    backgroundColor: theme.surface,
     overflow: 'hidden',
-    height: 48,
+    height: tokens.owner.controls.height,
   },
   leadingIcon: {
     paddingLeft: tokens.space[3],
@@ -375,14 +376,15 @@ const useStyles = makeStyles((theme) => ({
   codeInput: {
     borderWidth: 1,
     borderColor: theme.line,
-    borderRadius: tokens.radius.sm,
-    backgroundColor: theme.white,
-    height: 48,
+    borderRadius: tokens.owner.controls.radius,
+    backgroundColor: theme.surface,
+    height: tokens.owner.controls.height,
     paddingHorizontal: tokens.space[3],
     fontSize: 20,
     letterSpacing: 4,
     fontWeight: '700',
     textAlign: 'center',
+    color: theme.text,
   },
   errorBox: {
     backgroundColor: theme.errorTint,

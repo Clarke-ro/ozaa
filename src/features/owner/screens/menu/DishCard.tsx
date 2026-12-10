@@ -7,22 +7,19 @@ import { onSale, unitPrice } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
 import { backAt } from '@/lib/snooze';
 import { useNow } from '@/lib/useNow';
-import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
-import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle, StatusPill, Toggle } from '../../kit';
+import { useTheme } from '@/ui/theme';
+import { cardStyle, StatusPill, Toggle, ToneTag } from '../../kit';
 
 const LOW_STOCK = 5;
-const PHOTO = 96;
-const SWITCH_ROOM = 60;
+const PHOTO = 72;
 
 /**
- * One dish on the Menu grid (Clarke's picture, 9 Dec 2026): the photo on the left, then the
- * section, the name, the price and any state worth a glance (sold out, back at, hidden, a few
- * left, Popular). The on-the-menu switch sits at the top right, in place of the picture's − and +
- * (Clarke: top, not bottom). Tap the card to edit the dish.
+ * One dish on the Menu grid (de-clustered Analytics card style):
+ * borderless rounded photo left, clean 3-line stack (Name / Section / Price) in the middle,
+ * and the availability toggle + at most one crisp status badge stacked on the right.
  */
 export function DishCard({
   item,
@@ -34,7 +31,7 @@ export function DishCard({
   onEdit,
 }: {
   item: MenuItem;
-  /** The section's name, in small grey over the dish name. */
+  /** The section's name, quietly underneath the dish name. */
   section: string;
   currency: string;
   timeZone: string;
@@ -56,18 +53,27 @@ export function DishCard({
     on && item.stockCount != null && item.stockCount <= LOW_STOCK
       ? t('ownerMenu.left', { count: item.stockCount })
       : null;
-  const popular = STATUS_TONES[theme.scheme].order;
+
+  const badge = back ? (
+    <StatusPill label={t('ownerMenu.backAt', { time: back })} tone="error" boxed icon={false} />
+  ) : !item.available ? (
+    <StatusPill label={t('owner.soldOut')} tone="error" boxed icon={false} />
+  ) : item.hidden ? (
+    <StatusPill label={t('ownerMenu.statusHidden')} tone="neutral" boxed icon={false} />
+  ) : few ? (
+    <ToneTag label={few} tone="bill" />
+  ) : item.badges.includes('popular') && !off ? (
+    <ToneTag label={t('ownerMenu.filter.popular')} tone="order" />
+  ) : null;
 
   return (
-    // The card's padding sits inside a plain slot, so every slot in a grid row (and the grid's
-    // empty filler) shares the row evenly.
     <View style={shared && styles.shared}>
       <View style={[cardStyle(theme), styles.card]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('ownerMenu.editA11y', { name: item.name.en })}
           onPress={onEdit}
-          style={({ pressed }) => [styles.main, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [styles.main, pressed && { opacity: 0.72 }]}
         >
           <View style={[styles.photo, { backgroundColor: theme.wash }, off && styles.dim]}>
             {item.photo ? (
@@ -77,52 +83,35 @@ export function DishCard({
             )}
           </View>
           <View style={styles.copy}>
-            {/* The switch sits at the top right (Clarke, 9 Dec 2026), so this line leaves it room. */}
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.name,
+                { color: off ? theme.muted : theme.text, fontFamily: theme.fonts.strong },
+              ]}
+            >
+              {item.name.en}
+            </Text>
             <Text style={[styles.section, { color: theme.meta }]} numberOfLines={1}>
               {section}
             </Text>
-            <Text numberOfLines={2} style={[styles.name, off && { color: theme.muted }]}>
-              {item.name.en}
-            </Text>
             <View style={styles.prices}>
-              <Text style={styles.price}>{money(sale ? unitPrice(item) : item.pricePesewas)}</Text>
+              <Text style={[styles.price, { fontFamily: theme.fonts.strong }]}>
+                {money(sale ? unitPrice(item) : item.pricePesewas)}
+              </Text>
               {sale ? (
                 <Text style={[styles.was, { color: theme.meta }]}>{money(item.pricePesewas)}</Text>
               ) : null}
             </View>
-            <View style={styles.tags}>
-              {/* Red only for sold out, which guests notice; hidden is the owner's choice. */}
-              {back ? (
-                <StatusPill
-                  label={t('ownerMenu.backAt', { time: back })}
-                  tone="error"
-                  boxed
-                  icon={false}
-                />
-              ) : !item.available ? (
-                <StatusPill label={t('owner.soldOut')} tone="error" boxed />
-              ) : null}
-              {item.hidden ? (
-                <StatusPill label={t('ownerMenu.statusHidden')} tone="neutral" boxed />
-              ) : null}
-              {few ? <StatusPill label={few} tone="waiting" boxed /> : null}
-              {/* Like the guest menu: no Popular tag on a dish guests can't order right now. */}
-              {item.badges.includes('popular') && !off ? (
-                <View style={[styles.tag, { backgroundColor: popular.bg }]}>
-                  <Text style={[styles.tagText, { color: popular.ink }]} numberOfLines={1}>
-                    {t('ownerMenu.filter.popular')}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
           </View>
         </Pressable>
-        <View style={styles.switch}>
+        <View style={styles.rail}>
           <Toggle
             value={on}
             onChange={onToggle}
             label={t('ownerMenu.availableA11y', { name: item.name.en })}
           />
+          {badge}
         </View>
       </View>
     </View>
@@ -130,9 +119,16 @@ export function DishCard({
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, padding: 10, minHeight: PHOTO + 20 },
+  card: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[3],
+    padding: 14,
+    minHeight: PHOTO + 28,
+  },
   shared: { flex: 1, minWidth: 0 },
-  main: { flex: 1, flexDirection: 'row', gap: tokens.space[3] },
+  main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
   photo: {
     width: PHOTO,
     height: PHOTO,
@@ -142,20 +138,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dim: { opacity: 0.5 },
-  copy: { flex: 1, minWidth: 0, gap: 4 },
-  // Clear of the switch (52 px) at the top right.
-  section: { fontSize: 13, lineHeight: 18, paddingRight: SWITCH_ROOM },
-  prices: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  copy: { flex: 1, minWidth: 0, gap: 3 },
+  name: { fontSize: 15, lineHeight: 20 },
+  section: { fontSize: 12, lineHeight: 16 },
+  prices: { flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingTop: 2 },
   price: {
     fontSize: 15,
     lineHeight: 20,
-    fontFamily: fontFamily.strong,
     fontVariant: ['tabular-nums'],
   },
-  was: { fontSize: 13, lineHeight: 18, textDecorationLine: 'line-through' },
-  name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  tag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: tokens.radius.full },
-  tagText: { fontSize: 11, lineHeight: 15, fontFamily: fontFamily.strong },
-  switch: { position: 'absolute', right: 10, top: 10 },
+  was: { fontSize: 12, lineHeight: 16, textDecorationLine: 'line-through' },
+  rail: { alignItems: 'flex-end', justifyContent: 'space-between', gap: tokens.space[2] },
 });

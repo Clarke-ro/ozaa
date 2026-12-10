@@ -1421,6 +1421,15 @@
       "online_card": "Card (Paystack)",
       "chowdeck": "Chowdeck"
     },
+    "methodShort": {
+      "cash": "Cash",
+      "card_machine": "Card",
+      "bank_transfer": "Transfer",
+      "momo_merchant": "MoMo",
+      "online_momo": "MoMo",
+      "online_card": "Card",
+      "chowdeck": "Chowdeck"
+    },
     "markPaid": {
       "open": "Mark paid",
       "title": "How did order #{{number}} pay?",

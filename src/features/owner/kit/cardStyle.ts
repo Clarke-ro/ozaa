@@ -1,18 +1,11 @@
 import type { ViewStyle } from 'react-native';
-import { tokens } from '@/theme/tokens';
+import { cardSurface } from '@/ui/cardSurface';
 import type { Theme } from '@/ui/theme';
 
 /**
- * The one card look in the owner app, as on the design canvas: white on the grey page, a 1 px
- * grey edge, 16 px corners and no shadow. Today's cards, category rows and the live menu card all use it, so pages read as
- * one set.
+ * The one card look in the owner app (Analytics Panel benchmark): white/dark card on the canvas,
+ * a 1 px line edge, 16 px continuous corners and no shadow. Delegates directly to `cardSurface`.
  */
 export function cardStyle(theme: Theme): ViewStyle {
-  return {
-    backgroundColor: theme.surface,
-    borderColor: theme.line,
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.cardRadius,
-    borderCurve: 'continuous',
-  };
+  return cardSurface(theme, 'flat');
 }

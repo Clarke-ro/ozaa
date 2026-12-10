@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TextField } from '@/ui/TextField';
 import { Plus } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
-import { fontFamily, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 import { Text } from '@/ui/Text';
 
 /**
@@ -51,6 +51,7 @@ export function TagInput({
               color: theme.text,
               borderColor: error ? theme.error : theme.line,
               backgroundColor: theme.surface,
+              fontFamily: theme.fonts.regular,
             },
           ]}
         />
@@ -60,7 +61,7 @@ export function TagInput({
           onPress={submit}
           style={({ pressed }) => [
             styles.add,
-            { borderColor: theme.text, backgroundColor: pressed ? theme.wash : theme.surface },
+            { borderColor: theme.line, backgroundColor: pressed ? theme.wash : theme.surface },
           ]}
         >
           <Plus size={18} color={theme.text} />
@@ -81,20 +82,19 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space[2] },
   input: {
     flex: 1,
-    minHeight: 44,
+    minHeight: tokens.owner.controls.height,
     borderWidth: 1,
-    borderRadius: tokens.radius.md,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[3],
-    fontFamily: fontFamily.regular,
     fontSize: tokens.type.body.size,
   },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[1],
-    minHeight: 44,
+    minHeight: tokens.owner.controls.height,
     paddingHorizontal: tokens.space[3],
-    borderWidth: 1.5,
-    borderRadius: tokens.radius.md,
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
   },
 });
