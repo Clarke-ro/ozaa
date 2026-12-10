@@ -137,6 +137,8 @@ const ALLOWED: Record<string, StaffRole[]> = {
 // Left out of the grid, each for a reason.
 const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
+  ownerOnboard: 'contract PR first; server implementation follows in Wave 4',
+  ownerGetShiftReport: 'contract PR first; server implementation follows in Wave 4',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.
