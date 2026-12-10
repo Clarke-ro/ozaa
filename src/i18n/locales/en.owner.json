@@ -3071,5 +3071,31 @@
     "slugTaken": "That menu link is already taken. Try another.",
     "slugReserved": "That menu link is reserved. Pick another name.",
     "failed": "We couldn't create your restaurant right now. Try again."
+  },
+  "ownerShiftReport": {
+    "button": "Shift report",
+    "title": "Shift report",
+    "expectedCash": "Expected cash in drawer",
+    "countedCash": "Counted cash (optional)",
+    "balanced": "Drawer balanced",
+    "shortBy": "Short by {{amount}}",
+    "overBy": "Over by {{amount}}",
+    "breakdown": "Payment breakdown",
+    "cash": "Cash",
+    "momo": "MoMo (merchant)",
+    "card": "Card machine",
+    "transfer": "Bank transfer",
+    "online": "Online (Paystack)",
+    "totalCollected": "Total collected",
+    "discounts": "Discounts",
+    "refunds": "Refunds",
+    "unpaid": "Open unpaid bills ({{count}})",
+    "cancelled": "Cancelled orders",
+    "byCashier": "By cashier",
+    "noCashiers": "No manual payments recorded in this shift yet.",
+    "cashierMeta": "{{role}} · {{orders}} orders · Cash {{cash}}",
+    "shareSummary": "Copy / share summary",
+    "copied": "Shift summary copied to clipboard.",
+    "readyToPrint": "Summary ready."
   }
 }

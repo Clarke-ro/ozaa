@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
-import { Lock, Store } from 'lucide-react-native';
+import { ClipboardList, Lock, Store } from 'lucide-react-native';
 import { useOwnerSession } from '@/features/session';
 import { useNow } from '@/lib/useNow';
 import { pesewas } from '@/lib/brand';
@@ -28,6 +28,7 @@ import { FilterButton } from './FilterButton';
 import { OpenOrdersButton } from './OpenOrdersButton';
 import { PosWelcomeModal } from './PosWelcomeModal';
 import { ReceiptSheet } from './ReceiptSheet';
+import { ShiftReportSheet } from './ShiftReportSheet';
 import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
 import { useSendToKitchen } from './useSendToKitchen';
@@ -49,6 +50,7 @@ export function PosScreen() {
   const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
   const data = usePosData(venueId);
   const [locked, setLocked] = useState(false);
+  const [shiftOpen, setShiftOpen] = useState(false);
   const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
@@ -185,6 +187,21 @@ export function PosScreen() {
           <OpenOrdersButton venueId={venueId} />
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t('ownerShiftReport.button')}
+            onPress={() => setShiftOpen(true)}
+            style={({ pressed }) => [
+              styles.lockBtn,
+              {
+                borderColor: theme.line,
+                backgroundColor: pressed ? theme.wash : theme.surface,
+              },
+            ]}
+          >
+            <ClipboardList size={15} color={theme.text} strokeWidth={2} />
+            <Text variant="caption">{t('ownerShiftReport.button')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel={t('ownerPos.lockRegister')}
             onPress={() => setLocked(true)}
             style={({ pressed }) => [
@@ -295,6 +312,13 @@ export function PosScreen() {
           currency={data.currency}
           timeZone={data.timeZone}
           onNext={next}
+        />
+      ) : null}
+      {shiftOpen ? (
+        <ShiftReportSheet
+          venueId={venueId}
+          venueName={data.venue.data?.name ?? ''}
+          onClose={() => setShiftOpen(false)}
         />
       ) : null}
       <PosWelcomeModal
