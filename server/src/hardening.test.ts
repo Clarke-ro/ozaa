@@ -185,3 +185,49 @@ test('one table visit can place 20 orders in 10 minutes, not a flood', async () 
   assert.equal(flood.status, 429);
   assert.equal((await flood.json()).code, 'rate_limited');
 });
+
+test('public reads, owner routes, and webhooks each enforce their IP backstop limit', async () => {
+  const db = await testDb();
+  await seedSamples(db);
+  const app = createApp({
+    guest: {
+      db,
+      guestSecret: 'test-guest-secret-that-is-long-enough',
+      now: () => Date.parse('2026-11-16T12:00:00Z'),
+    },
+    payments: {} as PaymentService,
+    allowedOrigins: [],
+    log: () => undefined,
+    ping: async () => undefined,
+    guestLimits: {
+      publicReadsPerMinute: 2,
+      ownerCallsPerMinute: 2,
+      webhooksPerMinute: 2,
+    },
+  });
+
+  const ip1 = { 'x-forwarded-for': '10.0.0.1' };
+  const ip2 = { 'x-forwarded-for': '10.0.0.2' };
+
+  // Public venue menu reads stop an abusive IP while another IP stays free.
+  assert.equal((await app.request('/v1/venues/mamas-kitchen/menu', { headers: ip1 })).status, 200);
+  assert.equal((await app.request('/v1/venues/mamas-kitchen/menu', { headers: ip1 })).status, 200);
+  assert.equal((await app.request('/v1/venues/mamas-kitchen/menu', { headers: ip1 })).status, 429);
+  assert.equal((await app.request('/v1/venues/mamas-kitchen/menu', { headers: ip2 })).status, 200);
+
+  // Owner route backstop stops flood traffic on /v1/owner/*.
+  await app.request('/v1/owner/venues/ven_x/orders', { headers: ip1 });
+  await app.request('/v1/owner/venues/ven_x/orders', { headers: ip1 });
+  const ownerFlood = await app.request('/v1/owner/venues/ven_x/orders', { headers: ip1 });
+  assert.equal(ownerFlood.status, 429);
+
+  // Webhook backstop stops flood traffic on /v1/webhooks/*.
+  await app.request('/v1/webhooks/paystack', { method: 'POST', headers: ip1, body: '{}' });
+  await app.request('/v1/webhooks/paystack', { method: 'POST', headers: ip1, body: '{}' });
+  const hookFlood = await app.request('/v1/webhooks/paystack', {
+    method: 'POST',
+    headers: ip1,
+    body: '{}',
+  });
+  assert.equal(hookFlood.status, 429);
+});

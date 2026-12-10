@@ -10,7 +10,10 @@ import {
   GUEST_IP_WRITES_PER_MIN,
   GUEST_NEW_VISITS_PER_MIN,
   GUEST_SESSION_WRITES_PER_MIN,
+  OWNER_CALLS_PER_MIN,
+  PUBLIC_READS_PER_MIN,
   slidingWindow,
+  WEBHOOKS_PER_MIN,
 } from './http/rateLimit.ts';
 import type { PaymentService } from './payments.ts';
 import type { Log } from './log.ts';
@@ -66,6 +69,9 @@ export function createApp(deps: {
     newVisitsPerMinute?: number;
     sessionWritesPerMinute?: number;
     ipWritesPerMinute?: number;
+    publicReadsPerMinute?: number;
+    ownerCallsPerMinute?: number;
+    webhooksPerMinute?: number;
   };
   /** Throws when the database doesn't answer. Used by the health check. */
   ping: () => Promise<void>;
@@ -161,19 +167,44 @@ export function createApp(deps: {
     windowMs: 60_000,
     now,
   });
+  const publicReads = slidingWindow({
+    limit: limits.publicReadsPerMinute ?? PUBLIC_READS_PER_MIN,
+    windowMs: 60_000,
+    now,
+  });
+  const ownerCalls = slidingWindow({
+    limit: limits.ownerCallsPerMinute ?? OWNER_CALLS_PER_MIN,
+    windowMs: 60_000,
+    now,
+  });
+  const webhookCalls = slidingWindow({
+    limit: limits.webhooksPerMinute ?? WEBHOOKS_PER_MIN,
+    windowMs: 60_000,
+    now,
+  });
   const limited = (path: string): never => {
     deps.log({ event: 'rate_limited', path });
     throw new Problem(429, 'rate_limited', 'Too many requests. Wait a minute and try again.');
   };
   app.use('*', async (c, next) => {
     const path = c.req.path;
-    const write = c.req.method !== 'GET' && c.req.method !== 'OPTIONS';
+    const method = c.req.method;
+    if (method === 'OPTIONS') return next();
+    const ip = clientIp(c.req.header('x-forwarded-for'));
+    // Backstops against abusive floods on public reads, owner endpoints, and webhooks.
+    if (method === 'GET' && path.startsWith('/v1/venues/')) {
+      if (!publicReads.hit(ip)) limited(path);
+    } else if (path.startsWith('/v1/owner/') && !path.endsWith('/events')) {
+      if (!ownerCalls.hit(ip)) limited(path);
+    } else if (path.startsWith('/v1/webhooks/')) {
+      if (!webhookCalls.hit(ip)) limited(path);
+    }
+    const write = method !== 'GET';
     const exempt =
       path.startsWith('/v1/owner') ||
       path.startsWith('/v1/webhooks') ||
       path.startsWith('/v1/auth/otp');
     if (write && !exempt) {
-      const ip = clientIp(c.req.header('x-forwarded-for'));
       if (path === '/v1/guest-sessions') {
         if (!newVisits.hit(ip)) limited(path);
       } else {

@@ -48,6 +48,9 @@ export function slidingWindow(options: { limit: number; windowMs: number; now: (
 export const GUEST_NEW_VISITS_PER_MIN = 600;
 export const GUEST_SESSION_WRITES_PER_MIN = 60;
 export const GUEST_IP_WRITES_PER_MIN = 2_000;
+export const PUBLIC_READS_PER_MIN = 600;
+export const OWNER_CALLS_PER_MIN = 1_500;
+export const WEBHOOKS_PER_MIN = 300;
 
 /** Heroku's router adds the caller's address last; earlier entries can be faked by the caller. */
 export function clientIp(forwardedFor: string | undefined): string {
