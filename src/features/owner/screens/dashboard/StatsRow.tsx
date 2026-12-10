@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Armchair, ChefHat, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import type { OwnerDashboard } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
+import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { canOpen } from '../../chrome/nav';
 import { salesLine } from '../../desk/dashboardModel';
@@ -20,11 +22,11 @@ const STAT_ICONS: Partial<Record<FigureKey, LucideIcon>> = {
 };
 
 /**
- * The top KPI band on Overview: the venue-tinted Sales today card, then three live operational
- * cards (Orders today, In kitchen, Open tables). Wide screens place all four in one balanced row;
- * phones give Sales today the full column width and put the three operational cards in one row.
+ * The top of Today: the authoritative charcoal sales card (2 parts wide on desktop), then three
+ * crisp operational stat cards (Orders today, In kitchen, Open tables) with vivid icon badges.
  */
 export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
+  const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const { wide } = useOwnerLayout();
@@ -33,19 +35,30 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const go = (f: Figure) => (canOpen(role, f.href) ? () => router.push(f.href as Href) : undefined);
   const top = figureText(hero, d.currency, t);
   const line = salesLine(d);
+  const note = t(line.key, { amount: top.value, percent: line.percent ?? 0 });
   const delta =
     line.percent !== null && (line.tone === 'up' || line.tone === 'down')
       ? { percent: line.percent, tone: line.tone }
       : undefined;
+  const tones = STATUS_TONES[theme.scheme];
+
+  const iconStyle = (key: FigureKey) => {
+    if (key === 'ordersToday') return { bg: tones.info.bg, color: tones.info.ink };
+    if (key === 'pending') return { bg: tones.order.bg, color: tones.order.ink };
+    return { bg: tones.success.bg, color: tones.success.ink };
+  };
 
   const small = cards.map((f) => {
     const text = figureText(f, d.currency, t);
+    const look = iconStyle(f.key);
     return (
       <StatCard
         key={f.key}
         label={text.label}
         value={text.value}
         icon={STAT_ICONS[f.key]}
+        iconBg={look.bg}
+        iconColor={look.color}
         liveDot={f.key === 'pending' && f.value > 0}
         onPress={go(f)}
         compact={!wide}
@@ -60,7 +73,7 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
           label={top.label}
           value={top.value}
           delta={delta}
-          caption={delta ? t('ownerDash.vsYesterday') : undefined}
+          note={note}
           link={t('ownerDash.viewSales')}
           onPress={go(hero)}
           compact={!wide}
@@ -74,6 +87,7 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
 const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.listGap },
   row: { flexDirection: 'row', gap: tokens.owner.controls.listGap },
-  heroWide: { flex: 1.85 },
+  // Charcoal card takes 2 parts and the three KPI cards take 3, restoring the exact bold ratio.
+  heroWide: { flex: 2 },
   smallWide: { flex: 3 },
 });
