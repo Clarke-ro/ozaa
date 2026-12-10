@@ -14,7 +14,7 @@ export function figureText(f: Figure, currency: string, t: TFunction): FigureTex
       return { label: t('ownerDash.stats.ordersToday'), value: String(f.value) };
     case 'pending':
       return { label: t('ownerDash.stats.pending'), value: String(f.value) };
-    case 'visitors':
-      return { label: t('ownerDash.stats.visitors'), value: String(f.value) };
+    case 'openTables':
+      return { label: t('ownerDash.stats.openTables'), value: String(f.value) };
   }
 }

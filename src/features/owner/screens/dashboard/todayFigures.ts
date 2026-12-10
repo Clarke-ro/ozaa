@@ -1,6 +1,6 @@
 import type { OwnerDashboard } from '@/lib/api/types';
 
-export type FigureKey = 'sales' | 'ordersToday' | 'pending' | 'visitors';
+export type FigureKey = 'sales' | 'ordersToday' | 'pending' | 'openTables';
 
 export type Figure = {
   key: FigureKey;
@@ -11,8 +11,8 @@ export type Figure = {
 };
 
 /**
- * Today's stats row: one dark card with the day's sales, then three small cards. Sales count money
- * already taken, online or marked paid by staff. The screen turns keys into words and formats money.
+ * Today's top stats row: one venue-tinted sales card, then three live operational cards (orders,
+ * pending in kitchen, and open tables). Menu scans moves beside Guest rating in HighlightsRow.
  */
 export function todayFigures(d: OwnerDashboard): { hero: Figure; cards: [Figure, Figure, Figure] } {
   return {
@@ -20,7 +20,7 @@ export function todayFigures(d: OwnerDashboard): { hero: Figure; cards: [Figure,
     cards: [
       { key: 'ordersToday', value: d.ordersToday, href: '/owner/orders' },
       { key: 'pending', value: d.pendingOrders, href: '/owner/orders' },
-      { key: 'visitors', value: d.visitorsToday, href: '/owner/insights' },
+      { key: 'openTables', value: d.openTables, href: '/owner/floor' },
     ],
   };
 }

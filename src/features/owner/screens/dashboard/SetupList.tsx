@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Circle } from 'lucide-react-native';
@@ -7,16 +7,16 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useSetupChecklist } from '../../data/useSetupChecklist';
+import { ListCard } from '../../kit';
 import { Band } from './Band';
-import { cardStyle } from '../../kit/cardStyle';
 import { SectionHead } from './SectionHead';
 
 const c = tokens.owner.controls;
 
 /**
- * "Complete your setup": how far along in a small orange badge, then one card row per step still
- * to do. A finished step drops off the list, and the whole section is gone once every step is
- * done. Each row opens the page where that step is done. Owners only.
+ * "Complete your setup": progress percentage in a small orange badge, then one clean hairline
+ * ListCard of remaining steps. A finished step drops off, and the whole section disappears once
+ * every step is done. Owners only.
  */
 export function SetupList() {
   const theme = useTheme();
@@ -34,7 +34,7 @@ export function SetupList() {
         title={t('ownerDash.setup.title')}
         badge={t('ownerDash.setup.badge', { percent: list.percent })}
       />
-      <View style={styles.rows}>
+      <ListCard>
         {todo.map((step) => {
           const label = t(`ownerDash.setup.steps.${step.id}`);
           return (
@@ -43,38 +43,34 @@ export function SetupList() {
               accessibilityRole="button"
               accessibilityLabel={`${label}, ${t('ownerDash.setup.todo')}`}
               onPress={() => router.push(step.href as Href)}
-              style={({ pressed }) => [
-                styles.row,
-                cardStyle(theme),
-                pressed && { backgroundColor: theme.wash },
-              ]}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.wash }]}
             >
-              <Circle size={22} color={theme.meta} />
+              <Circle size={20} color={theme.meta} strokeWidth={1.8} />
               <Text variant="body" numberOfLines={2} style={styles.label}>
                 {label}
               </Text>
-              <ChevronRight size={20} color={theme.meta} />
+              <ChevronRight size={18} color={theme.meta} />
             </Pressable>
           );
         })}
-      </View>
+      </ListCard>
     </Band>
   );
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: c.listGap },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tokens.space[4],
-    minHeight: c.rowMinHeight,
+    gap: tokens.space[3],
+    minHeight: 54,
     paddingHorizontal: c.cardPadding,
     paddingVertical: tokens.space[2],
   },
   label: {
     flex: 1,
-    fontSize: tokens.owner.type.rowLabel.size,
-    lineHeight: tokens.owner.type.rowLabel.line,
+    minWidth: 0,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });
