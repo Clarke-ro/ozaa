@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList, Lock, Store } from 'lucide-react-native';
 import { useOwnerSession } from '@/features/session';
@@ -42,17 +43,16 @@ import { useSendToKitchen } from './useSendToKitchen';
 import type { DraftLine } from '../../desk/manualOrder';
 
 /**
- * The register (POS, Phase 7; Register v2 from Clarke's POS inspiration, 8–9 Dec 2026): search,
- * Filter and an Open orders button in the header, category icons first, photo tiles to tap
- * dishes into a counter order for takeaway or a table, then Send to kitchen (pay later) or Charge (cash with change and a
- * pad, card machine, transfer or MoMo to the venue's number) and a receipt. Wide screens show
- * the dishes and the order side by side; phones a list and a bar that opens the order. It uses
- * the staff order and mark-paid calls Orders already has.
+ * The register (POS): search, Filter, Open orders, Shift report, and cashier lock in the header,
+ * category rail above a stable photo-first dish grid, and an always-anchored TicketPanel on wide
+ * screens so dish tiles never shift position mid-order. Phones pin the Review order bar in the
+ * footer so cashiers never scroll past the full menu to charge.
  */
 export function PosScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { wide, desktop } = useOwnerLayout();
+  const { wide, desktop, gutter } = useOwnerLayout();
+  const params = useLocalSearchParams<{ table?: string }>();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
   const data = usePosData(venueId);
@@ -64,8 +64,8 @@ export function PosScreen() {
   const [filtering, setFiltering] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [note, setNote] = useState('');
-  // Null is takeaway; a code sends the order to that table.
-  const [tableCode, setTableCode] = useState<string | null>(null);
+  // Null is takeaway; a code (or ?table= from Floor) sends the order to that table.
+  const [tableCode, setTableCode] = useState<string | null>(params.table ?? null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ key: string; group: string } | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
@@ -195,12 +195,32 @@ export function PosScreen() {
     />
   );
 
+  const mobileFooter =
+    !wide && count > 0 ? (
+      <View
+        style={[
+          styles.mobileFooter,
+          {
+            backgroundColor: theme.surface,
+            borderTopColor: theme.line,
+            paddingHorizontal: gutter,
+          },
+        ]}
+      >
+        <Button
+          label={`${t('ownerPos.review', { count })} · ${
+            check.ok ? formatMoney(pesewas(promoPreview.totalPesewas), data.currency) : ''
+          }`}
+          onPress={() => setOrderOpen(true)}
+        />
+      </View>
+    ) : undefined;
+
   return (
     <OwnerPage
       title={t('owner.pos')}
       width="wide"
-      // Search and Filter on the header line, with Open orders as a button to the Orders page
-      // (Clarke, 9 Dec 2026). Phones put them under the title.
+      footer={mobileFooter}
       tools={
         <>
           <SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed={wide} />
@@ -219,7 +239,9 @@ export function PosScreen() {
             ]}
           >
             <ClipboardList size={15} color={theme.text} strokeWidth={2} />
-            <Text variant="caption">{t('ownerShiftReport.button')}</Text>
+            <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
+              {t('ownerShiftReport.button')}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -234,7 +256,9 @@ export function PosScreen() {
             ]}
           >
             <Lock size={15} color={theme.text} strokeWidth={2} />
-            <Text variant="caption">{cashierName}</Text>
+            <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
+              {cashierName}
+            </Text>
           </Pressable>
         </>
       }
@@ -255,16 +279,11 @@ export function PosScreen() {
                   description={t('ownerPos.noDishesBody')}
                 />
               ) : (
-                // Without the order panel the dishes take its room: one more tile a row.
-                <CardGrid columns={(desktop ? 4 : 3) + (lines.length === 0 ? 1 : 0)}>
-                  {tiles}
-                </CardGrid>
+                // Stable column count with the TicketPanel anchored so tiles never jump on tap 1.
+                <CardGrid columns={desktop ? 4 : 3}>{tiles}</CardGrid>
               )}
             </View>
-            {/* The order panel only appears once a dish is in the order (Clarke, 8 Dec 2026). */}
-            {lines.length > 0 ? (
-              <View style={[cardStyle(theme), styles.aside]}>{ticket}</View>
-            ) : null}
+            <View style={[cardStyle(theme), styles.aside]}>{ticket}</View>
           </View>
         ) : (
           <>
@@ -278,14 +297,6 @@ export function PosScreen() {
             ) : (
               <View style={[cardStyle(theme), styles.list]}>{tiles}</View>
             )}
-            {count > 0 ? (
-              <Button
-                label={`${t('ownerPos.review', { count })} · ${
-                  check.ok ? formatMoney(pesewas(promoPreview.totalPesewas), data.currency) : ''
-                }`}
-                onPress={() => setOrderOpen(true)}
-              />
-            ) : null}
           </>
         )}
       </DeskWait>
@@ -358,16 +369,19 @@ export function PosScreen() {
 }
 
 const styles = StyleSheet.create({
-  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[5] },
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[5] },
-  // As tall as the order, up to the point where its dishes scroll inside the panel.
-  aside: { width: 380, maxHeight: 720, overflow: 'hidden' },
+  aside: { width: 356, minHeight: 460, maxHeight: 720, overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
+  mobileFooter: {
+    paddingVertical: tokens.space[3],
+    borderTopWidth: 1,
+  },
   lockBtn: {
     minHeight: 40,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.sm,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',

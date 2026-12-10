@@ -2847,6 +2847,7 @@
     "order": "Counter order",
     "clear": "Clear",
     "empty": "Tap a dish to start an order.",
+    "addNote": "Add note",
     "note": "Note for the kitchen",
     "notePlaceholder": "Extra spicy, no ice…",
     "estimate": "The total is checked when you charge.",

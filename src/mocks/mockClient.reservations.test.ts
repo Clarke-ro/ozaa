@@ -2,10 +2,12 @@ import { venueDay } from '@/lib/reservations';
 import { signedInMock } from './testOwner';
 
 const TZ = 'Africa/Accra';
-const today = () => venueDay(Date.now(), TZ);
+// Deterministic midday clock so seeded evening bookings never overlap +10 min test slots after 21:45 UTC.
+const NOW = Date.parse('2026-12-10T14:00:00Z');
+const today = () => venueDay(NOW, TZ);
 
 async function mama(phone?: string) {
-  const { api } = await signedInMock(Date.now(), phone);
+  const { api } = await signedInMock(NOW, phone);
   const { id } = await api.getVenue('mamas-kitchen');
   return { api, id };
 }
@@ -35,7 +37,7 @@ test('a free table booked soon shows its next booking on the floor, with no name
 
 test('add a booking, edit it, then cancel it', async () => {
   const { api, id } = await mama();
-  const startsAt = new Date(Date.now() + 5 * 3600_000).toISOString();
+  const startsAt = new Date(NOW + 5 * 3600_000).toISOString();
   const made = await api.ownerCreateReservation(id, {
     startsAt,
     partySize: 3,
@@ -57,7 +59,7 @@ test('add a booking, edit it, then cancel it', async () => {
 
 test('two bookings at one table and time clash', async () => {
   const { api, id } = await mama();
-  const startsAt = new Date(Date.now() + 6 * 3600_000).toISOString();
+  const startsAt = new Date(NOW + 6 * 3600_000).toISOString();
   const body = { startsAt, partySize: 2, tableId: 'tbl_mamas-kitchen_5', name: 'A' };
   await api.ownerCreateReservation(id, body);
   await expect(api.ownerCreateReservation(id, { ...body, name: 'B' })).rejects.toMatchObject({
@@ -76,7 +78,7 @@ test('the deposit comes from the venue settings and staff mark it paid', async (
     },
   });
   const made = await api.ownerCreateReservation(id, {
-    startsAt: new Date(Date.now() + 7 * 3600_000).toISOString(),
+    startsAt: new Date(NOW + 7 * 3600_000).toISOString(),
     partySize: 4,
     name: 'Deposit Guest',
   });
@@ -94,7 +96,7 @@ test('the deposit comes from the venue settings and staff mark it paid', async (
 test('seating a booking makes its table seated on the floor', async () => {
   const { api, id } = await mama();
   const made = await api.ownerCreateReservation(id, {
-    startsAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+    startsAt: new Date(NOW + 10 * 60_000).toISOString(),
     partySize: 2,
     tableId: 'tbl_mamas-kitchen_6',
     name: 'Seat Me',
@@ -108,14 +110,14 @@ test('seating a booking makes its table seated on the floor', async () => {
 test('a no-show waits until 15 minutes after the time', async () => {
   const { api, id } = await mama();
   const made = await api.ownerCreateReservation(id, {
-    startsAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    startsAt: new Date(NOW + 30 * 60_000).toISOString(),
     partySize: 2,
     name: 'Early',
   });
   await expect(api.ownerMarkNoShow(id, made.id)).rejects.toMatchObject({ code: 'too_early' });
   const { items } = await api.ownerListReservations(id, today());
   const late = items.find(
-    (r) => r.status === 'booked' && Date.parse(r.startsAt) < Date.now() - 15 * 60_000,
+    (r) => r.status === 'booked' && Date.parse(r.startsAt) < NOW - 15 * 60_000,
   );
   expect(late).toBeDefined();
   expect((await api.ownerMarkNoShow(id, late!.id)).status).toBe('no_show');

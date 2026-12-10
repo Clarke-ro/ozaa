@@ -14,16 +14,13 @@ import { Stepper } from '../../kit';
 
 // A register holds a few hundred portions at most; the stepper stops well above that.
 const MAX_PORTIONS = 99;
-// A thin frame round the photo, so the tile is mostly picture and only a line or two of words.
-const TILE_PAD = 6;
+// Thin frame round the photo so the dish picture dominates and the text strip stays compact.
+const TILE_PAD = 5;
 
 /**
- * One dish on the register (Register v2, Clarke's POS inspiration, 8 Dec 2026). Wide screens: a
- * tile with the photo, the name, and a bold price with a + beside it; tapping it adds one. Once it
- * is in the order the tile is outlined in black and − count + takes the +'s place. Phones (`row`): a list row with a +
- * button and the count; − and + for a dish already added are in the order sheet. A sold-out
- * dish is greyed and can't be added. Black, not orange: orange is kept for the one Charge
- * button (brand.md).
+ * One dish on the register. Wide screens put visual focus on the dish photo with a tight, compact
+ * name + price strip underneath; once added, the tile outlines cleanly and swaps + for − count +.
+ * Phones (`row`) show a crisp 48 px dish thumbnail beside the name, price, count badge, and +.
  */
 export function DishTile({
   item,
@@ -65,11 +62,25 @@ export function DishTile({
   if (row) {
     return (
       <View style={[styles.row, !first && { borderTopColor: theme.line, borderTopWidth: 1 }]}>
+        <View style={[styles.thumb, { backgroundColor: theme.wash }]}>
+          {item.photo ? (
+            <VenueImage
+              url={item.photo.url}
+              alt={item.photo.alt ?? name}
+              style={[StyleSheet.absoluteFill, soldOut && styles.faded]}
+            />
+          ) : (
+            <UtensilsCrossed size={18} color={theme.meta} />
+          )}
+        </View>
         <View style={styles.flex}>
-          <Text variant="body-strong" style={{ color: ink }} numberOfLines={2}>
+          <Text
+            style={[styles.rowName, { color: ink, fontFamily: theme.fonts.strong }]}
+            numberOfLines={1}
+          >
             {name}
           </Text>
-          <Text variant="caption" style={{ color: theme.muted }}>
+          <Text style={[styles.rowPrice, { color: theme.muted }]} numberOfLines={1}>
             {soldOut ? `${price} · ${t('ownerPos.soldOut')}` : price}
           </Text>
         </View>
@@ -78,7 +89,11 @@ export function DishTile({
             style={[styles.badge, { backgroundColor: theme.text }]}
             accessibilityLabel={t('ownerPos.inOrderOf', { name, count })}
           >
-            <Text style={[styles.badgeText, { color: theme.surface }]}>{count}</Text>
+            <Text
+              style={[styles.badgeText, { color: theme.surface, fontFamily: theme.fonts.strong }]}
+            >
+              {count}
+            </Text>
           </View>
         ) : null}
         <PressableScale
@@ -88,11 +103,12 @@ export function DishTile({
           onPress={onAdd}
           style={[styles.plus, { borderColor: theme.line, backgroundColor: theme.surface }]}
         >
-          <Plus size={20} color={ink} />
+          <Plus size={18} color={ink} strokeWidth={2.2} />
         </PressableScale>
       </View>
     );
   }
+
   return (
     <View
       style={[
@@ -101,7 +117,7 @@ export function DishTile({
           backgroundColor: theme.surface,
           borderColor: count > 0 ? theme.text : theme.line,
           borderWidth: count > 0 ? 2 : 1,
-          // The thicker outline must not push the tile's content about.
+          // The thicker outline must not shift the tile's interior layout.
           padding: count > 0 ? TILE_PAD - 1 : TILE_PAD,
         },
       ]}
@@ -125,29 +141,32 @@ export function DishTile({
           )}
         </View>
         <View style={styles.copy}>
-          <Text variant="body" style={{ color: ink }} numberOfLines={1}>
+          <Text
+            style={[styles.tileName, { color: ink, fontFamily: theme.fonts.strong }]}
+            numberOfLines={1}
+          >
             {name}
           </Text>
           <View style={styles.priceRow}>
-            <Text variant="body-strong" style={[styles.price, { color: ink }]}>
+            <Text
+              style={[styles.price, { color: ink, fontFamily: theme.fonts.strong }]}
+              numberOfLines={1}
+            >
               {soldOut ? t('ownerPos.soldOut') : price}
             </Text>
-            {/* A plain + says "tap to add" (Clarke, 8 Dec 2026). It is drawn, not a button:
-                the whole tile is the button. */}
+            {/* Visual + cue only: the entire tile acts as the button. */}
             {count === 0 && !soldOut ? (
               <View
                 style={[styles.plusMark, { borderColor: theme.line }]}
                 importantForAccessibility="no-hide-descendants"
               >
-                <Plus size={18} color={theme.text} />
+                <Plus size={15} color={theme.text} strokeWidth={2.2} />
               </View>
             ) : null}
           </View>
         </View>
       </PressableScale>
       {stepper ? (
-        // In the +'s place, so the tile keeps its height. A sibling of the tile's button: a
-        // button can't hold other buttons.
         <View style={[styles.stepperSpot, { backgroundColor: theme.surface }]}>{stepper}</View>
       ) : null}
     </View>
@@ -155,15 +174,13 @@ export function DishTile({
 }
 
 const styles = StyleSheet.create({
-  // CardGrid gives each cell an equal share only when the card itself flexes.
   tile: {
     flex: 1,
     minWidth: 0,
     borderRadius: tokens.radius.md,
     borderCurve: 'continuous',
-    gap: tokens.space[1],
   },
-  press: { gap: tokens.space[1] + 2 },
+  press: { gap: 4 },
   photo: {
     aspectRatio: 4 / 3,
     borderRadius: tokens.radius.sm,
@@ -172,18 +189,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   faded: { opacity: 0.4 },
-  copy: { gap: 2, paddingLeft: tokens.space[1] },
-  // As tall as the stepper, so a tile looks the same before and after it is added.
+  copy: { gap: 2, paddingHorizontal: 4, paddingTop: 2, paddingBottom: 1 },
+  tileName: { fontSize: 13, lineHeight: 17 },
+  // Compact 34 px strip keeps focus on the dish photo while giving the stepper clean room.
   priceRow: {
-    minHeight: tokens.touchTarget,
+    minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 4,
   },
-  price: { fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  price: { fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
   plusMark: {
-    width: 36,
-    height: 36,
+    width: 30,
+    height: 30,
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
     alignItems: 'center',
@@ -199,22 +218,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[3],
-    paddingVertical: tokens.space[3],
-    paddingHorizontal: tokens.space[4],
+    paddingVertical: 10,
+    paddingHorizontal: tokens.space[3],
   },
-  flex: { flex: 1, minWidth: 0 },
+  thumb: {
+    width: 48,
+    height: 48,
+    borderRadius: tokens.owner.controls.radius,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  rowName: { fontSize: 14, lineHeight: 19 },
+  rowPrice: { fontSize: 13, lineHeight: 17, fontVariant: ['tabular-nums'] },
   badge: {
     minWidth: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: 6,
     paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  badgeText: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
   plus: {
-    width: tokens.touchTarget,
-    height: tokens.touchTarget,
+    width: 40,
+    height: 40,
     borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
     alignItems: 'center',
