@@ -12,3 +12,5 @@ export { LanguagePicker } from './LanguagePicker';
 export { shareVenueLink } from './shareVenue';
 export { InfoBoxes, type InfoBox } from './InfoBoxes';
 export { VenueLogo } from './VenueLogo';
+export { VenueHead } from './VenueHead';
+export { venueJsonLd, venueSeoMeta, type VenueSeoMeta } from './seo';
