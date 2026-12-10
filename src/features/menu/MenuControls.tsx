@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react-native';
 import type { MenuCategory } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
+import { Chip } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 
@@ -136,6 +137,30 @@ export function MenuControls({
           >
             {tabs.map((tab) => {
               const on = tab.id === active;
+              if (chips) {
+                return (
+                  <View
+                    key={tab.id}
+                    onLayout={(event) => tabX.current.set(tab.id, event.nativeEvent.layout.x)}
+                    style={styles.chipSlot}
+                  >
+                    <Chip
+                      label={tab.label}
+                      variant="filter"
+                      surface="wash"
+                      size="sm"
+                      selected={on}
+                      radius={tokens.radius.md}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      // React Native Web doesn't turn accessibilityState into aria-selected for tabs.
+                      aria-selected={on}
+                      hitSlop={{ top: 5, bottom: 5 }}
+                      onPress={() => onSection(tab.id)}
+                    />
+                  </View>
+                );
+              }
               return (
                 <Pressable
                   key={tab.id}
@@ -145,35 +170,18 @@ export function MenuControls({
                   aria-selected={on}
                   onPress={() => onSection(tab.id)}
                   onLayout={(event) => tabX.current.set(tab.id, event.nativeEvent.layout.x)}
-                  style={chips ? styles.chipSlot : styles.tab}
+                  style={styles.tab}
                 >
-                  {chips ? (
-                    <View style={[styles.chip, { backgroundColor: on ? theme.black : theme.wash }]}>
-                      <Text
-                        variant="caption"
-                        numberOfLines={1}
-                        style={[styles.tabOn, { color: on ? theme.white : theme.text }]}
-                      >
-                        {tab.label}
-                      </Text>
-                    </View>
-                  ) : (
-                    <>
-                      <Text
-                        variant="body"
-                        numberOfLines={1}
-                        style={[on ? styles.tabOn : null, { color: on ? theme.text : theme.muted }]}
-                      >
-                        {tab.label}
-                      </Text>
-                      <View
-                        style={[
-                          styles.underline,
-                          { backgroundColor: on ? theme.fill : 'transparent' },
-                        ]}
-                      />
-                    </>
-                  )}
+                  <Text
+                    variant="body"
+                    numberOfLines={1}
+                    style={[on ? styles.tabOn : null, { color: on ? theme.text : theme.muted }]}
+                  >
+                    {tab.label}
+                  </Text>
+                  <View
+                    style={[styles.underline, { backgroundColor: on ? theme.fill : 'transparent' }]}
+                  />
                 </Pressable>
               );
             })}
@@ -201,14 +209,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabOn: { fontFamily: guestFont.strong },
-  // A 44 px touch target around a 32 px chip.
+  // A 44 px touch target around a 34 px chip.
   chipSlot: { minHeight: tokens.touchTarget, justifyContent: 'center', paddingHorizontal: 4 },
-  chip: {
-    minHeight: 32,
-    paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.md,
-    justifyContent: 'center',
-  },
   underline: {
     position: 'absolute',
     bottom: 0,

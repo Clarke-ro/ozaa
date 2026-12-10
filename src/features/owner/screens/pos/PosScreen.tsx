@@ -15,17 +15,23 @@ import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder } from '../../desk/manualOrder';
-import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
+import {
+  CardGrid,
+  CategoryRail,
+  EmptyCard,
+  FilterButton,
+  ModalSheet,
+  SearchBox,
+  cardStyle,
+} from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { previewCounterPromo } from '../../pos/counterPromo';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { pickFeaturedDish } from '../../pos/pinPad';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
-import { CategoryRail } from './CategoryRail';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
-import { FilterButton } from './FilterButton';
 import { OpenOrdersButton } from './OpenOrdersButton';
 import { PosWelcomeModal } from './PosWelcomeModal';
 import { ReceiptSheet } from './ReceiptSheet';

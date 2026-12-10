@@ -34,3 +34,5 @@ export { TitledSection } from './TitledSection';
 export { BarList, type BarRow } from './BarList';
 export { ToneTag } from './ToneTag';
 export { HeaderAdd } from './HeaderAdd';
+export { CategoryRail, type RailCategory } from './CategoryRail';
+export { FilterButton } from './FilterButton';

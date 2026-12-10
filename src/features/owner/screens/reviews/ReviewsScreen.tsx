@@ -7,7 +7,7 @@ import { Star } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
-import { PageTabs } from '../../chrome/PageTabs';
+import { FilterChips } from '@/ui/FilterChips';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { EmptyCard, toast } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
@@ -49,7 +49,13 @@ export function ReviewsScreen() {
     b.createdAt.localeCompare(a.createdAt),
   );
   const open = all.filter((r) => !r.reply);
-  const shown = filter === 'reply' ? open : filter === 'replied' ? all.filter((r) => r.reply) : all;
+  const replied = all.filter((r) => r.reply);
+  const shown = filter === 'reply' ? open : filter === 'replied' ? replied : all;
+  const counts: Record<Filter, number> = {
+    reply: open.length,
+    replied: replied.length,
+    all: all.length,
+  };
 
   return (
     <OwnerPage title={t('owner.reviews')}>
@@ -61,13 +67,15 @@ export function ReviewsScreen() {
         <View style={styles.stack}>
           {all.length > 0 ? <RatingSummary reviews={all} wide={wide} /> : null}
           <View style={styles.list}>
-            <PageTabs<Filter>
+            <FilterChips<Filter>
               label={t('ownerReviews.show')}
               value={filter}
               onChange={setFilter}
-              tabs={FILTERS.map((id) => ({
+              items={FILTERS.map((id) => ({
                 id,
                 label: t(`ownerReviews.filter.${id}`),
+                count: counts[id],
+                tone: id === 'reply' && counts.reply > 0 ? 'order' : undefined,
               }))}
             />
             {shown.length === 0 ? (

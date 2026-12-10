@@ -6,10 +6,9 @@ import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { CardGrid, EmptyCard } from '../../kit';
+import { CardGrid, CategoryRail, EmptyCard } from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { sectionCounts } from '../../pos/register';
-import { CategoryRail } from '../pos/CategoryRail';
 import { DishCard } from './DishCard';
 
 // A card needs about this much width for the photo, the name and the switch; up to 3 across.
