@@ -15,12 +15,15 @@ import {
   webhookSchema,
 } from './rules.ts';
 
+import type { Nudge } from '../../live/venueEvents.ts';
+
 type Deps = {
   db: Db;
   chowdeckKeys: VenueChowdeckStore;
   now: () => number;
   log: Log;
   report?: (error: Error) => void;
+  nudge?: Nudge;
 };
 
 // Staff haven't set a wait yet; this is what Accept sends Chowdeck (jobs.ts uses the same 15).
@@ -34,7 +37,7 @@ const PREP_MINUTES = 15;
  * Logs carry the event's category and what happened, never the customer.
  */
 export function chowdeckWebhookRoutes(deps: Deps) {
-  const { db, chowdeckKeys, now, log, report } = deps;
+  const { db, chowdeckKeys, now, log, report, nudge } = deps;
   const app = new Hono();
 
   app.post('/webhooks/chowdeck', async (c) => {
@@ -80,6 +83,9 @@ export function chowdeckWebhookRoutes(deps: Deps) {
       if (category === 'ORDER_CREATED') return created(t, venue.venueId, json);
       return moved(t, venue.venueId, category, payload.reference, payload.status);
     });
+    if (result === 'order_saved' || result === 'served' || result === 'cancelled') {
+      nudge?.(venue.venueId, ['orders', 'notifications']);
+    }
     log({ event: 'chowdeck_webhook', category, result });
     return c.body(null, 200);
   });

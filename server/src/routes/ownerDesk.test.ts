@@ -61,20 +61,26 @@ test('the dashboard: live orders, visits, open calls, sold-out alerts; sales cou
   assert.ok(JSON.stringify(after.alerts).includes(dish.name.en));
 });
 
-test('phones polling the dashboard share one answer for a few seconds', async () => {
+test('phones polling the dashboard share one answer for a few seconds, and new orders refresh it at once', async () => {
   const { call, mamas, guest, dish, tick } = await withOrder();
   const read = async () =>
     (await call('GET', `/owner/venues/${mamas}/dashboard`, undefined, owner)).json;
-  assert.equal((await read()).liveOrders, 1);
+  const first = await read();
+  assert.equal(first.visitorsToday, 2);
+  assert.equal(first.liveOrders, 1);
+  // A plain QR visit doesn't nudge live screens, so polling phones share the cached answer for 4 s.
+  await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen' });
+  assert.equal((await read()).visitorsToday, 2, 'a new visit waits for the next 4 s window');
+  tick(4_000);
+  assert.equal((await read()).visitorsToday, 3);
+  // A new guest order triggers a live nudge and clears the cache right away.
   await call(
     'POST',
     '/orders',
     { clientOrderId: randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
     guest,
   );
-  assert.equal((await read()).liveOrders, 1, 'a guest order waits for the next poll');
-  tick(4_000);
-  assert.equal((await read()).liveOrders, 2);
+  assert.equal((await read()).liveOrders, 2, 'a new order clears the dashboard cache immediately');
 });
 
 test('answering a call or accepting an order lowers the badges at once', async () => {

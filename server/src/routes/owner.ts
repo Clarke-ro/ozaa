@@ -255,6 +255,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           'Someone else just changed this order. Refresh and try again.',
         );
       }
+      deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
       return c.json(order);
     }
     const at = new Date(deps.now());
@@ -281,6 +282,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
         'illegal_move',
         'Someone else just changed this order. Refresh and try again.',
       );
+    deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
     return c.json((await orderById(db, moved.id))?.order);
   });
 
@@ -326,6 +328,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           .values({ scope: `manual:${found.row.id}`, key, status: 200, body: {} })
           .onConflictDoNothing();
     });
+    deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
     return c.json((await orderById(db, found.row.id))?.order);
   });
 
