@@ -18,6 +18,8 @@ export type OwnerAuth = {
   sendCode(identifier: string): Promise<void>;
   /** Checks the code sent by sendCode. Afterwards getToken() gives a token for owner calls. */
   verifyCode(code: string): Promise<void>;
+  /** Exchanges a one-time Clerk sign-in token from POST /auth/pin/login for an active session. */
+  signInWithTicket(ticket: string): Promise<void>;
   /**
    * The token for the `ownerAuth` header, or null when nobody is signed in. Clerk's token lasts
    * about a minute; `fresh` asks for a new one after the server said the old one expired.
@@ -38,6 +40,7 @@ export const notReadyAuth: OwnerAuth = {
   identifier: 'email',
   sendCode: notReady,
   verifyCode: notReady,
+  signInWithTicket: notReady,
   getToken: async () => null,
   signOut: async () => undefined,
   sendPhoneChangeCode: notReady,

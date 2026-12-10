@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
-import { Store } from 'lucide-react-native';
+import { Lock, Store } from 'lucide-react-native';
 import { useOwnerSession } from '@/features/session';
 import { useNow } from '@/lib/useNow';
 import { pesewas } from '@/lib/brand';
@@ -10,6 +10,7 @@ import { isOnGuestMenu, isSoldOut } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
@@ -17,6 +18,7 @@ import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
+import { pickFeaturedDish } from '../../pos/pinPad';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
 import { CategoryRail } from './CategoryRail';
 import { ChargeSheet, type Paid } from './ChargeSheet';
@@ -24,6 +26,7 @@ import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
 import { FilterButton } from './FilterButton';
 import { OpenOrdersButton } from './OpenOrdersButton';
+import { PosWelcomeModal } from './PosWelcomeModal';
 import { ReceiptSheet } from './ReceiptSheet';
 import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
@@ -43,7 +46,9 @@ export function PosScreen() {
   const { t } = useTranslation();
   const { wide, desktop } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
+  const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
   const data = usePosData(venueId);
+  const [locked, setLocked] = useState(false);
   const [section, setSection] = useState('all');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
@@ -178,6 +183,21 @@ export function PosScreen() {
           <SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed={wide} />
           <FilterButton count={activeFilterCount(filter)} onPress={() => setFiltering(true)} />
           <OpenOrdersButton venueId={venueId} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('ownerPos.lockRegister')}
+            onPress={() => setLocked(true)}
+            style={({ pressed }) => [
+              styles.lockBtn,
+              {
+                borderColor: theme.line,
+                backgroundColor: pressed ? theme.wash : theme.surface,
+              },
+            ]}
+          >
+            <Lock size={15} color={theme.text} strokeWidth={2} />
+            <Text variant="caption">{cashierName}</Text>
+          </Pressable>
         </>
       }
     >
@@ -277,6 +297,15 @@ export function PosScreen() {
           onNext={next}
         />
       ) : null}
+      <PosWelcomeModal
+        visible={locked}
+        venueId={venueId}
+        venue={data.venue.data}
+        featured={pickFeaturedDish(menu?.items ?? [], now)}
+        currency={data.currency}
+        cashierName={cashierName}
+        onOpenRegister={() => setLocked(false)}
+      />
     </OwnerPage>
   );
 }
@@ -288,4 +317,13 @@ const styles = StyleSheet.create({
   aside: { width: 380, maxHeight: 720, overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
+  lockBtn: {
+    minHeight: 40,
+    paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.radius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
 });
