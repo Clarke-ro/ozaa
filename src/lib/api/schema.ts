@@ -1445,6 +1445,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/venues/{venueId}/shift-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** End-of-shift POS cash drawer Z-report: money collected by method, expected cash, refunds, discounts, open unpaid bills, and totals by cashier. */
+        get: operations["ownerGetShiftReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/venues/{venueId}/feedback": {
         parameters: {
             query?: never;
@@ -1577,6 +1594,26 @@ export interface paths {
         put?: never;
         /** Scan a customer loyalty card QR to issue stamp or redeem. */
         post: operations["ownerScanLoyaltyCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Self-serve signup for a signed-in Clerk user creating their first Cravins restaurant.
+         * @description Creates a new business, its first unpublished venue, starter tables, and an active owner membership for the caller. Refused with 409 if the slug is taken or the caller already belongs to a Cravins team.
+         */
+        post: operations["ownerOnboard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3375,6 +3412,44 @@ export interface components {
                 count: number;
                 sharePercent: number;
             };
+        };
+        OnboardingInput: {
+            /** @example Osu Grill Group */
+            businessName: string;
+            /** @example Osu Grill House */
+            venueName: string;
+            slug: components["schemas"]["Slug"];
+            /** @example Osu, Accra */
+            area: string;
+            firstName?: string;
+            phone?: components["schemas"]["GhanaPhone"];
+        };
+        ShiftCashierSummary: {
+            staffId: string;
+            firstName: string;
+            role: components["schemas"]["StaffRole"];
+            orders: number;
+            cashPesewas: components["schemas"]["Pesewas"];
+            totalPesewas: components["schemas"]["Pesewas"];
+        };
+        ShiftReport: {
+            currency: components["schemas"]["Currency"];
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            until: string;
+            expectedCashPesewas: components["schemas"]["Pesewas"];
+            cardMachinePesewas: components["schemas"]["Pesewas"];
+            bankTransferPesewas: components["schemas"]["Pesewas"];
+            momoMerchantPesewas: components["schemas"]["Pesewas"];
+            onlinePesewas: components["schemas"]["Pesewas"];
+            totalCollectedPesewas: components["schemas"]["Pesewas"];
+            refundsPesewas: components["schemas"]["Pesewas"];
+            discountsPesewas: components["schemas"]["Pesewas"];
+            unpaidCount: number;
+            unpaidPesewas: components["schemas"]["Pesewas"];
+            cancelledCount: number;
+            byCashier: components["schemas"]["ShiftCashierSummary"][];
         };
         /** @description Built from orders, not payments: what was ordered. Cancelled orders count in byStatus only, never in money. */
         SalesReport: {
@@ -6702,6 +6777,42 @@ export interface operations {
             };
         };
     };
+    ownerGetShiftReport: {
+        parameters: {
+            query?: {
+                /** @description Shift start (inclusive). Defaults to the start of the venue's current calendar day. */
+                since?: string;
+                /** @description Shift end (exclusive). Defaults to now. */
+                until?: string;
+            };
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shift cash drawer report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftReport"];
+                };
+            };
+            /** @description Invalid date range. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     ownerListFeedback: {
         parameters: {
             query?: {
@@ -6969,6 +7080,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoyaltyScanResult"];
+                };
+            };
+        };
+    };
+    ownerOnboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingInput"];
+            };
+        };
+        responses: {
+            /** @description Account and first venue created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"];
+                };
+            };
+            /** @description Validation error or reserved slug. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Slug is already taken or caller already has a venue. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
