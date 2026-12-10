@@ -89,7 +89,11 @@ export function paymentStore(db: Db) {
     ): Promise<{ payment: Payment; lastAskedAt: number | null; venueSlug: string } | null> {
       const [row] = await db.select().from(payments).where(eq(payments.reference, reference));
       return row
-        ? { payment: toPayment(row), lastAskedAt: row.lastAskedAt?.getTime() ?? null, venueSlug: row.venueSlug }
+        ? {
+            payment: toPayment(row),
+            lastAskedAt: row.lastAskedAt?.getTime() ?? null,
+            venueSlug: row.venueSlug,
+          }
         : null;
     },
 
@@ -137,7 +141,11 @@ export function paymentStore(db: Db) {
         if (order.paidPesewas >= order.totalPesewas) {
           await tx.update(orderLines).set({ paid: true }).where(eq(orderLines.orderId, order.id));
           // A fully paid order stamps the guest's loyalty card, in the same transaction.
-          await stampPaidOrder(tx, order.id, payment.paidAt ? Date.parse(payment.paidAt) : Date.now());
+          await stampPaidOrder(
+            tx,
+            order.id,
+            payment.paidAt ? Date.parse(payment.paidAt) : Date.now(),
+          );
         }
       });
     },
@@ -168,7 +176,26 @@ export function paymentStore(db: Db) {
     },
 
     async asked(reference: string, when: number): Promise<void> {
-      await db.update(payments).set({ lastAskedAt: new Date(when) }).where(eq(payments.reference, reference));
+      await db
+        .update(payments)
+        .set({ lastAskedAt: new Date(when) })
+        .where(eq(payments.reference, reference));
+    },
+
+    /**
+     * Records a processed Paystack refund on a succeeded payment. Idempotent on webhook retries
+     * and clamped to `amount_pesewas` so duplicate deliveries never over-count refunds.
+     */
+    async recordRefund(reference: string, amountPesewas: number): Promise<boolean> {
+      if (amountPesewas <= 0) return false;
+      const updated = await db
+        .update(payments)
+        .set({
+          refundedPesewas: sql`least(${payments.amountPesewas}, greatest(${payments.refundedPesewas}, ${amountPesewas}))`,
+        })
+        .where(and(eq(payments.reference, reference), eq(payments.status, 'succeeded')))
+        .returning({ reference: payments.reference });
+      return updated.length > 0;
     },
   };
 }

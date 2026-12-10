@@ -34,6 +34,16 @@ const webhookBody = z.object({
   }),
 });
 
+const refundWebhookBody = z.object({
+  event: z.literal('refund.processed'),
+  data: z.object({
+    transaction_reference: z.string().min(1),
+    status: z.string(),
+    amount: z.number().int(),
+    currency: z.string(),
+  }),
+});
+
 export type PaymentRouteDeps = GuestDeps & { payments: PaymentService; log: Log };
 
 /**
@@ -151,6 +161,27 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       json = JSON.parse(raw);
     } catch {
       // Not JSON: nothing to act on.
+    }
+    const refund = refundWebhookBody.safeParse(json);
+    if (refund.success) {
+      const reference = refund.data.data.transaction_reference;
+      const secret = await deps.payments.webhookSecret(reference);
+      if (!secret) {
+        deps.log({ event: 'webhook_ignored', reason: 'unknown_reference' });
+        return c.body(null, 200);
+      }
+      if (!isFromPaystack(raw, c.req.header('x-paystack-signature'), secret)) {
+        deps.log({ event: 'webhook_refused', reference });
+        return c.body(null, 401);
+      }
+      const recorded = await deps.payments.fromRefundWebhook(reference, refund.data.data);
+      deps.log({
+        event: 'webhook',
+        type: refund.data.event,
+        reference,
+        status: recorded ? 'refunded' : 'ignored',
+      });
+      return c.body(null, 200);
     }
     const parsed = webhookBody.safeParse(json);
     if (!parsed.success) return c.body(null, 200);
