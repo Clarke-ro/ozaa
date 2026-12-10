@@ -46,6 +46,7 @@ import type {
   ModifierGroup,
   ModifierGroupInput,
   Offer,
+  OnboardingInput,
   Order,
   OtpPurpose,
   LoyaltyToken,
@@ -168,6 +169,7 @@ export type ApiClient = {
     call?: Call,
   ): Promise<{ rank: number | null; stampEarned: boolean }>;
   sendFeedback(body: { message: string; contactPhone?: string }): Promise<void>;
+  ownerOnboard(body: OnboardingInput): Promise<StaffUser>;
   ownerGetVenue(venueId: string): Promise<VenueSettings>;
   ownerUpdateVenue(venueId: string, body: VenueSettingsPatch): Promise<VenueSettings>;
   ownerSetTheme(venueId: string, body: ThemeInput): Promise<VenueTheme>;

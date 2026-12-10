@@ -4,6 +4,13 @@ import { problem, type HttpContext } from './httpContext';
 /** Real-server calls: the owner sets up the venue: details, theme, staff, menu and tables. */
 export function httpOwnerVenueCalls({ client, headers, ok }: HttpContext) {
   return {
+    ownerOnboard: (body) =>
+      ok(
+        client.POST('/owner/onboarding', {
+          body,
+          headers: headers('access'),
+        }),
+      ),
     ownerGetVenue: (venueId) =>
       ok(
         client.GET('/owner/venues/{venueId}', {
