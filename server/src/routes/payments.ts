@@ -14,7 +14,9 @@ import { canSeeOrder, guestOf, type GuestDeps } from './guest.ts';
 const startBody = z.object({
   quoteId: z.string().min(1),
   method: z.enum(['momo', 'card']),
-  momo: z.object({ phone: z.string().regex(/^\+233\d{9}$/), provider: z.enum(['mtn', 'vod', 'atl']) }).optional(),
+  momo: z
+    .object({ phone: z.string().regex(/^\+233\d{9}$/), provider: z.enum(['mtn', 'vod', 'atl']) })
+    .optional(),
   email: z.email().optional(),
 });
 
@@ -25,7 +27,10 @@ const webhookBody = z.object({
     status: z.string(),
     amount: z.number().int(),
     currency: z.string(),
-    gateway_response: z.string().nullish().transform((v) => v ?? undefined),
+    gateway_response: z
+      .string()
+      .nullish()
+      .transform((v) => v ?? undefined),
   }),
 });
 
@@ -43,9 +48,13 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
   async function visiblePayment(c: Context) {
     const guest = guestOf(c, deps);
     const reference = c.req.param('reference') ?? '';
-    const [row] = await db.select({ orderId: paymentRows.orderId }).from(paymentRows).where(eq(paymentRows.reference, reference));
+    const [row] = await db
+      .select({ orderId: paymentRows.orderId })
+      .from(paymentRows)
+      .where(eq(paymentRows.reference, reference));
     const order = row ? await orderById(db, row.orderId) : null;
-    if (!order || !canSeeOrder(guest, order.row)) throw new Problem(404, 'payment_not_found', 'Payment not found.');
+    if (!order || !canSeeOrder(guest, order.row))
+      throw new Problem(404, 'payment_not_found', 'Payment not found.');
     return reference;
   }
 
@@ -64,7 +73,10 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       throw new Problem(409, 'quote_expired', 'Your bill changed. Check it and try again.');
     }
     // A retry with the same key gets its first payment back, even after the quote has expired.
-    const [repeat] = await db.select({ reference: paymentRows.reference }).from(paymentRows).where(eq(paymentRows.idempotencyKey, key));
+    const [repeat] = await db
+      .select({ reference: paymentRows.reference })
+      .from(paymentRows)
+      .where(eq(paymentRows.idempotencyKey, key));
     if (!repeat) {
       // An unpaid order that sat too long has given its dish back. Don't charge it, and don't
       // start a payment that would keep the hold alive. Paystack is called later, in start().
@@ -73,10 +85,15 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       if (!fresh || fresh.order.status === 'cancelled') {
         throw new Problem(409, 'quote_expired', 'This order was cancelled. Place it again.');
       }
-      if (quote.expiresAt.getTime() < deps.now()) throw new Problem(409, 'quote_expired', 'Your bill changed. Check it and try again.');
-      if (fresh.order.paymentStatus === 'paid') throw new Problem(409, 'nothing_to_pay', 'This bill is already paid.');
+      if (quote.expiresAt.getTime() < deps.now())
+        throw new Problem(409, 'quote_expired', 'Your bill changed. Check it and try again.');
+      if (fresh.order.paymentStatus === 'paid')
+        throw new Problem(409, 'nothing_to_pay', 'This bill is already paid.');
     }
-    const [venue] = await db.select({ slug: venues.slug }).from(venues).where(eq(venues.id, found.row.venueId));
+    const [venue] = await db
+      .select({ slug: venues.slug })
+      .from(venues)
+      .where(eq(venues.id, found.row.venueId));
     if (!venue) throw new Problem(404, 'venue_not_found', 'We could not find that venue.');
     const payment = await deps.payments.start(
       {
@@ -95,7 +112,12 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       key,
     );
     // No phone numbers, emails or tokens in logs (AGENTS.md, Act 843).
-    deps.log({ event: 'payment_started', reference: payment.reference, method: payment.method, status: payment.status });
+    deps.log({
+      event: 'payment_started',
+      reference: payment.reference,
+      method: payment.method,
+      status: payment.status,
+    });
     return c.json(payment, 201);
   });
 
@@ -108,6 +130,10 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
   app.post('/payments/:reference/verify', async (c) => {
     const payment = await deps.payments.verify(await visiblePayment(c));
     if (!payment) throw new Problem(404, 'payment_not_found', 'Payment not found.');
+    if (payment.status === 'succeeded') {
+      const found = await orderById(db, payment.orderId);
+      if (found) deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+    }
     deps.log({ event: 'payment_verified', reference: payment.reference, status: payment.status });
     return c.json(payment);
   });
@@ -139,7 +165,16 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       return c.body(null, 401);
     }
     const payment = await deps.payments.fromWebhook(reference, parsed.data.data);
-    deps.log({ event: 'webhook', type: parsed.data.event, reference, status: payment?.status ?? 'unknown_reference' });
+    if (payment?.status === 'succeeded') {
+      const found = await orderById(db, payment.orderId);
+      if (found) deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+    }
+    deps.log({
+      event: 'webhook',
+      type: parsed.data.event,
+      reference,
+      status: payment?.status ?? 'unknown_reference',
+    });
     return c.body(null, 200);
   });
 

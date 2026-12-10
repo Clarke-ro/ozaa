@@ -95,6 +95,7 @@ export function ownerOrderEntryRoutes(deps: OwnerDeps) {
       priced,
       now: deps.now(),
     });
+    deps.nudge?.(venueId, ['orders', 'notifications']);
     return c.json(order, 201);
   });
 

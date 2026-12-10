@@ -29,6 +29,8 @@ import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
 import { ownerStockRoutes } from './routes/ownerStock.ts';
 import { ownerReservationRoutes } from './routes/ownerReservations.ts';
+import { ownerEventsRoutes } from './routes/ownerEvents.ts';
+import { createVenueEventHub } from './live/venueEvents.ts';
 import { touchMenu } from './venues/menuVersion.ts';
 import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
@@ -111,8 +113,12 @@ export function createApp(deps: {
     secureHeaders({ crossOriginResourcePolicy: false, crossOriginEmbedderPolicy: false }),
   );
   // Staff polls used to send hundreds of kilobytes of JSON every few seconds. Gzip shrinks that
-  // when the phone asks for it. Clients that don't send Accept-Encoding still get plain JSON.
-  app.use('*', compress());
+  // when the phone asks for it. SSE streams (/events) skip compression so nudges flush at once.
+  const gzip = compress();
+  app.use('*', async (c, next) => {
+    if (c.req.path.endsWith('/events')) return next();
+    return gzip(c, next);
+  });
   // Heroku ends HTTPS at its router and says how the request came in. A plain-HTTP call would
   // have sent its token in the clear, so it is refused rather than answered.
   app.use('*', async (c, next) => {
@@ -208,8 +214,9 @@ export function createApp(deps: {
     }
   });
 
-  // A staff change (an answered call, an accepted order, a payment) clears the shared home page,
-  // so the sidebar badges move as soon as someone acts instead of a few seconds later.
+  // A staff change or live venue nudge (new order, waiter call, payment) clears the shared home
+  // page so SSE-triggered refetches and sidebar badges see fresh counts at once instead of reading
+  // a 4-second cached answer and waiting for the next fallback poll.
   const dashboardCache = deps.owner ? dashboardMemo(deps.owner.now) : null;
   if (dashboardCache) {
     app.use('/owner/*', async (c, next) => {
@@ -218,10 +225,18 @@ export function createApp(deps: {
     });
   }
 
+  // Live updates hub (BUILD.md 9.7b): nudges open owner/kitchen streams when orders, calls or
+  // notifications change. One in-memory hub per dyno.
+  const events = createVenueEventHub(deps.owner?.now ?? now);
+  const nudge: typeof events.nudge = (venueId, kind) => {
+    dashboardCache?.clear();
+    events.nudge(venueId, kind);
+  };
+
   // Every successful change to a venue's sections, dishes or add-on groups moves its menu version
   // (Menu.updatedAt), so channels such as Chowdeck can tell they are out of date (BUILD.md 5b.9).
   // One rule here instead of a call in each handler, so a new menu route can't forget it.
-  const owner = deps.owner;
+  const owner = deps.owner ? { ...deps.owner, nudge } : null;
   if (owner) {
     app.use('/owner/venues/:venueId/menu/*', async (c, next) => {
       await next();
@@ -231,38 +246,39 @@ export function createApp(deps: {
     });
   }
 
-  if (deps.guest) {
-    app.route('/', guestRoutes(deps.guest));
-    app.route('/', guestExtraRoutes(deps.guest));
-    if (deps.guest.loyaltyKey)
-      app.route('/', loyaltyRoutes({ ...deps.guest, loyaltyKey: deps.guest.loyaltyKey }));
-    app.route('/', paymentRoutes({ ...deps.guest, payments: deps.payments, log: deps.log }));
+  const guest = deps.guest ? { ...deps.guest, nudge } : null;
+  if (guest) {
+    app.route('/', guestRoutes(guest));
+    app.route('/', guestExtraRoutes(guest));
+    if (guest.loyaltyKey) app.route('/', loyaltyRoutes({ ...guest, loyaltyKey: guest.loyaltyKey }));
+    app.route('/', paymentRoutes({ ...guest, payments: deps.payments, log: deps.log }));
   }
   if (deps.otp) app.route('/', otpRoutes({ ...deps.otp, log: deps.log }));
-  if (deps.owner) app.route('/', ownerRoutes({ ...deps.owner, log: deps.log }));
-  if (deps.owner) app.route('/', ownerMenuRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerAddOnRoutes(deps.owner));
-  if (deps.owner) app.route('/', mediaRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerTablesRoutes(deps.owner));
-  if (deps.owner)
-    app.route('/', ownerDeskRoutes({ ...deps.owner, dashboardCache: dashboardCache ?? undefined }));
-  if (deps.owner) app.route('/', ownerStaffRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerFeedbackRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerLoyaltyRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerPromoRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerNotificationRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerLinkRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerChannelRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerStockRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerReservationRoutes(deps.owner));
-  if (deps.owner && deps.connectorsEnabled)
-    app.route('/', chowdeckWebhookRoutes({ ...deps.owner, log: deps.log, report: deps.report }));
-  if (deps.owner) app.route('/', ownerOrderEntryRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerBusinessRoutes(deps.owner));
-  if (deps.owner) app.route('/', meRoutes(deps.owner));
-  if (deps.owner) app.route('/', staffPinRoutes(deps.owner));
-  if (deps.owner) app.route('/', ownerVenueRoutes(deps.owner));
-  if (deps.guest && deps.owner) app.route('/', waiterRoutes({ ...deps.guest, ...deps.owner }));
+  if (owner) app.route('/', ownerRoutes({ ...owner, log: deps.log }));
+  if (owner) app.route('/', ownerEventsRoutes({ ...owner, events }));
+  if (owner) app.route('/', ownerMenuRoutes(owner));
+  if (owner) app.route('/', ownerAddOnRoutes(owner));
+  if (owner) app.route('/', mediaRoutes(owner));
+  if (owner) app.route('/', ownerTablesRoutes(owner));
+  if (owner)
+    app.route('/', ownerDeskRoutes({ ...owner, dashboardCache: dashboardCache ?? undefined }));
+  if (owner) app.route('/', ownerStaffRoutes(owner));
+  if (owner) app.route('/', ownerFeedbackRoutes(owner));
+  if (owner) app.route('/', ownerLoyaltyRoutes(owner));
+  if (owner) app.route('/', ownerPromoRoutes(owner));
+  if (owner) app.route('/', ownerNotificationRoutes(owner));
+  if (owner) app.route('/', ownerLinkRoutes(owner));
+  if (owner) app.route('/', ownerChannelRoutes(owner));
+  if (owner) app.route('/', ownerStockRoutes(owner));
+  if (owner) app.route('/', ownerReservationRoutes(owner));
+  if (owner && deps.connectorsEnabled)
+    app.route('/', chowdeckWebhookRoutes({ ...owner, log: deps.log, report: deps.report }));
+  if (owner) app.route('/', ownerOrderEntryRoutes(owner));
+  if (owner) app.route('/', ownerBusinessRoutes(owner));
+  if (owner) app.route('/', meRoutes(owner));
+  if (owner) app.route('/', staffPinRoutes(owner));
+  if (owner) app.route('/', ownerVenueRoutes(owner));
+  if (guest && owner) app.route('/', waiterRoutes({ ...guest, ...owner }));
 
   return app;
 }

@@ -54,22 +54,35 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
    */
   app.post('/waiter-calls', async (c) => {
     const guest = guestOf(c, deps);
-    if (!guest.tableCode) throw new Problem(400, 'validation', 'Scan the code on your table first.');
+    if (!guest.tableCode)
+      throw new Problem(400, 'validation', 'Scan the code on your table first.');
     const input = await body(c, callBody);
     const key = c.req.header('Idempotency-Key');
     const scope = `call:${guest.sid}`;
     const id = await db.transaction(async (tx) => {
       if (key) {
-        const [seen] = await tx.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
+        const [seen] = await tx
+          .select()
+          .from(idempotencyKeys)
+          .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
         if (seen) return (seen.body as { id: string }).id;
       }
       const [open] = await tx
         .select()
         .from(waiterCalls)
-        .where(and(eq(waiterCalls.venueId, guest.venueId), eq(waiterCalls.tableCode, guest.tableCode!), ne(waiterCalls.status, 'resolved')));
+        .where(
+          and(
+            eq(waiterCalls.venueId, guest.venueId),
+            eq(waiterCalls.tableCode, guest.tableCode!),
+            ne(waiterCalls.status, 'resolved'),
+          ),
+        );
       let callId: string;
       if (open) {
-        await tx.update(waiterCalls).set({ reason: input.reason, note: input.note ?? null }).where(eq(waiterCalls.id, open.id));
+        await tx
+          .update(waiterCalls)
+          .set({ reason: input.reason, note: input.note ?? null })
+          .where(eq(waiterCalls.id, open.id));
         callId = open.id;
       } else {
         callId = `wcl_${crypto.randomUUID().replaceAll('-', '')}`;
@@ -83,17 +96,22 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
           createdAt: new Date(deps.now()),
         });
       }
-      if (key) await tx.insert(idempotencyKeys).values({ scope, key, status: 201, body: { id: callId } });
+      if (key)
+        await tx.insert(idempotencyKeys).values({ scope, key, status: 201, body: { id: callId } });
       return callId;
     });
     const [row] = await db.select().from(waiterCalls).where(eq(waiterCalls.id, id));
+    deps.nudge?.(guest.venueId, ['waiterCalls', 'notifications']);
     return c.json(callFromRow(row!), 201);
   });
 
   /** The guest's view: "Kwesi is on the way". Only for the table that made the call. */
   app.get('/waiter-calls/:waiterCallId', async (c) => {
     const guest = guestOf(c, deps);
-    const [row] = await db.select().from(waiterCalls).where(eq(waiterCalls.id, c.req.param('waiterCallId')));
+    const [row] = await db
+      .select()
+      .from(waiterCalls)
+      .where(eq(waiterCalls.id, c.req.param('waiterCallId')));
     if (!row || row.venueId !== guest.venueId || row.tableCode !== guest.tableCode) {
       throw new Problem(404, 'not_found', 'That call has finished.');
     }
@@ -112,7 +130,11 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
       .where(
         and(
           eq(waiterCalls.venueId, venueId),
-          open ? ne(waiterCalls.status, 'resolved') : since ? gte(waiterCalls.createdAt, new Date(since)) : undefined,
+          open
+            ? ne(waiterCalls.status, 'resolved')
+            : since
+              ? gte(waiterCalls.createdAt, new Date(since))
+              : undefined,
         ),
       )
       .orderBy(desc(waiterCalls.createdAt))
@@ -125,7 +147,10 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
   /** "On my way", a reply (which resolves it) or a snooze, by the staff member who tapped it. */
   app.patch('/owner/waiter-calls/:waiterCallId', async (c: Context) => {
     const who = await signedIn(c, deps);
-    const [row] = await db.select().from(waiterCalls).where(eq(waiterCalls.id, c.req.param('waiterCallId') ?? ''));
+    const [row] = await db
+      .select()
+      .from(waiterCalls)
+      .where(eq(waiterCalls.id, c.req.param('waiterCallId') ?? ''));
     if (!row) throw new Problem(404, 'not_found', 'That call has finished.');
     roleAt(who, row.venueId, ROLES.markPaid);
     const input = updateBody.safeParse(await c.req.json().catch(() => null));
@@ -139,7 +164,8 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
       .set({
         status: next.status,
         staffFirstName: next.staffFirstName ?? null,
-        staffMembershipId: next.status !== row.status ? (membership?.id ?? null) : row.staffMembershipId,
+        staffMembershipId:
+          next.status !== row.status ? (membership?.id ?? null) : row.staffMembershipId,
         reply: next.reply ?? null,
         acknowledgedAt: at(next.acknowledgedAt),
         resolvedAt: at(next.resolvedAt),
@@ -149,6 +175,7 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
       .where(and(eq(waiterCalls.id, row.id), eq(waiterCalls.status, row.status)))
       .returning();
     if (!saved) throw new Problem(409, 'illegal_move', 'Someone else just answered this call.');
+    deps.nudge?.(row.venueId, ['waiterCalls', 'notifications']);
     return c.json(callFromRow(saved));
   });
 
