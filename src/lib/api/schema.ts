@@ -3458,8 +3458,19 @@ export interface components {
             slug: components["schemas"]["Slug"];
             /** @example Osu, Accra */
             area: string;
+            /** @example Oxford Street, opposite Koala */
+            street?: string;
+            description?: string;
             firstName?: string;
             phone?: components["schemas"]["GhanaPhone"];
+            category?: components["schemas"]["BusinessCategory"];
+            cuisines?: string[];
+            accent?: components["schemas"]["HexColor"];
+            /** @enum {string} */
+            hoursPreset?: "all_day" | "lunch_dinner" | "morning_cafe" | "late_night";
+            orderChannels?: ("qr_tables" | "counter" | "online" | "delivery_apps")[];
+            /** @description Number of starter QR tables (1..N) to create on signup; 0 for takeaway or delivery-only kitchens. */
+            starterTables?: number;
         };
         ShiftCashierSummary: {
             staffId: string;

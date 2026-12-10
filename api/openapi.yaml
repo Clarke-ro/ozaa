@@ -4594,8 +4594,30 @@ components:
         venueName: { type: string, minLength: 2, maxLength: 80, example: Osu Grill House }
         slug: { $ref: '#/components/schemas/Slug' }
         area: { type: string, minLength: 2, maxLength: 120, example: 'Osu, Accra' }
+        street: { type: string, maxLength: 160, example: 'Oxford Street, opposite Koala' }
+        description: { type: string, maxLength: 300 }
         firstName: { type: string, minLength: 1, maxLength: 40 }
         phone: { $ref: '#/components/schemas/GhanaPhone' }
+        category: { $ref: '#/components/schemas/BusinessCategory' }
+        cuisines:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 30 }
+        accent: { $ref: '#/components/schemas/HexColor' }
+        hoursPreset:
+          type: string
+          enum: [all_day, lunch_dinner, morning_cafe, late_night]
+        orderChannels:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum: [qr_tables, counter, online, delivery_apps]
+        starterTables:
+          type: integer
+          minimum: 0
+          maximum: 40
+          description: Number of starter QR tables (1..N) to create on signup; 0 for takeaway or delivery-only kitchens.
 
     ShiftCashierSummary:
       type: object
