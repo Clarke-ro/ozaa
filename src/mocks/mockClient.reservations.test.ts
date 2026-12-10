@@ -125,3 +125,12 @@ test('kitchen staff may not see bookings', async () => {
   const { api, id } = await mama('+233240000003');
   await expect(api.ownerListReservations(id, today())).rejects.toMatchObject({ status: 403 });
 });
+
+test('late-evening UTC runs keep Kojo Asante and today sample bookings on today', async () => {
+  const lateNight = Date.parse('2026-12-10T22:30:00Z');
+  const { api } = await signedInMock(lateNight);
+  const { id } = await api.getVenue('mamas-kitchen');
+  const { items } = await api.ownerListReservations(id, venueDay(lateNight, TZ));
+  expect(items.map((r) => r.name)).toContain('Efua Owusu');
+  expect(items.map((r) => r.name)).toContain('Kojo Asante');
+});
