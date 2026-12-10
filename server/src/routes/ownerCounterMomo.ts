@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { payments as paymentRows, venues } from '../db/schema.ts';
+import { orders, payments as paymentRows, venues } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import type { Log } from '../log.ts';
 import { orderById } from '../orders/orderStore.ts';
@@ -21,12 +21,21 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
   const app = new Hono();
   const { db } = deps;
 
+  async function creditCashier(orderId: string, membershipId: string | undefined) {
+    if (!membershipId) return;
+    await db
+      .update(orders)
+      .set({ paidByMembershipId: membershipId })
+      .where(and(eq(orders.id, orderId), isNull(orders.paidByMembershipId)));
+  }
+
   app.post('/owner/orders/:orderId/momo-prompt', async (c) => {
     const who = await signedIn(c, deps);
     const orderId = c.req.param('orderId');
     const found = await orderById(db, orderId);
     if (!found) throw new Problem(404, 'order_not_found', 'Order not found.');
     roleAt(who, found.row.venueId, ROLES.markPaid);
+    const membership = who.memberships.find((m) => m.venueId === found.row.venueId);
 
     const key = c.req.header('Idempotency-Key');
     if (!key) throw new Problem(400, 'idempotency_key_missing', 'Missing Idempotency-Key.');
@@ -68,6 +77,10 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
       },
       key,
     );
+    if (payment.status === 'succeeded') {
+      await creditCashier(orderId, membership?.id);
+      deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+    }
     // Privacy (Act 843): never log the customer's phone number.
     deps.log({
       event: 'counter_momo_started',
@@ -87,10 +100,12 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
     const found = row ? await orderById(db, row.orderId) : null;
     if (!found) throw new Problem(404, 'payment_not_found', 'Payment not found.');
     roleAt(who, found.row.venueId, ROLES.markPaid);
+    const membership = who.memberships.find((m) => m.venueId === found.row.venueId);
 
     const payment = await deps.payments.get(reference);
     if (!payment) throw new Problem(404, 'payment_not_found', 'Payment not found.');
     if (payment.status === 'succeeded') {
+      await creditCashier(found.order.id, membership?.id);
       deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
     }
     return c.json(payment);

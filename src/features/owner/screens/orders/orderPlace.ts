@@ -7,19 +7,20 @@ import type { PillTone } from '../../kit';
 export const AGE_TONE = { ok: 'neutral', late: 'waiting', very_late: 'error' } as const;
 
 /** The platform an order came from, shown as a tag: null for a table order (its tile says it). */
-export type OrderTag = 'online' | 'chowdeck' | null;
+export type OrderTag = 'online' | 'chowdeck' | 'counter' | null;
 
 /**
- * Where an order goes, in words ("Table 3", "Delivery · Kofi") and as the short code on its tile
- * ("3", "PU"), plus the platform it came from as a tag (Clarke, 30 Nov 2026: a tag is seen where
- * a word in the line is skipped). A Chowdeck tag tells staff whose rider collects it.
+ * Where an order goes, in words ("Table 3", "Delivery · Kofi", "Takeaway") and as the short code
+ * on its tile ("3", "PU", "TA"), plus the platform it came from as a tag (Clarke, 30 Nov 2026: a
+ * tag is seen where a word in the line is skipped). A Chowdeck tag tells staff whose rider
+ * collects it; a Counter tag distinguishes walk-in register orders from Online orders.
  */
 export function orderPlace(
   order: Order,
   t: TFunction,
 ): { where: string; tile: string; channel: OrderTag } {
   const kind = orderChannel(order);
-  const channel: OrderTag = kind === 'table' ? null : kind;
+  const channel: OrderTag = kind === 'table' ? (order.tableCode ? null : 'counter') : kind;
   if (kind === 'chowdeck') {
     return {
       where: order.contact
@@ -71,9 +72,12 @@ export const PAID_TONE: Record<Order['paymentStatus'], PillTone> = {
   refunded: 'neutral',
 };
 
-/** "Paid online", "Paid · Cash" or "Not paid", so staff know whether the money is already in. */
+/** "Paid online", "Paid · Cash" or "Paid · MoMo Prompt", so staff know how the money came in. */
 export function paidLabel(order: Order, t: TFunction): string {
   if (order.paymentStatus === 'paid' && order.paymentMethod) {
+    if (order.paymentMethod === 'online_momo') {
+      return t('ownerOrders.paid.by', { method: t('ownerOrders.method.online_momo') });
+    }
     return order.paymentMethod.startsWith('online')
       ? t('ownerOrders.paid.online')
       : t('ownerOrders.paid.by', { method: t(`ownerOrders.method.${order.paymentMethod}`) });

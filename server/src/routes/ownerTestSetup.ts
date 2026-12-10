@@ -41,7 +41,11 @@ export const as = (clerkUserId: string, phone = '') => ({
 });
 
 export async function ownerSetup(
-  options: { verify?: VerifyOwner | null; connectors?: boolean } = {},
+  options: {
+    verify?: VerifyOwner | null;
+    connectors?: boolean;
+    paystack?: Partial<Paystack>;
+  } = {},
 ) {
   let clock = NOW;
   const db = await testDb();
@@ -65,12 +69,21 @@ export async function ownerSetup(
   }
   // Paystack accepts only the key "sk_test_goodkey12345".
   const client = (secret: string): Paystack => ({
-    chargeMomo: async () => ({ status: 'pay_offline', reference: 'x' }),
-    initializeCheckout: async () => ({
-      authorization_url: 'https://checkout.paystack.com/x',
-      reference: 'x',
-    }),
-    verify: async () => ({ status: 'ongoing', amount: 0, currency: 'GHS' }),
+    chargeMomo: async (input) =>
+      options.paystack?.chargeMomo
+        ? options.paystack.chargeMomo(input)
+        : { status: 'pay_offline', reference: input.reference },
+    initializeCheckout: async (input) =>
+      options.paystack?.initializeCheckout
+        ? options.paystack.initializeCheckout(input)
+        : {
+            authorization_url: 'https://checkout.paystack.com/x',
+            reference: input.reference,
+          },
+    verify: async (ref) =>
+      options.paystack?.verify
+        ? options.paystack.verify(ref)
+        : { status: 'ongoing', amount: 0, currency: 'GHS' },
     checkKey: async () => {
       if (secret !== 'sk_test_goodkey12345') throw new PaystackError('Invalid key', 401);
     },

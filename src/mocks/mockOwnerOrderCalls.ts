@@ -60,9 +60,7 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
         // Works while unpublished, so staff can try the menu before opening.
         const tableCode = body.tableCode ?? null;
         const order = placeOrder(venue, menu, body, tableCode, true, (food) =>
-          body.fulfilment
-            ? linkExtras(venue, body.fulfilment, food, true)
-            : { source: tableCode ? 'table' : 'pickup' },
+          body.fulfilment ? linkExtras(venue, body.fulfilment, food, true) : { source: 'table' },
         );
         const live = world.orders.find((item) => item.order.id === order.id);
         if (live) live.handledBy = handler(staff);

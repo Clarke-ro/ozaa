@@ -28,7 +28,8 @@ concurrency:
 
 jobs:
   e2e-server:
-    runs-on: ubuntu-latest
+    # Pin to Ubuntu 24.04: ubuntu-latest (26.04) dropped font packages Playwright --with-deps expects.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:

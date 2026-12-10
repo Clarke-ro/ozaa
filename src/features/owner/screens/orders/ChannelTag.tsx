@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Bike, Globe } from 'lucide-react-native';
+import { Bike, Globe, Store } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
@@ -11,14 +11,14 @@ import type { OrderTag } from './orderPlace';
 const CHOWDECK_GREEN = '#0B5E43';
 const ON_CHOWDECK = '#FFFFFF';
 
-/** The platform an order came from, as a small tag: Chowdeck (its green) or Online (grey). */
+/** The platform an order came from, as a small tag: Chowdeck (green), Online or Counter (grey). */
 export function ChannelTag({ channel }: { channel: OrderTag }) {
   const { t } = useTranslation();
   const theme = useTheme();
   if (!channel) return null;
   const chowdeck = channel === 'chowdeck';
   const ink = chowdeck ? ON_CHOWDECK : theme.text;
-  const Icon = chowdeck ? Bike : Globe;
+  const Icon = chowdeck ? Bike : channel === 'counter' ? Store : Globe;
   return (
     <View
       accessibilityRole="text"

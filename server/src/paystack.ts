@@ -15,8 +15,15 @@ const envelope = z.object({ status: z.boolean(), message: z.string(), data: z.un
 const chargeData = z.object({
   status: z.string(),
   reference: z.string(),
-  display_text: z.string().optional(),
-  url: z.string().url().optional(),
+  display_text: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? undefined),
+  url: z
+    .string()
+    .url()
+    .nullish()
+    .transform((v) => v ?? undefined),
 });
 const initData = z.object({ authorization_url: z.string().url(), reference: z.string() });
 const txData = z.object({
@@ -73,7 +80,7 @@ export function paystackClient(
       reference: string;
       phone: string;
       provider: 'mtn' | 'vod' | 'atl';
-    }) {
+    }): Promise<{ status: string; reference: string; display_text?: string; url?: string }> {
       const data = await call('/charge', {
         method: 'POST',
         body: {
