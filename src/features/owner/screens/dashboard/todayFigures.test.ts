@@ -17,12 +17,12 @@ const base: OwnerDashboard = {
   alerts: [],
 };
 
-test('sales is the dark card and three small cards follow it', () => {
+test('sales is the hero card and orders, pending, and open tables follow it', () => {
   const { hero, cards } = todayFigures(base);
   expect(hero).toEqual({ key: 'sales', value: 125_000, href: '/owner/sales' });
   expect(cards).toEqual([
     { key: 'ordersToday', value: 14, href: '/owner/orders' },
     { key: 'pending', value: 2, href: '/owner/orders' },
-    { key: 'visitors', value: 40, href: '/owner/insights' },
+    { key: 'openTables', value: 5, href: '/owner/floor' },
   ]);
 });

@@ -1,26 +1,30 @@
 import { StyleSheet, View } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
-import { PressableScale } from '@/ui/PressableScale';
 import { FitText } from '@/ui/FitText';
-import { fontFamily, useTheme } from '@/ui/theme';
+import { PressableScale } from '@/ui/PressableScale';
+import { useTheme } from '@/ui/theme';
 import { cardStyle } from '../../kit/cardStyle';
 
-const c = tokens.owner.controls;
-const t = tokens.owner.type;
-
 /**
- * One small white stat card on Today. Wide screens follow the canvas: what it counts on top, the
- * big number under it. Phones (`compact`) put the number first and the label under it in grey,
- * in a short tile, so the three sit in one tidy band (Clarke's reference, 2026-11-14).
+ * One clean white KPI card on Today. Wide screens show the muted label (with an optional crisp
+ * icon or live status dot) above the tabular number; phones stack the number cleanly over the
+ * short label so all three fit comfortably in one balanced row.
  */
 export function StatCard({
   label,
   value,
+  icon: Icon,
+  liveDot,
   onPress,
   compact,
 }: {
   label: string;
   value: string;
+  /** Subtle category icon on wide screens. */
+  icon?: LucideIcon;
+  /** Shows a small brand-orange live dot when an operational queue has waiting items. */
+  liveDot?: boolean;
   /** Missing when this person may not open the page behind the number. */
   onPress?: () => void;
   compact?: boolean;
@@ -28,16 +32,24 @@ export function StatCard({
   const theme = useTheme();
   const body = compact ? (
     <>
-      <FitText style={styles.small}>{value}</FitText>
+      <View style={styles.phoneTop}>
+        <FitText style={[styles.small, { fontFamily: theme.fonts.strong }]}>{value}</FitText>
+        {liveDot ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
+      </View>
       <FitText style={[styles.smallLabel, { color: theme.muted }]}>{label}</FitText>
     </>
   ) : (
     <>
-      {/* Same height as the dark card's top line, so the numbers line up across the row. */}
       <View style={styles.top}>
-        <FitText style={[styles.label, { color: theme.muted }]}>{label}</FitText>
+        <View style={styles.labelGroup}>
+          {liveDot ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
+          <FitText style={[styles.label, { color: theme.muted, fontFamily: theme.fonts.strong }]}>
+            {label}
+          </FitText>
+        </View>
+        {Icon ? <Icon size={16} color={theme.meta} strokeWidth={1.9} /> : null}
       </View>
-      <FitText style={styles.value}>{value}</FitText>
+      <FitText style={[styles.value, { fontFamily: theme.fonts.strong }]}>{value}</FitText>
     </>
   );
   const spoken = `${label} ${value}`;
@@ -66,31 +78,51 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     minWidth: 0,
-    minHeight: c.statMinHeight,
-    paddingVertical: c.statPadding,
-    paddingHorizontal: c.cardPadding,
-    gap: c.statGap,
+    minHeight: 112,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    gap: 10,
+    justifyContent: 'center',
   },
   compact: {
     minHeight: 0,
     paddingVertical: 14,
-    paddingHorizontal: 10,
-    gap: 2,
+    paddingHorizontal: 12,
+    gap: 4,
   },
-  top: { minHeight: 30, justifyContent: 'center' },
-  label: { fontSize: t.body.size, lineHeight: 20, fontFamily: fontFamily.strong },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: tokens.space[2],
+    minHeight: 20,
+  },
+  labelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  phoneTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  label: { fontSize: 13, lineHeight: 18 },
   value: {
-    fontSize: t.hero.size,
-    lineHeight: t.hero.line,
-    fontFamily: fontFamily.strong,
+    fontSize: 28,
+    lineHeight: 34,
     fontVariant: ['tabular-nums'],
-    // Big numbers are tracked in a little, as large type is on iOS.
     letterSpacing: -0.5,
   },
   small: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontFamily: fontFamily.strong,
+    fontSize: 24,
+    lineHeight: 30,
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.4,
   },

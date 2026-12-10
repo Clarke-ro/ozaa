@@ -1,35 +1,48 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import { describeHours } from '@/lib/time';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
+import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { LocationSwitcher } from '../../chrome/LocationSwitcher';
 import { useOwnerLayout } from '../../chrome/layout';
+import { canOpen } from '../../chrome/nav';
 import { DeskWait, OwnerPage, SkeletonBlock } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
+import { useOwnerPollMs } from '../../data/liveState';
+import { HeaderAdd } from '../../kit';
+import { ChannelsCard } from './ChannelsCard';
 import { dayPart } from './greeting';
+import { HighlightsRow } from './HighlightsRow';
+import { NeedsYou } from './NeedsYou';
 import { QuickActions } from './QuickActions';
 import { SetupList } from './SetupList';
-import { NeedsYou } from './NeedsYou';
 import { StatsRow } from './StatsRow';
-import { useOwnerPollMs } from '../../data/liveState';
 
 const SKELETON = tokens.space[16] + tokens.space[12];
 
 /**
- * Today, laid out like a home dashboard in one centred column: a greeting, the stats row (the
- * day's main number in a dark card and three small cards), the setup steps (owners, until done)
- * then what needs someone now (from the notification feed), the setup steps (owners, until done)
- * and a grid of shortcuts. Every block is a white card on the warm grey page, split by space.
+ * Overview (Today): a calm, scannable command centre in one centred column.
+ * Header: greeting, clickable Open/Closed status chip, and one primary "New order" button.
+ * Body: venue-tinted sales hero + live operational KPIs, grouped Needs you alerts, Guest rating
+ * (stars) + Menu scans (scan icon), Order channels with crisp icons, grouped Setup checklist, and
+ * a slim mobile shortcut bar.
  */
 export function DashboardScreen() {
   // Slower while the live stream is open; see useVenueLive.
   const pollMs = useOwnerPollMs();
+  const theme = useTheme();
   const { t } = useTranslation();
+  const router = useRouter();
   const { wide } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const firstName = useOwnerSession((state) => state.firstName);
+  const role = useOwnerSession((state) => state.role) ?? 'waiter';
+
   const desk = useQuery({
     queryKey: ownerKeys.dashboard(venueId),
     queryFn: () => api.ownerGetDashboard(venueId),
@@ -41,17 +54,53 @@ export function DashboardScreen() {
     queryFn: () => api.ownerGetVenue(venueId),
     enabled: Boolean(venueId),
   });
+
   // Good morning or evening by the venue's clock, not the phone's.
+  const now = new Date();
   const timeZone = venue.data?.hours.timezone;
   const hour = Number(
-    new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).format(
-      new Date(),
-    ),
+    new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).format(now),
   );
   const part = dayPart(hour);
   const title = firstName
     ? t(`ownerDash.greet.${part}`, { name: firstName })
     : t(`ownerDash.greetPlain.${part}`);
+
+  const hoursStatus = venue.data?.hours ? describeHours(venue.data.hours, now) : null;
+  const canEditHours = canOpen(role, '/owner/hours');
+  const canCreateOrder = canOpen(role, '/owner/pos');
+
+  const statusChip = hoursStatus ? (
+    <Pressable
+      accessibilityRole={canEditHours ? 'button' : undefined}
+      accessibilityLabel={hoursStatus.text}
+      disabled={!canEditHours}
+      onPress={() => router.push('/owner/hours' as Href)}
+      style={({ pressed }) => [
+        styles.statusPill,
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.line,
+        },
+        pressed && { backgroundColor: theme.wash },
+      ]}
+    >
+      <View
+        style={[
+          styles.statusDot,
+          { backgroundColor: hoursStatus.open ? theme.success : theme.meta },
+        ]}
+      />
+      <Text
+        variant="caption"
+        style={[styles.statusText, { color: theme.text, fontFamily: theme.fonts.strong }]}
+        numberOfLines={1}
+      >
+        {hoursStatus.open ? t('ownerDash.status.open') : t('ownerDash.status.closed')}
+      </Text>
+    </Pressable>
+  ) : undefined;
+
   const d = desk.data;
 
   return (
@@ -62,6 +111,15 @@ export function DashboardScreen() {
       // Phones: the location sits at the top, in the bar. Wide screens have it in the sidebar.
       barStart={<LocationSwitcher variant="chip" />}
       switcher
+      tools={wide ? statusChip : undefined}
+      action={
+        canCreateOrder ? (
+          <HeaderAdd
+            label={t('ownerDash.newOrder')}
+            onPress={() => router.push('/owner/pos' as Href)}
+          />
+        ) : undefined
+      }
     >
       <DeskWait
         loading={desk.isPending}
@@ -76,8 +134,11 @@ export function DashboardScreen() {
       >
         {d ? (
           <View style={wide ? styles.stack : styles.stackPhone}>
+            {!wide && statusChip ? <View style={styles.phoneStatus}>{statusChip}</View> : null}
             <StatsRow dashboard={d} />
             <NeedsYou />
+            <HighlightsRow dashboard={d} />
+            <ChannelsCard venueId={venueId} />
             <SetupList />
             <QuickActions />
           </View>
@@ -88,7 +149,22 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  // The canvas puts 56 px between Today's sections; phones use 32 so more fits on one screen.
-  stack: { gap: tokens.owner.controls.todayGap },
-  stackPhone: { gap: tokens.space[8] },
+  stack: { gap: tokens.space[8] },
+  stackPhone: { gap: tokens.space[6] },
+  phoneStatus: { alignSelf: 'flex-start', marginBottom: -8 },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: tokens.radius.full,
+    borderWidth: 1,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusText: { fontSize: 13, lineHeight: 18 },
 });

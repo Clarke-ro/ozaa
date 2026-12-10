@@ -350,8 +350,42 @@
     },
     "stats": {
       "ordersToday": "Orders today",
-      "pending": "Pending orders",
+      "pending": "In kitchen",
+      "openTables": "Open tables",
       "visitors": "Visitors today"
+    },
+    "newOrder": "New order",
+    "vsYesterday": "vs yesterday",
+    "seeAll": "See all",
+    "status": {
+      "open": "Open now",
+      "closed": "Closed"
+    },
+    "highlights": {
+      "rating": "Guest rating",
+      "noRatings": "No ratings yet",
+      "scans": "Menu scans",
+      "today": "Today"
+    },
+    "channels": {
+      "title": "Order channels",
+      "manage": "Manage",
+      "names": {
+        "table": "Table QR",
+        "counter": "Counter POS",
+        "online": "Online menu",
+        "chowdeck": "Chowdeck"
+      },
+      "status": {
+        "live": "Live",
+        "ready": "Ready",
+        "off": "Off",
+        "synced": "Synced",
+        "pending": "Syncing",
+        "dirty": "Out of date",
+        "failed": "Needs check",
+        "notConnected": "Not connected"
+      }
     }
   },
   "ownerTables": {
