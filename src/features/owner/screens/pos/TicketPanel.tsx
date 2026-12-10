@@ -18,9 +18,9 @@ import { OrderLine } from './OrderLine';
 import { OrderWhere } from './OrderWhere';
 
 /**
- * The counter order (Register v2): takeaway or a table (with Open tab indicator), each dish with
- * − and +, an optional promo code pill with live discount, and two ways to finish: Send to
- * kitchen (they pay later) or Charge (the one filled button).
+ * The counter ticket panel: always anchored on tablets/desktops so dish tiles stay in place.
+ * Order note and promo code stay collapsed behind crisp 8 px toggle buttons until tapped, keeping
+ * the dish list airy and easy to scan during rush hours.
  */
 export function TicketPanel({
   venueId,
@@ -64,6 +64,7 @@ export function TicketPanel({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const [noteOpen, setNoteOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [draftCode, setDraftCode] = useState('');
   const netPesewas = check.ok ? promoPreview.totalPesewas : null;
@@ -74,6 +75,7 @@ export function TicketPanel({
       : null;
   const count = lineCount(lines);
   const empty = lines.length === 0;
+  const showNoteField = noteOpen || note.length > 0;
 
   const applyCode = () => {
     const clean = normalizePromoCode(draftCode);
@@ -92,25 +94,31 @@ export function TicketPanel({
               {t('ownerPos.order')}
             </Text>
           ) : null}
-          <Text variant="caption" style={{ color: theme.muted }}>
+          <Text variant="caption" style={[styles.itemCount, { color: theme.muted }]}>
             {t('ownerPos.itemCount', { count })}
           </Text>
         </View>
         {!empty ? (
           <PressableScale
             accessibilityRole="button"
+            accessibilityLabel={t('ownerPos.clear')}
             onPress={() => {
               onLines([]);
+              onNote('');
               onPromoCode(null);
+              setNoteOpen(false);
+              setPromoOpen(false);
             }}
             hitSlop={tokens.space[2]}
+            style={styles.clearBtn}
           >
-            <Text variant="body" style={{ color: theme.muted }}>
+            <Text variant="caption" style={{ color: theme.muted, fontFamily: theme.fonts.strong }}>
               {t('ownerPos.clear')}
             </Text>
           </PressableScale>
         ) : null}
       </View>
+
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
         <OrderWhere venueId={venueId} tableCode={tableCode} currency={currency} onTable={onTable} />
         {empty ? (
@@ -135,18 +143,61 @@ export function TicketPanel({
             />
           ))
         )}
+
         {!empty ? (
-          <Field
-            icon={StickyNote}
-            label={t('ownerPos.note')}
-            value={note}
-            onChangeText={onNote}
-            placeholder={t('ownerPos.notePlaceholder')}
-            maxLength={200}
-          />
-        ) : null}
-        {!empty ? (
-          <View style={styles.promoBlock}>
+          <View style={styles.extras}>
+            <View style={styles.triggerRow}>
+              {!showNoteField ? (
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ownerPos.addNote')}
+                  onPress={() => setNoteOpen(true)}
+                  style={[
+                    styles.triggerBtn,
+                    { borderColor: theme.line, backgroundColor: theme.surface },
+                  ]}
+                >
+                  <StickyNote size={14} color={theme.muted} strokeWidth={2} />
+                  <Text
+                    variant="caption"
+                    style={{ color: theme.muted, fontFamily: theme.fonts.strong }}
+                  >
+                    {t('ownerPos.addNote')}
+                  </Text>
+                </PressableScale>
+              ) : null}
+              {!promoCode && !promoOpen ? (
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ownerPos.addPromo')}
+                  onPress={() => setPromoOpen(true)}
+                  style={[
+                    styles.triggerBtn,
+                    { borderColor: theme.line, backgroundColor: theme.surface },
+                  ]}
+                >
+                  <Tag size={14} color={theme.muted} strokeWidth={2} />
+                  <Text
+                    variant="caption"
+                    style={{ color: theme.muted, fontFamily: theme.fonts.strong }}
+                  >
+                    {t('ownerPos.addPromo')}
+                  </Text>
+                </PressableScale>
+              ) : null}
+            </View>
+
+            {showNoteField ? (
+              <Field
+                icon={StickyNote}
+                label={t('ownerPos.note')}
+                value={note}
+                onChangeText={onNote}
+                placeholder={t('ownerPos.notePlaceholder')}
+                maxLength={200}
+              />
+            ) : null}
+
             {promoCode ? (
               <Pressable
                 accessibilityRole="button"
@@ -154,7 +205,10 @@ export function TicketPanel({
                 onPress={() => onPromoCode(null)}
                 style={[styles.promoPill, { backgroundColor: theme.wash }]}
               >
-                <Text variant="caption" style={{ fontWeight: '600', color: theme.text }}>
+                <Text
+                  variant="caption"
+                  style={{ fontFamily: theme.fonts.strong, color: theme.text }}
+                >
                   {discount ? `${promoCode} · −${discount}` : promoCode}
                 </Text>
                 <X size={14} color={theme.muted} strokeWidth={2} />
@@ -193,24 +247,13 @@ export function TicketPanel({
                     },
                   ]}
                 >
-                  <Text variant="caption" style={{ fontWeight: '600' }}>
+                  <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
                     {t('ownerPos.applyPromo')}
                   </Text>
                 </Pressable>
               </View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerPos.addPromo')}
-                onPress={() => setPromoOpen(true)}
-                style={styles.promoTrigger}
-              >
-                <Tag size={14} color={theme.muted} strokeWidth={2} />
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {t('ownerPos.addPromo')}
-                </Text>
-              </Pressable>
-            )}
+            ) : null}
+
             {promoPreview.invalidCode ? (
               <Text variant="caption" style={{ color: theme.error }}>
                 {t('ownerPos.promoInvalid')}
@@ -219,20 +262,23 @@ export function TicketPanel({
           </View>
         ) : null}
       </ScrollView>
+
       <View style={[styles.foot, { borderTopColor: theme.line }]}>
         {discount ? (
           <View style={styles.discountRow}>
             <Text variant="body" style={{ color: theme.muted }}>
               {t('ownerPos.discount')}
             </Text>
-            <Text variant="body" style={{ color: theme.muted }}>
+            <Text variant="body" style={[styles.num, { color: theme.muted }]}>
               −{discount}
             </Text>
           </View>
         ) : null}
         <View style={styles.total}>
           <Text variant="title">{t('ownerPos.total')}</Text>
-          <Text variant="title">{total ?? formatMoney(pesewas(0), currency)}</Text>
+          <Text variant="title" style={styles.num}>
+            {total ?? formatMoney(pesewas(0), currency)}
+          </Text>
         </View>
         <Text variant="caption" style={{ color: theme.meta }}>
           {t('ownerPos.estimate')}
@@ -260,61 +306,67 @@ export function TicketPanel({
 }
 
 const styles = StyleSheet.create({
-  // Sized to the order on wide screens (the aside has a max height), filling the phone's sheet.
-  panel: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
+  panel: { flexGrow: 1, flexShrink: 1, minHeight: 0, justifyContent: 'space-between' },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: tokens.space[5],
-    paddingTop: tokens.space[5],
+    paddingTop: tokens.space[4],
     paddingBottom: tokens.space[3],
   },
   titleCol: { gap: 2 },
+  itemCount: { fontVariant: ['tabular-nums'] },
+  clearBtn: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 4 },
   flex: { flex: 1 },
-  scroll: { flexGrow: 0, flexShrink: 1 },
+  scroll: { flexGrow: 1, flexShrink: 1 },
   body: {
     paddingHorizontal: tokens.space[5],
     paddingBottom: tokens.space[4],
     gap: tokens.space[3],
   },
-  empty: { paddingVertical: tokens.space[8], textAlign: 'center' },
-  promoBlock: { gap: 6 },
-  promoTrigger: {
+  empty: { paddingVertical: tokens.space[10], textAlign: 'center' },
+  extras: { gap: tokens.space[2] },
+  triggerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
+  triggerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
-    alignSelf: 'flex-start',
+    minHeight: 34,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
+    borderCurve: 'continuous',
   },
   promoPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 40,
+    minHeight: 36,
     paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
+    borderRadius: tokens.owner.controls.radius,
     alignSelf: 'flex-start',
   },
   promoRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   promoInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 40,
     borderWidth: 1,
-    borderRadius: tokens.radius.sm,
+    borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[3],
     fontSize: 14,
   },
   promoApply: {
-    minHeight: 44,
+    minHeight: 40,
     paddingHorizontal: tokens.space[3],
     borderWidth: 1,
-    borderRadius: tokens.radius.sm,
+    borderRadius: tokens.owner.controls.radius,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  foot: { padding: tokens.space[5], gap: tokens.space[2], borderTopWidth: 1 },
+  foot: { padding: tokens.space[4], gap: tokens.space[2], borderTopWidth: 1 },
   discountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { flexDirection: 'row', justifyContent: 'space-between' },
+  total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  num: { fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: tokens.space[2], marginTop: tokens.space[1] },
 });
