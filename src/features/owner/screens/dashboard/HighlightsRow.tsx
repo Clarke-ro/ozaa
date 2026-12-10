@@ -12,11 +12,14 @@ import { useTheme } from '@/ui/theme';
 import { canOpen } from '../../chrome/nav';
 import { cardStyle } from '../../kit/cardStyle';
 
+const c = tokens.owner.controls;
+const tScale = tokens.owner.type;
 const STARS = [1, 2, 3, 4, 5] as const;
 
 /**
- * Quiet two-card summary strip on Overview: Guest rating (with crisp gold star icons) beside
- * Menu scans (with a scan icon tile). Both read straight from OwnerDashboard with no extra call.
+ * Two-card summary band matching the top KPI row's scale and clean neutral icon language:
+ * Guest rating (bold score + 5 gold stars) beside Menu scans (bold count + scan icon).
+ * Both read straight from OwnerDashboard with no extra request.
  */
 export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const theme = useTheme();
@@ -44,6 +47,7 @@ export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
         label={t('ownerDash.highlights.rating')}
         caption={ratingCaption}
         accessibilityLabel={`${t('ownerDash.highlights.rating')} ${ratingScore}, ${ratingCaption}`}
+        icon={<Star size={16} color={theme.muted} strokeWidth={1.9} />}
         onPress={openReviews}
       >
         <View style={styles.ratingValueRow}>
@@ -56,7 +60,7 @@ export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
               return (
                 <Star
                   key={n}
-                  size={15}
+                  size={18}
                   color={on ? STAR_GOLD : theme.line}
                   fill={on ? STAR_GOLD : 'transparent'}
                   strokeWidth={2}
@@ -71,11 +75,7 @@ export function HighlightsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
         label={t('ownerDash.highlights.scans')}
         caption={t('ownerDash.highlights.today')}
         accessibilityLabel={`${t('ownerDash.highlights.scans')} ${d.visitorsToday}, ${t('ownerDash.highlights.today')}`}
-        icon={
-          <View style={[styles.iconTile, { backgroundColor: theme.wash }]}>
-            <ScanLine size={16} color={theme.text} strokeWidth={2} />
-          </View>
-        }
+        icon={<ScanLine size={16} color={theme.muted} strokeWidth={1.9} />}
         onPress={openInsights}
       >
         <Text style={[styles.value, { color: theme.text, fontFamily: theme.fonts.strong }]}>
@@ -96,7 +96,7 @@ function HighlightCard({
 }: {
   label: string;
   caption: string;
-  icon?: React.ReactNode;
+  icon: React.ReactNode;
   accessibilityLabel: string;
   onPress?: () => void;
   children: React.ReactNode;
@@ -108,14 +108,13 @@ function HighlightCard({
         <View style={styles.headLeft}>
           {icon}
           <Text
-            variant="caption"
             style={[styles.label, { color: theme.muted, fontFamily: theme.fonts.strong }]}
             numberOfLines={1}
           >
             {label}
           </Text>
         </View>
-        {onPress ? <ChevronRight size={16} color={theme.meta} strokeWidth={2} /> : null}
+        {onPress ? <ChevronRight size={18} color={theme.meta} strokeWidth={2} /> : null}
       </View>
       {children}
       <Text variant="caption" style={[styles.caption, { color: theme.meta }]} numberOfLines={1}>
@@ -147,52 +146,47 @@ function HighlightCard({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: tokens.owner.controls.listGap,
+    gap: c.listGap,
   },
   card: {
     flex: 1,
     minWidth: 0,
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    gap: 8,
+    minHeight: c.statMinHeight,
+    paddingVertical: c.statPadding,
+    paddingHorizontal: c.cardPadding,
+    gap: c.statGap,
+    justifyContent: 'space-between',
   },
   top: {
+    minHeight: 30,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: tokens.space[2],
-    minHeight: 28,
   },
   headLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
     flexShrink: 1,
   },
-  iconTile: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: tScale.body.size, lineHeight: 20 },
   ratingValueRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
   },
   stars: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 3,
   },
   value: {
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: tScale.hero.size,
+    lineHeight: tScale.hero.line,
     fontVariant: ['tabular-nums'],
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
-  caption: { fontSize: 12, lineHeight: 16 },
+  caption: { fontSize: 13, lineHeight: 18 },
 });
