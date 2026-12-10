@@ -45,6 +45,14 @@ export function mockOwnerAuth(ctx: MockContext): OwnerAuth {
       world.access.set(token, { phone, purpose: 'owner_login' });
       pendingPhone = null;
     },
+    async signInWithTicket(ticket) {
+      await gate();
+      const phone = ticket.replace(/^mock_ticket_/, '');
+      if (!isGhanaPhone(phone)) throw new ApiError(401, 'pin_refused', 'That PIN didn’t work.');
+      if (token) world.access.delete(token);
+      token = `acc_owner_login_${phone}`;
+      world.access.set(token, { phone, purpose: 'owner_login' });
+    },
     async getToken() {
       return token && world.access.has(token) ? token : null;
     },

@@ -193,6 +193,14 @@ export type ApiClient = {
   ownerSignOutStaff(venueId: string, staffId: string): Promise<void>;
   /** Clears their PIN; they sign in with an SMS code next time and set a new one. */
   ownerResetStaffPin(venueId: string, staffId: string): Promise<void>;
+  /** Sets this staff member's 4-digit counter PIN bound to one device. */
+  setStaffPin(body: { pin: string; deviceId: string }): Promise<void>;
+  /** Quick counter sign-in with a 4-digit PIN on a device that already signed in by code. */
+  loginWithPin(body: {
+    phone: string;
+    pin: string;
+    deviceId: string;
+  }): Promise<{ signInToken: string }>;
   ownerListCategories(venueId: string): Promise<{ items: MenuCategory[] }>;
   ownerCreateCategory(venueId: string, body: MenuCategoryInput): Promise<MenuCategory>;
   ownerUpdateCategory(

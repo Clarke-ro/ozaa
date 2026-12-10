@@ -153,6 +153,23 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
       member.hasPin = false;
     },
+    async setStaffPin(body) {
+      await gate();
+      if (!/^[0-9]{4}$/.test(body.pin)) throw new ApiError(400, 'validation', 'Use 4 digits.');
+      const current = world.staff.find((s) => s.onShift);
+      if (current) current.hasPin = true;
+    },
+    async loginWithPin(body) {
+      await gate();
+      if (!/^[0-9]{4}$/.test(body.pin) || body.pin === '0000') {
+        throw new ApiError(
+          401,
+          'pin_refused',
+          'That PIN didn’t work. Sign in with a code instead.',
+        );
+      }
+      return { signInToken: `mock_ticket_${body.phone}` };
+    },
     async ownerRevokeStaff(venueId, staffId) {
       await gate();
       world.staff = world.staff.filter((s) => s.id !== staffId);

@@ -28,7 +28,18 @@ type NewPhone = {
 export type ClerkLike = {
   loaded: boolean;
   client:
-    { signIn: { create: (params: { identifier: string }) => Promise<SignInAttempt> } } | undefined;
+    | {
+        signIn: {
+          create: (params: {
+            identifier?: string;
+            strategy?: 'ticket';
+            ticket?: string;
+          }) => Promise<
+            SignInAttempt & { status?: string | null; createdSessionId?: string | null }
+          >;
+        };
+      }
+    | undefined;
   session:
     { getToken: (options?: { skipCache?: boolean }) => Promise<string | null> } | null | undefined;
   user:
@@ -121,6 +132,14 @@ export function clerkOwnerAuth(
         if (result.status !== 'complete' || !result.createdSessionId) throw badCode();
         await clerk.setActive({ session: result.createdSessionId });
         attempt = null;
+      }),
+    signInWithTicket: (ticket) =>
+      run(async (clerk) => {
+        if (!clerk.client) throw new ApiError(503, 'auth_unavailable', 'Sign-in is not ready');
+        if (clerk.session) await clerk.signOut();
+        const result = await clerk.client.signIn.create({ strategy: 'ticket', ticket });
+        if (result.status !== 'complete' || !result.createdSessionId) throw badCode();
+        await clerk.setActive({ session: result.createdSessionId });
       }),
     getToken: (options) =>
       run(async (clerk) => (await clerk.session?.getToken({ skipCache: options?.fresh })) ?? null),

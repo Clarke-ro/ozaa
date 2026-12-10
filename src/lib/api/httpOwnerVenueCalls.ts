@@ -87,6 +87,18 @@ export function httpOwnerVenueCalls({ client, headers, ok }: HttpContext) {
       });
       if (!result.response.ok) throw problem(result.error, result.response.status);
     },
+    async setStaffPin(body) {
+      const result = await client.PUT('/auth/pin', {
+        body,
+        headers: headers('access'),
+      });
+      if (!result.response.ok) throw problem(result.error, result.response.status);
+    },
+    async loginWithPin(body) {
+      const result = await client.POST('/auth/pin/login', { body });
+      if (!result.response.ok || !result.data) throw problem(result.error, result.response.status);
+      return result.data;
+    },
     async ownerRevokeStaff(venueId, staffId) {
       const result = await client.DELETE('/owner/venues/{venueId}/staff/{staffId}', {
         params: { path: { venueId, staffId } },
