@@ -96,15 +96,17 @@ export async function publicVenue(db: Db, row: VenueRow, now: number): Promise<V
     reservations: _reservations,
     ...profile
   } = row.profile as VenueProfile;
-  const pay = await paymentSettingsOf(db, row.id);
-  const [loyalty] = await db
-    .select({ programme: loyaltyPrograms.programme })
-    .from(loyaltyPrograms)
-    .where(eq(loyaltyPrograms.venueId, row.id));
-  const [stars] = await db
-    .select({ average: avg(writtenReviews.stars), count: count() })
-    .from(writtenReviews)
-    .where(eq(writtenReviews.venueId, row.id));
+  const [pay, [loyalty], [stars]] = await Promise.all([
+    paymentSettingsOf(db, row.id),
+    db
+      .select({ programme: loyaltyPrograms.programme })
+      .from(loyaltyPrograms)
+      .where(eq(loyaltyPrograms.venueId, row.id)),
+    db
+      .select({ average: avg(writtenReviews.stars), count: count() })
+      .from(writtenReviews)
+      .where(eq(writtenReviews.venueId, row.id)),
+  ]);
   return {
     ...profile,
     id: row.id,
@@ -209,22 +211,31 @@ export async function libraryOf(db: Db, venueId: string): Promise<ModifierGroup[
  * Each dish's modifierGroups already holds its library groups, so orders are priced from the
  * same add-ons the guest saw (shared/addOns.ts).
  */
-export async function menuOf(db: Db, venueId: string, now = Date.now()): Promise<Menu> {
-  const library = await libraryOf(db, venueId);
-  const categories = await db
-    .select()
-    .from(menuCategories)
-    .where(eq(menuCategories.venueId, venueId))
-    .orderBy(asc(menuCategories.position));
-  const items = await db
-    .select()
-    .from(menuItems)
-    .where(and(eq(menuItems.venueId, venueId), isNull(menuItems.deletedAt)));
-  const outOfStock = await soldOutByStock(db, venueId);
-  const [version] = await db
-    .select({ at: venues.menuUpdatedAt })
-    .from(venues)
-    .where(eq(venues.id, venueId));
+export async function menuOf(
+  db: Db,
+  venueId: string,
+  now = Date.now(),
+  options: { includeMostOrdered?: boolean } = {},
+): Promise<Menu> {
+  const [library, categories, items, outOfStock, [version]] = await Promise.all([
+    libraryOf(db, venueId),
+    db
+      .select()
+      .from(menuCategories)
+      .where(eq(menuCategories.venueId, venueId))
+      .orderBy(asc(menuCategories.position)),
+    db
+      .select()
+      .from(menuItems)
+      .where(and(eq(menuItems.venueId, venueId), isNull(menuItems.deletedAt))),
+    soldOutByStock(db, venueId),
+    db.select({ at: venues.menuUpdatedAt }).from(venues).where(eq(venues.id, venueId)),
+  ]);
+  // Order pricing does not use the "Most ordered" row, so skipping it avoids a 30-day join on every order.
+  const mostOrderedIds =
+    options.includeMostOrdered === false
+      ? []
+      : await mostOrderedOf(db, venueId, categories, items, now);
   return {
     venueId,
     updatedAt: (version?.at ?? new Date(now)).toISOString(),
@@ -242,7 +253,7 @@ export async function menuOf(db: Db, venueId: string, now = Date.now()): Promise
       return outOfStock.has(dish.id) ? { ...dish, available: false } : dish;
     }),
     modifierGroups: library,
-    mostOrderedIds: await mostOrderedOf(db, venueId, categories, items, now),
+    mostOrderedIds,
   };
 }
 
