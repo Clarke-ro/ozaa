@@ -1,75 +1,107 @@
 import { StyleSheet, View } from 'react-native';
-import { PressableScale } from '@/ui/PressableScale';
 import { ChevronRight } from 'lucide-react-native';
-import { HERO_SURFACE } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
+import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
-import { fontFamily } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
+import { ToneTag } from '../../kit';
 
 const c = tokens.owner.controls;
 
+export type SalesDelta = {
+  percent: number;
+  tone: 'up' | 'down';
+};
+
 /**
- * The day's main number on a charcoal card with white text, the first thing on Today ("Sales
- * today GH₵1,250"; Clarke, 2026-11-23). Charcoal, not the #111111 text black, so it reads as a
- * soft dark surface. White on it is about 14:1. In dark mode it is lighter than the other cards
- * (#1A1A1D), so it still stands out without an edge.
- * A small pill opens the page behind the number when this person may.
+ * Today's primary sales card in the venue's own warm accent tint (soft apricot in light mode,
+ * deep warm tint in dark mode, automatically adapting to any restaurant's chosen brand colour).
+ * Keeps contrast crisp without the stark black slab, and carries a sharp 6 px delta badge when
+ * yesterday's comparison is available.
  */
 export function HeroCard({
   label,
   value,
-  note,
+  delta,
+  caption,
   link,
   onPress,
   compact,
 }: {
   label: string;
   value: string;
-  /** One sentence under the number, e.g. "You made GH₵2,480 today, 12% more than yesterday." */
-  note?: string;
+  /** Optional % change vs yesterday; omitted when there is no comparison. */
+  delta?: SalesDelta;
+  /** Short comparison label under the amount (e.g. "vs yesterday"), shown on wide screens. */
+  caption?: string;
   link: string;
-  /** Missing when this person may not open the page behind the number. */
+  /** Missing when this person may not open Sales. */
   onPress?: () => void;
-  /** Phones: no 136 px minimum and tighter padding, so the card is only as tall as its words. */
   compact?: boolean;
 }) {
-  const bg = HERO_SURFACE;
-  const ink = tokens.color.white.hex;
+  const theme = useTheme();
+  const deltaText = delta
+    ? `${delta.tone === 'up' ? '+' : '-'}${Math.round(delta.percent)}%`
+    : null;
 
   return (
-    <View style={[styles.card, compact && styles.compact, { backgroundColor: bg }]}>
+    <View style={[styles.card, compact && styles.compact, { backgroundColor: theme.tint }]}>
+      {/* Subtle 1 px tinted frame derived from the venue accent so no hex values are hardcoded. */}
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, styles.frame, { borderColor: theme.ink }]}
+      />
       <View style={styles.top}>
-        <Text variant="body-strong" style={{ color: ink }} numberOfLines={1}>
-          {label}
-        </Text>
+        <View style={styles.labelRow}>
+          <Text
+            variant="caption"
+            style={[styles.label, { color: theme.badgeInk, fontFamily: theme.fonts.strong }]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+          {delta && deltaText ? (
+            <ToneTag label={deltaText} tone={delta.tone === 'up' ? 'success' : 'alert'} />
+          ) : null}
+        </View>
         {onPress ? (
           <PressableScale
             accessibilityRole="link"
             accessibilityLabel={link}
             onPress={onPress}
             hitSlop={tokens.space[2]}
-            style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.link, { opacity: pressed ? 0.65 : 1 }]}
           >
-            {/* A see-through layer of the ink, so the pill reads on the charcoal. */}
-            <View style={[StyleSheet.absoluteFill, styles.pillFill, { backgroundColor: ink }]} />
-            <Text variant="caption" style={{ color: ink, fontFamily: fontFamily.strong }}>
+            <Text
+              variant="caption"
+              style={[styles.linkText, { color: theme.badgeInk, fontFamily: theme.fonts.strong }]}
+            >
               {link}
             </Text>
-            <ChevronRight size={14} color={ink} />
+            <ChevronRight size={14} color={theme.badgeInk} strokeWidth={2.2} />
           </PressableScale>
         ) : null}
       </View>
+
       <Text
-        style={[styles.value, compact && styles.compactValue, { color: ink }]}
+        style={[
+          styles.value,
+          compact && styles.compactValue,
+          { color: theme.text, fontFamily: theme.fonts.strong },
+        ]}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
         {value}
       </Text>
-      {/* Phones skip the sentence: the number and View sales say enough. */}
-      {note && !compact ? (
-        <Text variant="caption" style={[styles.note, { color: ink }]} numberOfLines={2}>
-          {note}
+
+      {caption && !compact ? (
+        <Text
+          variant="caption"
+          style={[styles.caption, { color: theme.badgeInk }]}
+          numberOfLines={1}
+        >
+          {caption}
         </Text>
       ) : null}
     </View>
@@ -78,14 +110,21 @@ export function HeroCard({
 
 const styles = StyleSheet.create({
   card: {
-    // Grows to the row's height next to the small cards; basis stays auto so it never collapses.
     flexGrow: 1,
-    minHeight: c.statMinHeight,
+    minHeight: 112,
     borderRadius: c.cardRadius,
     borderCurve: 'continuous',
-    padding: c.statPadding,
-    gap: c.statGap,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    gap: 8,
+    justifyContent: 'center',
     overflow: 'hidden',
+  },
+  frame: {
+    borderRadius: c.cardRadius,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    opacity: 0.2,
   },
   top: {
     flexDirection: 'row',
@@ -93,23 +132,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: tokens.space[2],
   },
-  pill: {
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[2],
+    flexShrink: 1,
+  },
+  label: { fontSize: 13, lineHeight: 18 },
+  link: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    height: 30,
-    paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.radius.full,
-    overflow: 'hidden',
+    paddingVertical: 2,
   },
-  pillFill: { opacity: 0.16, borderRadius: tokens.radius.full },
+  linkText: { fontSize: 13, lineHeight: 18 },
   value: {
-    fontSize: tokens.owner.type.hero.size,
-    lineHeight: tokens.owner.type.hero.line,
-    fontFamily: fontFamily.strong,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.6,
     fontVariant: ['tabular-nums'],
   },
-  note: { opacity: 0.8 },
-  compact: { minHeight: 0, padding: tokens.space[4], gap: tokens.space[2] },
-  compactValue: { fontSize: 32, lineHeight: 38, letterSpacing: -0.5 },
+  caption: { fontSize: 12, lineHeight: 16, opacity: 0.8 },
+  compact: {
+    minHeight: 0,
+    paddingVertical: tokens.space[4],
+    paddingHorizontal: 18,
+    gap: 6,
+  },
+  compactValue: { fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
 });

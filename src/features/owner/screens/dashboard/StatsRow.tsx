@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Armchair, ChefHat, ReceiptText, type LucideIcon } from 'lucide-react-native';
 import type { OwnerDashboard } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
@@ -10,12 +11,18 @@ import { salesLine } from '../../desk/dashboardModel';
 import { figureText } from './figureText';
 import { HeroCard } from './HeroCard';
 import { StatCard } from './StatCard';
-import { todayFigures, type Figure } from './todayFigures';
+import { todayFigures, type Figure, type FigureKey } from './todayFigures';
+
+const STAT_ICONS: Partial<Record<FigureKey, LucideIcon>> = {
+  ordersToday: ReceiptText,
+  pending: ChefHat,
+  openTables: Armchair,
+};
 
 /**
- * The top of Today: the dark card with the day's main number, then three small cards. Wide
- * screens put all four in one row, the dark card twice as wide; phones give the dark card the
- * full width and put the three small ones in a row under it.
+ * The top KPI band on Overview: the venue-tinted Sales today card, then three live operational
+ * cards (Orders today, In kitchen, Open tables). Wide screens place all four in one balanced row;
+ * phones give Sales today the full column width and put the three operational cards in one row.
  */
 export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const { t } = useTranslation();
@@ -25,24 +32,35 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const { hero, cards } = todayFigures(d);
   const go = (f: Figure) => (canOpen(role, f.href) ? () => router.push(f.href as Href) : undefined);
   const top = figureText(hero, d.currency, t);
-  // Sales carry the brand sentence ("You made GH₵2,480 today, 12% more than yesterday.").
   const line = salesLine(d);
-  const note = t(line.key, { amount: top.value, percent: line.percent ?? 0 });
+  const delta =
+    line.percent !== null && (line.tone === 'up' || line.tone === 'down')
+      ? { percent: line.percent, tone: line.tone }
+      : undefined;
 
   const small = cards.map((f) => {
     const text = figureText(f, d.currency, t);
     return (
-      <StatCard key={f.key} label={text.label} value={text.value} onPress={go(f)} compact={!wide} />
+      <StatCard
+        key={f.key}
+        label={text.label}
+        value={text.value}
+        icon={STAT_ICONS[f.key]}
+        liveDot={f.key === 'pending' && f.value > 0}
+        onPress={go(f)}
+        compact={!wide}
+      />
     );
   });
 
   return (
     <View style={wide ? styles.row : styles.stack}>
-      <View style={wide ? styles.heroWide : styles.heroPhone}>
+      <View style={wide ? styles.heroWide : undefined}>
         <HeroCard
           label={top.label}
           value={top.value}
-          note={note}
+          delta={delta}
+          caption={delta ? t('ownerDash.vsYesterday') : undefined}
           link={t('ownerDash.viewSales')}
           onPress={go(hero)}
           compact={!wide}
@@ -56,11 +74,6 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
 const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.listGap },
   row: { flexDirection: 'row', gap: tokens.owner.controls.listGap },
-  // The dark card takes two parts of the row and the three small cards three, so the dark card
-  // is about twice as wide as one small card.
-  heroWide: { flex: 2 },
-  // Phones only (Clarke, 2026-11-17): about 0.25 cm (10 px) wider than the page column, reaching
-  // 5 px into each side margin.
-  heroPhone: { marginHorizontal: -5 },
+  heroWide: { flex: 1.85 },
   smallWide: { flex: 3 },
 });
