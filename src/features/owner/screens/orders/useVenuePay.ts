@@ -20,5 +20,9 @@ export function useVenuePay(venueId: string) {
     queryFn: () => api.getVenue(slug),
     enabled: Boolean(slug),
   });
-  return { venue, methods: inPersonMethods(publicVenue.data?.payMethods) };
+  return {
+    venue,
+    methods: inPersonMethods(publicVenue.data?.payMethods),
+    onlineMomo: Boolean(publicVenue.data?.payMethods?.online),
+  };
 }

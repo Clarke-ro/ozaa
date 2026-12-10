@@ -304,6 +304,7 @@ export function PosScreen() {
           count={count}
           estimatePesewas={promoPreview.totalPesewas}
           methods={data.methods}
+          onlineMomo={data.onlineMomo}
           currency={data.currency}
           onClose={() => setCharging(false)}
           onPaid={(done) => {
