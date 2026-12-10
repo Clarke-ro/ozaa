@@ -75,7 +75,7 @@ export function AllTables({
                       <View style={styles.seats}>
                         <Users size={12} color={theme.meta} strokeWidth={2} />
                         <Text variant="caption" style={[styles.seatCount, { color: theme.meta }]}>
-                          {table.seats}
+                          {t('ownerTables.seats', { count: table.seats })}
                         </Text>
                       </View>
                     ) : null}

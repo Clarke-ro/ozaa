@@ -16,7 +16,8 @@ test('tables: give a table an area and seats', async ({ page }) => {
   await sheet.getByRole('textbox', { name: 'Seats' }).fill('6');
   await sheet.getByRole('button', { name: 'Save table' }).click();
   await expect(page.getByText('Table saved')).toBeVisible();
-  await expect(page.getByText('Terrace · 6 seats')).toBeVisible();
+  await expect(page.getByText('Terrace')).toBeVisible();
+  await expect(page.getByText('6 seats')).toBeVisible();
 });
 
 test('reservations: set a deposit per guest and see what a party pays', async ({ page }) => {
