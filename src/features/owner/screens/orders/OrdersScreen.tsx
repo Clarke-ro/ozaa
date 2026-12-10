@@ -166,8 +166,11 @@ export function OrdersScreen() {
                 <PressableScale
                   key={id}
                   accessibilityRole="tab"
+                  aria-selected={active}
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={t('ownerOrders.stage', { label, count: counts[id] })}
+                  accessibilityLabel={
+                    desk.orders.data ? t('ownerOrders.stage', { label, count: counts[id] }) : label
+                  }
                   onPress={() => setMobileStage(id)}
                   style={[
                     styles.stageCard,
@@ -189,17 +192,19 @@ export function OrdersScreen() {
                   >
                     {label}
                   </Text>
-                  <Text
-                    style={[
-                      styles.stageCount,
-                      {
-                        color: active ? tone.ink : theme.meta,
-                        fontFamily: theme.fonts.strong,
-                      },
-                    ]}
-                  >
-                    {counts[id]}
-                  </Text>
+                  {desk.orders.data ? (
+                    <Text
+                      style={[
+                        styles.stageCount,
+                        {
+                          color: active ? tone.ink : theme.meta,
+                          fontFamily: theme.fonts.strong,
+                        },
+                      ]}
+                    >
+                      {counts[id]}
+                    </Text>
+                  ) : null}
                 </PressableScale>
               );
             })}

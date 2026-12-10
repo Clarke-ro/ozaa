@@ -46,6 +46,7 @@ export function ChannelFilterBar({
           <PressableScale
             key={id}
             accessibilityRole="radio"
+            aria-checked={active}
             accessibilityState={{ checked: active }}
             accessibilityLabel={label}
             onPress={() => onChange(id)}
