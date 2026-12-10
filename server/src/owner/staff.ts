@@ -4,9 +4,10 @@ import type { Db } from '../db/client.ts';
 import { staffMemberships, staffUsers, venues } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
 import type { StaffPrefs, StaffRole, StaffUser } from '../shared/types.ts';
+import type { Nudge } from '../live/venueEvents.ts';
 import type { VerifyOwner } from './clerk.ts';
 
-export type OwnerDeps = { db: Db; verify: VerifyOwner | null; now: () => number };
+export type OwnerDeps = { db: Db; verify: VerifyOwner | null; now: () => number; nudge?: Nudge };
 
 const ACTIVE_EVERY_MS = 60_000;
 
@@ -21,13 +22,17 @@ export type SignedIn = { user: UserRow; memberships: MembershipRow[] };
  * turns their invites into active memberships. After that the Clerk user id finds them.
  */
 export async function signedIn(c: Context, deps: OwnerDeps): Promise<SignedIn> {
-  if (!deps.verify) throw new Problem(503, 'sign_in_not_ready', 'Sign-in is not set up on this server yet.');
+  if (!deps.verify)
+    throw new Problem(503, 'sign_in_not_ready', 'Sign-in is not set up on this server yet.');
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
   const identity = token ? await deps.verify(token) : null;
   if (!identity) throw new Problem(401, 'unauthorized', 'Sign in again.');
   const { db } = deps;
 
-  let [user] = await db.select().from(staffUsers).where(eq(staffUsers.clerkUserId, identity.clerkUserId));
+  let [user] = await db
+    .select()
+    .from(staffUsers)
+    .where(eq(staffUsers.clerkUserId, identity.clerkUserId));
   // Only a row no other Clerk user has claimed can be linked.
   if (!user && identity.email) {
     [user] = await db
@@ -43,10 +48,19 @@ export async function signedIn(c: Context, deps: OwnerDeps): Promise<SignedIn> {
       .where(and(eq(staffUsers.phone, identity.phone), isNull(staffUsers.clerkUserId)))
       .returning();
   }
-  if (!user) throw new Problem(403, 'not_staff', 'You are not on a Cravins team. Ask your venue owner for an invite.');
+  if (!user)
+    throw new Problem(
+      403,
+      'not_staff',
+      'You are not on a Cravins team. Ask your venue owner for an invite.',
+    );
   // Keep the phone in step with Clerk: a number changed in Clerk shows up here on the next call.
   if (identity.phone && identity.phone !== user.phone) {
-    [user] = await db.update(staffUsers).set({ phone: identity.phone }).where(eq(staffUsers.id, user.id)).returning();
+    [user] = await db
+      .update(staffUsers)
+      .set({ phone: identity.phone })
+      .where(eq(staffUsers.id, user.id))
+      .returning();
     if (!user) throw new Problem(401, 'unauthorized', 'Sign in again.');
   }
   const at = new Date(deps.now());
@@ -62,15 +76,29 @@ export async function signedIn(c: Context, deps: OwnerDeps): Promise<SignedIn> {
       .where(and(eq(staffMemberships.userId, user.id), eq(staffMemberships.status, 'invited')));
   }
   // "Last active" only needs to be right to the minute.
-  const stale = memberships.filter((m) => m.status === 'invited' || !m.lastActiveAt || at.getTime() - m.lastActiveAt.getTime() >= ACTIVE_EVERY_MS);
+  const stale = memberships.filter(
+    (m) =>
+      m.status === 'invited' ||
+      !m.lastActiveAt ||
+      at.getTime() - m.lastActiveAt.getTime() >= ACTIVE_EVERY_MS,
+  );
   if (stale.length) {
-    await db.update(staffMemberships).set({ lastActiveAt: at }).where(inArray(staffMemberships.id, stale.map((m) => m.id)));
+    await db
+      .update(staffMemberships)
+      .set({ lastActiveAt: at })
+      .where(
+        inArray(
+          staffMemberships.id,
+          stale.map((m) => m.id),
+        ),
+      );
     memberships = await db
       .select()
       .from(staffMemberships)
       .where(and(eq(staffMemberships.userId, user.id), ne(staffMemberships.status, 'removed')));
   }
-  if (memberships.length === 0) throw new Problem(403, 'not_staff', 'You are not on any team right now.');
+  if (memberships.length === 0)
+    throw new Problem(403, 'not_staff', 'You are not on any team right now.');
   return { user, memberships };
 }
 
@@ -91,7 +119,10 @@ export function prefsOf(saved: unknown): StaffPrefs {
 /** GET /me: the person and the venues they can manage. */
 export async function meOf(db: Db, who: SignedIn): Promise<StaffUser> {
   const ids = who.memberships.map((m) => m.venueId);
-  const names = await db.select({ id: venues.id, name: venues.name }).from(venues).where(inArray(venues.id, ids));
+  const names = await db
+    .select({ id: venues.id, name: venues.name })
+    .from(venues)
+    .where(inArray(venues.id, ids));
   return {
     id: who.user.id,
     firstName: who.user.firstName,

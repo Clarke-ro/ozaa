@@ -141,6 +141,11 @@ export async function ownerSetup(
       headers: { 'Content-Type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    const type = res.headers.get('Content-Type') ?? '';
+    if (type.includes('text/event-stream')) {
+      await res.body?.cancel();
+      return { status: res.status, json: null, text: '', type };
+    }
     const text = await res.text();
     // Most replies are JSON; a QR code is SVG text, kept in `text`.
     let json = null;
@@ -149,7 +154,7 @@ export async function ownerSetup(
     } catch {
       json = null;
     }
-    return { status: res.status, json, text, type: res.headers.get('Content-Type') ?? '' };
+    return { status: res.status, json, text, type };
   };
   return {
     db,

@@ -27,12 +27,15 @@ import {
   wifiOf,
 } from '../venues/venueData.ts';
 
+import type { Nudge } from '../live/venueEvents.ts';
+
 export type GuestDeps = {
   db: Db;
   guestSecret: string;
   now: () => number;
   /** Opens loyalty tokens (the server's encryption key). Loyalty is off without it. */
   loyaltyKey?: Buffer;
+  nudge?: Nudge;
 };
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -239,6 +242,7 @@ export function guestRoutes(deps: GuestDeps) {
       now: deps.now(),
       tableOrdersToKitchen: row.tableOrdersToKitchen,
     });
+    deps.nudge?.(row.id, ['orders', 'notifications']);
     return c.json(order, 201);
   });
 
