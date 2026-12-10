@@ -1638,6 +1638,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/venues/{venueId}/loyalty/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read agentic loyalty playbooks, Act 843 guardrails, review queue, and recent activity log. */
+        get: operations["ownerGetLoyaltyAutomations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update agentic loyalty guardrails (approval mode, monthly cap, cooldown, quiet hours) or playbook settings. */
+        patch: operations["ownerUpdateLoyaltyAutomations"];
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/loyalty/automations/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run the deterministic retention engine to draft new outreach actions for opted-in guests. */
+        post: operations["ownerScanLoyaltyAutomations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/loyalty/automations/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (dispatch) or dismiss a pending loyalty outreach action. */
+        post: operations["ownerDecideLoyaltyAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/onboarding": {
         parameters: {
             query?: never;
@@ -3683,6 +3735,87 @@ export interface components {
             cooldownViolated?: boolean;
             cooldownRemainingSeconds?: number;
             rewardUnlocked?: boolean;
+            message?: string;
+        };
+        /** @enum {string} */
+        LoyaltyPlaybookKind: "winback" | "birthday" | "vip_milestone" | "low_rating_recovery";
+        /** @enum {string} */
+        LoyaltyOutreachChannel: "sms" | "whatsapp";
+        /** @enum {string} */
+        LoyaltyApprovalMode: "ask_first" | "auto";
+        /** @enum {string} */
+        LoyaltyActionStatus: "pending" | "sent" | "dismissed" | "blocked";
+        LoyaltyPlaybook: {
+            kind: components["schemas"]["LoyaltyPlaybookKind"];
+            enabled: boolean;
+            /** @description Days of inactivity (winback), days before birthday, or milestone count (vip_milestone). */
+            triggerDays: number;
+            rewardLabel: string;
+            rewardPercent?: number;
+            rewardPesewas?: components["schemas"]["Pesewas"];
+            bonusStamps?: number;
+            channel: components["schemas"]["LoyaltyOutreachChannel"];
+            /** @description Always true for low_rating_recovery so an owner reviews sensitive apologies personally. */
+            requiresApproval: boolean;
+        };
+        LoyaltyAutomationSettings: {
+            approvalMode: components["schemas"]["LoyaltyApprovalMode"];
+            monthlyBudgetPesewas: components["schemas"]["Pesewas"];
+            cooldownDays: number;
+            quietStartHour: number;
+            quietEndHour: number;
+            /** @description Ghana Act 843 compliance — always true so only guests with marketingConsent are contacted. */
+            optedInOnly: boolean;
+        };
+        LoyaltyAutomationAction: {
+            id: string;
+            playbook: components["schemas"]["LoyaltyPlaybookKind"];
+            memberId: string;
+            memberName: string;
+            reason: string;
+            channel: components["schemas"]["LoyaltyOutreachChannel"];
+            rewardLabel: string;
+            estimatedCostPesewas: components["schemas"]["Pesewas"];
+            message: string;
+            status: components["schemas"]["LoyaltyActionStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+        };
+        LoyaltyAutomationsStats: {
+            pendingCount: number;
+            sentLast30Days: number;
+            returnedGuests30d: number;
+            attributedRevenuePesewas: components["schemas"]["Pesewas"];
+            spentThisMonthPesewas: components["schemas"]["Pesewas"];
+            monthlyBudgetPesewas: components["schemas"]["Pesewas"];
+        };
+        LoyaltyAutomationsView: {
+            settings: components["schemas"]["LoyaltyAutomationSettings"];
+            playbooks: components["schemas"]["LoyaltyPlaybook"][];
+            queue: components["schemas"]["LoyaltyAutomationAction"][];
+            recentLog: components["schemas"]["LoyaltyAutomationAction"][];
+            stats: components["schemas"]["LoyaltyAutomationsStats"];
+        };
+        LoyaltyAutomationsPatch: {
+            settings?: {
+                approvalMode?: components["schemas"]["LoyaltyApprovalMode"];
+                monthlyBudgetPesewas?: components["schemas"]["Pesewas"];
+                cooldownDays?: number;
+                quietStartHour?: number;
+                quietEndHour?: number;
+            };
+            playbooks?: components["schemas"]["LoyaltyPlaybook"][];
+        };
+        LoyaltyAutomationScanResult: {
+            createdCount: number;
+            view: components["schemas"]["LoyaltyAutomationsView"];
+        };
+        LoyaltyActionDecisionInput: {
+            /** @enum {string} */
+            decision: "approve" | "dismiss";
+            /** @description Optional owner-edited message sent when approving. */
             message?: string;
         };
         Business: {
@@ -7198,6 +7331,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoyaltyScanResult"];
+                };
+            };
+        };
+    };
+    ownerGetLoyaltyAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Automations configuration, pending outreach queue, recent log, and monthly budget stats. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyAutomationsView"];
+                };
+            };
+            /** @description Role cannot view loyalty automations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ownerUpdateLoyaltyAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyAutomationsPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated automations view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyAutomationsView"];
+                };
+            };
+            /** @description Invalid guardrail or playbook configuration. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ownerScanLoyaltyAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newly drafted action count and refreshed automations view. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyAutomationScanResult"];
+                };
+            };
+            /** @description Role cannot run loyalty scans. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ownerDecideLoyaltyAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyActionDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Updated outreach action after approval or dismissal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyAutomationAction"];
+                };
+            };
+            /** @description Action already decided or would exceed the monthly reward cap. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Action not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

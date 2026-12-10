@@ -142,6 +142,10 @@ const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
   ownerOnboard:
     'for newly signed-in Clerk users with no staff membership yet (ownerOnboarding.test.ts)',
+  ownerGetLoyaltyAutomations: 'contract-first PR; backend route and role matrix land next',
+  ownerUpdateLoyaltyAutomations: 'contract-first PR; backend route and role matrix land next',
+  ownerScanLoyaltyAutomations: 'contract-first PR; backend route and role matrix land next',
+  ownerDecideLoyaltyAction: 'contract-first PR; backend route and role matrix land next',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.
