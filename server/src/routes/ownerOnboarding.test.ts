@@ -112,3 +112,49 @@ test('POST /owner/onboarding creates a new business, unpublished venue, starter 
   assert.equal(existingOwner.status, 409);
   expectContract('ownerOnboard', 409, existingOwner.json);
 });
+
+test('POST /owner/onboarding saves expanded profile, hours preset, accent, and custom starterTables', async () => {
+  const { call } = await ownerSetup();
+  const founder = as('user_expanded_founder', 'ama@cantonmentsgrill.com');
+
+  const created = await call(
+    'POST',
+    '/owner/onboarding',
+    {
+      businessName: 'Cantonments Grill Ltd',
+      venueName: 'Cantonments Grill',
+      slug: 'cantonments-grill',
+      area: 'Cantonments, Accra',
+      street: 'Switchback Road',
+      description: 'Charcoal grills and fresh sobolo.',
+      firstName: 'Ama',
+      phone: '+233245556677',
+      category: 'chop_bar',
+      cuisines: ['Ghanaian', 'Grills'],
+      accent: '#0F7A55',
+      hoursPreset: 'lunch_dinner',
+      orderChannels: ['qr_tables', 'counter', 'online'],
+      starterTables: 8,
+    },
+    founder,
+  );
+  assert.equal(created.status, 201);
+  expectContract('ownerOnboard', 201, created.json);
+  const venueId = created.json.venues[0].venueId as string;
+
+  const venue = await call('GET', `/owner/venues/${venueId}`, undefined, founder);
+  assert.equal(venue.status, 200);
+  assert.equal(venue.json.description.en, 'Charcoal grills and fresh sobolo.');
+  assert.equal(venue.json.theme.accent, '#0F7A55');
+  assert.equal(venue.json.hours.weekly[0][0].opens, '11:00');
+  assert.equal(venue.json.hours.weekly[0][0].closes, '23:00');
+
+  const tables = await call('GET', `/owner/venues/${venueId}/tables`, undefined, founder);
+  assert.equal(tables.status, 200);
+  assert.equal(tables.json.items.length, 8);
+
+  const biz = await call('GET', '/owner/business', undefined, founder);
+  assert.equal(biz.status, 200);
+  assert.deepEqual(biz.json.business.categories, ['chop_bar']);
+  assert.deepEqual(biz.json.business.cuisines, ['Ghanaian', 'Grills']);
+});

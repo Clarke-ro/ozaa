@@ -82,15 +82,6 @@ function LoginForm() {
     router.replace('/owner/setup');
   };
 
-  const handleOnboardingSignOut = () => {
-    setOnboardingToken(null);
-    setAccessToken(null);
-    setSent(false);
-    setCode('');
-    setError(null);
-    void ownerAuth.signOut().catch(() => undefined);
-  };
-
   const handleSubmit = () => {
     dismissKeyboard();
     const address = signInAddress(phone);
@@ -155,11 +146,7 @@ function LoginForm() {
   };
 
   if (onboardingToken) {
-    return (
-      <AuthSplitLayout>
-        <OnboardingForm onCreated={handleOnboardingCreated} onSignOut={handleOnboardingSignOut} />
-      </AuthSplitLayout>
-    );
+    return <OnboardingForm onCreated={handleOnboardingCreated} />;
   }
 
   return (

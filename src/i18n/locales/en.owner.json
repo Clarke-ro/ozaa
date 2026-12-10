@@ -3087,18 +3087,77 @@
     }
   },
   "ownerOnboarding": {
-    "title": "Set up your restaurant",
-    "subtitle": "Add your restaurant details to open your Cravins dashboard.",
+    "title": "Welcome to Cravins",
+    "subtitle": "Complete each step to launch your restaurant.",
+    "draftSaved": "Draft saved",
+    "start": "Start",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next",
+    "save": "Save",
+    "stepCount": "{{current}} of {{total}}",
+    "firstName": "Your first name",
     "venueName": "Restaurant name",
-    "businessName": "Business name",
+    "businessName": "Business or group name",
+    "description": "Description",
+    "descriptionHint": "Short description guests see on your menu",
     "menuLink": "Menu link",
-    "area": "City or neighbourhood",
-    "phone": "Phone number",
-    "submit": "Create my restaurant",
+    "area": "Area & city",
+    "street": "Street or landmark",
+    "streetHint": "Optional — e.g. Oxford Street, opposite Koala",
+    "phone": "Restaurant phone",
+    "tablesLabel": "Number of tables",
+    "tablesHint": "Set to 0 if takeaway or delivery only",
+    "logoReady": "Logo added",
+    "logoEmpty": "Upload square logo",
+    "logoHint": "PNG or JPG",
+    "coverEmpty": "Wide background photo for website & POS",
+    "coverHint": "Shown on guest menu",
+    "upload": "Upload",
+    "change": "Change",
+    "remove": "Remove",
+    "submit": "Go live and start taking orders",
     "signOut": "Use a different account",
     "slugTaken": "That menu link is already taken. Try another.",
     "slugReserved": "That menu link is reserved. Pick another name.",
-    "failed": "We couldn't create your restaurant right now. Try again."
+    "failed": "We couldn't create your restaurant right now. Try again.",
+    "tasks": {
+      "profile": {
+        "title": "Restaurant profile",
+        "desc": "Name, description, phone, type and tags"
+      },
+      "branding": {
+        "title": "Logo, cover photo & colour",
+        "desc": "Logo, background photo and menu colour"
+      },
+      "location": {
+        "title": "Location & menu link",
+        "desc": "Area, landmark and cravins.app link"
+      },
+      "ops": {
+        "title": "Business operations",
+        "desc": "Hours, ordering channels and QR tables"
+      }
+    },
+    "steps": {
+      "profile": ["Restaurant details", "About & phone", "Kind of place", "Menu tags"],
+      "branding": ["Restaurant logo", "Cover photo", "Menu accent colour"],
+      "location": ["Where guests find you", "Online menu link"],
+      "ops": ["Opening hours", "Ways guests order", "Starter QR tables"]
+    },
+    "hours": {
+      "all_day": "9am – 10pm",
+      "lunch_dinner": "11am – 11pm",
+      "morning_cafe": "7am – 6pm",
+      "late_night": "12pm – 2am"
+    },
+    "channels": {
+      "qr_tables": "QR tables",
+      "counter": "Counter / POS",
+      "online": "Online orders",
+      "delivery_apps": "Delivery apps"
+    }
   },
   "ownerShiftReport": {
     "button": "Shift report",

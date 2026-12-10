@@ -15,6 +15,10 @@ export type UploadResult =
   | { ok: true; mediaId: string; previewUrl: string }
   | { ok: false; reason: 'cancelled' | 'unsupported' | 'type' | 'size' | 'failed' };
 
+export type LocalImageResult =
+  | { ok: true; dataUrl: string }
+  | { ok: false; reason: 'cancelled' | 'unsupported' | 'type' | 'size' | 'failed' };
+
 /** True where a file can be picked. Phones need expo-image-picker, which is not installed yet. */
 export const canPickImages = Platform.OS === 'web' && typeof document !== 'undefined';
 
@@ -39,6 +43,40 @@ function measure(url: string): Promise<{ width: number; height: number }> {
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function uploadBlob(venueId: string, kind: MediaKind, blob: Blob): Promise<UploadResult> {
+  try {
+    const contentType = blob.type || 'image/jpeg';
+    const slot = await api.ownerCreateMediaUpload(venueId, {
+      kind,
+      contentType,
+      sizeBytes: blob.size,
+    });
+    const previewUrl = URL.createObjectURL(blob);
+    if (env.EXPO_PUBLIC_API_MODE === 'mock') {
+      registerMockUpload(slot.mediaId, { url: previewUrl, ...(await measure(previewUrl)) });
+    } else {
+      const put = await fetch(slot.uploadUrl, {
+        method: 'PUT',
+        body: blob,
+        headers: { 'Content-Type': contentType },
+      });
+      if (!put.ok) return { ok: false, reason: 'failed' };
+    }
+    return { ok: true, mediaId: slot.mediaId, previewUrl };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
 /** Lets the owner choose a photo, then uploads it. Returns the media id to save on the dish or venue. */
 export async function pickAndUploadImage(venueId: string, kind: MediaKind): Promise<UploadResult> {
   if (!canPickImages) return { ok: false, reason: 'unsupported' };
@@ -49,24 +87,35 @@ export async function pickAndUploadImage(venueId: string, kind: MediaKind): Prom
   // big photo that shrinks under the limit is accepted instead of refused.
   const file = await shrinkImage(picked, kind);
   if (file.size > MAX_BYTES) return { ok: false, reason: 'size' };
+  return uploadBlob(venueId, kind, file);
+}
+
+/** Picks and shrinks an image locally as a data URL so onboarding can cache it before the venue exists. */
+export async function pickLocalImageDataUrl(kind: MediaKind): Promise<LocalImageResult> {
+  if (!canPickImages) return { ok: false, reason: 'unsupported' };
+  const picked = await pickFile();
+  if (!picked) return { ok: false, reason: 'cancelled' };
+  if (!TYPES.includes(picked.type)) return { ok: false, reason: 'type' };
+  const file = await shrinkImage(picked, kind);
+  if (file.size > MAX_BYTES) return { ok: false, reason: 'size' };
   try {
-    const slot = await api.ownerCreateMediaUpload(venueId, {
-      kind,
-      contentType: file.type,
-      sizeBytes: file.size,
-    });
-    const previewUrl = URL.createObjectURL(file);
-    if (env.EXPO_PUBLIC_API_MODE === 'mock') {
-      registerMockUpload(slot.mediaId, { url: previewUrl, ...(await measure(previewUrl)) });
-    } else {
-      const put = await fetch(slot.uploadUrl, {
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
-      });
-      if (!put.ok) return { ok: false, reason: 'failed' };
-    }
-    return { ok: true, mediaId: slot.mediaId, previewUrl };
+    const dataUrl = await blobToDataUrl(file);
+    return { ok: true, dataUrl };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/** Uploads a cached data URL to a newly created venue and returns its media id. */
+export async function uploadDataUrl(
+  venueId: string,
+  kind: MediaKind,
+  dataUrl: string,
+): Promise<UploadResult> {
+  try {
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    return uploadBlob(venueId, kind, blob);
   } catch {
     return { ok: false, reason: 'failed' };
   }
