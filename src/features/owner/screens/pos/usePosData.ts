@@ -22,10 +22,16 @@ export function usePosData(venueId: string) {
     queryFn: () => api.ownerGetBusiness(),
     retry: false,
   });
+  const promos = useQuery({
+    queryKey: ownerKeys.promos(venueId),
+    queryFn: () => api.ownerListPromos(venueId),
+    enabled: Boolean(venueId),
+  });
   return {
     venue,
     menu,
     methods,
+    promos: promos.data?.items ?? [],
     currency: venue.data?.currency ?? DEFAULT_CURRENCY,
     timeZone: venue.data?.hours.timezone ?? 'Africa/Accra',
     tin: business.data?.business.tin ?? null,
