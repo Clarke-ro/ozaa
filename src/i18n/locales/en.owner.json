@@ -3057,5 +3057,19 @@
       "deposit_not_due": "There's no deposit to take on this booking.",
       "deposit_not_paid": "The deposit isn't paid, so there's nothing to refund."
     }
+  },
+  "ownerOnboarding": {
+    "title": "Set up your restaurant",
+    "subtitle": "Add your restaurant details to open your Cravins dashboard.",
+    "venueName": "Restaurant name",
+    "businessName": "Business name",
+    "menuLink": "Menu link",
+    "area": "City or neighbourhood",
+    "phone": "Phone number",
+    "submit": "Create my restaurant",
+    "signOut": "Use a different account",
+    "slugTaken": "That menu link is already taken. Try another.",
+    "slugReserved": "That menu link is reserved. Pick another name.",
+    "failed": "We couldn't create your restaurant right now. Try again."
   }
 }

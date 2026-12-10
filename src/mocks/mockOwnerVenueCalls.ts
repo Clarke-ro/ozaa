@@ -15,6 +15,44 @@ import { env } from '@/lib/env';
 export function mockOwnerVenueCalls(ctx: MockContext) {
   const { world, tokens, now, gate } = ctx;
   return {
+    async ownerOnboard(body) {
+      await gate();
+      const slug = body.slug.trim().toLowerCase();
+      if (world.venues[slug]) {
+        throw new ApiError(409, 'slug_taken', 'That menu link is already taken.');
+      }
+      const template = Object.values(world.venues)[0]!;
+      const venueId = nextId(world, 'ven');
+      world.venues[slug] = {
+        ...template,
+        id: venueId,
+        slug,
+        name: body.venueName.trim(),
+        published: false,
+        description: { en: '' },
+        location: { label: body.area.trim() },
+        theme: themeOf('#D24000', 'cravins'),
+      };
+      world.menus[slug] = {
+        venueId,
+        updatedAt: new Date(now()).toISOString(),
+        categories: [],
+        items: [],
+        modifierGroups: [],
+      };
+      world.tables[venueId] = ['1', '2', '3', '4', '5'].map((code) => ({
+        id: `tbl_${slug}_${code}`,
+        code,
+        label: `Table ${code}`,
+        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code),
+      }));
+      return {
+        id: nextId(world, 'usr'),
+        firstName: body.firstName?.trim() || 'Owner',
+        phone: body.phone ?? '+233240000000',
+        venues: [{ venueId, name: body.venueName.trim(), role: 'owner' }],
+      };
+    },
     async ownerGetVenue(venueId) {
       await gate();
       accessOf(world, tokens);

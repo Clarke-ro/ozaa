@@ -35,6 +35,7 @@ import { touchMenu } from './venues/menuVersion.ts';
 import { queueChannelMenuSync } from './connectors/autoSync.ts';
 import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
+import { ownerOnboardingRoutes } from './routes/ownerOnboarding.ts';
 import { meRoutes } from './routes/me.ts';
 import { ownerOrderEntryRoutes } from './routes/ownerOrderEntry.ts';
 import { ownerNotificationRoutes } from './routes/ownerNotifications.ts';
@@ -280,6 +281,7 @@ export function createApp(deps: {
     app.route('/', chowdeckWebhookRoutes({ ...owner, log: deps.log, report: deps.report }));
   if (owner) app.route('/', ownerOrderEntryRoutes(owner));
   if (owner) app.route('/', ownerBusinessRoutes(owner));
+  if (owner) app.route('/', ownerOnboardingRoutes(owner));
   if (owner) app.route('/', meRoutes(owner));
   if (owner) app.route('/', staffPinRoutes(owner));
   if (owner) app.route('/', ownerVenueRoutes(owner));
