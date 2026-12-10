@@ -357,6 +357,8 @@ const useStyles = makeStyles((theme) => ({
   },
   phoneInput: {
     flex: 1,
+    height: '100%',
+    minHeight: 44,
     paddingHorizontal: tokens.space[3],
     fontSize: 15,
     color: theme.text,

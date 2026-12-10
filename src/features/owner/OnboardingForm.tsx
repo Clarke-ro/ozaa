@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: tokens.space[2],
   },
-  flexInput: { flex: 1, minWidth: 0 },
+  flexInput: { flex: 1, minWidth: 0, minHeight: 44 },
   signOut: {
     alignSelf: 'center',
     minHeight: 44,
