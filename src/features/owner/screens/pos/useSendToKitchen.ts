@@ -20,6 +20,7 @@ export function useSendToKitchen(venueId: string, onSent: () => void) {
       lines: OrderLineInput[];
       note: string;
       tableCode: string | null;
+      promoCode?: string;
     }) =>
       api.ownerCreateOrder(
         venueId,
@@ -28,12 +29,14 @@ export function useSendToKitchen(venueId: string, onSent: () => void) {
           lines: order.lines,
           tableCode: order.tableCode,
           note: order.note.trim() || undefined,
+          ...(order.promoCode ? { promoCode: order.promoCode } : {}),
         },
         { idempotencyKey: order.clientOrderId },
       ),
     onSuccess: (order) => {
       toast.success(t('ownerPos.sent', { number: order.number }));
       void client.invalidateQueries({ queryKey: ownerKeys.orders(venueId) });
+      void client.invalidateQueries({ queryKey: ownerKeys.floor(venueId) });
       onSent();
     },
     onError: (error) => toast.error(t(toMessageKey(error))),

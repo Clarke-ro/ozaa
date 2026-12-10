@@ -38,6 +38,7 @@ export function ChargeSheet({
   lines,
   note,
   tableCode,
+  promoCode,
   count,
   estimatePesewas,
   methods,
@@ -51,6 +52,7 @@ export function ChargeSheet({
   note: string;
   /** Null for takeaway. */
   tableCode: string | null;
+  promoCode?: string | null;
   count: number;
   estimatePesewas: number;
   methods: ManualPaymentMethod[];
@@ -76,7 +78,13 @@ export function ChargeSheet({
         saved ??
         (await api.ownerCreateOrder(
           venueId,
-          { clientOrderId, lines, tableCode, note: note.trim() || undefined },
+          {
+            clientOrderId,
+            lines,
+            tableCode,
+            note: note.trim() || undefined,
+            ...(promoCode ? { promoCode } : {}),
+          },
           { idempotencyKey: clientOrderId },
         ));
       setSaved(order);
@@ -93,6 +101,7 @@ export function ChargeSheet({
     onSuccess: (order) => {
       void client.invalidateQueries({ queryKey: ownerKeys.orders(venueId) });
       void client.invalidateQueries({ queryKey: ownerKeys.sales(venueId) });
+      void client.invalidateQueries({ queryKey: ownerKeys.floor(venueId) });
       onPaid({ order, method, tenderedPesewas: tendered });
     },
     onError: (error) =>
