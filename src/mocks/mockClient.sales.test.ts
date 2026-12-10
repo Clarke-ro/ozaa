@@ -15,7 +15,8 @@ test('sales counts real orders, with the sale discount fixed at order time', asy
   expect(after.orderCount).toBe(before.orderCount + 1);
   expect(after.discountsPesewas - before.discountsPesewas).toBe(3000);
   expect(after.valuePesewas - before.valuePesewas).toBe((dish.pricePesewas - 1500) * 2);
-  expect(after.bySource.find((row) => row.source === 'pickup')?.orders).toBe(1);
+  const beforeTable = before.bySource.find((row) => row.source === 'table')?.orders ?? 0;
+  expect(after.bySource.find((row) => row.source === 'table')?.orders).toBe(beforeTable + 1);
 });
 
 test('a date range with no orders is all zeros', async () => {

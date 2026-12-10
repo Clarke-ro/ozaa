@@ -1418,6 +1418,7 @@
       "bank_transfer": "Bank transfer",
       "momo_merchant": "MoMo to your number",
       "online_momo": "MoMo Prompt",
+      "online_card": "Card (Paystack)",
       "chowdeck": "Chowdeck"
     },
     "markPaid": {
@@ -1474,6 +1475,7 @@
       },
       "from": {
         "table": "From the table QR code",
+        "counter": "Taken at the counter",
         "pickup": "Pickup, from the menu link",
         "delivery": "Delivery, from the menu link",
         "chowdeck": "Delivery, from Chowdeck"
@@ -1509,6 +1511,7 @@
     },
     "channel": {
       "online": "Online",
+      "counter": "Counter",
       "chowdeck": "Chowdeck"
     },
     "history": {

@@ -118,34 +118,43 @@ export function paymentStore(db: Db) {
           .set(changes(payment))
           .where(and(eq(payments.reference, payment.reference), ne(payments.status, 'succeeded')))
           .returning();
-        if (!row?.quoteId) return;
-        const [quote] = await tx.select().from(billQuotes).where(eq(billQuotes.id, row.quoteId));
-        if (!quote) return;
+        if (!row) return;
+
+        // Guest bill quotes hold the food share (excluding tip/fee) and optional lineIds.
+        // Counter MoMo prompts charge the order directly (quoteId = null), so their food share is
+        // amount - tip - fee.
+        let sharePesewas = Math.max(0, row.amountPesewas - row.tipPesewas - row.feePesewas);
+        let paidLineIds: string[] = [];
+        if (row.quoteId) {
+          const [quote] = await tx.select().from(billQuotes).where(eq(billQuotes.id, row.quoteId));
+          if (!quote) return;
+          sharePesewas = quote.sharePesewas;
+          if (quote.mode === 'items' && quote.lineIds.length > 0) paidLineIds = quote.lineIds;
+        }
+
+        const paidAt = payment.paidAt ? new Date(payment.paidAt) : new Date();
         // Only the food share pays the order: the tip and the passed-on fee never count (BUILD.md).
         const [order] = await tx
           .update(orders)
           .set({
-            paidPesewas: sql`least(${orders.totalPesewas}, ${orders.paidPesewas} + ${quote.sharePesewas})`,
+            paidPesewas: sql`least(${orders.totalPesewas}, ${orders.paidPesewas} + ${sharePesewas})`,
             paymentMethod: row.method === 'momo' ? 'online_momo' : 'online_card',
+            paidAt: sql`coalesce(${orders.paidAt}, ${paidAt})`,
             updatedAt: new Date(),
           })
           .where(eq(orders.id, row.orderId))
           .returning();
         if (!order) return;
-        if (quote.mode === 'items' && quote.lineIds.length > 0) {
+        if (paidLineIds.length > 0) {
           await tx
             .update(orderLines)
             .set({ paid: true })
-            .where(and(eq(orderLines.orderId, order.id), inArray(orderLines.id, quote.lineIds)));
+            .where(and(eq(orderLines.orderId, order.id), inArray(orderLines.id, paidLineIds)));
         }
         if (order.paidPesewas >= order.totalPesewas) {
           await tx.update(orderLines).set({ paid: true }).where(eq(orderLines.orderId, order.id));
           // A fully paid order stamps the guest's loyalty card, in the same transaction.
-          await stampPaidOrder(
-            tx,
-            order.id,
-            payment.paidAt ? Date.parse(payment.paidAt) : Date.now(),
-          );
+          await stampPaidOrder(tx, order.id, paidAt.getTime());
         }
       });
     },

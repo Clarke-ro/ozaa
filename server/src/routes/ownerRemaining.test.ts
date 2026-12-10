@@ -24,7 +24,8 @@ test("staff take orders: for a table, at the counter, or a pickup with details; 
   const counter = (
     await call('POST', base, { clientOrderId: randomUUID(), tableCode: null, lines }, waiter)
   ).json;
-  assert.equal(counter.source, 'pickup');
+  assert.equal(counter.source, 'table');
+  assert.equal(counter.channel, 'table');
   assert.equal(counter.contact, null);
   const pickup = (
     await call(
