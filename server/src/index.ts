@@ -28,7 +28,7 @@ const report = config.SENTRY_DSN
 // Errors outside a request (a timer, a forgotten promise) are reported too, then logged by name only.
 process.on('unhandledRejection', (reason) => {
   const error = reason instanceof Error ? reason : new Error('Unhandled rejection');
-  log({ event: 'unhandled_rejection', name: error.name });
+  log({ event: 'unhandled_rejection', errorType: error.name });
   report?.(error);
 });
 const { db, close } = connect(config.DATABASE_URL, config.DATABASE_POOL_MAX);
@@ -113,7 +113,7 @@ const recheck = setInterval(() => {
     .catch((error: unknown) => {
       log({
         event: 'payments_recheck_failed',
-        name: error instanceof Error ? error.name : 'unknown',
+        errorType: error instanceof Error ? error.name : 'unknown',
       });
       report?.(error instanceof Error ? error : new Error('Payment re-check failed'));
     })
@@ -143,7 +143,7 @@ const outbox = connectors
         .catch((error: unknown) => {
           log({
             event: 'connector_jobs_failed',
-            name: error instanceof Error ? error.name : 'unknown',
+            errorType: error instanceof Error ? error.name : 'unknown',
           });
           report?.(error instanceof Error ? error : new Error('Connector outbox failed'));
         })

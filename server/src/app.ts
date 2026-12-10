@@ -79,7 +79,7 @@ export function createApp(deps: {
   app.onError((error, c) => {
     if (error instanceof Problem) return problemResponse(c, error);
     if (isTimeout(error)) {
-      deps.log({ event: 'upstream_timeout', name: error.name });
+      deps.log({ event: 'upstream_timeout', errorType: error.name });
       return c.json(
         {
           type: 'https://cravins.app/problems/upstream_timeout',
@@ -91,7 +91,7 @@ export function createApp(deps: {
         { 'Content-Type': 'application/problem+json' },
       );
     }
-    deps.log({ event: 'server_error', name: error.name });
+    deps.log({ event: 'server_error', errorType: error.name });
     deps.report?.(error);
     return c.json(
       {
@@ -185,7 +185,14 @@ export function createApp(deps: {
     cors({
       origin: deps.allowedOrigins,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-      allowHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Loyalty-Token'],
+      allowHeaders: [
+        'Authorization',
+        'Content-Type',
+        'Idempotency-Key',
+        'If-None-Match',
+        'X-Loyalty-Token',
+      ],
+      exposeHeaders: ['ETag'],
     }),
   );
 
@@ -249,7 +256,7 @@ export function createApp(deps: {
   if (deps.owner) app.route('/', ownerStockRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerReservationRoutes(deps.owner));
   if (deps.owner && deps.connectorsEnabled)
-    app.route('/', chowdeckWebhookRoutes({ ...deps.owner, log: deps.log }));
+    app.route('/', chowdeckWebhookRoutes({ ...deps.owner, log: deps.log, report: deps.report }));
   if (deps.owner) app.route('/', ownerOrderEntryRoutes(deps.owner));
   if (deps.owner) app.route('/', ownerBusinessRoutes(deps.owner));
   if (deps.owner) app.route('/', meRoutes(deps.owner));

@@ -7,8 +7,9 @@ import type { Connector } from '../outbox.ts';
 import type { ChowdeckApi } from './client.ts';
 import { bulkUploadBody } from './rules.ts';
 
-/** The venue has no Chowdeck keys (it disconnected): nothing can be sent until it connects. */
+/** The venue has no Chowdeck keys (it disconnected): retrying cannot fix it until they reconnect. */
 class ChowdeckNotConnected extends Error {
+  readonly permanent = true;
   constructor() {
     super('Chowdeck is not connected for this venue');
     this.name = 'ChowdeckNotConnected';
