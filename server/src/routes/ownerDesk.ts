@@ -89,21 +89,28 @@ export function ownerDeskRoutes(
     );
   });
 
+  const parseIsoDate = (value: string | undefined): Date | undefined => {
+    if (value === undefined) return undefined;
+    // A date that doesn't parse would reach Postgres as "Invalid Date" and fail as a 500.
+    if (Number.isNaN(Date.parse(value))) {
+      throw new Problem(400, 'validation', 'Use a date like 2026-11-17T09:00:00Z.');
+    }
+    return new Date(value);
+  };
+
   /** Sales for a date range, with the same window before it to compare. Owners and managers. */
   app.get('/owner/venues/:venueId/sales', async (c) => {
     const venue = await venueFor(c, ROLES.menu);
     const since = c.req.query('since');
     const until = c.req.query('until');
-    const range = (from?: string, to?: string) =>
-      ordersOf(db, venue.id, {
-        since: from ? new Date(from) : undefined,
-        until: to ? new Date(to) : undefined,
-      });
+    const sinceDate = parseIsoDate(since);
+    const untilDate = parseIsoDate(until);
+    const range = (from?: Date, to?: Date) => ordersOf(db, venue.id, { since: from, until: to });
     const taxEnabled = (venue.tax as { enabled?: boolean } | null)?.enabled ?? false;
-    const current = salesReport(await range(since, until), venue.timeZone, { taxEnabled });
+    const current = salesReport(await range(sinceDate, untilDate), venue.timeZone, { taxEnabled });
     const window = previousWindow(since, until ?? new Date(deps.now()).toISOString());
     const before = window
-      ? salesReport(await range(window.since, window.until), venue.timeZone)
+      ? salesReport(await range(new Date(window.since), new Date(window.until)), venue.timeZone)
       : null;
     const report: SalesReport = {
       currency: venue.currency,
@@ -140,7 +147,7 @@ export function ownerDeskRoutes(
     // A preset range runs up to and including this moment, so a visit made just now counts.
     const span =
       range === 'custom'
-        ? { since: since!, until: until! }
+        ? { since: parseIsoDate(since)!.toISOString(), until: parseIsoDate(until)!.toISOString() }
         : rangeWindow(range, now + 1, venue.timeZone);
     const from = new Date(span.since);
     const to = new Date(span.until);

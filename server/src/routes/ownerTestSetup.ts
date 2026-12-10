@@ -104,6 +104,7 @@ export async function ownerSetup(
     },
   };
   const logs: Record<string, unknown>[] = [];
+  const reported: Error[] = [];
   const app = createApp({
     guest: {
       db,
@@ -125,6 +126,7 @@ export async function ownerSetup(
     payments: {} as PaymentService,
     allowedOrigins: [],
     log: (event) => logs.push(event),
+    report: (error) => reported.push(error),
     ping: async () => undefined,
     connectorsEnabled: options.connectors ?? false,
   });
@@ -154,6 +156,7 @@ export async function ownerSetup(
     app,
     call,
     logs,
+    reported,
     mamas,
     upload,
     stored,
