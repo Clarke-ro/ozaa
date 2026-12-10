@@ -3,15 +3,26 @@ import { useTranslation } from 'react-i18next';
 import type { Order } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
+import type { StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { StatusPill, TitledSection } from '../../kit';
-import { PAID_TONE, paidLabel } from './orderPlace';
+import { cardStyle, StatusPill, ToneTag } from '../../kit';
+import { paidLabel, paymentMethodTag } from './orderPlace';
 import { amountDue } from './orderSteps';
 
-/** How the order was paid, what is still owed, and Mark paid for staff who may take money. */
+const PAYMENT_TONE: Record<Order['paymentStatus'], StatusTone | 'neutral'> = {
+  paid: 'success',
+  part_paid: 'bill',
+  unpaid: 'neutral',
+  refunded: 'alert',
+};
+
+/**
+ * Payment summary card on Order Detail: sharp 6 px method and status tags (no checkmarks),
+ * remaining balance when unpaid, and a clean Mark paid button for staff who may collect money.
+ */
 export function OrderPayment({
   order,
   currency,
@@ -26,39 +37,62 @@ export function OrderPayment({
   const theme = useTheme();
   const { t } = useTranslation();
   const due = amountDue(order);
+  const methodTag = paymentMethodTag(order, t);
+  const tone = PAYMENT_TONE[order.paymentStatus];
+
   return (
-    <TitledSection title={t('ownerOrders.detail.payment')} cardStyle={styles.card}>
-      <View style={styles.row}>
-        <View style={styles.flex}>
-          <Text variant="body">
-            {order.paymentMethod
-              ? t(`ownerOrders.method.${order.paymentMethod}`)
-              : paidLabel(order, t)}
-          </Text>
-          {order.paymentStatus !== 'paid' && due > 0 && order.status !== 'cancelled' ? (
-            <Text variant="caption" style={{ color: theme.muted }}>
-              {t('ownerOrders.detail.stillToPay', { amount: formatMoney(pesewas(due), currency) })}
-            </Text>
-          ) : null}
+    <View style={[cardStyle(theme), styles.card]}>
+      <View style={styles.top}>
+        <Text
+          variant="body-strong"
+          accessibilityRole="header"
+          style={[styles.heading, { color: theme.text }]}
+        >
+          {t('ownerOrders.detail.payment')}
+        </Text>
+        <View style={styles.tags}>
+          {methodTag ? <ToneTag label={methodTag} tone="info" /> : null}
+          {tone === 'neutral' ? (
+            <StatusPill label={paidLabel(order, t)} tone="neutral" boxed icon={false} />
+          ) : (
+            <ToneTag label={paidLabel(order, t)} tone={tone} />
+          )}
         </View>
-        {canMarkPaid ? (
-          <Button
-            label={t('ownerOrders.markPaid.open')}
-            tone="secondary"
-            onPress={onMarkPaid}
-            style={styles.short}
-          />
-        ) : (
-          <StatusPill label={paidLabel(order, t)} tone={PAID_TONE[order.paymentStatus]} />
-        )}
       </View>
-    </TitledSection>
+
+      <Text variant="caption" style={[styles.detail, { color: theme.muted }]}>
+        {order.paymentMethod
+          ? t(`ownerOrders.method.${order.paymentMethod}`)
+          : order.paymentStatus !== 'paid' && due > 0 && order.status !== 'cancelled'
+            ? t('ownerOrders.detail.stillToPay', { amount: formatMoney(pesewas(due), currency) })
+            : paidLabel(order, t)}
+      </Text>
+
+      {canMarkPaid ? (
+        <Button
+          label={t('ownerOrders.markPaid.open')}
+          tone="secondary"
+          onPress={onMarkPaid}
+          style={styles.btn}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 2, paddingHorizontal: tokens.owner.controls.cardPadding },
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3], minHeight: 60 },
-  flex: { flex: 1, minWidth: 0, gap: 2 },
-  short: { minHeight: 40 },
+  card: {
+    padding: tokens.owner.controls.cardPadding,
+    gap: tokens.space[3],
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: tokens.space[2],
+  },
+  heading: { fontSize: 15, lineHeight: 20 },
+  tags: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  detail: { fontSize: 13, lineHeight: 18 },
+  btn: { minHeight: 40, alignSelf: 'flex-start' },
 });
