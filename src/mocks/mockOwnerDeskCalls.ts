@@ -71,6 +71,108 @@ export function mockOwnerDeskCalls(ctx: MockContext) {
       };
       return report;
     },
+    async ownerGetShiftReport(venueId, filter) {
+      await gate();
+      accessOf(world, tokens);
+      const venue = venueById(world, venueId);
+      const nowMs = now();
+      const startOfDay = new Date(nowMs);
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const since = filter?.since ?? startOfDay.toISOString();
+      const until = filter?.until ?? new Date(nowMs + 1).toISOString();
+      const sinceMs = Date.parse(since);
+      const untilMs = Date.parse(until);
+
+      const rows = world.orders.filter((row) => {
+        if (row.order.venueId !== venueId) return false;
+        const at = Date.parse(row.order.createdAt);
+        return at >= sinceMs && at < untilMs;
+      });
+
+      let expectedCashPesewas = 0;
+      let cardMachinePesewas = 0;
+      let bankTransferPesewas = 0;
+      let momoMerchantPesewas = 0;
+      let onlinePesewas = 0;
+      let totalCollectedPesewas = 0;
+      let discountsPesewas = 0;
+      let unpaidCount = 0;
+      let unpaidPesewas = 0;
+      let cancelledCount = 0;
+      const byCashierMap = new Map<
+        string,
+        {
+          staffId: string;
+          firstName: string;
+          role: 'owner' | 'manager' | 'waiter' | 'kitchen' | 'viewer' | 'staff_scanner';
+          orders: number;
+          cashPesewas: number;
+          totalPesewas: number;
+        }
+      >();
+
+      for (const row of rows) {
+        const { order, handledBy } = row;
+        if (order.status === 'cancelled') {
+          cancelledCount += 1;
+          continue;
+        }
+        discountsPesewas += order.lines.reduce((s, l) => s + (l.discountPesewas ?? 0), 0);
+        if (order.paymentStatus !== 'paid') {
+          unpaidCount += 1;
+          unpaidPesewas += order.totalPesewas;
+          continue;
+        }
+        totalCollectedPesewas += order.totalPesewas;
+        if (order.paymentMethod === 'cash') expectedCashPesewas += order.totalPesewas;
+        else if (order.paymentMethod === 'card_machine') cardMachinePesewas += order.totalPesewas;
+        else if (order.paymentMethod === 'bank_transfer') bankTransferPesewas += order.totalPesewas;
+        else if (order.paymentMethod === 'momo_merchant') momoMerchantPesewas += order.totalPesewas;
+        else if (order.paymentMethod === 'online_card' || order.paymentMethod === 'online_momo') {
+          onlinePesewas += order.totalPesewas;
+        }
+        if (handledBy) {
+          const prev = byCashierMap.get(handledBy.staffId) ?? {
+            staffId: handledBy.staffId,
+            firstName: handledBy.firstName,
+            role: handledBy.role,
+            orders: 0,
+            cashPesewas: 0,
+            totalPesewas: 0,
+          };
+          prev.orders += 1;
+          prev.totalPesewas += order.totalPesewas;
+          if (order.paymentMethod === 'cash') prev.cashPesewas += order.totalPesewas;
+          byCashierMap.set(handledBy.staffId, prev);
+        }
+      }
+
+      const refundsPesewas = world.transactions
+        .filter((item) => item.venueId === venueId && item.settlement === 'refunded')
+        .filter((item) => {
+          const at = Date.parse(item.createdAt);
+          return at >= sinceMs && at < untilMs;
+        })
+        .reduce((sum, item) => sum + item.amountPesewas, 0);
+
+      return {
+        currency: venue.currency,
+        since,
+        until,
+        expectedCashPesewas,
+        cardMachinePesewas,
+        bankTransferPesewas,
+        momoMerchantPesewas,
+        onlinePesewas,
+        totalCollectedPesewas,
+        refundsPesewas,
+        discountsPesewas,
+        unpaidCount,
+        unpaidPesewas,
+        cancelledCount,
+        byCashier: [...byCashierMap.values()].sort((a, b) => b.totalPesewas - a.totalPesewas),
+      };
+    },
     async ownerGetInsights(venueId, range = '7d', window) {
       await gate();
       accessOf(world, tokens);

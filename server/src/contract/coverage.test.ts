@@ -20,9 +20,7 @@ function testFiles(dir: string): string[] {
 
 // Frontend first (AGENTS.md rule 1): a product's contract and mock come before its server, which
 // waits for Clarke's yes on the screens. Its operations wait here until then, by name.
-const SERVER_LATER: Record<string, string> = {
-  ownerGetShiftReport: 'contract PR first; server implementation follows in Wave 4',
-};
+const SERVER_LATER: Record<string, string> = {};
 
 function checkedOperations(): Set<string> {
   const checked = new Set<string>();

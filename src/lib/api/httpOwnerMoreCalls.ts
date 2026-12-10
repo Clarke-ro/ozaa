@@ -81,6 +81,13 @@ export function httpOwnerMoreCalls({ client, headers, ok }: HttpContext) {
           headers: headers('access'),
         }),
       ),
+    ownerGetShiftReport: (venueId, filter) =>
+      ok(
+        client.GET('/owner/venues/{venueId}/shift-report', {
+          params: { path: { venueId }, query: { since: filter?.since, until: filter?.until } },
+          headers: headers('access'),
+        }),
+      ),
     ownerGetInsights: (venueId, range, window) =>
       ok(
         client.GET('/owner/venues/{venueId}/insights', {

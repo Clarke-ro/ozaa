@@ -54,6 +54,7 @@ import type {
   Payment,
   ScannerDevice,
   ServiceSettings,
+  ShiftReport,
   StaffMember,
   StaffRole,
   StaffUser,
@@ -372,6 +373,11 @@ export type ApiClient = {
   ownerDisconnectChowdeck(venueId: string): Promise<Channel>;
   /** Real order figures; `since` (inclusive) and `until` (exclusive) are ISO times. */
   ownerGetSales(venueId: string, filter?: { since?: string; until?: string }): Promise<SalesReport>;
+  /** End-of-shift cash drawer & payment reconciliation (Z-report). */
+  ownerGetShiftReport(
+    venueId: string,
+    filter?: { since?: string; until?: string },
+  ): Promise<ShiftReport>;
   ownerListFeedback(
     venueId: string,
     query?: { state?: 'all' | 'new' | 'archived'; search?: string },

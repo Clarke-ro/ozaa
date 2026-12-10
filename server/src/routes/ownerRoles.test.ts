@@ -92,6 +92,7 @@ const ALLOWED: Record<string, StaffRole[]> = {
   ownerListTransactions: OWNER,
   ownerGetInsights: DESK,
   ownerGetSales: DESK,
+  ownerGetShiftReport: FRONT,
   // Guests: loyalty set-up for the desk, the counter for front staff and scanners.
   ownerGetLoyalty: READ_ROOM,
   ownerSetLoyalty: DESK,
@@ -139,7 +140,6 @@ const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
   ownerOnboard:
     'for newly signed-in Clerk users with no staff membership yet (ownerOnboarding.test.ts)',
-  ownerGetShiftReport: 'contract PR first; server implementation follows in Wave 4',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.

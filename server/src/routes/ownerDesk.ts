@@ -12,6 +12,7 @@ import {
   queryRefundsPesewas,
 } from '../analytics/salesQuery.ts';
 import { queryInsightsReport } from '../analytics/insightsQuery.ts';
+import { queryShiftReport } from '../analytics/shiftReportQuery.ts';
 import { dashboardOf, floorOf } from './deskStats.ts';
 
 /** Several staff phones poll the home page together. One answer serves them for a few seconds. */
@@ -91,6 +92,26 @@ export function ownerDeskRoutes(
       refundsPesewas,
       previous: window && before ? { ...window, ...before } : null,
     };
+    return c.json(report);
+  });
+
+  /**
+   * End-of-shift cash drawer & payment reconciliation (Z-report). Front-of-house staff and
+   * managers use this to close out the register and verify cash against orders paid in the window.
+   */
+  app.get('/owner/venues/:venueId/shift-report', async (c) => {
+    const venue = await venueFor(c, ROLES.markPaid);
+    const now = deps.now();
+    const today = rangeWindow('today', now + 1, venue.timeZone);
+    const sinceDate = parseIsoDate(c.req.query('since')) ?? new Date(today.since);
+    const untilDate = parseIsoDate(c.req.query('until')) ?? new Date(today.until);
+    if (sinceDate.getTime() >= untilDate.getTime()) {
+      throw new Problem(400, 'validation', 'Start time must be before end time.');
+    }
+    const report = await queryShiftReport(db, venue.id, venue.currency, {
+      since: sinceDate,
+      until: untilDate,
+    });
     return c.json(report);
   });
 
