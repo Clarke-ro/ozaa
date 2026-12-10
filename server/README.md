@@ -1,6 +1,6 @@
 # Cravins server
 
-The backend runs Hono + Drizzle on Postgres: Supabase in production, a local Postgres or PGlite while building, hosted on Heroku as `cravins-api` (`BUILD.md` section 4). It implements 129 of the 130 OpenAPI operations across 19 migrations: guest sessions, menu hub, orders, bill quotes, per-venue Paystack payments (test keys only), Clerk staff auth and roles, loyalty, stock and recipes, reservations and deposits, analytics, and Chowdeck connectors (`CONNECTORS_ENABLED`).
+The backend runs Hono + Drizzle on Postgres: Supabase in production, a local Postgres or PGlite while building, hosted on Heroku as `cravins-api` (`BUILD.md` section 4). It implements all 132 OpenAPI operations (100% contract-tested) across 20 migrations: guest sessions, ETag-cached menu hub, orders, bill quotes, per-venue Paystack payments and refund webhooks (test keys only), Clerk staff auth, self-serve restaurant onboarding, SSE live venue updates, SQL analytics and POS shift Z-reports, loyalty, stock and recipes, reservations and deposits, 90-day Act 843 PII retention, and delivery connectors (`CONNECTORS_ENABLED`).
 
 ## Payments: each restaurant's own Paystack
 
