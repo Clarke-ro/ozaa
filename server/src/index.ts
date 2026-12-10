@@ -19,6 +19,7 @@ import { stopGracefully } from './shutdown.ts';
 import { chowdeckApi } from './connectors/chowdeck/client.ts';
 import { chowdeckConnector } from './connectors/chowdeck/connector.ts';
 import { runDueJobs } from './connectors/outbox.ts';
+import { pruneRetention } from './privacy/retention.ts';
 
 const config = readConfig();
 const log = createLog();
@@ -154,6 +155,29 @@ const outbox = connectors
   : null;
 outbox?.unref();
 
+// Every hour, anonymise guest PII older than 90 days (Act 843) and prune old operational rows.
+let pruning = false;
+const retention = setInterval(() => {
+  if (pruning) return;
+  pruning = true;
+  pruneRetention(db, Date.now())
+    .then((summary) => {
+      const total = Object.values(summary).reduce((sum, n) => sum + n, 0);
+      if (total > 0) log({ event: 'retention_pruned', ...summary });
+    })
+    .catch((error: unknown) => {
+      log({
+        event: 'retention_prune_failed',
+        errorType: error instanceof Error ? error.name : 'unknown',
+      });
+      report?.(error instanceof Error ? error : new Error('Retention prune failed'));
+    })
+    .finally(() => {
+      pruning = false;
+    });
+}, 60 * 60_000);
+retention.unref();
+
 const server = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => {
   log({
     event: 'server_started',
@@ -170,6 +194,7 @@ process.once('SIGTERM', () => {
   log({ event: 'server_stopping' });
   clearInterval(recheck);
   if (outbox) clearInterval(outbox);
+  clearInterval(retention);
   void stopGracefully({
     server: server as unknown as Parameters<typeof stopGracefully>[0]['server'],
     closeDb: close,
