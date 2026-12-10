@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Building2, Calendar, FileText, Globe, Mail, Phone } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { Business, BusinessCategory, BusinessPatch } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -90,11 +91,13 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
       {/* Each group of fields sits in one card, its heading above it (Clarke, 1 Dec 2026). */}
       <View style={[cardStyle(theme), styles.card]}>
         <Field
+          icon={Building2}
           label={t('owner.businessName')}
           value={f.name}
           onChangeText={(v) => draft.set('name', v)}
         />
         <Field
+          icon={FileText}
           label={t('ownerBusiness.description')}
           hint={t('ownerBusiness.descriptionHint')}
           multiline
@@ -144,6 +147,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
         <View style={styles.row}>
           <View style={styles.half}>
             <Field
+              icon={Calendar}
               label={t('ownerBusiness.yearOpened')}
               keyboardType="number-pad"
               value={f.yearOpened}
@@ -152,6 +156,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
           </View>
           <View style={styles.half}>
             <Field
+              icon={Globe}
               label={t('ownerBusiness.website')}
               autoCapitalize="none"
               value={f.website}
@@ -165,6 +170,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
         <View style={styles.row}>
           <View style={styles.half}>
             <Field
+              icon={Phone}
               label={t('ownerBusiness.phone')}
               keyboardType="phone-pad"
               value={f.phone}
@@ -173,6 +179,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
           </View>
           <View style={styles.half}>
             <Field
+              icon={Mail}
               label={t('ownerBusiness.email')}
               autoCapitalize="none"
               keyboardType="email-address"
@@ -184,6 +191,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
         <View style={styles.row}>
           <View style={styles.half}>
             <Field
+              icon={FileText}
               label={t('ownerBusiness.tin')}
               hint={t('ownerBusiness.tinHint')}
               autoCapitalize="characters"
@@ -194,6 +202,7 @@ export function BusinessDetails({ business, tax }: { business: Business; tax?: R
           </View>
           <View style={styles.half}>
             <Field
+              icon={FileText}
               label={t('ownerBusiness.registration')}
               hint={t('ownerBusiness.registrationHint')}
               value={f.registrationNumber}

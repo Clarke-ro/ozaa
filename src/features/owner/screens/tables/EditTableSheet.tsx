@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Hash, MapPin, Users } from 'lucide-react-native';
 import type { Table, TablePatch } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -45,6 +46,7 @@ export function EditTableSheet({
   return (
     <ModalSheet visible onClose={onClose} title={t('ownerTables.edit.title')}>
       <Field
+        icon={Hash}
         label={t('ownerTables.edit.name')}
         value={draft.label}
         onChangeText={set('label')}
@@ -54,6 +56,7 @@ export function EditTableSheet({
       />
       <View style={styles.group}>
         <Field
+          icon={MapPin}
           label={t('ownerTables.edit.area')}
           hint={t('ownerTables.edit.areaHint')}
           value={draft.area}
@@ -73,6 +76,7 @@ export function EditTableSheet({
         ) : null}
       </View>
       <Field
+        icon={Users}
         label={t('ownerTables.edit.seats')}
         hint={t('ownerTables.edit.seatsHint')}
         value={draft.seats}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Globe, Mail, MapPin, Phone, Store } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { Location } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -76,6 +77,7 @@ export function LocationEditor({
       }
     >
       <Field
+        icon={Store}
         label={t('ownerBusiness.locationName')}
         value={name}
         onChangeText={setName}
@@ -83,6 +85,7 @@ export function LocationEditor({
         error={showErrors && !name.trim() ? t('ownerBusiness.needName') : undefined}
       />
       <Field
+        icon={MapPin}
         label={t('ownerBusiness.address')}
         value={address1}
         onChangeText={setAddress1}
@@ -91,12 +94,14 @@ export function LocationEditor({
       />
       <View style={styles.row}>
         <Field
+          icon={MapPin}
           label={t('ownerBusiness.city')}
           value={city}
           onChangeText={setCity}
           textContentType="addressCity"
         />
         <Field
+          icon={MapPin}
           label={t('ownerBusiness.postcode')}
           value={postcode}
           onChangeText={setPostcode}
@@ -106,6 +111,7 @@ export function LocationEditor({
       </View>
       {location ? (
         <Field
+          icon={MapPin}
           label={t('ownerBusiness.digitalAddress')}
           hint={t('ownerBusiness.digitalAddressHint')}
           placeholder="GA-123-4567"
@@ -116,6 +122,7 @@ export function LocationEditor({
         />
       ) : null}
       <Field
+        icon={Globe}
         label={t('ownerBusiness.country')}
         value={country}
         onChangeText={setCountry}
@@ -124,6 +131,7 @@ export function LocationEditor({
       {location ? (
         <>
           <Field
+            icon={Phone}
             label={t('ownerBusiness.phone')}
             value={phone}
             onChangeText={setPhone}
@@ -131,6 +139,7 @@ export function LocationEditor({
             textContentType="telephoneNumber"
           />
           <Field
+            icon={Mail}
             label={t('ownerBusiness.email')}
             value={email}
             onChangeText={setEmail}

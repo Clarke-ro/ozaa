@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { MapPin, Phone, Store } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { GeoPoint, Location } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -53,6 +54,7 @@ export function LocationDetails({ location }: { location: Location }) {
       <View style={styles.row}>
         <View style={styles.half}>
           <Field
+            icon={Store}
             label={t('ownerBusiness.locationName')}
             value={f.name}
             onChangeText={(v) => draft.set('name', v)}
@@ -60,6 +62,7 @@ export function LocationDetails({ location }: { location: Location }) {
         </View>
         <View style={styles.half}>
           <Field
+            icon={Phone}
             label={t('ownerBusiness.locationPhone')}
             keyboardType="phone-pad"
             value={f.phone}
@@ -70,6 +73,7 @@ export function LocationDetails({ location }: { location: Location }) {
       <View style={styles.row}>
         <View style={styles.half}>
           <Field
+            icon={MapPin}
             label={t('ownerBusiness.street')}
             value={f.address1}
             onChangeText={(v) => draft.set('address1', v)}
@@ -77,6 +81,7 @@ export function LocationDetails({ location }: { location: Location }) {
         </View>
         <View style={styles.half}>
           <Field
+            icon={MapPin}
             label={t('ownerBusiness.digital')}
             hint={t('ownerBusiness.digitalHint')}
             autoCapitalize="characters"

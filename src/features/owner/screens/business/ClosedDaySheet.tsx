@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Calendar } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -70,6 +71,7 @@ export function ClosedDaySheet({
       }
     >
       <Field
+        icon={Calendar}
         label={t('ownerBusiness.closedName')}
         placeholder={t('ownerBusiness.closedNameHint')}
         value={name}

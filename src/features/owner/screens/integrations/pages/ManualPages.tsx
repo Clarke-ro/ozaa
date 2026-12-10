@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { CreditCard, Landmark, Smartphone, User } from 'lucide-react-native';
 import type { ManualPayments } from '@/lib/api/types';
 import { asGhanaPhone, formatPhone, parseGhanaPhone } from '@/lib/phone';
 import { checkManualPayments } from '@/lib/payments';
@@ -49,6 +50,7 @@ function BankForm({
     <Section title={t('ownerPay.account')}>
       <SectionBody>
         <Field
+          icon={Landmark}
           label={t('ownerPay.bankName')}
           value={bank.bankName ?? ''}
           onChangeText={(bankName) => setBank({ ...bank, bankName })}
@@ -57,6 +59,7 @@ function BankForm({
         <View style={fieldStyles.pair}>
           <View style={fieldStyles.half}>
             <Field
+              icon={User}
               label={t('ownerPay.accountName')}
               value={bank.accountName ?? ''}
               onChangeText={(accountName) => setBank({ ...bank, accountName })}
@@ -64,6 +67,7 @@ function BankForm({
           </View>
           <View style={fieldStyles.half}>
             <Field
+              icon={CreditCard}
               label={t('ownerPay.accountNumber')}
               value={bank.accountNumber ?? ''}
               onChangeText={(accountNumber) => setBank({ ...bank, accountNumber })}
@@ -135,6 +139,7 @@ function MomoForm({
         <View style={fieldStyles.pair}>
           <View style={fieldStyles.half}>
             <Field
+              icon={Smartphone}
               label={t('ownerPay.momoNumber')}
               value={text}
               onChangeText={setText}
@@ -145,6 +150,7 @@ function MomoForm({
           </View>
           <View style={fieldStyles.half}>
             <Field
+              icon={User}
               label={t('ownerPay.momoName')}
               value={momo.name ?? ''}
               onChangeText={(name) => setMomo({ ...momo, name })}

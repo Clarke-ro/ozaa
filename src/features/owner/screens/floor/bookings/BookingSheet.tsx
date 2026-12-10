@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Clock, Phone, StickyNote, User } from 'lucide-react-native';
 import type {
   FloorTable,
   ManualPaymentMethod,
@@ -92,6 +93,7 @@ export function BookingSheet({
         </Text>
       ) : null}
       <Field
+        icon={User}
         label={t('ownerBookings.form.name')}
         value={draft.name}
         onChangeText={(text) => set('name', text)}
@@ -101,6 +103,7 @@ export function BookingSheet({
         error={error('name')}
       />
       <Field
+        icon={Phone}
         label={t('ownerBookings.form.phone')}
         hint={t('ownerBookings.form.phoneHint')}
         value={draft.phone}
@@ -114,6 +117,7 @@ export function BookingSheet({
       <View style={styles.row}>
         <View style={styles.flex}>
           <Field
+            icon={Clock}
             label={t('ownerBookings.form.time')}
             hint={t('ownerBookings.form.timeHint')}
             value={draft.time}
@@ -171,6 +175,7 @@ export function BookingSheet({
         ) : null}
       </View>
       <Field
+        icon={StickyNote}
         label={t('ownerBookings.form.note')}
         value={draft.note}
         onChangeText={(text) => set('note', text)}

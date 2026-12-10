@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { StickyNote } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { pesewas } from '@/lib/brand';
 import { isOnGuestMenu } from '@/lib/dishRules';
@@ -132,6 +133,7 @@ export function CreateOrderSheet({
         </Text>
       ) : null}
       <Field
+        icon={StickyNote}
         label={t('ownerOrders.create.note')}
         value={note}
         onChangeText={setNote}

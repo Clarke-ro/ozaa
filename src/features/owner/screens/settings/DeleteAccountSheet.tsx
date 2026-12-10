@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { ShieldAlert } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -33,6 +34,7 @@ export function DeleteAccountSheet({
         {t('ownerSettings.deleteBody')}
       </Text>
       <Field
+        icon={ShieldAlert}
         label={t('ownerSettings.deleteType', { phrase: PHRASE })}
         value={typed}
         onChangeText={setTyped}

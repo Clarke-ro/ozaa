@@ -117,6 +117,7 @@ export function AnalyticsScreen() {
         <View style={[styles.dates, wide && styles.row]}>
           <View style={cell}>
             <Field
+              icon={CalendarDays}
               label={t('ownerInsights.from')}
               placeholder="2026-11-01"
               value={period.from}
@@ -125,6 +126,7 @@ export function AnalyticsScreen() {
           </View>
           <View style={cell}>
             <Field
+              icon={CalendarDays}
               label={t('ownerInsights.to')}
               placeholder="2026-11-12"
               value={period.to}

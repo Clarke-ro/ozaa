@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { FileText, Store, Type } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Field, TitledSection } from '../../kit';
 
@@ -19,6 +20,7 @@ export function WordsSection({
       <View style={styles.row}>
         <View style={styles.half}>
           <Field
+            icon={Store}
             label={t('ownerBranding.name')}
             value={value.name}
             onChangeText={(text) => onChange('name', text)}
@@ -27,6 +29,7 @@ export function WordsSection({
         </View>
         <View style={styles.half}>
           <Field
+            icon={Type}
             label={t('ownerBranding.tagline')}
             value={value.tagline}
             onChangeText={(text) => onChange('tagline', text)}
@@ -36,6 +39,7 @@ export function WordsSection({
         </View>
       </View>
       <Field
+        icon={FileText}
         label={t('ownerBranding.about')}
         value={value.description}
         onChangeText={(text) => onChange('description', text)}

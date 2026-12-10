@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Phone } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { VenueSettings } from '@/lib/api/types';
 import { formatPhone } from '@/lib/phone';
@@ -38,6 +39,7 @@ function AlertsForm({ venue, done }: { venue: VenueSettings; done: () => void })
     <Section>
       <SectionBody>
         <Field
+          icon={Phone}
           label={t('ownerPay.alertsNumber')}
           value={typed}
           onChangeText={setTyped}

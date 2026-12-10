@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Smartphone } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -68,6 +69,7 @@ export function PairSheet({ venueId, onClose }: { venueId: string; onClose: () =
         </View>
       ) : (
         <Field
+          icon={Smartphone}
           label={t('ownerDevices.name')}
           value={name}
           onChangeText={setName}

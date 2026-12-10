@@ -292,6 +292,7 @@ export function ChargeSheet({
       {method === 'cash' ? (
         <>
           <Field
+            icon={Banknote}
             label={t('ownerPos.cashIn')}
             value={cashText}
             onChangeText={setCashText}
