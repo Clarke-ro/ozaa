@@ -16,7 +16,7 @@ test('tables: give a table an area and seats', async ({ page }) => {
   await sheet.getByRole('textbox', { name: 'Seats' }).fill('6');
   await sheet.getByRole('button', { name: 'Save table' }).click();
   await expect(page.getByText('Table saved')).toBeVisible();
-  const table2 = page.getByRole('button', { name: 'Edit Table 2' }).locator('..');
+  const table2 = page.getByTestId('table-card-2');
   await expect(table2.getByText('Terrace')).toBeVisible();
   await expect(table2.getByText('6 seats')).toBeVisible();
 });

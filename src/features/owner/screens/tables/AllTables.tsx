@@ -55,7 +55,11 @@ export function AllTables({
       />
       <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {tables.map((table) => (
-          <View key={table.id} style={[styles.item, { width: cell }]}>
+          <View
+            key={table.id}
+            testID={`table-card-${table.code}`}
+            style={[styles.item, { width: cell }]}
+          >
             <View style={[styles.tile, { backgroundColor: theme.line }]}>
               {renderCard(table, cell)}
             </View>
@@ -82,36 +86,38 @@ export function AllTables({
                   </View>
                 ) : null}
               </View>
-              {onEdit ? (
+              <View style={styles.actions}>
+                {onEdit ? (
+                  <IconAction
+                    icon={Pencil}
+                    label={t('ownerTables.edit.one', { name: name(table) })}
+                    onPress={() => onEdit(table)}
+                    compact
+                  />
+                ) : null}
+                {canPrint ? (
+                  <>
+                    <IconAction
+                      icon={Printer}
+                      label={t('ownerTables.printOne', { name: name(table) })}
+                      onPress={() => onPrint(table)}
+                      compact
+                    />
+                    <IconAction
+                      icon={Download}
+                      label={t('ownerTables.downloadOne', { name: name(table) })}
+                      onPress={() => onDownload(table)}
+                      compact
+                    />
+                  </>
+                ) : null}
                 <IconAction
-                  icon={Pencil}
-                  label={t('ownerTables.edit.one', { name: name(table) })}
-                  onPress={() => onEdit(table)}
+                  icon={Nfc}
+                  label={t('ownerTables.nfcOne', { name: name(table) })}
+                  onPress={() => onNfc(table)}
                   compact
                 />
-              ) : null}
-              {canPrint ? (
-                <>
-                  <IconAction
-                    icon={Printer}
-                    label={t('ownerTables.printOne', { name: name(table) })}
-                    onPress={() => onPrint(table)}
-                    compact
-                  />
-                  <IconAction
-                    icon={Download}
-                    label={t('ownerTables.downloadOne', { name: name(table) })}
-                    onPress={() => onDownload(table)}
-                    compact
-                  />
-                </>
-              ) : null}
-              <IconAction
-                icon={Nfc}
-                label={t('ownerTables.nfcOne', { name: name(table) })}
-                onPress={() => onNfc(table)}
-                compact
-              />
+              </View>
             </View>
           </View>
         ))}
@@ -133,10 +139,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  names: { flex: 1, minWidth: 0, gap: 2 },
+  // Four 36 px icon buttons need 162 px on their own; stacking keeps the name, area and seats
+  // full-width on 176 px columns instead of squeezing text to zero.
+  foot: { gap: tokens.space[2] },
+  names: { gap: 2 },
   name: { fontSize: 15, fontFamily: fontFamily.strong },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
   seats: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   seatCount: { fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
