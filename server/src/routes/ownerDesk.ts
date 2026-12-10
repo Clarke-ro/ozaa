@@ -1,52 +1,14 @@
 import { Hono, type Context } from 'hono';
-import { and, eq, gte, inArray, lt } from 'drizzle-orm';
-import type { Db } from '../db/client.ts';
-import { feedback, orderLines, orders, visits } from '../db/schema.ts';
-import { orderFromRows } from '../orders/orderStore.ts';
 import { roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
-import { previousWindow, salesReport } from '../shared/sales.ts';
-import { insightsReport, rangeWindow } from '../shared/insights.ts';
-import { loadLoyalty } from '../loyalty/store.ts';
+import { previousWindow } from '../shared/sales.ts';
+import { rangeWindow } from '../shared/insights.ts';
 import { Problem } from '../http/problem.ts';
 import { memoFor } from '../http/venueMemo.ts';
-import type { Order, SalesReport, StaffRole } from '../shared/types.ts';
+import type { SalesReport, StaffRole } from '../shared/types.ts';
 import { venueRowById } from '../venues/venueData.ts';
+import { querySalesReport, queryPreviousSales } from '../analytics/salesQuery.ts';
+import { queryInsightsReport } from '../analytics/insightsQuery.ts';
 import { dashboardOf, floorOf } from './deskStats.ts';
-
-/** Orders with their lines, created in [since, until). Sales and Insights still need the dishes. */
-async function ordersOf(
-  db: Db,
-  venueId: string,
-  range: { since?: Date; until?: Date },
-): Promise<Order[]> {
-  const rows = await db
-    .select()
-    .from(orders)
-    .where(
-      and(
-        eq(orders.venueId, venueId),
-        range.since ? gte(orders.createdAt, range.since) : undefined,
-        range.until ? lt(orders.createdAt, range.until) : undefined,
-      ),
-    );
-  if (rows.length === 0) return [];
-  const lines = await db
-    .select()
-    .from(orderLines)
-    .where(
-      inArray(
-        orderLines.orderId,
-        rows.map((r) => r.id),
-      ),
-    );
-  const byOrder = new Map<string, typeof lines>();
-  for (const line of lines) {
-    const list = byOrder.get(line.orderId);
-    if (list) list.push(line);
-    else byOrder.set(line.orderId, [line]);
-  }
-  return rows.map((row) => orderFromRows(row, byOrder.get(row.id) ?? []));
-}
 
 /** Several staff phones poll the home page together. One answer serves them for a few seconds. */
 const DASHBOARD_TTL_MS = 4_000;
@@ -105,34 +67,32 @@ export function ownerDeskRoutes(
     const until = c.req.query('until');
     const sinceDate = parseIsoDate(since);
     const untilDate = parseIsoDate(until);
-    const range = (from?: Date, to?: Date) => ordersOf(db, venue.id, { since: from, until: to });
     const taxEnabled = (venue.tax as { enabled?: boolean } | null)?.enabled ?? false;
-    const current = salesReport(await range(sinceDate, untilDate), venue.timeZone, { taxEnabled });
     const window = previousWindow(since, until ?? new Date(deps.now()).toISOString());
-    const before = window
-      ? salesReport(await range(new Date(window.since), new Date(window.until)), venue.timeZone)
-      : null;
+    const [current, before] = await Promise.all([
+      querySalesReport(db, venue.id, { since: sinceDate, until: untilDate }, venue.timeZone, {
+        taxEnabled,
+      }),
+      window
+        ? queryPreviousSales(db, venue.id, {
+            since: new Date(window.since),
+            until: new Date(window.until),
+          })
+        : Promise.resolve(null),
+    ]);
     const report: SalesReport = {
       currency: venue.currency,
       ...current,
       // Refunds happen in each venue's own Paystack dashboard; Cravins doesn't record them yet.
       refundsPesewas: 0,
-      previous:
-        window && before && before.orderCount > 0
-          ? {
-              ...window,
-              orderCount: before.orderCount,
-              valuePesewas: before.valuePesewas,
-              avgPesewas: before.avgPesewas,
-            }
-          : null,
+      previous: window && before ? { ...window, ...before } : null,
     };
     return c.json(report);
   });
 
   /**
    * Insights for a range: sales, top dishes, peak hours, the visit-to-order funnel, guest mood and
-   * repeat guests (loyalty members with two or more paid visits). The shared insightsReport.
+   * repeat guests (loyalty members with two or more paid visits). Aggregated in Postgres.
    */
   app.get('/owner/venues/:venueId/insights', async (c) => {
     const venue = await venueFor(c, ROLES.menu);
@@ -149,56 +109,12 @@ export function ownerDeskRoutes(
       range === 'custom'
         ? { since: parseIsoDate(since)!.toISOString(), until: parseIsoDate(until)!.toISOString() }
         : rangeWindow(range, now + 1, venue.timeZone);
-    const from = new Date(span.since);
-    const to = new Date(span.until);
-    const [orderList, visitRows, notes, loyalty] = await Promise.all([
-      ordersOf(db, venue.id, { since: from, until: to }),
-      db
-        .select({ startedAt: visits.startedAt })
-        .from(visits)
-        .where(
-          and(eq(visits.venueId, venue.id), gte(visits.startedAt, from), lt(visits.startedAt, to)),
-        ),
-      db
-        .select({ sentiment: feedback.sentiment, createdAt: feedback.createdAt })
-        .from(feedback)
-        .where(
-          and(
-            eq(feedback.venueId, venue.id),
-            gte(feedback.createdAt, from),
-            lt(feedback.createdAt, to),
-          ),
-        ),
-      db.transaction((tx) => loadLoyalty(tx, venue.id, venue.currency, 'all')),
-    ]);
-    let visited = 0;
-    let repeat = 0;
-    for (const member of Object.values(loyalty.members)) {
-      const paidVisits = member.facts.filter(
-        (f) =>
-          f.kind === 'earn' &&
-          f.source.type === 'paid_visit' &&
-          Date.parse(f.at) >= from.getTime() &&
-          Date.parse(f.at) < to.getTime(),
-      ).length;
-      if (paidVisits > 0) visited += 1;
-      if (paidVisits > 1) repeat += 1;
-    }
-    const report = insightsReport({
+    const report = await queryInsightsReport(db, {
+      venueId: venue.id,
       range,
-      since: span.since,
-      until: span.until,
+      since: new Date(span.since),
+      until: new Date(span.until),
       timeZone: venue.timeZone,
-      orders: orderList,
-      visits: visitRows.map((v) => ({ startedAt: v.startedAt.toISOString() })),
-      feedback: notes.map((n) => ({
-        sentiment: n.sentiment,
-        createdAt: n.createdAt.toISOString(),
-      })),
-      repeatGuests: {
-        count: repeat,
-        sharePercent: visited === 0 ? 0 : Math.round((repeat / visited) * 100),
-      },
     });
     return c.json({ ...report, currency: venue.currency });
   });
