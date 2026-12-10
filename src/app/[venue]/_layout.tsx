@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { guestScheme, isPublished, menuStyleOf } from '@/lib/menuStyle';
 import { NotOpenState } from '@/ui/states';
 import { themeFromAccent, ThemeProvider } from '@/ui/theme';
-import { useVenue } from '@/features/venue';
+import { useVenue, VenueHead } from '@/features/venue';
 import type { FontPair } from '@/ui/theme';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -21,9 +21,11 @@ export default function VenueLayout() {
   // Light unless the venue chose dark, or chose auto and the guest's phone is dark.
   const scheme = guestScheme(menuStyleOf(venue.data?.menuStyle).colorScheme, phone);
   const theme = themeFromAccent(venue.data?.theme.accent, fontPair, scheme);
+  const published = venue.data && isPublished(venue.data);
   return (
     <ThemeProvider theme={theme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {published ? <VenueHead venue={venue.data} /> : null}
       {/* Until the owner publishes, every guest page shows the same "not open yet" page. */}
       {venue.data && !isPublished(venue.data) ? (
         <NotOpenState />
