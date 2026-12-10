@@ -1,14 +1,13 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { hapticSelection } from '@/lib/haptics';
 import { tokens } from '@/theme/tokens';
-import { Text } from '@/ui/Text';
+import { Chip } from '@/ui/Chip';
 import { useOwnerLayout } from '../chrome/layout';
-import { useTheme } from '@/ui/theme';
 
 /**
- * Wrapping chips for picking one (`single`) or many. A picked chip is filled, with a dark edge and
- * a bold label, so the choice never rests on colour alone; no tick (Clarke, 9 Dec 2026: the
- * highlight is enough).
+ * Wrapping chips for picking one (`single`) or many. Built on the shared `<Chip>` class so every
+ * selection chip inherits theme colours, sharp owner corners, fonts and dark mode automatically.
+ * No ticks (Clarke, 9 Dec 2026: the highlight is enough).
  */
 export function Chips<T extends string | number>({
   options,
@@ -27,9 +26,9 @@ export function Chips<T extends string | number>({
   /** Canvas cuisine chips: a picked chip is solid in the brand colour, with no tick. */
   filled?: boolean;
 }) {
-  const theme = useTheme();
   // Phones: the same slim 34 px chip as the filter rows (FilterChips), with a 14 px label.
   const { wide } = useOwnerLayout();
+  const size = !wide ? 'sm' : filled ? 'lg' : 'md';
   return (
     <View
       accessibilityRole={single ? 'radiogroup' : undefined}
@@ -40,7 +39,11 @@ export function Chips<T extends string | number>({
         const on = selected.includes(option.id);
         return (
           <View key={String(option.id)} style={!wide && styles.slimTarget}>
-            <Pressable
+            <Chip
+              label={option.label}
+              variant={filled ? 'accent' : 'select'}
+              size={size}
+              selected={on}
               accessibilityRole={single ? 'radio' : 'checkbox'}
               aria-checked={on}
               accessibilityLabel={option.label}
@@ -53,36 +56,7 @@ export function Chips<T extends string | number>({
                     on ? selected.filter((id) => id !== option.id) : [...selected, option.id],
                   );
               }}
-              style={({ pressed }) => [
-                styles.chip,
-                styles.size,
-                filled && styles.big,
-                !wide && styles.slim,
-                {
-                  borderColor: on ? (filled ? theme.fill : theme.ink) : theme.line,
-                  backgroundColor: on
-                    ? filled
-                      ? theme.fill
-                      : theme.tint
-                    : pressed
-                      ? theme.wash
-                      : theme.surface,
-                },
-              ]}
-            >
-              <Text
-                variant="body"
-                style={[
-                  {
-                    color: on ? (filled ? theme.onFill : theme.badgeInk) : theme.text,
-                    fontFamily: on ? 'Inter_600' : 'Inter_400',
-                  },
-                  !wide && styles.slimText,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
+            />
           </View>
         );
       })}
@@ -93,16 +67,4 @@ export function Chips<T extends string | number>({
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   slimTarget: { minHeight: tokens.touchTarget, justifyContent: 'center' },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tokens.space[1],
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
-  },
-  size: { minHeight: 40, paddingHorizontal: tokens.space[3] },
-  // Canvas cuisine chips are a touch larger: 48 px tall, 20 px either side.
-  big: { minHeight: 48, paddingHorizontal: 20 },
-  slim: { minHeight: 34, paddingHorizontal: tokens.space[3] },
-  slimText: { fontSize: 14, lineHeight: 18 },
 });

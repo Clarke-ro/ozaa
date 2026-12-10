@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, X } from 'lucide-react-native';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { BusinessCategory } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
+import { Chip } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
-import { fontFamily, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 /**
  * Business categories as tags (canvas): the picked ones in order with an × to remove, then
  * "Add a category" opening the rest. The first category is the main one, shown on Google.
+ * Uses the shared `<Chip variant="tag">` and owner 8 px control radius instead of custom pills.
  */
 export function CategoryPicker({
   all,
@@ -30,16 +32,16 @@ export function CategoryPicker({
     <View style={styles.wrap}>
       <View style={[styles.box, { borderColor: theme.line, backgroundColor: theme.surface }]}>
         {selected.map((c) => (
-          <Pressable
+          <Chip
             key={c}
+            label={name(c)}
+            variant="tag"
+            size="sm"
+            removable
             accessibilityRole="button"
             accessibilityLabel={t('ownerBusiness.removeCategory', { name: name(c) })}
             onPress={() => onChange(selected.filter((x) => x !== c))}
-            style={[styles.tag, { backgroundColor: theme.tint }]}
-          >
-            <Text style={[styles.tagText, { color: theme.badgeInk }]}>{name(c)}</Text>
-            <X size={14} color={theme.badgeInk} strokeWidth={2.5} />
-          </Pressable>
+          />
         ))}
         <Pressable
           accessibilityRole="button"
@@ -83,23 +85,19 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: tokens.space[2],
-    minHeight: 54,
+    minHeight: tokens.owner.controls.height,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderRadius: 27,
+    borderRadius: tokens.owner.controls.radius,
   },
-  tag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 38,
-    paddingHorizontal: 14,
-    borderRadius: 19,
-  },
-  tagText: { fontSize: 15, fontFamily: fontFamily.strong },
-  add: { flex: 1, minWidth: 160, flexDirection: 'row', alignItems: 'center', gap: 6, height: 38 },
+  add: { flex: 1, minWidth: 160, flexDirection: 'row', alignItems: 'center', gap: 6, height: 34 },
   addText: { flex: 1, fontSize: 15 },
-  menu: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingVertical: 4 },
+  menu: {
+    borderWidth: 1,
+    borderRadius: tokens.owner.controls.radius,
+    overflow: 'hidden',
+    paddingVertical: 4,
+  },
   item: { paddingVertical: 10, paddingHorizontal: 16 },
 });

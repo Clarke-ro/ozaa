@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@/theme/tokens';
+import { Chip } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
-import { fontFamily, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 import { cardStyle } from '../../kit';
 
 // The replies every call offers, plus the bill one, as on the canvas. The rest depend on the reason.
@@ -14,11 +15,17 @@ export function QuickReplyStrip() {
   const { t } = useTranslation();
   return (
     <View style={[cardStyle(theme), styles.strip]}>
-      <Text style={styles.title}>{t('ownerCalls.quickStrip')}</Text>
+      <Text style={[styles.title, { fontFamily: theme.fonts.strong }]}>
+        {t('ownerCalls.quickStrip')}
+      </Text>
       {SHOWN.map((key) => (
-        <View key={key} style={[styles.chip, { backgroundColor: theme.wash }]}>
-          <Text style={styles.chipText}>{t(`ownerCalls.quick.${key}`)}</Text>
-        </View>
+        <Chip
+          key={key}
+          label={t(`ownerCalls.quick.${key}`)}
+          variant="filter"
+          surface="wash"
+          size="sm"
+        />
       ))}
     </View>
   );
@@ -38,12 +45,5 @@ const styles = StyleSheet.create({
     flexBasis: 220,
     fontSize: 14,
     lineHeight: 20,
-    fontFamily: fontFamily.strong,
   },
-  chip: {
-    paddingVertical: 6,
-    paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.owner.controls.radius,
-  },
-  chipText: { fontSize: 14, lineHeight: 20 },
 });

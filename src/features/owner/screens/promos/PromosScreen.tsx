@@ -10,9 +10,9 @@ import { useOwnerSession } from '@/features/session';
 import { STATUS_TONES, type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { EmptyCard, ListCard, Toggle, toast } from '../../kit';
@@ -128,16 +128,21 @@ export function PromosScreen() {
           />
         ) : (
           <View style={styles.stack}>
-            <PageTabs<Filter>
+            <FilterChips<Filter>
               label={t('ownerPromos.filter')}
               value={filter}
               onChange={setFilter}
-              tabs={[
-                { id: 'all', label: t('ownerPromos.states.all') },
-                ...(['running', 'scheduled', 'ended', 'off'] as const).map((id) => ({
-                  id,
-                  label: t(`ownerPromos.states.${id}`),
-                })),
+              items={[
+                { id: 'all', label: t('ownerPromos.states.all'), count: items.length },
+                ...(['running', 'scheduled', 'ended', 'off'] as const).map((id) => {
+                  const tone = STATE_TONE[id];
+                  return {
+                    id,
+                    label: t(`ownerPromos.states.${id}`),
+                    count: items.filter((p) => p.state === id).length,
+                    tone: tone === 'neutral' ? undefined : tone,
+                  };
+                }),
               ]}
             />
             {GROUPS.filter((state) => filter === 'all' || filter === state).map((state) => {

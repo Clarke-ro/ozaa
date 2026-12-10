@@ -22,8 +22,8 @@ import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { useOwnerLayout } from '../../chrome/layout';
-import type { CategoryIcon } from '../../pos/categoryIcon';
+import { useOwnerLayout } from '../chrome/layout';
+import type { CategoryIcon } from '../pos/categoryIcon';
 
 export type RailCategory = { id: string; label: string; count: number; icon: CategoryIcon };
 
