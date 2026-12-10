@@ -3064,6 +3064,8 @@
     "title": "Kitchen",
     "refresh": "Refresh orders",
     "search": "Search order, table or dish",
+    "allDay": "All-day ({{count}})",
+    "toFire": "To fire",
     "chips": {
       "toCook": "To cook",
       "cooking": "Cooking",
