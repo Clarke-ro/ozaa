@@ -26,6 +26,7 @@ import { staffPinRoutes } from './routes/staffPin.ts';
 import { mediaRoutes } from './routes/media.ts';
 import { dashboardMemo, ownerDeskRoutes } from './routes/ownerDesk.ts';
 import { ownerLoyaltyRoutes } from './routes/ownerLoyalty.ts';
+import { ownerLoyaltyAutomationsRoutes } from './routes/ownerLoyaltyAutomations.ts';
 import { ownerLinkRoutes } from './routes/ownerLinks.ts';
 import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
@@ -303,6 +304,7 @@ export function createApp(deps: {
   if (owner) app.route('/', ownerStaffRoutes(owner));
   if (owner) app.route('/', ownerFeedbackRoutes(owner));
   if (owner) app.route('/', ownerLoyaltyRoutes(owner));
+  if (owner) app.route('/', ownerLoyaltyAutomationsRoutes({ ...owner, log: deps.log }));
   if (owner) app.route('/', ownerPromoRoutes(owner));
   if (owner) app.route('/', ownerNotificationRoutes(owner));
   if (owner) app.route('/', ownerLinkRoutes(owner));

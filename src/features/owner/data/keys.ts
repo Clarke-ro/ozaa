@@ -34,6 +34,7 @@ export const ownerKeys = {
   loyaltyCustomers: (venueId: string) => ['owner-loyalty-customers', venueId] as const,
   /** Add the range after this: `[...loyaltyAnalytics(id), '30d']`. */
   loyaltyAnalytics: (venueId: string) => ['owner-loyalty-analytics', venueId] as const,
+  loyaltyAutomations: (venueId: string) => ['owner-loyalty-automations', venueId] as const,
   services: (venueId: string) => ['owner-services', venueId] as const,
   /** Stock: the ingredient list. Changes and recipes sit under it, so one save refreshes all. */
   stock: (venueId: string) => ['owner-stock', venueId] as const,

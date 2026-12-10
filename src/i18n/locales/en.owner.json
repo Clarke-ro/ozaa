@@ -999,6 +999,7 @@
     "scan": "Scan",
     "tabs": {
       "program": "Programme",
+      "automations": "Automations",
       "members": "Members",
       "results": "Results"
     },
@@ -1328,6 +1329,92 @@
     "redeemed": "Rewards used",
     "stampsTrend": "Stamps given",
     "joinedTrend": "New members"
+  },
+  "ownerLoyaltyAutomations": {
+    "scan": "Check for guests",
+    "scanning": "Checking…",
+    "scanNone": "No new guests matched your active playbooks",
+    "scanAdded_one": "1 guest added to your review queue",
+    "scanAdded_other": "{{count}} guests added to your review queue",
+    "saved": "Automation settings saved",
+    "approved": "Outreach sent",
+    "dismissed": "Skipped",
+    "stats": {
+      "needsReview": "Needs review",
+      "returned": "Guests returned (30d)",
+      "monthlyCap": "Monthly cap"
+    },
+    "sections": {
+      "queue": "Review queue",
+      "playbooks": "Playbooks",
+      "guardrails": "Guardrails & log"
+    },
+    "queue": {
+      "emptyTitle": "Review queue is clear",
+      "emptyBody": "Press Check for guests to scan opted-in members against your active playbooks.",
+      "estCost": "Est. {{amount}}",
+      "skip": "Skip",
+      "approve": "Approve"
+    },
+    "playbooks": {
+      "winback": "Win-back regulars",
+      "birthday": "Birthday treat",
+      "vip_milestone": "VIP milestone",
+      "low_rating_recovery": "Low-rating recovery",
+      "short": {
+        "winback": "Win-back",
+        "birthday": "Birthday",
+        "vip_milestone": "VIP",
+        "low_rating_recovery": "Recovery"
+      },
+      "trigger": {
+        "winback": "No visit for {{days}} days",
+        "birthday": "{{days}} days before birthday",
+        "vip_milestone": "Every {{days}}th paid order",
+        "low_rating_recovery": "1–3 star private rating · always asks first"
+      },
+      "edit": "Edit",
+      "editTitle": "Edit playbook",
+      "triggerField": {
+        "winback": "Days without a visit",
+        "birthday": "Days before birthday",
+        "vip_milestone": "Paid visits per milestone",
+        "low_rating_recovery": "Lookback window (days)"
+      },
+      "rewardField": "Reward shown to guest",
+      "costField": "Estimated reward cost (GH₵)",
+      "channelField": "Send via",
+      "recoveryLocked": "Low-rating recovery always waits for your approval before sending."
+    },
+    "channels": {
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
+    "guardrails": {
+      "sendingMode": "Sending mode",
+      "sendingModeHint": "Low-rating recovery always waits for your approval.",
+      "askFirst": "Ask me first",
+      "autoSend": "Auto-send",
+      "privacy": "Privacy (Act 843)",
+      "privacyValue": "Opted-in members only",
+      "monthlyCap": "Monthly reward cap",
+      "cooldown": "Guest cooldown",
+      "cooldownValue": "1 message every {{days}} days",
+      "quietHours": "Quiet hours",
+      "quietHoursValue": "{{start}} – {{end}} Accra",
+      "editLimits": "Edit limits",
+      "editTitle": "Guardrail limits",
+      "capField": "Monthly reward cap (GH₵)",
+      "cooldownField": "Guest cooldown (days)",
+      "recentActivity": "Recent activity",
+      "noActivity": "No outreach sent yet.",
+      "status": {
+        "sent": "Sent",
+        "dismissed": "Skipped",
+        "blocked": "Blocked",
+        "pending": "Pending"
+      }
+    }
   },
   "ownerOrders": {
     "lead": "Every ticket from tables and your menu link",
