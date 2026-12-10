@@ -1,4 +1,5 @@
 import { giveBackStockForOrder } from '../stock/stockStore.ts';
+import { queueChannelMenuSync } from '../connectors/autoSync.ts';
 import { and, asc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { menuItems, orderLines, orders, promos } from '../db/schema.ts';
@@ -30,8 +31,15 @@ function sortedIds(quantities: Map<string, number>): string[] {
   return [...quantities.keys()].sort();
 }
 
-/** Takes each dish while enough is left, so two orders can't both get the last portion. */
-export async function takeStock(tx: OrderConn, stock: Map<string, number>): Promise<void> {
+/**
+ * Takes each dish while enough is left, so two orders can't both get the last portion.
+ * Returns `soldOut: true` when any counted dish just dropped to 0.
+ */
+export async function takeStock(
+  tx: OrderConn,
+  stock: Map<string, number>,
+): Promise<{ soldOut: boolean }> {
+  let soldOut = false;
   for (const itemId of sortedIds(stock)) {
     const quantity = stock.get(itemId) ?? 0;
     const taken = await tx
@@ -46,10 +54,12 @@ export async function takeStock(tx: OrderConn, stock: Map<string, number>): Prom
           sql`(${menuItems.stockCount} is null or ${menuItems.stockCount} >= ${quantity})`,
         ),
       )
-      .returning({ id: menuItems.id });
+      .returning({ id: menuItems.id, stockCount: menuItems.stockCount });
     if (taken.length === 0)
       throw new Problem(422, 'item_sold_out', 'Something in your order just sold out.');
+    if (taken[0]?.stockCount === 0) soldOut = true;
   }
+  return { soldOut };
 }
 
 /**
@@ -76,8 +86,14 @@ export async function claimPromos(tx: OrderConn, applied: readonly AppliedPromo[
   }
 }
 
-/** Gives back the dishes and promo uses this order took. Safe to call once the hold is claimed. */
-export async function restoreInventory(tx: OrderConn, orderId: string): Promise<void> {
+/**
+ * Gives back the dishes and promo uses this order took. Safe to call once the hold is claimed.
+ * Returns `restocked: true` when any dish moved from 0 back to available (> 0).
+ */
+export async function restoreInventory(
+  tx: OrderConn,
+  orderId: string,
+): Promise<{ restocked: boolean }> {
   const lines = await tx
     .select({ menuItemId: orderLines.menuItemId, quantity: orderLines.quantity })
     .from(orderLines)
@@ -85,15 +101,21 @@ export async function restoreInventory(tx: OrderConn, orderId: string): Promise<
   const quantities = new Map<string, number>();
   for (const line of lines)
     quantities.set(line.menuItemId, (quantities.get(line.menuItemId) ?? 0) + line.quantity);
+  let restocked = false;
   for (const itemId of sortedIds(quantities)) {
     const quantity = quantities.get(itemId) ?? 0;
-    await tx
+    const [updated] = await tx
       .update(menuItems)
       .set({
         stockCount: sql`case when ${menuItems.stockCount} is null then null else ${menuItems.stockCount} + ${quantity} end`,
         available: sql`case when ${menuItems.stockCount} is null then ${menuItems.available} else ${menuItems.stockCount} + ${quantity} > 0 end`,
       })
-      .where(eq(menuItems.id, itemId));
+      .where(eq(menuItems.id, itemId))
+      .returning({ stockCount: menuItems.stockCount });
+    // If the new stock equals what we just gave back, it was 0 (sold out) right before this.
+    if (updated?.stockCount !== null && updated?.stockCount === quantity && quantity > 0) {
+      restocked = true;
+    }
   }
   // Stock (Phase 8): what this order's sales took goes back on hand.
   await giveBackStockForOrder(tx, orderId, new Date());
@@ -111,6 +133,7 @@ export async function restoreInventory(tx: OrderConn, orderId: string): Promise<
       })
       .where(eq(promos.id, promo.promoId));
   }
+  return { restocked };
 }
 
 /**
@@ -166,6 +189,13 @@ export async function releaseExpiredHolds(db: Db, now: number, venueId: string):
         ),
       )
       .returning({ id: orders.id });
-    for (const row of expired) await restoreInventory(tx, row.id);
+    let anyRestocked = false;
+    for (const row of expired) {
+      const { restocked } = await restoreInventory(tx, row.id);
+      if (restocked) anyRestocked = true;
+    }
+    if (anyRestocked) {
+      await queueChannelMenuSync(tx, venueId, now, { debounceMs: 0 });
+    }
   });
 }

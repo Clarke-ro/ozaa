@@ -1,4 +1,5 @@
 import { takeStockForOrder } from '../stock/stockStore.ts';
+import { queueChannelMenuSync } from '../connectors/autoSync.ts';
 import { randomUUID } from 'node:crypto';
 import { and, asc, count, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
@@ -170,7 +171,10 @@ async function insertOrder(db: Db, input: SaveInput): Promise<string> {
         );
       }
     }
-    await takeStock(tx, input.priced.stock);
+    const { soldOut } = await takeStock(tx, input.priced.stock);
+    if (soldOut) {
+      await queueChannelMenuSync(tx, input.venueId, input.now, { debounceMs: 0 });
+    }
     const [last] = await tx
       .select({ n: max(orders.number) })
       .from(orders)
@@ -272,9 +276,12 @@ export async function cancelOrder(
           isNull(orders.inventoryReleasedAt),
         ),
       )
-      .returning({ id: orders.id });
+      .returning({ id: orders.id, venueId: orders.venueId });
     if (!moved) return false;
-    await restoreInventory(tx, input.id);
+    const { restocked } = await restoreInventory(tx, input.id);
+    if (restocked) {
+      await queueChannelMenuSync(tx, moved.venueId, input.now, { debounceMs: 0 });
+    }
     return true;
   });
   if (!released) return null;

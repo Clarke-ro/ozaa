@@ -19,6 +19,7 @@ import { stopGracefully } from './shutdown.ts';
 import { chowdeckApi } from './connectors/chowdeck/client.ts';
 import { chowdeckConnector } from './connectors/chowdeck/connector.ts';
 import { runDueJobs } from './connectors/outbox.ts';
+import { createConnectorRegistry } from './connectors/registry.ts';
 import { pruneRetention } from './privacy/retention.ts';
 
 const config = readConfig();
@@ -126,11 +127,12 @@ recheck.unref();
 
 // With CONNECTORS_ENABLED, every 20 seconds send what outside channels are waiting for (accept,
 // ready, reject, menus). One round at a time; the logs carry counts only.
-const connectors = config.CONNECTORS_ENABLED
-  ? {
-      chowdeck: chowdeckConnector({ db, store: chowdeckKeys, api: chowdeckApi(), now: Date.now }),
-    }
+const registry = config.CONNECTORS_ENABLED
+  ? createConnectorRegistry([
+      chowdeckConnector({ db, store: chowdeckKeys, api: chowdeckApi(), now: Date.now }),
+    ])
   : null;
+const connectors = registry?.all() ?? null;
 let sending = false;
 const outbox = connectors
   ? setInterval(() => {
