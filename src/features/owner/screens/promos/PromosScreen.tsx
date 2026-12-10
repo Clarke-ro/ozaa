@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import type { Promo, PromoInput } from '@/lib/api/types';
 import { formatMoney } from '@/lib/money';
 import { useOwnerSession } from '@/features/session';
-import { STATUS_TONES, type StatusTone } from '@/theme/palette';
+import { type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { FilterChips } from '@/ui/FilterChips';
@@ -15,7 +15,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, ListCard, Toggle, toast } from '../../kit';
+import { EmptyCard, ListCard, StatusPill, Toggle, ToneTag, toast } from '../../kit';
 import { PromoSheet } from './PromoSheet';
 
 type Filter = 'all' | Promo['state'];
@@ -38,8 +38,6 @@ export function PromosScreen() {
   const client = useQueryClient();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const [filter, setFilter] = useState<Filter>('all');
-  const status = STATUS_TONES[theme.scheme];
-  const tones = { ...status, neutral: { bg: theme.wash, ink: theme.muted, line: theme.line } };
   const [editing, setEditing] = useState<Promo | 'new' | null>(null);
   const venue = useQuery({
     queryKey: ownerKeys.venue(venueId),
@@ -172,21 +170,18 @@ export function PromosScreen() {
                               <Text variant="body-strong" numberOfLines={1} style={styles.shrink}>
                                 {promo.name}
                               </Text>
-                              <View
-                                style={[
-                                  styles.tag,
-                                  { backgroundColor: tones[STATE_TONE[promo.state]].bg },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.tagText,
-                                    { color: tones[STATE_TONE[promo.state]].ink },
-                                  ]}
-                                >
-                                  {t(`ownerPromos.states.${promo.state}`)}
-                                </Text>
-                              </View>
+                              {STATE_TONE[promo.state] === 'neutral' ? (
+                                <StatusPill
+                                  label={t(`ownerPromos.states.${promo.state}`)}
+                                  tone="neutral"
+                                  boxed
+                                />
+                              ) : (
+                                <ToneTag
+                                  label={t(`ownerPromos.states.${promo.state}`)}
+                                  tone={STATE_TONE[promo.state] as StatusTone}
+                                />
+                              )}
                             </View>
                             <Text
                               variant="caption"
@@ -246,8 +241,6 @@ export function PromosScreen() {
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[8] },
   group: { gap: tokens.owner.controls.listGap },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: tokens.radius.full },
-  tagText: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

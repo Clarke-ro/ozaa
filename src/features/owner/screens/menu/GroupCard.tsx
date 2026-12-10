@@ -47,7 +47,10 @@ export function GroupCard({
           onChangeText={(text) => onChange({ ...group, name: { ...group.name, en: text } })}
           placeholder={t('ownerMenu.groupNameHint')}
           placeholderTextColor={theme.meta}
-          style={[styles.name, { color: theme.text, borderBottomColor: theme.line }]}
+          style={[
+            styles.name,
+            { color: theme.text, borderBottomColor: theme.line, fontFamily: theme.fonts.strong },
+          ]}
         />
         <IconBtn label={t('ownerMenu.removeGroup', { name: group.name.en })} onPress={onRemove}>
           <Trash2 size={18} color={theme.error} />
@@ -78,7 +81,11 @@ export function GroupCard({
             }
             placeholder={t('ownerMenu.optionNameHint')}
             placeholderTextColor={theme.meta}
-            style={[styles.input, styles.flex, { color: theme.text, borderColor: theme.line }]}
+            style={[
+              styles.input,
+              styles.flex,
+              { color: theme.text, borderColor: theme.line, fontFamily: theme.fonts.regular },
+            ]}
           />
           <MoneyInput
             value={option.pricePesewas}
@@ -140,7 +147,11 @@ function MoneyInput({
       placeholder="+0.00"
       placeholderTextColor={theme.meta}
       keyboardType="decimal-pad"
-      style={[styles.input, styles.price, { color: theme.text, borderColor: theme.line }]}
+      style={[
+        styles.input,
+        styles.price,
+        { color: theme.text, borderColor: theme.line, fontFamily: theme.fonts.regular },
+      ]}
     />
   );
 }
@@ -179,7 +190,6 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     minHeight: 44,
-    fontFamily: 'Inter_600',
     fontSize: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -188,7 +198,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: tokens.radius.sm,
     paddingHorizontal: tokens.space[2],
-    fontFamily: 'Inter_400',
     fontSize: 16,
   },
   price: { width: 88, textAlign: 'right' },

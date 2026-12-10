@@ -7,12 +7,12 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { useRowCard } from '../../kit';
+import { StatusPill, useRowCard } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 
 /**
- * One paired phone or tablet as a row (design canvas): a plain icon, its name, its model and that
- * it can only scan, when it was last used, and a red-edged Remove.
+ * One paired phone or tablet as a row: icon, name with a Scan-only badge, platform underneath,
+ * last-used time on the right, and a red-edged Remove button.
  */
 export function DeviceCard({
   device,
@@ -28,33 +28,37 @@ export function DeviceCard({
   const { t } = useTranslation();
   const tablet = /ipad|tab/i.test(`${device.name} ${device.platform ?? ''}`);
   const Icon = tablet ? Tablet : Smartphone;
-  // Phones: the "Used …" line and Remove beside the name left it no room at all, so the time
-  // goes under the name and only Remove stays on the right.
   const { wide } = useOwnerLayout();
   const used = (
-    <Text style={[styles.sub, { color: theme.meta }]}>
+    <Text style={[styles.used, { color: theme.meta }]} numberOfLines={1}>
       {t('ownerDevices.used', { when: timeAgo(device.lastSeen, now, t) })}
     </Text>
   );
   return (
     <View style={[card, styles.row, !wide && styles.rowPhone]}>
-      <Icon size={24} color={theme.text} />
+      <Icon size={22} color={theme.text} />
       <View style={styles.words}>
-        <Text style={styles.name} numberOfLines={1}>
-          {device.name}
-        </Text>
-        <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-          {[device.platform, t('ownerDevices.scanOnly')].filter(Boolean).join(' · ')}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {device.name}
+          </Text>
+          <StatusPill label={t('ownerDevices.scanOnly')} tone="neutral" boxed />
+        </View>
+        {device.platform ? (
+          <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
+            {device.platform}
+          </Text>
+        ) : null}
         {wide ? null : used}
       </View>
       {wide ? used : null}
       <Button
         label={t('ownerDevices.remove')}
         tone="secondary"
+        size="md"
         labelColor={theme.error}
         onPress={onRemove}
-        style={[styles.remove, !wide && styles.removePhone, { borderColor: theme.errorTint }]}
+        style={[styles.remove, { borderColor: theme.errorTint }]}
       />
     </View>
   );
@@ -65,15 +69,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[4],
-    // Canvas: roomy rows, 100 px tall, 24 px in from each side.
-    minHeight: 100,
+    minHeight: 76,
     paddingVertical: tokens.space[4],
-    paddingHorizontal: tokens.space[6],
+    paddingHorizontal: tokens.owner.controls.cardPadding,
   },
-  words: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.strong },
-  sub: { fontSize: 16, lineHeight: 22 },
-  remove: { minHeight: 52, paddingHorizontal: tokens.space[6] },
   rowPhone: { minHeight: 0, paddingHorizontal: tokens.space[4], gap: tokens.space[3] },
-  removePhone: { minHeight: 44, paddingHorizontal: tokens.space[4] },
+  words: { flex: 1, minWidth: 0, gap: 3 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
+  name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong, flexShrink: 1 },
+  sub: { fontSize: 13.5, lineHeight: 18 },
+  used: { fontSize: 13.5, lineHeight: 18, textAlign: 'right', flexShrink: 0 },
+  remove: { minHeight: 40 },
 });

@@ -42,12 +42,15 @@ export function LinkRow({
             {link.title}
           </Text>
           <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
-            {`${shortUrl(link.url)} · ${t('ownerLinks.clicks', {
-              count: link.clicks,
-              n: link.clicks.toLocaleString(i18n.language),
-            })}`}
+            {shortUrl(link.url)}
           </Text>
         </View>
+        <Text variant="caption" style={[styles.clicks, { color: theme.meta }]} numberOfLines={1}>
+          {t('ownerLinks.clicks', {
+            count: link.clicks,
+            n: link.clicks.toLocaleString(i18n.language),
+          })}
+        </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -69,8 +72,9 @@ export function LinkRow({
 }
 
 const styles = StyleSheet.create({
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
-  flex: { flex: 1, gap: 2 },
+  main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  clicks: { textAlign: 'right', fontVariant: ['tabular-nums'], flexShrink: 0 },
   icon: {
     width: 40,
     height: 40,

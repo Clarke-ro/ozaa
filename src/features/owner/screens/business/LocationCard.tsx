@@ -38,15 +38,14 @@ export function LocationCard({
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join('');
-  const meta = [
+  const counts = [
     location.tableCount !== undefined
       ? t('ownerBusiness.tables', { count: location.tableCount })
       : null,
     location.staffCount !== undefined
       ? t('ownerBusiness.staff', { count: location.staffCount })
       : null,
-    today,
-  ].filter(Boolean);
+  ].filter((x): x is string => Boolean(x));
   const state = active ? (
     <StatusPill label={t('ownerBusiness.active')} tone="success" boxed icon={false} />
   ) : (
@@ -88,10 +87,19 @@ export function LocationCard({
             </Text>
           </View>
         ) : null}
-        {meta.length ? (
+        {today ? (
           <Text variant="caption" numberOfLines={1} style={{ color: theme.meta }}>
-            {meta.join(' · ')}
+            {today}
           </Text>
+        ) : null}
+        {counts.length > 0 ? (
+          <View style={styles.counts}>
+            {counts.map((item) => (
+              <Text key={item} variant="caption" style={{ color: theme.meta }}>
+                {item}
+              </Text>
+            ))}
+          </View>
         ) : null}
         {wide ? null : <View style={styles.below}>{state}</View>}
       </View>
@@ -133,8 +141,9 @@ const styles = StyleSheet.create({
   rowPhone: { alignItems: 'flex-start', padding: tokens.space[4], gap: tokens.space[3] },
   logoPhone: { width: 48, height: 48, borderRadius: 14 },
   below: { flexDirection: 'row', marginTop: tokens.space[2] },
-  flex: { flex: 1, minWidth: 0, gap: 2 },
+  flex: { flex: 1, minWidth: 0, gap: 3 },
   place: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[1] },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[3] },
   short: { minHeight: 48 },
   edit: {
     width: 48,

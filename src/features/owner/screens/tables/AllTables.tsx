@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Download, Nfc, Pencil, Printer } from 'lucide-react-native';
+import { Download, Nfc, Pencil, Printer, Users } from 'lucide-react-native';
 import type { Table } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -51,11 +51,15 @@ export function AllTables({
         title={t('ownerTables.allTables')}
         badge={String(tables.length)}
         badgeTone="neutral"
-        meta={`· ${styleLabel}`}
+        meta={styleLabel}
       />
       <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {tables.map((table) => (
-          <View key={table.id} style={[styles.item, { width: cell }]}>
+          <View
+            key={table.id}
+            testID={`table-card-${table.code}`}
+            style={[styles.item, { width: cell }]}
+          >
             <View style={[styles.tile, { backgroundColor: theme.line }]}>
               {renderCard(table, cell)}
             </View>
@@ -65,46 +69,55 @@ export function AllTables({
                   {name(table)}
                 </Text>
                 {table.area || table.seats ? (
-                  <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
-                    {[
-                      table.area,
-                      table.seats ? t('ownerTables.seats', { count: table.seats }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
+                  <View style={styles.metaRow}>
+                    {table.area ? (
+                      <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
+                        {table.area}
+                      </Text>
+                    ) : null}
+                    {table.seats ? (
+                      <View style={styles.seats}>
+                        <Users size={12} color={theme.meta} strokeWidth={2} />
+                        <Text variant="caption" style={[styles.seatCount, { color: theme.meta }]}>
+                          {t('ownerTables.seats', { count: table.seats })}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
                 ) : null}
               </View>
-              {onEdit ? (
+              <View style={styles.actions}>
+                {onEdit ? (
+                  <IconAction
+                    icon={Pencil}
+                    label={t('ownerTables.edit.one', { name: name(table) })}
+                    onPress={() => onEdit(table)}
+                    compact
+                  />
+                ) : null}
+                {canPrint ? (
+                  <>
+                    <IconAction
+                      icon={Printer}
+                      label={t('ownerTables.printOne', { name: name(table) })}
+                      onPress={() => onPrint(table)}
+                      compact
+                    />
+                    <IconAction
+                      icon={Download}
+                      label={t('ownerTables.downloadOne', { name: name(table) })}
+                      onPress={() => onDownload(table)}
+                      compact
+                    />
+                  </>
+                ) : null}
                 <IconAction
-                  icon={Pencil}
-                  label={t('ownerTables.edit.one', { name: name(table) })}
-                  onPress={() => onEdit(table)}
+                  icon={Nfc}
+                  label={t('ownerTables.nfcOne', { name: name(table) })}
+                  onPress={() => onNfc(table)}
                   compact
                 />
-              ) : null}
-              {canPrint ? (
-                <>
-                  <IconAction
-                    icon={Printer}
-                    label={t('ownerTables.printOne', { name: name(table) })}
-                    onPress={() => onPrint(table)}
-                    compact
-                  />
-                  <IconAction
-                    icon={Download}
-                    label={t('ownerTables.downloadOne', { name: name(table) })}
-                    onPress={() => onDownload(table)}
-                    compact
-                  />
-                </>
-              ) : null}
-              <IconAction
-                icon={Nfc}
-                label={t('ownerTables.nfcOne', { name: name(table) })}
-                onPress={() => onNfc(table)}
-                compact
-              />
+              </View>
             </View>
           </View>
         ))}
@@ -126,7 +139,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  names: { flex: 1 },
+  // Four 36 px icon buttons need 162 px on their own; stacking keeps the name, area and seats
+  // full-width on 176 px columns instead of squeezing text to zero.
+  foot: { gap: tokens.space[2] },
+  names: { gap: 2 },
   name: { fontSize: 15, fontFamily: fontFamily.strong },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
+  seats: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  seatCount: { fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

@@ -24,6 +24,16 @@ export function seedReservations(world: World, now: number): void {
   const mama = world.venues['mamas-kitchen'];
   if (!mama) return;
   const at = (minutes: number) => new Date(now + minutes * MINUTE).toISOString();
+  // Africa/Accra is UTC+0 all year; keep today's sample bookings on today's calendar day even
+  // when tests run after 20:00 UTC (otherwise at(+240) rolls Kojo Asante into tomorrow).
+  const dayStart = Date.parse(`${venueDay(now, MOCK_TIME_ZONE)}T00:00:00Z`);
+  const todayAt = (minutes: number, latestMinute = 23 * 60 + 50) => {
+    const clamped = Math.min(
+      Math.max(now + minutes * MINUTE, dayStart + MINUTE),
+      dayStart + latestMinute * MINUTE,
+    );
+    return new Date(clamped).toISOString();
+  };
   const table = (code: string) => `tbl_mamas-kitchen_${code}`;
   const base = { venueId: mama.id, durationMinutes: 90, note: null, seatedAt: null, deposit: null };
   const rows: MockReservation[] = [
@@ -31,7 +41,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m1',
       tableId: table('1'),
-      startsAt: at(40),
+      startsAt: todayAt(40, 23 * 60 + 15),
       partySize: 6,
       name: 'Efua Owusu',
       phone: '+233200000101',
@@ -43,7 +53,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m2',
       tableId: table('2'),
-      startsAt: at(-20),
+      startsAt: todayAt(-20),
       partySize: 2,
       name: 'Adwoa Sarpong',
       phone: '+233200000102',
@@ -54,7 +64,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m3',
       tableId: table('6'),
-      startsAt: at(150),
+      startsAt: todayAt(150, 23 * 60 + 25),
       partySize: 7,
       name: 'Yaw Boateng',
       phone: '+233200000103',
@@ -66,7 +76,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m4',
       tableId: table('8'),
-      startsAt: at(240),
+      startsAt: todayAt(240, 23 * 60 + 45),
       partySize: 2,
       name: 'Kojo Asante',
       phone: null,
@@ -78,7 +88,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m5',
       tableId: table('7'),
-      startsAt: at(-35),
+      startsAt: todayAt(-35),
       partySize: 8,
       name: 'Akua Darko',
       phone: '+233200000105',
@@ -90,7 +100,7 @@ export function seedReservations(world: World, now: number): void {
       ...base,
       id: 'rsv_m6',
       tableId: table('5'),
-      startsAt: at(180),
+      startsAt: todayAt(180, 23 * 60 + 35),
       partySize: 4,
       name: 'Nana Ama Addo',
       phone: '+233200000106',

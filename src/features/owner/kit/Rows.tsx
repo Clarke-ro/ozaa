@@ -43,7 +43,12 @@ export function InputRow({
           style={[
             styles.input,
             styles.field,
-            { color: theme.text, borderColor: theme.line, backgroundColor: theme.surface },
+            {
+              color: theme.text,
+              borderColor: theme.line,
+              backgroundColor: theme.surface,
+              fontFamily: theme.fonts.regular,
+            },
             multiline && styles.multi,
             input.style,
           ]}
@@ -188,7 +193,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: tokens.space[1] },
   label: { flexShrink: 0, width: 110, maxWidth: '45%' },
-  input: { flex: 1, minHeight: 28, fontFamily: 'Inter_400', fontSize: 15, padding: 0 },
+  input: { flex: 1, minHeight: 28, fontSize: 15, padding: 0 },
   field: {
     minHeight: 40,
     paddingHorizontal: tokens.space[3],

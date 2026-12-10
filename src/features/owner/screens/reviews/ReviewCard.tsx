@@ -33,9 +33,7 @@ export function ReviewCard({
     day: 'numeric',
     month: 'short',
   });
-  const sub = [...(review.highlights ?? []).map((h) => t(`review.highlights.${h}`)), date].join(
-    ' · ',
-  );
+  const highlights = (review.highlights ?? []).map((h) => t(`review.highlights.${h}`)).join(', ');
   return (
     <View style={[cardStyle(theme), styles.card]}>
       <View style={styles.head}>
@@ -48,23 +46,30 @@ export function ReviewCard({
           <Text style={styles.name} numberOfLines={1}>
             {review.firstName}
           </Text>
-          <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-            {sub}
-          </Text>
+          {highlights ? (
+            <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
+              {highlights}
+            </Text>
+          ) : null}
         </View>
-        <View
-          style={styles.stars}
-          accessible
-          accessibilityLabel={t('review.starsA11y', { count: review.stars })}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Star
-              key={n}
-              size={16}
-              color={n <= review.stars ? theme.ink : theme.line}
-              fill={n <= review.stars ? theme.ink : 'transparent'}
-            />
-          ))}
+        <View style={styles.rightMeta}>
+          <View
+            style={styles.stars}
+            accessible
+            accessibilityLabel={t('review.starsA11y', { count: review.stars })}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Star
+                key={n}
+                size={16}
+                color={n <= review.stars ? theme.ink : theme.line}
+                fill={n <= review.stars ? theme.ink : 'transparent'}
+              />
+            ))}
+          </View>
+          <Text variant="caption" style={[styles.date, { color: theme.meta }]}>
+            {date}
+          </Text>
         </View>
       </View>
       {review.text ? <Text style={styles.text}>{review.text}</Text> : null}
@@ -132,7 +137,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
   sub: { fontSize: 14, lineHeight: 20 },
+  rightMeta: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
   stars: { flexDirection: 'row', gap: 2 },
+  date: { textAlign: 'right' },
   text: { fontSize: 16, lineHeight: 24 },
   foot: { paddingTop: 14, borderTopWidth: 1 },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },

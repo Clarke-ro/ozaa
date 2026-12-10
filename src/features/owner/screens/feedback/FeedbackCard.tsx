@@ -65,22 +65,27 @@ export function FeedbackCard({
             {who}
           </Text>
           <Text variant="caption" style={{ color: theme.meta }}>
-            {t(`ownerFeedback.mood.${item.sentiment}`)} · {timeAgo(item.createdAt, now, t)}
+            {t(`ownerFeedback.mood.${item.sentiment}`)}
           </Text>
         </View>
-        <View
-          style={styles.stars}
-          accessible
-          accessibilityLabel={t('ownerFeedback.scoreA11y', { score: item.score })}
-        >
-          {STARS.map((n) => (
-            <Star
-              key={n}
-              size={14}
-              color={n <= item.score ? theme.ink : theme.line}
-              fill={n <= item.score ? theme.ink : 'transparent'}
-            />
-          ))}
+        <View style={styles.rightMeta}>
+          <View
+            style={styles.stars}
+            accessible
+            accessibilityLabel={t('ownerFeedback.scoreA11y', { score: item.score })}
+          >
+            {STARS.map((n) => (
+              <Star
+                key={n}
+                size={14}
+                color={n <= item.score ? theme.ink : theme.line}
+                fill={n <= item.score ? theme.ink : 'transparent'}
+              />
+            ))}
+          </View>
+          <Text variant="caption" style={[styles.when, { color: theme.meta }]}>
+            {timeAgo(item.createdAt, now, t)}
+          </Text>
         </View>
       </View>
 
@@ -136,7 +141,6 @@ function Action({
 }) {
   const theme = useTheme();
   const tone = STATUS_TONES[theme.scheme].order;
-  // Canvas: "Call guest" is a tinted pill, "Archive" a white pill with a grey edge.
   const ink = accent ? tone.ink : theme.text;
   return (
     <Pressable
@@ -171,7 +175,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rightMeta: { alignItems: 'flex-end', gap: 3, flexShrink: 0 },
   stars: { flexDirection: 'row', gap: 2 },
+  when: { textAlign: 'right' },
   photo: { width: '100%', aspectRatio: 4 / 3, maxHeight: 240, borderRadius: tokens.radius.md },
   actions: {
     flexDirection: 'row',
@@ -185,9 +191,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[2],
-    height: 44,
-    paddingHorizontal: 18,
-    borderRadius: tokens.radius.full,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: tokens.owner.controls.radius,
   },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
 });

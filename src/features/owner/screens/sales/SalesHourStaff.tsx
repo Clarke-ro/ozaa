@@ -56,7 +56,7 @@ export function SalesHourStaff({ report: r, wide }: { report: SalesReport; wide:
               rows={staff.map((p) => ({
                 key: p.staffId,
                 label: p.firstName,
-                sub: `· ${t(`ownerSettings.roles.${p.role}`)} · ${t('ownerSales.orders', { count: p.orders })}`,
+                sub: `${t(`ownerSettings.roles.${p.role}`)} · ${t('ownerSales.orders', { count: p.orders })}`,
                 value: money(p.pesewas),
                 share: pct(p.pesewas, r.valuePesewas),
                 lead: (

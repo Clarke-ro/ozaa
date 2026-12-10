@@ -45,12 +45,12 @@ export function PlaybooksList({ playbooks, saving, onSavePlaybooks }: Props) {
                   {t(`ownerLoyaltyAutomations.playbooks.${pb.kind}`)}
                 </Text>
                 <ToneTag label={t(`ownerLoyaltyAutomations.channels.${pb.channel}`)} tone="info" />
+                <ToneTag label={pb.rewardLabel} tone="success" />
               </View>
               <Text variant="caption" style={{ color: theme.muted }}>
                 {t(`ownerLoyaltyAutomations.playbooks.trigger.${pb.kind}`, {
                   days: pb.triggerDays,
-                })}{' '}
-                · {pb.rewardLabel}
+                })}
               </Text>
             </View>
 

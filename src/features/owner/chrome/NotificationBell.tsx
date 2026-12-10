@@ -26,7 +26,10 @@ export function NotificationBell() {
       <Bell size={20} color={theme.text} />
       {unseen > 0 ? (
         <View style={[styles.badge, { backgroundColor: theme.fill, borderColor: theme.surface }]}>
-          <Text variant="caption" style={[styles.count, { color: theme.onFill }]}>
+          <Text
+            variant="caption"
+            style={[styles.count, { color: theme.onFill, fontFamily: theme.fonts.strong }]}
+          >
             {unseen > 99 ? '99+' : unseen}
           </Text>
         </View>
@@ -59,7 +62,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   count: {
-    fontFamily: 'Inter_600',
     fontSize: tokens.owner.micro.size,
     lineHeight: tokens.owner.micro.line,
   },

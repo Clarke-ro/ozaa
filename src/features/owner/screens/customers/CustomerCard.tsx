@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react-native';
 import type { LoyaltyCustomerSummary } from '@/lib/api/types';
 import { timeAgo } from '@/lib/time';
-import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { useRowCard } from '../../kit';
+import { ToneTag, useRowCard } from '../../kit';
 import { initialsOf } from './initials';
 import { pickTag, TAG_TONE } from './customerTag';
 
@@ -32,7 +31,6 @@ export function CustomerCard({
   const { t } = useTranslation();
   const name = customer.name || customer.phoneMasked;
   const tag = pickTag(customer);
-  const tone = tag ? STATUS_TONES[theme.scheme][TAG_TONE[tag]] : null;
   const stamps = stampsRequired
     ? t('ownerMembers.stampsOf', { count: customer.stamps, total: stampsRequired })
     : t('ownerMembers.stamps', { count: customer.stamps });
@@ -57,25 +55,22 @@ export function CustomerCard({
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          {tag && tone ? (
-            <View style={[styles.tag, { backgroundColor: tone.bg }]}>
-              <Text style={[styles.tagText, { color: tone.ink }]}>
-                {t(`ownerMembers.tagOne.${tag}`)}
-              </Text>
-            </View>
-          ) : null}
+          {tag ? <ToneTag label={t(`ownerMembers.tagOne.${tag}`)} tone={TAG_TONE[tag]} /> : null}
         </View>
         <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-          {[
-            customer.phoneMasked,
-            t('ownerMembers.visits', { count: customer.visitCount ?? 0 }),
-            stamps,
-          ].join(' · ')}
+          {customer.phoneMasked}
         </Text>
       </View>
-      {last ? (
-        <Text style={[styles.sub, { color: theme.meta }]}>{timeAgo(last, now, t)}</Text>
-      ) : null}
+      <View style={styles.right}>
+        <Text style={[styles.stamps, { color: theme.text }]} numberOfLines={1}>
+          {stamps}
+        </Text>
+        <Text style={[styles.metaRight, { color: theme.meta }]} numberOfLines={1}>
+          {last
+            ? timeAgo(last, now, t)
+            : t('ownerMembers.visits', { count: customer.visitCount ?? 0 })}
+        </Text>
+      </View>
       <ChevronRight size={18} color={theme.meta} />
     </Pressable>
   );
@@ -86,7 +81,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[4],
-    minHeight: 80,
+    minHeight: 76,
     paddingVertical: 14,
     paddingLeft: tokens.owner.controls.cardPadding,
     paddingRight: tokens.space[4],
@@ -102,7 +97,14 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, gap: 2 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
   name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
-  tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: tokens.radius.full },
-  tagText: { fontSize: 13, lineHeight: 16, fontFamily: fontFamily.strong },
-  sub: { fontSize: 14, lineHeight: 20 },
+  sub: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  right: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
+  stamps: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: fontFamily.strong,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+  },
+  metaRight: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
 });

@@ -50,7 +50,9 @@ export function PaystackKeysForm({
         />
       </View>
       <View style={styles.mode}>
-        <Text style={[styles.label, { color: theme.muted }]}>{t('ownerPay.mode')}</Text>
+        <Text style={[styles.label, { color: theme.muted, fontFamily: theme.fonts.strong }]}>
+          {t('ownerPay.mode')}
+        </Text>
         <View style={styles.modeSwitch}>
           <Segmented
             label={t('ownerPay.mode')}
@@ -116,7 +118,7 @@ const styles = StyleSheet.create({
   small: { minHeight: 40 },
   mode: { gap: tokens.space[2] },
   modeSwitch: { maxWidth: 320 },
-  label: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_600' },
+  label: { fontSize: 14, lineHeight: 20 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[4] },
   key: { flexGrow: 1, flexBasis: 240, minWidth: 0 },
   foot: {
