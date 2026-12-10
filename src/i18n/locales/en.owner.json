@@ -1417,6 +1417,7 @@
       "card_machine": "Card machine",
       "bank_transfer": "Bank transfer",
       "momo_merchant": "MoMo to your number",
+      "online_momo": "MoMo Prompt",
       "chowdeck": "Chowdeck"
     },
     "markPaid": {
@@ -2721,6 +2722,13 @@
     "removePromo": "Remove promo code {{code}}",
     "promoInvalid": "That code doesn't apply to this order.",
     "discount": "Discount",
+    "momoNetwork": "Mobile Money network",
+    "customerPhone": "Customer phone",
+    "sendMomo": "Send MoMo prompt",
+    "momoWaiting": "Waiting for approval…",
+    "momoWaitingDefault": "Ask the customer to approve the Mobile Money prompt on their phone.",
+    "momoOpenOtp": "Open Paystack OTP page",
+    "momoFailed": "That MoMo prompt did not go through. Check the number and try again.",
     "cashier": "Cashier",
     "lockRegister": "Lock register",
     "welcomeSub": "Ready for service",

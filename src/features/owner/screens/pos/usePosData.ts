@@ -10,7 +10,7 @@ import { useVenuePay } from '../orders/useVenuePay';
  * missing TIN just leaves that line off the receipt.
  */
 export function usePosData(venueId: string) {
-  const { venue, methods } = useVenuePay(venueId);
+  const { venue, methods, onlineMomo } = useVenuePay(venueId);
   const slug = venue.data?.slug ?? '';
   const menu = useQuery({
     queryKey: ownerKeys.menu(slug),
@@ -31,6 +31,7 @@ export function usePosData(venueId: string) {
     venue,
     menu,
     methods,
+    onlineMomo,
     promos: promos.data?.items ?? [],
     currency: venue.data?.currency ?? DEFAULT_CURRENCY,
     timeZone: venue.data?.hours.timezone ?? 'Africa/Accra',
