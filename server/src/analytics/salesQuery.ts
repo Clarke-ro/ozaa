@@ -53,6 +53,20 @@ export async function queryPreviousSales(
   };
 }
 
+/** Total Paystack refunds recorded on orders placed in this window (whole pesewas). */
+export async function queryRefundsPesewas(db: Db, venueId: string, range: Window): Promise<number> {
+  const [row] = rowsOf(
+    await db.execute(sql`
+      select coalesce(sum(p.refunded_pesewas), 0)::bigint as refunds
+      from payments p
+      inner join orders o on o.id = p.order_id
+      where ${orderWhere(venueId, range)}
+        and p.refunded_pesewas > 0
+    `),
+  );
+  return num(row, 'refunds');
+}
+
 /**
  * Computes the full Sales report directly in Postgres (same rules as `shared/sales.ts`).
  * Prevents OOM crashes on large date ranges by aggregating in SQL instead of loading all orders

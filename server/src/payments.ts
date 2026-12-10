@@ -118,16 +118,40 @@ export function paymentService(deps: {
     const email = input.email ?? PLACEHOLDER_EMAIL;
     let payment: Payment;
     try {
-      if (input.method === 'momo' && input.momo) {
+      // Telecel Cash (vod) requires an OTP step on Paystack's Charge API rather than an offline
+      // USSD prompt. Routing vod straight to Paystack's hosted MoMo checkout lets the guest finish
+      // OTP on Paystack's page without hitting a dead approval spinner.
+      if (input.method === 'momo' && input.momo && input.momo.provider !== 'vod') {
         const res = await paystack.chargeMomo({
           email,
           amountPesewas: base.amountPesewas,
           reference: base.reference,
           ...input.momo,
         });
-        payment = { ...base, status: 'pay_offline', displayText: res.display_text };
+        if (res.status === 'failed') {
+          payment = {
+            ...base,
+            status: 'failed',
+            failureReason: res.display_text ?? 'Mobile Money charge was declined.',
+          };
+        } else if (res.status === 'open_url' && res.url) {
+          payment = {
+            ...base,
+            status: 'open_url',
+            authorizationUrl: res.url,
+            displayText: res.display_text,
+          };
+        } else if (res.status === 'send_otp') {
+          payment = {
+            ...base,
+            status: 'failed',
+            failureReason: 'This network needs an OTP code. Try paying via the Paystack page.',
+          };
+        } else {
+          payment = { ...base, status: 'pay_offline', displayText: res.display_text };
+        }
       } else {
-        // Card, and MoMo sent without a phone: Paystack's page takes the details and the approval.
+        // Card, Telecel MoMo, and MoMo without a phone: Paystack's page handles approval and OTP.
         const res = await paystack.initializeCheckout({
           email,
           amountPesewas: base.amountPesewas,
@@ -218,7 +242,9 @@ export function paymentService(deps: {
      * or the webhook never arrived. Uses the same rules as the guest's own check, so only a
      * matching success counts and the money is added once. One failure doesn't stop the rest.
      */
-    async recheckStale(onError?: (error: unknown) => void): Promise<{ checked: number; errors: number }> {
+    async recheckStale(
+      onError?: (error: unknown) => void,
+    ): Promise<{ checked: number; errors: number }> {
       const due = await store.stale(now(), {
         quietMs: RECHECK_QUIET_MS,
         maxAgeMs: RECHECK_MAX_AGE_MS,
@@ -246,6 +272,17 @@ export function paymentService(deps: {
     async fromWebhook(reference: string, tx: PaystackTransaction): Promise<Payment | null> {
       const found = await store.get(reference);
       return found ? apply(found.payment, tx) : null;
+    },
+
+    /** A signed refund.processed webhook told us Paystack refunded a payment. */
+    async fromRefundWebhook(
+      reference: string,
+      refund: { amount: number; currency: string; status: string },
+    ): Promise<boolean> {
+      if (refund.status !== 'processed') return false;
+      if (refund.currency.toUpperCase() !== 'GHS') return false;
+      if (!Number.isInteger(refund.amount) || refund.amount <= 0) return false;
+      return store.recordRefund(reference, refund.amount);
     },
   };
 }

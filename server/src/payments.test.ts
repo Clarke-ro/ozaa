@@ -208,3 +208,52 @@ test('two taps at the same moment with one Idempotency-Key charge once', async (
   assert.equal(a.reference, b.reference);
   assert.equal(calls.length, 1);
 });
+
+test('Telecel (vod) MoMo routes to Paystack checkout for OTP instead of hanging on pay_offline', async () => {
+  const { svc, calls } = await service(pending);
+  const p = await svc.start(
+    { charge, method: 'momo', momo: { phone: '+233201234567', provider: 'vod' } },
+    'key-vod',
+  );
+  assert.equal(p.status, 'open_url');
+  assert.equal(p.authorizationUrl, 'https://checkout.paystack.com/abc');
+  assert.deepEqual(calls, ['card https://cravins-app.vercel.app/bean-there/pay']);
+});
+
+test('chargeMomo handles failed, open_url, and send_otp replies cleanly', async () => {
+  const cases: {
+    reply: { status: string; display_text?: string; url?: string };
+    expectStatus: string;
+  }[] = [
+    { reply: { status: 'failed', display_text: 'Insufficient funds' }, expectStatus: 'failed' },
+    { reply: { status: 'send_otp', display_text: 'Enter OTP' }, expectStatus: 'failed' },
+    {
+      reply: { status: 'open_url', url: 'https://checkout.paystack.com/otp' },
+      expectStatus: 'open_url',
+    },
+  ];
+  for (let i = 0; i < cases.length; i += 1) {
+    const c = cases[i]!;
+    const paystack: Paystack = {
+      chargeMomo: async (input) => ({ reference: input.reference, ...c.reply }),
+      initializeCheckout: async (input) => ({
+        authorization_url: 'https://checkout.paystack.com/x',
+        reference: input.reference,
+      }),
+      checkKey: async () => undefined,
+      verify: async () => pending(),
+    };
+    const svc = paymentService({
+      paystackFor: async () => ({ paystack, secret: 'sk_test_venue', testMode: true }),
+      store: paymentStore(await testDb()),
+      siteUrl: 'https://cravins-app.vercel.app/',
+      now: () => 0,
+      newReference: () => `pay_case_${i}`,
+    });
+    const p = await svc.start(
+      { charge, method: 'momo', momo: { phone: '+233241234567', provider: 'mtn' } },
+      `key-case-${i}`,
+    );
+    assert.equal(p.status, c.expectStatus);
+  }
+});

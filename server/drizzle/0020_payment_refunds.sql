@@ -1,0 +1,2 @@
+ALTER TABLE "payments" ADD COLUMN "refunded_pesewas" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "payments" ADD CONSTRAINT "payments_refunded_range" CHECK ("payments"."refunded_pesewas" >= 0 and "payments"."refunded_pesewas" <= "payments"."amount_pesewas");

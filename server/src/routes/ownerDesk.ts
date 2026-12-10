@@ -6,7 +6,11 @@ import { Problem } from '../http/problem.ts';
 import { memoFor } from '../http/venueMemo.ts';
 import type { SalesReport, StaffRole } from '../shared/types.ts';
 import { venueRowById } from '../venues/venueData.ts';
-import { querySalesReport, queryPreviousSales } from '../analytics/salesQuery.ts';
+import {
+  querySalesReport,
+  queryPreviousSales,
+  queryRefundsPesewas,
+} from '../analytics/salesQuery.ts';
 import { queryInsightsReport } from '../analytics/insightsQuery.ts';
 import { dashboardOf, floorOf } from './deskStats.ts';
 
@@ -69,7 +73,7 @@ export function ownerDeskRoutes(
     const untilDate = parseIsoDate(until);
     const taxEnabled = (venue.tax as { enabled?: boolean } | null)?.enabled ?? false;
     const window = previousWindow(since, until ?? new Date(deps.now()).toISOString());
-    const [current, before] = await Promise.all([
+    const [current, before, refundsPesewas] = await Promise.all([
       querySalesReport(db, venue.id, { since: sinceDate, until: untilDate }, venue.timeZone, {
         taxEnabled,
       }),
@@ -79,12 +83,12 @@ export function ownerDeskRoutes(
             until: new Date(window.until),
           })
         : Promise.resolve(null),
+      queryRefundsPesewas(db, venue.id, { since: sinceDate, until: untilDate }),
     ]);
     const report: SalesReport = {
       currency: venue.currency,
       ...current,
-      // Refunds happen in each venue's own Paystack dashboard; Cravins doesn't record them yet.
-      refundsPesewas: 0,
+      refundsPesewas,
       previous: window && before ? { ...window, ...before } : null,
     };
     return c.json(report);

@@ -36,6 +36,8 @@ export const payments = pgTable(
     tipPesewas: integer('tip_pesewas').notNull().default(0),
     // The part of Paystack's fee the guest paid (FeePassing), inside amountPesewas. Never pays food.
     feePesewas: integer('fee_pesewas').notNull().default(0),
+    // Money refunded back to the guest via Paystack (refund.processed webhook).
+    refundedPesewas: integer('refunded_pesewas').notNull().default(0),
     // The bill quote it was started from. Null only for 2b sandbox payments made before quotes moved here.
     quoteId: text('quote_id').references(() => billQuotes.id),
     currency: text('currency', { enum: ['GHS'] })
@@ -58,6 +60,10 @@ export const payments = pgTable(
     check('payments_amount_positive', sql`${t.amountPesewas} > 0`),
     check('payments_tip_not_negative', sql`${t.tipPesewas} >= 0`),
     check('payments_fee_not_negative', sql`${t.feePesewas} >= 0`),
+    check(
+      'payments_refunded_range',
+      sql`${t.refundedPesewas} >= 0 and ${t.refundedPesewas} <= ${t.amountPesewas}`,
+    ),
     index('payments_order').on(t.orderId),
   ],
   // Row Level Security on, with no rules: Supabase's public web API (and its anon key, which ships

@@ -16,6 +16,7 @@ const chargeData = z.object({
   status: z.string(),
   reference: z.string(),
   display_text: z.string().optional(),
+  url: z.string().url().optional(),
 });
 const initData = z.object({ authorization_url: z.string().url(), reference: z.string() });
 const txData = z.object({
