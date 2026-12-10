@@ -6,6 +6,7 @@ import { Clock, KeyRound } from 'lucide-react-native';
 import type { MenuItem, VenuePublic } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
+import { PHOTO_VEIL, QR_INK } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -14,7 +15,7 @@ import { PosPinPad } from './PosPinPad';
 
 /**
  * Staff POS tablet welcome / lock screen (Clarke's tablet reference frame 2):
- * full-bleed overhead venue hero fading cleanly into pure white, venue wordmark top-left,
+ * full-bleed overhead venue hero fading cleanly into the surface, venue wordmark top-left,
  * two-tone editorial greeting, featured signature dish showcase with prep-time & price pills,
  * one filled Cravins orange "Open register" CTA, and one-tap switch to the 4-digit PIN pad.
  */
@@ -51,7 +52,7 @@ export function PosWelcomeModal({
         onOpenRegister();
       }}
     >
-      <View style={[styles.root, { backgroundColor: theme.white }]}>
+      <View style={[styles.root, { backgroundColor: theme.surface }]}>
         {showPin ? (
           <ScrollView contentContainerStyle={styles.pinWrap}>
             <PosPinPad
@@ -74,14 +75,14 @@ export function PosWelcomeModal({
                   contentFit="cover"
                 />
               ) : null}
-              <View style={[styles.wordmark, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
-                <Text variant="title" style={{ color: theme.text }}>
+              <View style={[styles.wordmark, { backgroundColor: PHOTO_VEIL }]}>
+                <Text variant="title" style={{ color: QR_INK }}>
                   {venue?.name ?? t('owner.pos')}
                 </Text>
                 <View style={[styles.accentDot, { backgroundColor: theme.fill }]} />
               </View>
-              {/* Soft white sheet edge where the hero meets the pure white lower half. */}
-              <View style={[styles.heroFade, { backgroundColor: theme.white }]} />
+              {/* Soft sheet edge where the hero meets the lower surface. */}
+              <View style={[styles.heroFade, { backgroundColor: theme.surface }]} />
             </View>
 
             <View style={styles.body}>

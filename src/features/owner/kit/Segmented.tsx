@@ -99,7 +99,7 @@ export function Segmented<T extends string>({
                 lineHeight: 20,
                 textAlign: 'center',
                 color: on ? theme.text : theme.muted,
-                fontFamily: on ? 'Inter_600' : 'Inter_400',
+                fontFamily: on ? theme.fonts.strong : theme.fonts.regular,
               }}
             >
               {option.label}

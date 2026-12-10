@@ -1,10 +1,17 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { PressableScale } from '@/ui/PressableScale';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/ui/theme';
+import { Card } from '@/ui/Card';
+import type { CardVariant } from '@/ui/cardSurface';
 
-/** The flat bordered card owner screens use for one item. */
+const TONE_TO_VARIANT: Record<'plain' | 'wash' | 'selected' | 'alert', CardVariant> = {
+  plain: 'flat',
+  wash: 'wash',
+  selected: 'selected',
+  alert: 'alert',
+};
+
+/** The flat bordered card owner screens use for one item. Built on the shared `<Card>` primitive. */
 export function DeskCard({
   children,
   onPress,
@@ -18,37 +25,19 @@ export function DeskCard({
   tone?: 'plain' | 'wash' | 'selected' | 'alert';
   style?: StyleProp<ViewStyle>;
 }) {
-  const theme = useTheme();
-  // Flat with a thin border. Selected and alert swap the border for a stronger coloured one.
-  const strong = tone === 'selected' || tone === 'alert';
-  const look: ViewStyle = {
-    borderColor: tone === 'selected' ? theme.fill : tone === 'alert' ? theme.error : theme.line,
-    borderWidth: strong ? 1.5 : tone === 'wash' ? 0 : StyleSheet.hairlineWidth,
-    backgroundColor: tone === 'wash' ? theme.wash : theme.surface,
-  };
-  if (!onPress) return <View style={[styles.card, look, style]}>{children}</View>;
   return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <Card
+      variant={TONE_TO_VARIANT[tone]}
+      pad="md"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        look,
-        pressed && { backgroundColor: theme.wash },
-        style,
-      ]}
+      accessibilityLabel={label}
+      style={[styles.card, style]}
     >
       {children}
-    </PressableScale>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: tokens.radius.lg,
-    borderCurve: 'continuous',
-    padding: tokens.space[4],
-    gap: tokens.space[3],
-  },
+  card: { gap: tokens.space[3] },
 });

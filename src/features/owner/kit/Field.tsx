@@ -90,7 +90,7 @@ const useStyles = makeStyles((theme) => ({
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
     paddingHorizontal: tokens.space[4] + 2,
-    fontFamily: 'Inter_400',
+    fontFamily: theme.fonts.regular,
     fontSize: 15,
     backgroundColor: theme.surface,
   },
@@ -128,7 +128,7 @@ const useStyles = makeStyles((theme) => ({
     height: '100%',
     minHeight: tokens.owner.controls.height - 2,
     paddingRight: tokens.space[4],
-    fontFamily: 'Inter_400',
+    fontFamily: theme.fonts.regular,
     fontSize: 15,
   },
   innerMulti: {

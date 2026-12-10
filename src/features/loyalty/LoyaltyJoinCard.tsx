@@ -4,6 +4,7 @@ import { DEMO } from '@/lib/demo';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
+import { cardSurface } from '@/ui/cardSurface';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 
@@ -54,7 +55,7 @@ export function LoyaltyJoinCard({
   const theme = useTheme();
 
   return (
-    <View style={[styles.box, { borderColor: theme.line, backgroundColor: theme.surface }]}>
+    <View style={[cardSurface(theme, 'flat'), styles.box]}>
       <Text variant="display-m">{t('loyalty.join')}</Text>
       <Text variant="body" style={{ color: theme.muted }}>
         {t('loyalty.joinLead', { name: venueName })}
@@ -167,7 +168,7 @@ export function LoyaltyJoinCard({
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
+  box: { padding: 16, gap: 12 },
   input: { borderWidth: 1, borderRadius: 12, height: 48, paddingHorizontal: 12 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   checkbox: {

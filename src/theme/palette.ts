@@ -18,6 +18,12 @@ export const PHONE_FRAME = { body: '#0B0B0C', rim: '#9A9A9F' } as const;
 export const QR_PAPER = '#FFFFFF';
 /** The dark of a QR code and of printed table cards: near-black, never following dark mode. */
 export const QR_INK = '#111111';
+/** Rating star decoration next to scores (never used as text ink). */
+export const STAR_GOLD = '#F5A524';
+/** Soft charcoal surface for Today's primary sales HeroCard (14:1 contrast with white ink). */
+export const HERO_SURFACE = '#2A2A2D';
+/** Owner sidebar outer shell: white beside the warm grey sheet in light mode, deep obsidian in dark mode. */
+export const SHELL = { light: '#FFFFFF', dark: '#060607' } as const;
 
 /** Venue colours offered in Branding (canvas). Names come from ownerBranding.swatch.<id>. */
 export const VENUE_SWATCHES = [

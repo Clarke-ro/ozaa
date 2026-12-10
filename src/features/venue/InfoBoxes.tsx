@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Star } from 'lucide-react-native';
+import { STAR_GOLD } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -32,7 +33,9 @@ export function InfoBoxes({ items }: { items: InfoBox[] }) {
             style={[styles.box, { backgroundColor: item.good ? theme.successTint : theme.wash }]}
           >
             <View style={styles.titleRow}>
-              {item.star ? <Star size={13} color={STAR} fill={STAR} strokeWidth={1.5} /> : null}
+              {item.star ? (
+                <Star size={13} color={STAR_GOLD} fill={STAR_GOLD} strokeWidth={1.5} />
+              ) : null}
               <Text variant="body-strong" numberOfLines={1} style={[styles.title, { color: ink }]}>
                 {item.title}
               </Text>
@@ -52,9 +55,6 @@ export function InfoBoxes({ items }: { items: InfoBox[] }) {
     </View>
   );
 }
-
-// The rating star's gold, as on the design canvas. Decoration next to the number, not text.
-const STAR = '#F5A524';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space[2] },
