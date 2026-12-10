@@ -96,14 +96,10 @@ export function OrderWhere({
           <Chips<string>
             label={t('ownerPos.whichTable')}
             single
-            options={items.map((table) => {
-              const tab = openTabPesewasFor(floorItems, table.code);
-              const base = table.label ?? t('ownerOrders.table', { code: table.code });
-              return {
-                id: table.code,
-                label: tab ? `${base} · ${formatMoney(pesewas(tab), currency)}` : base,
-              };
-            })}
+            options={items.map((table) => ({
+              id: table.code,
+              label: table.label ?? t('ownerOrders.table', { code: table.code }),
+            }))}
             selected={[tableCode]}
             onChange={(next) => {
               onTable(next[0] ?? tableCode);
