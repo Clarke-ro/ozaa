@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, CheckCheck, ClipboardList, Flame } from 'lucide-react-native';
+import { AlarmClock, Bell, ClipboardList, Flame } from 'lucide-react-native';
 import { hapticSelection } from '@/lib/haptics';
 import { tokens } from '@/theme/tokens';
 import { Chip } from '@/ui/Chip';
@@ -8,7 +8,7 @@ import type { KitchenFilter } from '../../kitchen/kitchenGrid';
 
 type StageChip = Exclude<KitchenFilter, 'all'>;
 const CHIPS: readonly StageChip[] = ['toCook', 'cooking', 'late', 'done'];
-const ICON = { toCook: ClipboardList, cooking: Flame, late: AlarmClock, done: CheckCheck } as const;
+const ICON = { toCook: ClipboardList, cooking: Flame, late: AlarmClock, done: Bell } as const;
 
 /**
  * The four counts above the kitchen grid: To cook, Cooking, Late and Done, each with a two-digit
