@@ -98,8 +98,10 @@ export function priceOrder(input: {
       etaMinutes: 12,
     };
   } else if (input.counter && !body.fulfilment) {
+    // Plain register/counter order (walk-in takeaway): in-venue (`source: 'table'`, `tableCode: null`)
+    // so it registers as Counter rather than Online pickup across Orders, History, KDS, and Sales.
     online = {
-      source: 'pickup',
+      source: 'table',
       contact: null,
       deliveryAddress: null,
       deliveryFeePesewas: 0,

@@ -147,6 +147,12 @@ export function paymentService(deps: {
             status: 'failed',
             failureReason: 'This network needs an OTP code. Try paying via the Paystack page.',
           };
+        } else if (res.status === 'success') {
+          // Paystack approved immediately (common in sandbox test mode): verify the exact amount
+          // before marking succeeded so the order settles in the same round-trip.
+          const verified = await apply(base, await paystack.verify(base.reference));
+          await store.asked(verified.reference, now());
+          return verified;
         } else {
           payment = { ...base, status: 'pay_offline', displayText: res.display_text };
         }
@@ -226,7 +232,10 @@ export function paymentService(deps: {
       const found = await store.get(reference);
       if (!found) return null;
       const { payment, lastAskedAt, venueSlug } = found;
-      const open = payment.status === 'pay_offline' || payment.status === 'open_url';
+      const open =
+        payment.status === 'pending' ||
+        payment.status === 'pay_offline' ||
+        payment.status === 'open_url';
       if (open && now() - (lastAskedAt ?? 0) >= REFRESH_MS) return ask(payment, venueSlug);
       return payment;
     },

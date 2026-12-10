@@ -85,7 +85,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
       ? 'chowdeck'
       : order?.source && order.source !== 'table'
         ? order.source
-        : 'table';
+        : order && !order.tableCode
+          ? 'counter'
+          : 'table';
 
   return (
     <OwnerPage

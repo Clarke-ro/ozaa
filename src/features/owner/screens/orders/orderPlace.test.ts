@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Order } from '@/lib/api/types';
-import { orderPlace } from './orderPlace';
+import { orderPlace, paidLabel } from './orderPlace';
 
 // Keys and values come back as text, so the test reads which words were picked.
 const t = ((key: string, values?: Record<string, string>) =>
@@ -8,7 +8,9 @@ const t = ((key: string, values?: Record<string, string>) =>
     ? `${key}:${values.name}`
     : values?.code
       ? `${key}:${values.code}`
-      : key) as unknown as TFunction;
+      : values?.method
+        ? `${key}:${values.method}`
+        : key) as unknown as TFunction;
 const order = (over: Partial<Order>) => ({ tableCode: null, contact: null, ...over }) as Order;
 
 const kofi = { name: 'Kofi', phone: '+233241234567' };
@@ -22,7 +24,7 @@ test('a Chowdeck order says delivery and who for, with a Chowdeck tag', () => {
   });
 });
 
-test('a menu-link order gets an Online tag; a table order has none', () => {
+test('a menu-link order gets an Online tag; a table order has none; a counter order gets a Counter tag', () => {
   const pickup = order({ source: 'pickup', contact: { name: 'Ama', phone: '+233241234567' } });
   expect(orderPlace(pickup, t)).toEqual({
     where: 'ownerOrders.source.pickupFor:Ama',
@@ -34,4 +36,21 @@ test('a menu-link order gets an Online tag; a table order has none', () => {
     tile: '3',
     channel: null,
   });
+  expect(orderPlace(order({ tableCode: null, source: 'table', channel: 'table' }), t)).toEqual({
+    where: 'ownerOrders.takeaway',
+    tile: 'ownerOrders.takeawayCode',
+    channel: 'counter',
+  });
+});
+
+test('paidLabel names MoMo Prompt clearly instead of calling it Paid online', () => {
+  expect(paidLabel(order({ paymentStatus: 'paid', paymentMethod: 'online_momo' }), t)).toBe(
+    'ownerOrders.paid.by:ownerOrders.method.online_momo',
+  );
+  expect(paidLabel(order({ paymentStatus: 'paid', paymentMethod: 'online_card' }), t)).toBe(
+    'ownerOrders.paid.online',
+  );
+  expect(paidLabel(order({ paymentStatus: 'paid', paymentMethod: 'cash' }), t)).toBe(
+    'ownerOrders.paid.by:ownerOrders.method.cash',
+  );
 });
