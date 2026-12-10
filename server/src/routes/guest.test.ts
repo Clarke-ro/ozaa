@@ -22,17 +22,28 @@ async function setup() {
     log: () => undefined,
     ping: async () => undefined,
   });
-  const call = async (method: string, path: string, body?: unknown, token?: string) => {
+  const call = async (
+    method: string,
+    path: string,
+    body?: unknown,
+    token?: string,
+    extraHeaders?: Record<string, string>,
+  ) => {
     const res = await app.request(`/v1${path}`, {
       method,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...extraHeaders,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await res.text();
-    return { status: res.status, json: text ? JSON.parse(text) : null };
+    return {
+      status: res.status,
+      json: text ? JSON.parse(text) : null,
+      etag: res.headers.get('etag'),
+    };
   };
   const session = async (venueSlug: string, tableCode?: string) => {
     const res = await call('POST', '/guest-sessions', {
@@ -313,4 +324,50 @@ test('a menu-link order below the minimum order is refused with below_minimum', 
   assert.equal(short.json.code, 'below_minimum');
   await setMinimum(dish.pricePesewas);
   assert.equal((await order()).status, 201);
+});
+
+test('venue, menu and order status send an ETag and answer 304 when unchanged', async () => {
+  const { db, call, session } = await setup();
+  const token = await session('mamas-kitchen', '12');
+
+  const venue = await call('GET', '/venues/mamas-kitchen');
+  assert.equal(venue.status, 200);
+  assert.ok(venue.etag);
+  const venue304 = await call('GET', '/venues/mamas-kitchen', undefined, undefined, {
+    'If-None-Match': venue.etag!,
+  });
+  assert.equal(venue304.status, 304);
+  assert.equal(venue304.json, null);
+
+  const menu = await call('GET', '/venues/mamas-kitchen/menu');
+  assert.equal(menu.status, 200);
+  assert.ok(menu.etag);
+  const menu304 = await call('GET', '/venues/mamas-kitchen/menu', undefined, undefined, {
+    'If-None-Match': menu.etag!,
+  });
+  assert.equal(menu304.status, 304);
+
+  const dish = menu.json.items[0];
+  const placed = await call(
+    'POST',
+    '/orders',
+    { clientOrderId: randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
+    token,
+  );
+  const order1 = await call('GET', `/orders/${placed.json.id}`, undefined, token);
+  assert.equal(order1.status, 200);
+  assert.ok(order1.etag);
+  const order304 = await call('GET', `/orders/${placed.json.id}`, undefined, token, {
+    'If-None-Match': order1.etag!,
+  });
+  assert.equal(order304.status, 304);
+
+  // Once the order moves on, the old ETag gets a fresh 200 with a new ETag.
+  await db.update(orders).set({ status: 'preparing' }).where(eq(orders.id, placed.json.id));
+  const order2 = await call('GET', `/orders/${placed.json.id}`, undefined, token, {
+    'If-None-Match': order1.etag!,
+  });
+  assert.equal(order2.status, 200);
+  assert.equal(order2.json.status, 'preparing');
+  assert.notEqual(order2.etag, order1.etag);
 });

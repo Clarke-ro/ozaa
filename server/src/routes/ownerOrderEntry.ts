@@ -63,7 +63,7 @@ export function ownerOrderEntryRoutes(deps: OwnerDeps) {
     await releaseExpiredHolds(db, deps.now(), venueId);
     const [venue, menu, rules] = await Promise.all([
       publicVenue(db, row, deps.now()),
-      menuOf(db, venueId),
+      menuOf(db, venueId, deps.now(), { includeMostOrdered: false }),
       db.select().from(promos).where(eq(promos.venueId, venueId)),
     ]);
     const priced = priceOrder({

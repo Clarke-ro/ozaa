@@ -5,6 +5,7 @@ import { slidingWindow } from '../http/rateLimit.ts';
 import type { Db } from '../db/client.ts';
 import { promos, visits } from '../db/schema.ts';
 import { GUEST_TTL_MS, readGuestToken, signGuestToken, type GuestClaims } from '../guest/token.ts';
+import { jsonWithEtag } from '../http/etag.ts';
 import { body, Problem } from '../http/problem.ts';
 import { memberForOrder } from '../loyalty/paidOrder.ts';
 import { makeQuote } from '../orders/billQuote.ts';
@@ -161,13 +162,13 @@ export function guestRoutes(deps: GuestDeps) {
 
   app.get('/venues/:slug', async (c) => {
     const row = await venueRowBySlug(db, c.req.param('slug'));
-    return c.json(await publicVenue(db, row, deps.now()));
+    return jsonWithEtag(c, await publicVenue(db, row, deps.now()));
   });
 
   app.get('/venues/:slug/menu', async (c) => {
     const row = await venueRowBySlug(db, c.req.param('slug'));
     await releaseExpiredHolds(db, deps.now(), row.id);
-    return c.json(await menuOf(db, row.id, deps.now()));
+    return jsonWithEtag(c, await menuOf(db, row.id, deps.now()));
   });
 
   app.get('/venues/:slug/wifi', async (c) => {
@@ -196,11 +197,13 @@ export function guestRoutes(deps: GuestDeps) {
     await releaseExpiredHolds(db, deps.now(), guest.venueId);
     const input = await body(c, orderBody);
     const row = await venueRowById(db, guest.venueId);
-    const venue = await publicVenue(db, row, deps.now());
+    const [venue, menu, rules] = await Promise.all([
+      publicVenue(db, row, deps.now()),
+      menuOf(db, row.id, deps.now(), { includeMostOrdered: false }),
+      db.select().from(promos).where(eq(promos.venueId, row.id)),
+    ]);
     if (venue.published === false)
       throw new Problem(409, 'venue_not_published', "This menu isn't open yet.");
-    const menu = await menuOf(db, row.id);
-    const rules = await db.select().from(promos).where(eq(promos.venueId, row.id));
     const priced = priceOrder({
       items: menu.items,
       venue,
@@ -249,7 +252,7 @@ export function guestRoutes(deps: GuestDeps) {
     return found;
   }
 
-  app.get('/orders/:orderId', async (c) => c.json((await visibleOrder(c)).order));
+  app.get('/orders/:orderId', async (c) => jsonWithEtag(c, (await visibleOrder(c)).order));
 
   app.post('/orders/:orderId/bill', async (c) => {
     const { order } = await visibleOrder(c);
