@@ -1,69 +1,121 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Building2, Globe, MapPin, Phone, Store } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api/errors';
 import type { StaffUser } from '@/lib/api/types';
-import { parseGhanaPhone } from '@/lib/phone';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { SafeScreen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
-import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
+import { uploadDataUrl } from './data/uploadImage';
 import { CravinsMark } from './kit';
-import { isValidSlug, slugifyVenueName } from './onboarding';
+import {
+  buildOnboardingPayload,
+  defaultOnboardingDraft,
+  isDraftReadyToLaunch,
+  ONBOARDING_TASKS,
+  TASK_STEP_COUNTS,
+  type OnboardingDraft,
+  type OnboardingTaskId,
+} from './onboardingDraft';
+import {
+  clearOnboardingDraft,
+  loadOnboardingDraft,
+  saveOnboardingDraft,
+} from './onboardingDraftStorage';
+import { OnboardingStepModal } from './OnboardingStepModal';
 
 /**
- * Self-serve "Create your restaurant" form shown right after a new owner verifies their Clerk
- * code when they don't belong to any Cravins team yet. Calls POST /owner/onboarding.
+ * Clean Checklist Hub for self-serve restaurant onboarding (Clarke, 10 Dec 2026):
+ * spotless pure-white canvas (dark mode aware), Cravins mark top-left, no sign-out button,
+ * vertical checklist cards that open unclustered multi-step pop-up modals (Cancel/Back left,
+ * Next until the last step then Save closes back to the checklist). Every edit and step click
+ * auto-saves locally so refreshing or restarting never wipes progress.
  */
-export function OnboardingForm({
-  onCreated,
-  onSignOut,
-}: {
-  onCreated: (user: StaffUser) => void;
-  onSignOut: () => void;
-}) {
+export function OnboardingForm({ onCreated }: { onCreated: (user: StaffUser) => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const [businessName, setBusinessName] = useState('');
-  const [businessTouched, setBusinessTouched] = useState(false);
-  const [venueName, setVenueName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [area, setArea] = useState('');
-  const [phone, setPhone] = useState('');
+  const [draft, setDraft] = useState<OnboardingDraft>(defaultOnboardingDraft);
+  const [hydrated, setHydrated] = useState(false);
+  const [activeTask, setActiveTask] = useState<OnboardingTaskId | null>(null);
+  const [subStep, setSubStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleVenueChange = (next: string) => {
-    setVenueName(next);
-    if (!slugTouched) setSlug(slugifyVenueName(next));
-    if (!businessTouched) setBusinessName(next);
+  useEffect(() => {
+    let alive = true;
+    void loadOnboardingDraft().then((saved) => {
+      if (!alive) return;
+      setDraft(saved);
+      setHydrated(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const updateDraft = (patch: Partial<OnboardingDraft>) => {
     setError(null);
+    setDraft((prev) => {
+      const next = { ...prev, ...patch };
+      void saveOnboardingDraft(next);
+      return next;
+    });
   };
 
-  const parsedPhone = parseGhanaPhone(phone);
-  const canSubmit =
-    businessName.trim().length >= 2 &&
-    venueName.trim().length >= 2 &&
-    isValidSlug(slug) &&
-    area.trim().length >= 2 &&
-    Boolean(parsedPhone);
+  const openTask = (taskId: OnboardingTaskId) => {
+    setActiveTask(taskId);
+    setSubStep(0);
+  };
 
-  const submit = async () => {
-    if (!canSubmit || !parsedPhone || busy) return;
+  const handleBack = () => {
+    void saveOnboardingDraft(draft);
+    if (subStep > 0) setSubStep((s) => s - 1);
+    else setActiveTask(null);
+  };
+
+  const handleNext = () => {
+    if (!activeTask) return;
+    const total = TASK_STEP_COUNTS[activeTask];
+    if (subStep < total - 1) {
+      void saveOnboardingDraft(draft);
+      setSubStep((s) => s + 1);
+      return;
+    }
+    // Final sub-step: mark this checklist item complete, save draft, and close back to the checklist.
+    const nextCompleted = { ...draft.completed, [activeTask]: true };
+    updateDraft({ completed: nextCompleted });
+    setActiveTask(null);
+    setSubStep(0);
+  };
+
+  const ready = isDraftReadyToLaunch(draft);
+
+  const launch = async () => {
+    const payload = buildOnboardingPayload(draft);
+    if (!ready || !payload || busy) return;
     setError(null);
     setBusy(true);
     try {
-      const created = await api.ownerOnboard({
-        businessName: businessName.trim(),
-        venueName: venueName.trim(),
-        slug: slug.trim().toLowerCase(),
-        area: area.trim(),
-        phone: parsedPhone.phone,
-      });
+      const created = await api.ownerOnboard(payload);
+      const venueId = created.venues[0]?.venueId;
+      // Upload optional logo and cover photo right after the venue exists (best-effort).
+      if (venueId && (draft.logoDataUrl || draft.coverDataUrl)) {
+        const [logoUp, coverUp] = await Promise.all([
+          draft.logoDataUrl ? uploadDataUrl(venueId, 'logo', draft.logoDataUrl) : null,
+          draft.coverDataUrl ? uploadDataUrl(venueId, 'banner', draft.coverDataUrl) : null,
+        ]);
+        const patch: { logoMediaId?: string; bannerMediaId?: string } = {};
+        if (logoUp?.ok) patch.logoMediaId = logoUp.mediaId;
+        if (coverUp?.ok) patch.bannerMediaId = coverUp.mediaId;
+        if (patch.logoMediaId || patch.bannerMediaId) {
+          await api.ownerUpdateVenue(venueId, patch).catch(() => undefined);
+        }
+      }
+      await clearOnboardingDraft();
       onCreated(created);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'slug_taken') {
@@ -78,172 +130,161 @@ export function OnboardingForm({
     }
   };
 
+  const canvasBg = theme.scheme === 'dark' ? theme.bg : theme.surface;
+
   return (
-    <View style={styles.form}>
-      <View style={styles.brandRow}>
-        <CravinsMark size={36} />
-        <Text variant="title">{t('owner.loginBrand')}</Text>
-      </View>
-
-      <View style={styles.head}>
-        <Text variant="display-m" accessibilityRole="header">
-          {t('ownerOnboarding.title')}
-        </Text>
-        <Text variant="body" style={{ color: theme.muted }}>
-          {t('ownerOnboarding.subtitle')}
-        </Text>
-      </View>
-
-      <View style={styles.fields}>
-        <IconField
-          label={t('ownerOnboarding.venueName')}
-          icon={<Store size={17} color={theme.meta} strokeWidth={2} />}
-          value={venueName}
-          onChangeText={handleVenueChange}
-          placeholder="Osu Grill House"
-        />
-        <IconField
-          label={t('ownerOnboarding.businessName')}
-          icon={<Building2 size={17} color={theme.meta} strokeWidth={2} />}
-          value={businessName}
-          onChangeText={(text) => {
-            setBusinessTouched(true);
-            setBusinessName(text);
-            setError(null);
-          }}
-          placeholder="Osu Grill Group"
-        />
-        <View style={styles.group}>
-          <Text variant="caption" style={{ color: theme.muted }}>
-            {t('ownerOnboarding.menuLink')}
-          </Text>
-          <View
-            style={[styles.inputBox, { borderColor: theme.line, backgroundColor: theme.white }]}
-          >
-            <Globe size={17} color={theme.meta} strokeWidth={2} />
-            <Text variant="body" style={{ color: theme.meta }}>
-              cravins.app/
+    <SafeScreen background={canvasBg}>
+      <ScrollView
+        style={{ backgroundColor: canvasBg }}
+        contentContainerStyle={styles.page}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.topBar}>
+          <View style={styles.brandRow}>
+            <CravinsMark size={30} />
+            <Text style={[styles.brandText, { fontFamily: theme.fonts.strong }]}>
+              {t('owner.loginBrand')}
             </Text>
-            <TextField
-              inBox
-              accessibilityLabel={t('ownerOnboarding.menuLink')}
-              value={slug}
-              onChangeText={(text) => {
-                setSlugTouched(true);
-                setSlug(text.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                setError(null);
-              }}
-              placeholder="osu-grill-house"
-              placeholderTextColor={theme.meta}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.flexInput}
-            />
           </View>
+          {hydrated ? (
+            <Text style={[styles.savedNote, { color: theme.meta }]}>
+              {t('ownerOnboarding.draftSaved')}
+            </Text>
+          ) : null}
         </View>
-        <IconField
-          label={t('ownerOnboarding.area')}
-          icon={<MapPin size={17} color={theme.meta} strokeWidth={2} />}
-          value={area}
-          onChangeText={(text) => {
-            setArea(text);
-            setError(null);
-          }}
-          placeholder="Osu, Accra"
-        />
-        <IconField
-          label={t('ownerOnboarding.phone')}
-          icon={<Phone size={17} color={theme.meta} strokeWidth={2} />}
-          value={phone}
-          onChangeText={(text) => {
-            setPhone(text);
-            setError(null);
-          }}
-          placeholder="024 123 4567"
-          keyboardType="phone-pad"
-        />
-      </View>
 
-      {error ? (
-        <Text variant="caption" style={{ color: theme.error }}>
-          {error}
-        </Text>
-      ) : null}
+        <View style={styles.column}>
+          <View style={styles.head}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.heading, { fontFamily: theme.fonts.strong }]}
+            >
+              {t('ownerOnboarding.title')}
+            </Text>
+            <Text style={[styles.subtitle, { color: theme.muted }]}>
+              {t('ownerOnboarding.subtitle')}
+            </Text>
+          </View>
 
-      <Button
-        label={t('ownerOnboarding.submit')}
-        onPress={() => void submit()}
-        disabled={!canSubmit}
-        loading={busy}
+          <View style={styles.list}>
+            {ONBOARDING_TASKS.map((taskId) => {
+              const done = draft.completed[taskId];
+              const title = t(`ownerOnboarding.tasks.${taskId}.title`);
+              const desc = t(`ownerOnboarding.tasks.${taskId}.desc`);
+              return (
+                <Pressable
+                  key={taskId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${title}, ${done ? t('ownerOnboarding.edit') : t('ownerOnboarding.start')}`}
+                  onPress={() => openTask(taskId)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    {
+                      backgroundColor: pressed ? theme.wash : theme.surface,
+                      borderColor: theme.line,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.circle,
+                      done
+                        ? { backgroundColor: theme.successTint, borderColor: theme.success }
+                        : { backgroundColor: theme.wash, borderColor: theme.line },
+                    ]}
+                  >
+                    {done ? <Check size={14} color={theme.success} strokeWidth={2.6} /> : null}
+                  </View>
+                  <View style={styles.rowCopy}>
+                    <Text style={[styles.rowTitle, { fontFamily: theme.fonts.strong }]}>
+                      {title}
+                    </Text>
+                    <Text style={[styles.rowDesc, { color: theme.meta }]}>{desc}</Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.rowAction,
+                      { color: done ? theme.meta : theme.muted, fontFamily: theme.fonts.strong },
+                    ]}
+                  >
+                    {done ? t('ownerOnboarding.edit') : t('ownerOnboarding.start')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {error ? (
+            <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+              {error}
+            </Text>
+          ) : null}
+
+          <Button
+            label={t('ownerOnboarding.submit')}
+            onPress={() => void launch()}
+            disabled={!ready}
+            loading={busy}
+          />
+        </View>
+      </ScrollView>
+
+      <OnboardingStepModal
+        taskId={activeTask}
+        subStep={subStep}
+        draft={draft}
+        onPatch={updateDraft}
+        onBack={handleBack}
+        onNext={handleNext}
+        onClose={() => setActiveTask(null)}
       />
-
-      <Pressable accessibilityRole="button" onPress={onSignOut} style={styles.signOut}>
-        <Text variant="caption" style={{ color: theme.muted }}>
-          {t('ownerOnboarding.signOut')}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function IconField({
-  label,
-  icon,
-  value,
-  onChangeText,
-  placeholder,
-  keyboardType,
-}: {
-  label: string;
-  icon: ReactNode;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder: string;
-  keyboardType?: 'default' | 'phone-pad';
-}) {
-  const theme = useTheme();
-  return (
-    <View style={styles.group}>
-      <Text variant="caption" style={{ color: theme.muted }}>
-        {label}
-      </Text>
-      <View style={[styles.inputBox, { borderColor: theme.line, backgroundColor: theme.white }]}>
-        {icon}
-        <TextField
-          inBox
-          accessibilityLabel={label}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={theme.meta}
-          keyboardType={keyboardType}
-          style={styles.flexInput}
-        />
-      </View>
-    </View>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: tokens.space[5] },
+  page: {
+    flexGrow: 1,
+    paddingHorizontal: tokens.space[6],
+    paddingVertical: tokens.space[6],
+    gap: tokens.space[8],
+  },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-  head: { gap: tokens.space[1] },
-  fields: { gap: tokens.space[3] },
-  group: { gap: 6 },
-  inputBox: {
-    minHeight: 46,
-    borderRadius: tokens.radius.sm,
-    borderWidth: 1,
-    paddingHorizontal: tokens.space[3],
+  brandText: { fontSize: 16, lineHeight: 22 },
+  savedNote: { fontSize: 12, lineHeight: 16 },
+  column: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    marginVertical: 'auto',
+    gap: tokens.space[6],
+    paddingBottom: tokens.space[8],
+  },
+  head: { gap: 6 },
+  heading: { fontSize: 26, lineHeight: 32 },
+  subtitle: { fontSize: 15, lineHeight: 22 },
+  list: { gap: tokens.space[3] },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tokens.space[2],
+    gap: 14,
+    paddingVertical: 17,
+    paddingHorizontal: tokens.space[5],
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    borderWidth: 1,
   },
-  flexInput: { flex: 1, minWidth: 0, minHeight: 44 },
-  signOut: {
-    alignSelf: 'center',
-    minHeight: 44,
+  circle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: tokens.space[3],
   },
+  rowCopy: { flex: 1, minWidth: 0, gap: 2 },
+  rowTitle: { fontSize: 15, lineHeight: 21 },
+  rowDesc: { fontSize: 13, lineHeight: 18 },
+  rowAction: { fontSize: 13.5, lineHeight: 18 },
 });

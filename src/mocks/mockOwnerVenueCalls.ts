@@ -23,15 +23,16 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       }
       const template = Object.values(world.venues)[0]!;
       const venueId = nextId(world, 'ven');
+      const count = body.starterTables ?? 5;
       world.venues[slug] = {
         ...template,
         id: venueId,
         slug,
         name: body.venueName.trim(),
         published: false,
-        description: { en: '' },
+        description: { en: body.description?.trim() ?? '' },
         location: { label: body.area.trim() },
-        theme: themeOf('#D24000', 'cravins'),
+        theme: themeOf(body.accent ?? '#D24000', 'cravins'),
       };
       world.menus[slug] = {
         venueId,
@@ -40,12 +41,15 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         items: [],
         modifierGroups: [],
       };
-      world.tables[venueId] = ['1', '2', '3', '4', '5'].map((code) => ({
-        id: `tbl_${slug}_${code}`,
-        code,
-        label: `Table ${code}`,
-        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code),
-      }));
+      world.tables[venueId] = Array.from({ length: count }, (_, i) => {
+        const code = String(i + 1);
+        return {
+          id: `tbl_${slug}_${code}`,
+          code,
+          label: `Table ${code}`,
+          qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code),
+        };
+      });
       return {
         id: nextId(world, 'usr'),
         firstName: body.firstName?.trim() || 'Owner',
