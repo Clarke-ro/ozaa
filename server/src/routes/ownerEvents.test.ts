@@ -106,3 +106,16 @@ test('SSE stream rejects unauthenticated requests with 401', async () => {
   const res = await app.request(`/v1/owner/venues/${mamas}/events`);
   assert.equal(res.status, 401);
 });
+
+test('parallel first sign-in requests all link cleanly without racing into 403', async () => {
+  const { call, mamas } = await ownerSetup();
+  const replies = await Promise.all([
+    call('GET', '/me', undefined, owner),
+    call('GET', `/owner/venues/${mamas}/dashboard`, undefined, owner),
+    call('GET', `/owner/venues/${mamas}/orders`, undefined, owner),
+    call('GET', `/owner/venues/${mamas}/floor`, undefined, owner),
+  ]);
+  for (const r of replies) {
+    assert.equal(r.status, 200);
+  }
+});

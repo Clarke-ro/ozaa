@@ -214,13 +214,9 @@ export function createApp(deps: {
     }
   });
 
-  // Live updates hub (BUILD.md 9.7b): nudges open owner/kitchen streams when orders, calls or
-  // notifications change. One in-memory hub per dyno.
-  const events = createVenueEventHub(deps.owner?.now ?? now);
-  const nudge = events.nudge;
-
-  // A staff change (an answered call, an accepted order, a payment) clears the shared home page,
-  // so the sidebar badges move as soon as someone acts instead of a few seconds later.
+  // A staff change or live venue nudge (new order, waiter call, payment) clears the shared home
+  // page so SSE-triggered refetches and sidebar badges see fresh counts at once instead of reading
+  // a 4-second cached answer and waiting for the next fallback poll.
   const dashboardCache = deps.owner ? dashboardMemo(deps.owner.now) : null;
   if (dashboardCache) {
     app.use('/owner/*', async (c, next) => {
@@ -228,6 +224,14 @@ export function createApp(deps: {
       if (c.req.method !== 'GET' && c.res.status < 400) dashboardCache.clear();
     });
   }
+
+  // Live updates hub (BUILD.md 9.7b): nudges open owner/kitchen streams when orders, calls or
+  // notifications change. One in-memory hub per dyno.
+  const events = createVenueEventHub(deps.owner?.now ?? now);
+  const nudge: typeof events.nudge = (venueId, kind) => {
+    dashboardCache?.clear();
+    events.nudge(venueId, kind);
+  };
 
   // Every successful change to a venue's sections, dishes or add-on groups moves its menu version
   // (Menu.updatedAt), so channels such as Chowdeck can tell they are out of date (BUILD.md 5b.9).

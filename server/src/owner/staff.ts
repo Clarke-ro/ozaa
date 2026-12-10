@@ -48,6 +48,13 @@ export async function signedIn(c: Context, deps: OwnerDeps): Promise<SignedIn> {
       .where(and(eq(staffUsers.phone, identity.phone), isNull(staffUsers.clerkUserId)))
       .returning();
   }
+  // If two parallel requests arrive on first sign-in, the other may have just claimed this row.
+  if (!user) {
+    [user] = await db
+      .select()
+      .from(staffUsers)
+      .where(eq(staffUsers.clerkUserId, identity.clerkUserId));
+  }
   if (!user)
     throw new Problem(
       403,
