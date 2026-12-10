@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { FloorTable, Reservation } from '@/lib/api/types';
 import { venueDay } from '@/lib/reservations';
 import { tokens } from '@/theme/tokens';
-import { Button } from '@/ui/Button';
 import { FilterChips } from '@/ui/FilterChips';
 import { BookingList } from './bookings/BookingList';
 import { BookingSheet } from './bookings/BookingSheet';
@@ -25,8 +24,9 @@ export type BookingVenue = {
 };
 
 /**
- * The list beside the plan (Clarke's picture): All, Reservation and On Dine with counts, the one
- * filled "+ Add reservation" button, then a card per table, or the day's bookings.
+ * The list beside the floor plan: All, Reservation, and On Dine filter chips with counts, then
+ * a card per table or the day's bookings. "+ Add reservation" now lives cleanly in the Floor page
+ * header, leaving this column focused on live tables and arrivals.
  */
 export function SeatingColumn({
   tables,
@@ -38,6 +38,8 @@ export function SeatingColumn({
   detailOf,
   quickFor,
   venue,
+  addingBooking,
+  onCloseAddBooking,
 }: {
   tables: readonly FloorTable[];
   name: (table: FloorTable) => string;
@@ -48,17 +50,23 @@ export function SeatingColumn({
   detailOf: (table: FloorTable) => string | null;
   quickFor: (table: FloorTable) => QuickAction | undefined;
   venue: BookingVenue;
+  /** Controlled by the Floor header "+ Add reservation" button. */
+  addingBooking: boolean;
+  onCloseAddBooking: () => void;
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SeatingTab>('all');
   const [date, setDate] = useState(() => venueDay(now.getTime(), venue.timeZone));
-  // null: no sheet; 'new': adding; a booking: editing it.
-  const [sheet, setSheet] = useState<Reservation | 'new' | null>(null);
+  const [editing, setEditing] = useState<Reservation | null>(null);
+  const closeSheet = () => {
+    setEditing(null);
+    onCloseAddBooking();
+  };
   const { list, change } = useReservations(
     venue.venueId,
     date,
-    () => setSheet(null),
-    tab === 'reservation',
+    closeSheet,
+    tab === 'reservation' || addingBooking,
   );
   const bookings = list.data?.items ?? [];
   // The Reservation count shows once its list has loaded; before that the tab has no number.
@@ -70,7 +78,7 @@ export function SeatingColumn({
     const table = tables.find((item) => item.id === id);
     return table ? name(table) : null;
   };
-  const editing = sheet && sheet !== 'new' ? sheet : null;
+  const sheetOpen = addingBooking || editing !== null;
 
   return (
     <View style={styles.stack}>
@@ -84,7 +92,6 @@ export function SeatingColumn({
           count: counts[id],
         }))}
       />
-      <Button label={t('ownerBookings.add')} onPress={() => setSheet('new')} />
       {tab === 'reservation' ? (
         <BookingList
           date={date}
@@ -95,7 +102,11 @@ export function SeatingColumn({
           onRetry={() => void list.refetch()}
           tableLabel={tableLabel}
           timeZone={venue.timeZone}
-          onOpen={setSheet}
+          busy={change.isPending}
+          onOpen={setEditing}
+          onSeat={(booking) =>
+            change.mutate({ kind: 'seat', id: booking.id, tableId: booking.tableId ?? undefined })
+          }
         />
       ) : (
         <View style={styles.list}>
@@ -118,7 +129,7 @@ export function SeatingColumn({
           })}
         </View>
       )}
-      {sheet ? (
+      {sheetOpen ? (
         <BookingSheet
           booking={editing}
           date={date}
@@ -131,7 +142,7 @@ export function SeatingColumn({
           now={now}
           mayRefund={venue.mayRefund}
           busy={change.isPending}
-          onClose={() => setSheet(null)}
+          onClose={closeSheet}
           onSave={(input) =>
             change.mutate(
               editing ? { kind: 'update', id: editing.id, input } : { kind: 'create', input },

@@ -2,12 +2,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Users } from 'lucide-react-native';
 import type { FloorTable } from '@/lib/api/types';
-import { PLAN_TONES, STATUS_TONES, type StatusTone } from '@/theme/palette';
+import { PLAN_TONES, type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { useTheme } from '@/ui/theme';
+import { cardStyle, ToneTag } from '../../kit';
 import { STATUS_LABEL } from './floorLook';
 import type { NeedsYou, RoomLook } from './plan/roomLook';
 
@@ -16,9 +16,9 @@ export type QuickAction = { label: string; busy: boolean; onPress: () => void; t
 const NEED_TONE: Record<NeedsYou, StatusTone> = { calling: 'alert', bill: 'bill' };
 
 /**
- * One table in the list beside the plan, as in Clarke's picture: a square in the table's plan
- * colour ("On Dine", "Free", or the booking time), the table's name and how many are there, and
- * its status with a dot on the right. A call or a bill adds its one action as a tinted button.
+ * One table in the list beside the plan: a square in the table's plan colour ("On Dine", "Free",
+ * or the booking time), the table's name, clean stacked guest count + live stage (no middot
+ * clustering), and a sharp 6 px urgent tag when the table is calling or waiting for its bill.
  */
 export function SeatingCard({
   table,
@@ -46,7 +46,6 @@ export function SeatingCard({
   const { t } = useTranslation();
   const tone = PLAN_TONES[theme.scheme][look];
   const status = t(STATUS_LABEL[table.status]);
-  const dot = need ? STATUS_TONES[theme.scheme][NEED_TONE[need]].line : tone.chair;
   const block =
     look === 'reserved' && table.nextBooking
       ? timeOf(table.nextBooking.startsAt)
@@ -65,33 +64,37 @@ export function SeatingCard({
         style={({ pressed, hovered }) => [styles.body, (pressed || hovered) && { opacity: 0.7 }]}
       >
         <View style={[styles.block, { backgroundColor: tone.fill }]}>
-          <Text style={[styles.blockText, { color: tone.ink }]}>{block}</Text>
+          <Text style={[styles.blockText, { color: tone.ink, fontFamily: theme.fonts.strong }]}>
+            {block}
+          </Text>
         </View>
         <View style={styles.middle}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+          <View style={styles.topRow}>
+            <Text style={[styles.name, { fontFamily: theme.fonts.strong }]} numberOfLines={1}>
+              {name}
+            </Text>
+            {need ? (
+              <ToneTag label={t(`ownerFloor.plan.need.${need}`)} tone={NEED_TONE[need]} />
+            ) : (
+              <View style={styles.status}>
+                <View style={[styles.dot, { backgroundColor: tone.chair }]} />
+                <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
+                  {t(`ownerFloor.plan.look.${look}`)}
+                </Text>
+              </View>
+            )}
+          </View>
           <View style={styles.meta}>
-            <Users size={14} color={theme.muted} strokeWidth={2} />
-            <Text variant="caption" style={{ color: theme.muted }}>
+            <Users size={13} color={theme.muted} strokeWidth={2} />
+            <Text variant="caption" style={[styles.count, { color: theme.muted }]}>
               {people}
             </Text>
-            {detail ? (
-              <Text
-                variant="caption"
-                style={[styles.flex, { color: theme.meta }]}
-                numberOfLines={1}
-              >
-                · {detail}
-              </Text>
-            ) : null}
           </View>
-        </View>
-        <View style={styles.status}>
-          <View style={[styles.dot, { backgroundColor: dot }]} />
-          <Text variant="caption" style={{ color: theme.text }} numberOfLines={1}>
-            {need ? t(`ownerFloor.plan.need.${need}`) : t(`ownerFloor.plan.look.${look}`)}
-          </Text>
+          {detail ? (
+            <Text variant="caption" style={{ color: theme.meta }} numberOfLines={1}>
+              {detail}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
       {quick ? (
@@ -124,12 +127,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 4,
   },
-  blockText: { fontSize: 13, lineHeight: 17, fontFamily: fontFamily.strong, textAlign: 'center' },
-  middle: { flex: 1, minWidth: 0, gap: 4 },
-  name: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  flex: { flexShrink: 1 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 110 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  blockText: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
+  middle: { flex: 1, minWidth: 0, gap: 3 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  name: { fontSize: 15, lineHeight: 20, flexShrink: 1 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  count: { fontVariant: ['tabular-nums'] },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   quick: { minHeight: 40 },
 });
