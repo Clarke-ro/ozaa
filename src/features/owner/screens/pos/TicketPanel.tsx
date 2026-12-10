@@ -1,28 +1,33 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Tag, X } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
 import type { DraftLine, ManualOrderCheck } from '../../desk/manualOrder';
 import { Field } from '../../kit';
+import { normalizePromoCode, type CounterPromoPreview } from '../../pos/counterPromo';
 import { lineCount, setLineNote, setQuantity } from '../../pos/register';
 import { OrderLine } from './OrderLine';
 import { OrderWhere } from './OrderWhere';
 
 /**
- * The counter order (Register v2): takeaway or a table, each dish with − and +, its choices and
- * its own note, a note for the whole order, the estimated total, and two ways to finish: Send to
- * kitchen (they pay later, on Orders) or Charge. Charge is the one filled button (brand.md).
- * The total is the register's estimate; the server prices the order when it is sent.
+ * The counter order (Register v2): takeaway or a table (with Open tab indicator), each dish with
+ * − and +, an optional promo code pill with live discount, and two ways to finish: Send to
+ * kitchen (they pay later) or Charge (the one filled button).
  */
 export function TicketPanel({
   venueId,
   lines,
   check,
+  promoCode,
+  promoPreview,
   missing,
   note,
   tableCode,
@@ -31,6 +36,7 @@ export function TicketPanel({
   onLines,
   onNote,
   onTable,
+  onPromoCode,
   onSend,
   onCharge,
   titled = true,
@@ -40,6 +46,8 @@ export function TicketPanel({
   titled?: boolean;
   lines: DraftLine[];
   check: ManualOrderCheck;
+  promoCode: string | null;
+  promoPreview: CounterPromoPreview;
   /** The required choice staff still have to pick, after Charge found it missing. */
   missing: { key: string; group: string } | null;
   note: string;
@@ -50,14 +58,31 @@ export function TicketPanel({
   onLines: (next: DraftLine[]) => void;
   onNote: (next: string) => void;
   onTable: (code: string | null) => void;
+  onPromoCode: (code: string | null) => void;
   onSend: () => void;
   onCharge: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const total = check.ok ? formatMoney(pesewas(check.estimatePesewas), currency) : null;
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [draftCode, setDraftCode] = useState('');
+  const netPesewas = check.ok ? promoPreview.totalPesewas : null;
+  const total = netPesewas !== null ? formatMoney(pesewas(netPesewas), currency) : null;
+  const discount =
+    promoPreview.discountPesewas > 0
+      ? formatMoney(pesewas(promoPreview.discountPesewas), currency)
+      : null;
   const count = lineCount(lines);
   const empty = lines.length === 0;
+
+  const applyCode = () => {
+    const clean = normalizePromoCode(draftCode);
+    if (!clean) return;
+    onPromoCode(clean);
+    setDraftCode('');
+    setPromoOpen(false);
+  };
+
   return (
     <View style={styles.panel}>
       <View style={styles.head}>
@@ -74,7 +99,10 @@ export function TicketPanel({
         {!empty ? (
           <PressableScale
             accessibilityRole="button"
-            onPress={() => onLines([])}
+            onPress={() => {
+              onLines([]);
+              onPromoCode(null);
+            }}
             hitSlop={tokens.space[2]}
           >
             <Text variant="body" style={{ color: theme.muted }}>
@@ -84,7 +112,7 @@ export function TicketPanel({
         ) : null}
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
-        <OrderWhere venueId={venueId} tableCode={tableCode} onTable={onTable} />
+        <OrderWhere venueId={venueId} tableCode={tableCode} currency={currency} onTable={onTable} />
         {empty ? (
           <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
             {t('ownerPos.empty')}
@@ -116,8 +144,91 @@ export function TicketPanel({
             maxLength={200}
           />
         ) : null}
+        {!empty ? (
+          <View style={styles.promoBlock}>
+            {promoCode ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ownerPos.removePromo', { code: promoCode })}
+                onPress={() => onPromoCode(null)}
+                style={[styles.promoPill, { backgroundColor: theme.wash }]}
+              >
+                <Text variant="caption" style={{ fontWeight: '600', color: theme.text }}>
+                  {discount ? `${promoCode} · −${discount}` : promoCode}
+                </Text>
+                <X size={14} color={theme.muted} strokeWidth={2} />
+              </Pressable>
+            ) : promoOpen ? (
+              <View style={styles.promoRow}>
+                <TextField
+                  accessibilityLabel={t('ownerPos.promoCode')}
+                  value={draftCode}
+                  onChangeText={(text) =>
+                    setDraftCode(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                  }
+                  placeholder={t('ownerPos.promoPlaceholder')}
+                  placeholderTextColor={theme.meta}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={20}
+                  returnKeyType="done"
+                  onSubmitEditing={applyCode}
+                  style={[
+                    styles.promoInput,
+                    { borderColor: theme.line, backgroundColor: theme.white, color: theme.text },
+                  ]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ownerPos.applyPromo')}
+                  disabled={!normalizePromoCode(draftCode)}
+                  onPress={applyCode}
+                  style={[
+                    styles.promoApply,
+                    {
+                      borderColor: theme.line,
+                      backgroundColor: theme.surface,
+                      opacity: normalizePromoCode(draftCode) ? 1 : 0.45,
+                    },
+                  ]}
+                >
+                  <Text variant="caption" style={{ fontWeight: '600' }}>
+                    {t('ownerPos.applyPromo')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ownerPos.addPromo')}
+                onPress={() => setPromoOpen(true)}
+                style={styles.promoTrigger}
+              >
+                <Tag size={14} color={theme.muted} strokeWidth={2} />
+                <Text variant="caption" style={{ color: theme.muted }}>
+                  {t('ownerPos.addPromo')}
+                </Text>
+              </Pressable>
+            )}
+            {promoPreview.invalidCode ? (
+              <Text variant="caption" style={{ color: theme.error }}>
+                {t('ownerPos.promoInvalid')}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
       <View style={[styles.foot, { borderTopColor: theme.line }]}>
+        {discount ? (
+          <View style={styles.discountRow}>
+            <Text variant="body" style={{ color: theme.muted }}>
+              {t('ownerPos.discount')}
+            </Text>
+            <Text variant="body" style={{ color: theme.muted }}>
+              −{discount}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.total}>
           <Text variant="title">{t('ownerPos.total')}</Text>
           <Text variant="title">{total ?? formatMoney(pesewas(0), currency)}</Text>
@@ -167,7 +278,42 @@ const styles = StyleSheet.create({
     gap: tokens.space[3],
   },
   empty: { paddingVertical: tokens.space[8], textAlign: 'center' },
+  promoBlock: { gap: 6 },
+  promoTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    alignSelf: 'flex-start',
+  },
+  promoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.radius.full,
+    alignSelf: 'flex-start',
+  },
+  promoRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  promoInput: {
+    flex: 1,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: tokens.radius.sm,
+    paddingHorizontal: tokens.space[3],
+    fontSize: 14,
+  },
+  promoApply: {
+    minHeight: 44,
+    paddingHorizontal: tokens.space[3],
+    borderWidth: 1,
+    borderRadius: tokens.radius.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   foot: { padding: tokens.space[5], gap: tokens.space[2], borderTopWidth: 1 },
+  discountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { flexDirection: 'row', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', gap: tokens.space[2], marginTop: tokens.space[1] },
 });

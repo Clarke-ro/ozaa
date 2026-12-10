@@ -17,6 +17,7 @@ import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder } from '../../desk/manualOrder';
 import { CardGrid, EmptyCard, ModalSheet, SearchBox, cardStyle } from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
+import { previewCounterPromo } from '../../pos/counterPromo';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { pickFeaturedDish } from '../../pos/pinPad';
 import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
@@ -59,6 +60,7 @@ export function PosScreen() {
   const [note, setNote] = useState('');
   // Null is takeaway; a code sends the order to that table.
   const [tableCode, setTableCode] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ key: string; group: string } | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [charging, setCharging] = useState(false);
@@ -103,6 +105,8 @@ export function PosScreen() {
     />
   );
   const check = manualOrder(lines);
+  const promoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone);
+  const effectivePromo = promoPreview.invalidCode ? null : promoCode;
   const count = lineCount(lines);
   const countOf = (id: string) => lines.find((l) => l.key === id)?.quantity ?? 0;
 
@@ -124,6 +128,7 @@ export function PosScreen() {
     setLines([]);
     setNote('');
     setTableCode(null);
+    setPromoCode(null);
     setMissing(null);
     setClientOrderId(Crypto.randomUUID());
   };
@@ -132,8 +137,15 @@ export function PosScreen() {
     next();
   });
   const send = () => {
-    if (check.ok) sender.mutate({ clientOrderId, lines: check.lines, note, tableCode });
-    else if (check.reason === 'choice') {
+    if (check.ok) {
+      sender.mutate({
+        clientOrderId,
+        lines: check.lines,
+        note,
+        tableCode,
+        ...(effectivePromo ? { promoCode: effectivePromo } : {}),
+      });
+    } else if (check.reason === 'choice') {
       setMissing({ key: check.key, group: check.group });
       setOrderOpen(true);
     }
@@ -158,6 +170,8 @@ export function PosScreen() {
       titled={wide}
       lines={lines}
       check={check}
+      promoCode={promoCode}
+      promoPreview={promoPreview}
       missing={missing}
       note={note}
       tableCode={tableCode}
@@ -166,6 +180,7 @@ export function PosScreen() {
       onLines={setLines}
       onNote={setNote}
       onTable={setTableCode}
+      onPromoCode={setPromoCode}
       onSend={send}
       onCharge={() => {
         setOrderOpen(false);
@@ -260,7 +275,7 @@ export function PosScreen() {
             {count > 0 ? (
               <Button
                 label={`${t('ownerPos.review', { count })} · ${
-                  check.ok ? formatMoney(pesewas(check.estimatePesewas), data.currency) : ''
+                  check.ok ? formatMoney(pesewas(promoPreview.totalPesewas), data.currency) : ''
                 }`}
                 onPress={() => setOrderOpen(true)}
               />
@@ -285,8 +300,9 @@ export function PosScreen() {
           lines={check.lines}
           note={note}
           tableCode={tableCode}
+          promoCode={effectivePromo}
           count={count}
-          estimatePesewas={check.estimatePesewas}
+          estimatePesewas={promoPreview.totalPesewas}
           methods={data.methods}
           currency={data.currency}
           onClose={() => setCharging(false)}
