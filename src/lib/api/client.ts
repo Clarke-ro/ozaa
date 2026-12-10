@@ -355,6 +355,14 @@ export type ApiClient = {
     body: { method: ManualPaymentMethod },
     call?: Call,
   ): Promise<Order>;
+  /** Sends a Paystack Mobile Money approval prompt to a customer at the counter. */
+  ownerStartCounterMomo(
+    orderId: string,
+    body: { phone: string; provider: 'mtn' | 'vod' | 'atl' },
+    call: Call,
+  ): Promise<Payment>;
+  /** Polls live Paystack status of a counter payment for this venue. */
+  ownerGetPayment(reference: string): Promise<Payment>;
   /** Owner only. The Paystack secret key is never returned, only `secretKeyHint`. */
   ownerGetPaymentSettings(venueId: string): Promise<PaymentSettings>;
   ownerSetManualPayments(venueId: string, body: ManualPayments): Promise<PaymentSettings>;

@@ -116,6 +116,73 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
         return live.order;
       });
     },
+    async ownerStartCounterMomo(orderId, body, call) {
+      await gate();
+      const role = staffRole(world, tokens);
+      if (role !== 'owner' && role !== 'manager' && role !== 'waiter') {
+        throw new ApiError(403, 'forbidden', 'Your role cannot take counter payments');
+      }
+      return remember(call.idempotencyKey, () => {
+        const live = findOrder(world, orderId);
+        if (live.order.status === 'cancelled') {
+          throw new ApiError(409, 'order_cancelled', 'This order was cancelled.');
+        }
+        const remaining = Math.max(0, live.order.totalPesewas - live.order.paidPesewas);
+        if (live.order.paymentStatus === 'paid' || remaining <= 0) {
+          throw new ApiError(409, 'nothing_to_pay', 'This order is already paid.');
+        }
+        const at = now();
+        const reference = `pay_counter_${at}_${orderId.slice(-6)}`;
+        const payment = {
+          id: reference,
+          reference,
+          orderId,
+          method: 'momo' as const,
+          provider: body.provider,
+          amountPesewas: remaining,
+          tipPesewas: 0,
+          feePesewas: 0,
+          currency: 'GHS' as const,
+          status: 'pay_offline' as const,
+          displayText: 'Ask the customer to approve the Mobile Money prompt on their phone.',
+          approveBy: new Date(at + 180_000).toISOString(),
+          createdAt: new Date(at).toISOString(),
+          paidAt: null,
+          testMode: true,
+        };
+        world.payments.set(reference, {
+          payment,
+          phone: body.phone,
+          applied: false,
+        });
+        return payment;
+      });
+    },
+    async ownerGetPayment(reference) {
+      await gate();
+      const role = staffRole(world, tokens);
+      if (role !== 'owner' && role !== 'manager' && role !== 'waiter') {
+        throw new ApiError(403, 'forbidden', 'Your role cannot check payments');
+      }
+      const tracked = world.payments.get(reference);
+      if (!tracked) throw new ApiError(404, 'payment_not_found', 'Payment not found');
+      if (tracked.payment.status === 'pay_offline' || tracked.payment.status === 'pending') {
+        const paidAt = new Date(now()).toISOString();
+        tracked.payment = { ...tracked.payment, status: 'succeeded', paidAt };
+        if (!tracked.applied) {
+          tracked.applied = true;
+          const live = findOrder(world, tracked.payment.orderId);
+          live.order = {
+            ...live.order,
+            paidPesewas: live.order.totalPesewas,
+            paymentStatus: 'paid',
+            paymentMethod: 'online_momo',
+            updatedAt: paidAt,
+          };
+        }
+      }
+      return tracked.payment;
+    },
     async ownerGetPaymentSettings(venueId) {
       await gate();
       ownerOnly(world, tokens);

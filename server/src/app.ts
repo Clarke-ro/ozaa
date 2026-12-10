@@ -40,6 +40,7 @@ import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
 import { ownerOnboardingRoutes } from './routes/ownerOnboarding.ts';
 import { meRoutes } from './routes/me.ts';
+import { ownerCounterMomoRoutes } from './routes/ownerCounterMomo.ts';
 import { ownerOrderEntryRoutes } from './routes/ownerOrderEntry.ts';
 import { ownerNotificationRoutes } from './routes/ownerNotifications.ts';
 import { ownerPromoRoutes } from './routes/ownerPromos.ts';
@@ -311,6 +312,8 @@ export function createApp(deps: {
   if (owner && deps.connectorsEnabled)
     app.route('/', chowdeckWebhookRoutes({ ...owner, log: deps.log, report: deps.report }));
   if (owner) app.route('/', ownerOrderEntryRoutes(owner));
+  if (owner)
+    app.route('/', ownerCounterMomoRoutes({ ...owner, payments: deps.payments, log: deps.log }));
   if (owner) app.route('/', ownerBusinessRoutes(owner));
   if (owner) app.route('/', ownerOnboardingRoutes(owner));
   if (owner) app.route('/', meRoutes(owner));

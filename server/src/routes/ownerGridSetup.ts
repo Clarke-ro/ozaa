@@ -3,7 +3,7 @@ import { parse } from 'yaml';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { eq } from 'drizzle-orm';
-import { businesses, staffMemberships, staffUsers, venues } from '../db/schema.ts';
+import { businesses, payments, staffMemberships, staffUsers, venues } from '../db/schema.ts';
 import type { StaffRole } from '../shared/types.ts';
 import { as, KITCHEN, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
 
@@ -114,6 +114,21 @@ export async function gridSetup() {
   const ingredient = (
     await call('POST', `/owner/venues/${mamas}/ingredients`, { name: 'Rice', unit: 'kg' }, owner)
   ).json;
+  await db.insert(payments).values({
+    reference: 'pay_grid_1',
+    idempotencyKey: 'grid-pay-1',
+    orderId: order.id,
+    venueSlug: 'mamas-kitchen',
+    method: 'momo',
+    provider: 'mtn',
+    amountPesewas: order.totalPesewas,
+    tipPesewas: 0,
+    feePesewas: 0,
+    currency: 'GHS',
+    status: 'pending',
+    testMode: true,
+    createdAt: new Date(),
+  });
 
   // Real ids for every {param} in a path. A missing one stays a made-up id.
   const ids: Record<string, string | undefined> = {
@@ -122,6 +137,7 @@ export async function gridSetup() {
     menuItemId: dish.id,
     tableId: table?.id,
     orderId: order.id,
+    reference: 'pay_grid_1',
     waiterCallId: waiterCall.id,
     writtenReviewId: review.id,
     feedbackId: feedback?.id,

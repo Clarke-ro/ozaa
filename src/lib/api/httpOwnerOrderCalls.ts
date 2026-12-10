@@ -58,6 +58,24 @@ export function httpOwnerOrderCalls({ client, headers, ok }: HttpContext) {
           headers: headers('access', call),
         }),
       ),
+    ownerStartCounterMomo: (orderId, body, call) =>
+      ok(
+        client.POST('/owner/orders/{orderId}/momo-prompt', {
+          body,
+          params: {
+            path: { orderId },
+            header: { 'Idempotency-Key': call.idempotencyKey ?? '' },
+          },
+          headers: headers('access', call),
+        }),
+      ),
+    ownerGetPayment: (reference) =>
+      ok(
+        client.GET('/owner/payments/{reference}', {
+          params: { path: { reference } },
+          headers: headers('access'),
+        }),
+      ),
     ownerGetPaymentSettings: (venueId) =>
       ok(
         client.GET('/owner/venues/{venueId}/payment-settings', {
