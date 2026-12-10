@@ -67,3 +67,37 @@ export function WhatsAppLogo() {
     </Svg>
   );
 }
+
+/** Glovo: golden pin on green base. */
+export function GlovoLogo() {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Rect width="24" height="24" rx="6" fill="#FFC244" />
+      <Path
+        d="M12 4.5a5 5 0 0 0-5 5c0 3.7 5 8.5 5 8.5s5-4.8 5-8.5a5 5 0 0 0-5-5zm0 6.8a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"
+        fill="#00A082"
+      />
+    </Svg>
+  );
+}
+
+/** Bolt Food: green tile with clean lightning mark. */
+export function BoltFoodLogo() {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Rect width="24" height="24" rx="6" fill="#34D186" />
+      <Path d="M13.5 4.5L7 13h4.5l-1 6.5L17 11h-4.5l1-6.5z" fill="#FFFFFF" />
+    </Svg>
+  );
+}
+
+/** Uber Eats: dark tile with crisp green accent bar. */
+export function UberEatsLogo() {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Rect width="24" height="24" rx="6" fill="#142328" />
+      <Rect x="5" y="7" width="14" height="3.2" rx="1.2" fill="#FFFFFF" />
+      <Rect x="5" y="13.5" width="10" height="3.2" rx="1.2" fill="#06C167" />
+    </Svg>
+  );
+}

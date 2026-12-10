@@ -1,5 +1,6 @@
 import { Children, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -9,7 +10,7 @@ import { Text } from '@/ui/Text';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { useOwnerLayout } from '../../chrome/layout';
 import { ownerKeys } from '../../data/keys';
-import { GoogleLogo, TripadvisorLogo } from './BrandLogos';
+import { BoltFoodLogo, GlovoLogo, GoogleLogo, TripadvisorLogo, UberEatsLogo } from './BrandLogos';
 import { ChowdeckCard } from './ChowdeckCard';
 import { FeePassingCard } from './FeePassingCard';
 import { IntegrationCard } from './IntegrationCard';
@@ -29,6 +30,7 @@ const GROUP_GAP = tokens.space[12];
  */
 export function IntegrationsScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { desktop } = useOwnerLayout();
   const columns = desktop ? 2 : 1;
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
@@ -61,6 +63,27 @@ export function IntegrationsScreen() {
             <Columns columns={columns}>
               <Group title={t('ownerPay.deliveryTitle')}>
                 <ChowdeckCard venueId={venueId} />
+                <IntegrationCard
+                  logo={<GlovoLogo />}
+                  title={t('ownerPay.glovo')}
+                  subtitle={t('ownerPay.glovoSub')}
+                  badge={t('ownerPay.soon')}
+                  onOpen={() => router.push('/owner/integrations/glovo')}
+                />
+                <IntegrationCard
+                  logo={<BoltFoodLogo />}
+                  title={t('ownerPay.boltFood')}
+                  subtitle={t('ownerPay.boltFoodSub')}
+                  badge={t('ownerPay.soon')}
+                  onOpen={() => router.push('/owner/integrations/bolt-food')}
+                />
+                <IntegrationCard
+                  logo={<UberEatsLogo />}
+                  title={t('ownerPay.uberEats')}
+                  subtitle={t('ownerPay.uberEatsSub')}
+                  badge={t('ownerPay.soon')}
+                  onOpen={() => router.push('/owner/integrations/uber-eats')}
+                />
               </Group>
               <Group title={t('ownerPay.messagesTitle')}>
                 <WhatsAppIntegration venueId={venueId} />
