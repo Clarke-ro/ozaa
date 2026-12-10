@@ -1591,6 +1591,8 @@
       "heading": "{{where}} · #{{number}}",
       "orderedAgo": "Ordered {{ago}}",
       "items": "Items",
+      "receipt": "Order receipt",
+      "customer": "Customer",
       "timeline": "Timeline",
       "stillToPay": "Still to pay {{amount}}",
       "cancel": "Cancel order",
@@ -1625,6 +1627,16 @@
     "rejectBody": "The guest sees it as cancelled. This can't be undone.",
     "kitchenDisplay": "Kitchen display",
     "seeStage": "Opens every ticket in this stage",
+    "searchLive": "Search # or table",
+    "moreInStage": "+{{count}} more in {{stage}}",
+    "channelFilter": {
+      "label": "Filter by channel",
+      "all": "All",
+      "table": "Table QR",
+      "counter": "Counter",
+      "online": "Online",
+      "chowdeck": "Chowdeck"
+    },
     "stageTitle": {
       "new": "New orders",
       "cooking": "In the kitchen",
