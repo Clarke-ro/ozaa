@@ -41,6 +41,8 @@ export function TableDetailBody({
   role,
   actions,
   onMarkPaid,
+  onAddItems,
+  onOpenOrder,
 }: {
   table: FloorTable;
   bill: Order | null;
@@ -49,6 +51,10 @@ export function TableDetailBody({
   actions: FloorActions;
   /** Opens "How did it pay?" for this bill, the same sheet as on Orders. */
   onMarkPaid: (order: Order) => void;
+  /** Opens POS counter to add items for this table. */
+  onAddItems?: () => void;
+  /** Opens the full order detail screen when the table has an active order. */
+  onOpenOrder?: (orderId: string) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -84,8 +90,9 @@ export function TableDetailBody({
   const busy = (item: DetailAction) =>
     item.id === 'markPaid' ? false : item.id === 'move' ? actions.moving : actions.answering;
 
+  const hasShortcuts = Boolean(onAddItems || (table.orderId && onOpenOrder));
   const footer =
-    steps.length > 0 ? (
+    steps.length > 0 || hasShortcuts ? (
       <View style={styles.actions}>
         {steps.map((item) => (
           <Button
@@ -97,6 +104,22 @@ export function TableDetailBody({
             onPress={() => run(item)}
           />
         ))}
+        {onAddItems ? (
+          <Button
+            label={t('ownerFloor.addItems')}
+            tone="secondary"
+            size="md"
+            onPress={onAddItems}
+          />
+        ) : null}
+        {table.orderId && onOpenOrder ? (
+          <Button
+            label={t('ownerFloor.fullOrder')}
+            tone="secondary"
+            size="md"
+            onPress={() => onOpenOrder(table.orderId!)}
+          />
+        ) : null}
       </View>
     ) : undefined;
 

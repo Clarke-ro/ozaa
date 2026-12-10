@@ -20,7 +20,9 @@ export function BookingList({
   onRetry,
   tableLabel,
   timeZone,
+  busy,
   onOpen,
+  onSeat,
 }: {
   date: string;
   onDate: (date: string) => void;
@@ -30,7 +32,9 @@ export function BookingList({
   onRetry: () => void;
   tableLabel: (tableId: string | null) => string | null;
   timeZone: string;
+  busy?: boolean;
   onOpen: (booking: Reservation) => void;
+  onSeat?: (booking: Reservation) => void;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -56,7 +60,9 @@ export function BookingList({
                 booking={booking}
                 tableLabel={tableLabel(booking.tableId)}
                 timeZone={timeZone}
+                busy={busy}
                 onPress={() => onOpen(booking)}
+                onSeat={onSeat ? () => onSeat(booking) : undefined}
               />
             ))}
           </View>
