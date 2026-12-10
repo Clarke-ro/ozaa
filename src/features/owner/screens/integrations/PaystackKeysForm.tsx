@@ -1,5 +1,6 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { KeyRound, Lock } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -68,6 +69,7 @@ export function PaystackKeysForm({
       <View style={styles.keys}>
         <View style={styles.key}>
           <Field
+            icon={KeyRound}
             label={t('ownerPay.publicKey')}
             value={publicKey}
             onChangeText={onPublicKey}
@@ -78,6 +80,7 @@ export function PaystackKeysForm({
         </View>
         <View style={styles.key}>
           <Field
+            icon={Lock}
             label={t('ownerPay.secretKey')}
             value={secretKey}
             onChangeText={onSecretKey}

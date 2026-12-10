@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Tag, X } from 'lucide-react-native';
+import { StickyNote, Tag, X } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
@@ -137,6 +137,7 @@ export function TicketPanel({
         )}
         {!empty ? (
           <Field
+            icon={StickyNote}
             label={t('ownerPos.note')}
             value={note}
             onChangeText={onNote}

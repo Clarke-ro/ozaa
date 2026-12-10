@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Banknote, FileText, Flame, Utensils } from 'lucide-react-native';
 import type { MenuCategory, MenuItem, ModifierGroup } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -59,6 +60,7 @@ export function DishForm({
 
       <TitledSection plain title={t('ownerMenu.details')}>
         <Field
+          icon={Utensils}
           label={t('ownerMenu.dishName')}
           value={f.name}
           onChangeText={set.name}
@@ -67,6 +69,7 @@ export function DishForm({
           autoCapitalize="sentences"
         />
         <Field
+          icon={FileText}
           label={t('ownerMenu.description')}
           value={f.description}
           onChangeText={set.description}
@@ -89,6 +92,7 @@ export function DishForm({
           ) : null}
         </View>
         <Field
+          icon={Flame}
           label={t('ownerMenu.calories')}
           value={f.calories}
           onChangeText={set.calories}
@@ -101,6 +105,7 @@ export function DishForm({
         <View style={fieldStyles.pair}>
           <View style={fieldStyles.half}>
             <Field
+              icon={Banknote}
               label={t('ownerMenu.price', { currency })}
               value={f.price}
               onChangeText={set.price}
@@ -111,6 +116,7 @@ export function DishForm({
           </View>
           <View style={fieldStyles.half}>
             <Field
+              icon={Banknote}
               label={t('ownerMenu.salePrice', { currency })}
               value={f.stockDraft.salePrice}
               onChangeText={(salePrice) => set.stockDraft({ ...f.stockDraft, salePrice })}

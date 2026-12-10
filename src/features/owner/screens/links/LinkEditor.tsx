@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Calendar, Link2, Type } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { CustomLink } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -94,6 +95,7 @@ export function LinkEditor({
       }
     >
       <Field
+        icon={Type}
         label={t('ownerLinks.title')}
         value={title}
         onChangeText={setTitle}
@@ -101,6 +103,7 @@ export function LinkEditor({
         error={error('title')}
       />
       <Field
+        icon={Link2}
         label={t('ownerLinks.url')}
         value={url}
         onChangeText={setUrl}
@@ -148,6 +151,7 @@ export function LinkEditor({
           <SectionBody>
             <View style={styles.row}>
               <Field
+                icon={Calendar}
                 label={t('ownerMenu.from')}
                 hint="YYYY-MM-DD"
                 value={start}
@@ -157,6 +161,7 @@ export function LinkEditor({
                 error={error('start')}
               />
               <Field
+                icon={Calendar}
                 label={t('ownerMenu.until')}
                 hint="YYYY-MM-DD"
                 value={end}

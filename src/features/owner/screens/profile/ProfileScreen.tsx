@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Mail, Phone, User } from 'lucide-react-native';
 import { languageByCode } from '@/features/venue';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
@@ -71,6 +72,7 @@ export function ProfileScreen() {
               <View style={styles.row}>
                 <View style={styles.half}>
                   <Field
+                    icon={User}
                     label={t('ownerProfile.name')}
                     value={name ?? fullName}
                     onChangeText={setName}
@@ -90,6 +92,7 @@ export function ProfileScreen() {
                       { borderColor: theme.line, backgroundColor: theme.surface },
                     ]}
                   >
+                    <Phone size={17} color={theme.meta} strokeWidth={2} />
                     {/* Masked: a phone number never shows in full on screen (Act 843). */}
                     <Text variant="body">{`${u.phone.slice(0, 4)} *** ${u.phone.slice(-4)}`}</Text>
                   </Pressable>
@@ -99,6 +102,7 @@ export function ProfileScreen() {
                 </View>
               </View>
               <Field
+                icon={Mail}
                 label={t('ownerSettings.email')}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -167,9 +171,11 @@ const styles = StyleSheet.create({
   half: { flexGrow: 1, flexBasis: 240, gap: tokens.space[2] },
   label: { fontSize: 14, lineHeight: 20 },
   pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[2] + 2,
     minHeight: tokens.owner.controls.height,
-    justifyContent: 'center',
-    paddingHorizontal: tokens.space[4],
+    paddingHorizontal: tokens.space[3] + 2,
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
   },

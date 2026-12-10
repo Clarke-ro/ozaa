@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Megaphone, PanelTop } from 'lucide-react-native';
+import { Megaphone, MessageSquare, PanelTop, Type } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -44,6 +44,7 @@ export function NoticeCard({
         <View style={styles.stack}>
           {kind === 'popup' ? (
             <Field
+              icon={Type}
               label={t('ownerNotice.heading')}
               value={draft.title}
               onChangeText={set('title')}
@@ -53,6 +54,7 @@ export function NoticeCard({
             />
           ) : null}
           <Field
+            icon={MessageSquare}
             label={t('ownerNotice.text')}
             hint={t('ownerNotice.count', { count: draft.text.trim().length })}
             value={draft.text}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Percent } from 'lucide-react-native';
 import type { Channel, Menu } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
@@ -62,6 +63,7 @@ export function ChowdeckSettings({
       <View style={styles.pair}>
         <View style={styles.half}>
           <Field
+            icon={Percent}
             label={t('ownerChannels.percent')}
             value={percent}
             onChangeText={setPercent}

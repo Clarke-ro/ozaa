@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Hash, Tag } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -46,6 +47,7 @@ export function AddTablesSheet({
         <>
           <View style={styles.row}>
             <Field
+              icon={Hash}
               label={t('ownerTables.from')}
               value={start}
               onChangeText={setStart}
@@ -53,6 +55,7 @@ export function AddTablesSheet({
               returnKeyType="next"
             />
             <Field
+              icon={Hash}
               label={t('ownerTables.to')}
               value={end}
               onChangeText={setEnd}
@@ -61,6 +64,7 @@ export function AddTablesSheet({
             />
           </View>
           <Field
+            icon={Tag}
             label={t('ownerTables.prefix')}
             hint={t('ownerTables.prefixHint')}
             value={prefix}
@@ -70,6 +74,7 @@ export function AddTablesSheet({
         </>
       ) : (
         <Field
+          icon={Hash}
           label={t('ownerTables.names')}
           hint={t('ownerTables.namesHint')}
           value={list}

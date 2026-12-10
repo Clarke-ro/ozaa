@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Banknote, Clock, Percent, Tag } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { Promo } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -67,6 +68,7 @@ export function PromoSheet({
     >
       <View style={styles.stack}>
         <Field
+          icon={Tag}
           label={t('ownerPromos.name')}
           value={draft.name}
           onChangeText={(name) => set({ name })}
@@ -83,6 +85,7 @@ export function PromoSheet({
         />
         {draft.kind === 'percent_off' ? (
           <Field
+            icon={Percent}
             label={t('ownerPromos.percent')}
             keyboardType="number-pad"
             value={draft.percent}
@@ -91,6 +94,7 @@ export function PromoSheet({
           />
         ) : draft.kind === 'amount_off' ? (
           <Field
+            icon={Banknote}
             label={t('ownerPromos.amount')}
             keyboardType="decimal-pad"
             value={draft.amount}
@@ -125,6 +129,7 @@ export function PromoSheet({
         />
         <View style={styles.row}>
           <Field
+            icon={Clock}
             label={t('ownerPromos.from')}
             placeholder="16:00"
             value={draft.startTime}
@@ -132,6 +137,7 @@ export function PromoSheet({
             error={err('startTime')}
           />
           <Field
+            icon={Clock}
             label={t('ownerPromos.to')}
             placeholder="18:00"
             value={draft.endTime}
@@ -140,6 +146,7 @@ export function PromoSheet({
         </View>
         <View style={styles.row}>
           <Field
+            icon={Banknote}
             label={t('ownerPromos.minSpend')}
             keyboardType="decimal-pad"
             value={draft.minSpend}
@@ -147,6 +154,7 @@ export function PromoSheet({
             error={err('minSpend')}
           />
           <Field
+            icon={Tag}
             label={t('ownerPromos.code')}
             hint={t('ownerPromos.codeHint')}
             autoCapitalize="characters"

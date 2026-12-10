@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Hash, Package } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { toMessageKey } from '@/lib/api/errors';
 import type { Ingredient, StockUnit } from '@/lib/api/types';
@@ -86,6 +87,7 @@ export function IngredientSheet({
       }
     >
       <Field
+        icon={Package}
         label={t('ownerStock.sheet.name')}
         value={name}
         onChangeText={setName}
@@ -103,6 +105,7 @@ export function IngredientSheet({
       />
       {item ? null : (
         <Field
+          icon={Hash}
           label={`${t('ownerStock.sheet.onHand')} (${words.unitName(unit)})`}
           value={onHand}
           onChangeText={setOnHand}
@@ -112,6 +115,7 @@ export function IngredientSheet({
         />
       )}
       <Field
+        icon={Hash}
         label={`${t('ownerStock.sheet.lowAt')} (${words.unitName(unit)})`}
         value={lowAt}
         onChangeText={setLowAt}

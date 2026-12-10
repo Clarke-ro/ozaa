@@ -10,6 +10,7 @@ const GREY = '#52525B';
 const STAND_BASE = '#2B2B2E';
 const FOLD = '#D9D9D3';
 const SHADOW = '#D4D4CE';
+const PAPER_EDGE = '#E4E4E7';
 
 /**
  * One table card in a canvas style, drawn at `scale` (1 is the big preview; the All tables grid
@@ -84,7 +85,7 @@ export function TableCard({
               width: s(196),
               borderRadius: s(14),
               borderWidth: 1,
-              borderColor: '#E4E4E7',
+              borderColor: PAPER_EDGE,
               backgroundColor: QR_PAPER,
             },
           ]}

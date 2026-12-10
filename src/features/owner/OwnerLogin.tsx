@@ -1,7 +1,7 @@
 import { makeStyles } from '@/ui/makeStyles';
 import { useState } from 'react';
 import { Keyboard, Platform, Pressable, View } from 'react-native';
-import { Mail } from 'lucide-react-native';
+import { Mail, Phone } from 'lucide-react-native';
 import { TextField } from '@/ui/TextField';
 import { useFocusRing } from '@/ui/useFocusRing';
 import { useRouter } from 'expo-router';
@@ -199,8 +199,9 @@ function LoginForm() {
               </View>
             ) : (
               <View style={styles.phonePrefixBadge}>
+                <Phone size={15} color={theme.meta} strokeWidth={2} />
                 <Text variant="body-strong" style={styles.prefixText}>
-                  🇬🇭 +233
+                  +233
                 </Text>
               </View>
             )}
@@ -345,6 +346,9 @@ const useStyles = makeStyles((theme) => ({
     justifyContent: 'center',
   },
   phonePrefixBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: theme.wash,
     paddingHorizontal: tokens.space[3],
     height: '100%',

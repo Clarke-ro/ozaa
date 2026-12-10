@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Mail, Phone, User } from 'lucide-react-native';
 import { api, ownerAuth } from '@/lib/api';
 import type { StaffRole } from '@/lib/api/types';
 import { parsePhone } from '@/lib/phone';
@@ -72,6 +73,7 @@ export function InviteSheet({ venueId, onClose }: { venueId: string; onClose: ()
       }
     >
       <Field
+        icon={User}
         label={t('owner.firstName')}
         value={name}
         onChangeText={setName}
@@ -80,6 +82,7 @@ export function InviteSheet({ venueId, onClose }: { venueId: string; onClose: ()
         error={nameError}
       />
       <Field
+        icon={Phone}
         label={t('owner.phone')}
         value={phone}
         onChangeText={setPhone}
@@ -90,6 +93,7 @@ export function InviteSheet({ venueId, onClose }: { venueId: string; onClose: ()
       />
       {needsEmail ? (
         <Field
+          icon={Mail}
           label={t('owner.email')}
           value={email}
           onChangeText={setEmail}

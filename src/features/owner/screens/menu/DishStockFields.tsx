@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Hash, Package } from 'lucide-react-native';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { Field } from '../../kit';
@@ -29,6 +30,7 @@ export function DishStockFields({
   return (
     <>
       <Field
+        icon={Package}
         label={t('ownerMenu.stock')}
         value={draft.stock}
         onChangeText={set('stock')}
@@ -39,6 +41,7 @@ export function DishStockFields({
       <View style={fieldStyles.pair}>
         <View style={fieldStyles.half}>
           <Field
+            icon={Hash}
             label={t('ownerMenu.minQuantity')}
             value={draft.minQuantity}
             onChangeText={set('minQuantity')}
@@ -48,6 +51,7 @@ export function DishStockFields({
         </View>
         <View style={fieldStyles.half}>
           <Field
+            icon={Hash}
             label={t('ownerMenu.maxQuantity')}
             value={draft.maxQuantity}
             onChangeText={set('maxQuantity')}

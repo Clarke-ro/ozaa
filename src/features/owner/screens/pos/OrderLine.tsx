@@ -47,6 +47,7 @@ export function OrderLine({
       />
       {open ? (
         <Field
+          icon={MessageSquareText}
           label={t('ownerPos.lineNote', { name })}
           value={line.note ?? ''}
           onChangeText={onNote}

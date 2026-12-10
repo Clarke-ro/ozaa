@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Lock, Wifi } from 'lucide-react-native';
 import type { WifiSecurity } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -33,6 +34,7 @@ export function WifiSection({
       <View style={styles.row}>
         <View style={styles.half}>
           <Field
+            icon={Wifi}
             label={t('ownerServices.network')}
             value={value.ssid}
             onChangeText={(v) => onChange('ssid', v)}
@@ -46,6 +48,7 @@ export function WifiSection({
           {/* An open network has no password, so the box goes away rather than sit unused. */}
           {open ? null : (
             <Field
+              icon={Lock}
               label={t('ownerServices.password')}
               value={value.password}
               onChangeText={(v) => onChange('password', v)}

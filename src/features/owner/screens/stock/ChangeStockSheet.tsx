@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Hash, StickyNote } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { Ingredient, StockChange } from '@/lib/api/types';
 import { applyChange, stockLevel } from '@/lib/stock';
@@ -124,6 +125,7 @@ export function ChangeStockSheet({
         })}
       </View>
       <Field
+        icon={Hash}
         label={`${t(`ownerStock.changeSheet.amount_${kind}`)} (${words.unitName(item.unit)})`}
         value={amountTextValue}
         onChangeText={setAmount}
@@ -131,6 +133,7 @@ export function ChangeStockSheet({
         error={tried && amount === null ? t('ownerStock.sheet.errAmount') : undefined}
       />
       <Field
+        icon={StickyNote}
         label={t('ownerStock.changeSheet.note')}
         value={note}
         onChangeText={setNote}

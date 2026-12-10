@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { KeyRound, Phone } from 'lucide-react-native';
 import { api, ownerAuth } from '@/lib/api';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -68,6 +69,7 @@ export function PhoneSheet({ visible, onClose }: { visible: boolean; onClose: ()
     >
       <View style={styles.stack}>
         <Field
+          icon={Phone}
           label={t('ownerSettings.newPhone')}
           keyboardType="phone-pad"
           placeholder="024 123 4567"
@@ -81,6 +83,7 @@ export function PhoneSheet({ visible, onClose }: { visible: boolean; onClose: ()
               {t('ownerSettings.codeSent')}
             </Text>
             <Field
+              icon={KeyRound}
               label={t('ownerSettings.code')}
               keyboardType="number-pad"
               maxLength={6}

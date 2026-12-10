@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Percent } from 'lucide-react-native';
 import type { MenuItem } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
@@ -66,6 +67,7 @@ export function PricesSheet({
     >
       <View style={styles.stack}>
         <Field
+          icon={Percent}
           label={t('ownerMenu.prices.percent')}
           value={text}
           onChangeText={setText}

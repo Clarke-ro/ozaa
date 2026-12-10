@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Delete } from 'lucide-react-native';
+import { Delete, Phone } from 'lucide-react-native';
 import { api, ownerAuth, setAccessToken } from '@/lib/api';
 import { parseGhanaPhone } from '@/lib/phone';
 import { useOwnerSession } from '@/features/session';
@@ -150,6 +150,7 @@ export function PosPinPad({
 
       {mode === 'switch' ? (
         <Field
+          icon={Phone}
           label={t('ownerPos.staffPhone')}
           value={phone}
           onChangeText={(text) => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Hash, KeyRound, Lock } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { webhookUrlFor } from '@/lib/channels';
@@ -44,6 +45,7 @@ export function ChowdeckKeysForm({
     <View style={styles.stack}>
       <WebhookAddress url={webhookUrlFor(env.EXPO_PUBLIC_API_URL)} />
       <Field
+        icon={Hash}
         label={t('ownerChannels.reference')}
         value={merchantReference}
         onChangeText={setReference}
@@ -56,6 +58,7 @@ export function ChowdeckKeysForm({
         }
       />
       <Field
+        icon={Lock}
         label={t('ownerChannels.secretKey')}
         value={secretKey}
         onChangeText={setSecret}
@@ -66,6 +69,7 @@ export function ChowdeckKeysForm({
         error={missing(secretKey, 10)}
       />
       <Field
+        icon={KeyRound}
         label={t('ownerChannels.webhookSecret')}
         value={webhookSecret}
         onChangeText={setWebhookSecret}

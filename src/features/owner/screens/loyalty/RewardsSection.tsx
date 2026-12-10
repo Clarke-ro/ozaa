@@ -98,6 +98,7 @@ export function RewardsSection({
         }
       >
         <Field
+          icon={Gift}
           label={t('ownerLoyalty.reward')}
           value={title}
           onChangeText={setTitle}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Clock, Utensils } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type { MenuCategory } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
@@ -79,6 +80,7 @@ export function SectionEditor({
       }
     >
       <Field
+        icon={Utensils}
         label={t('ownerMenu.sectionName')}
         value={name}
         onChangeText={setName}
@@ -116,6 +118,7 @@ export function SectionEditor({
             ) : null}
             <View style={styles.row}>
               <Field
+                icon={Clock}
                 label={t('ownerMenu.from')}
                 value={start}
                 onChangeText={setStart}
@@ -124,6 +127,7 @@ export function SectionEditor({
                 error={error('start')}
               />
               <Field
+                icon={Clock}
                 label={t('ownerMenu.until')}
                 value={end}
                 onChangeText={setEnd}
