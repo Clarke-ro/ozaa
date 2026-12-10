@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check, Phone, Users } from 'lucide-react-native';
+import { Phone, Users } from 'lucide-react-native';
 import type { Reservation } from '@/lib/api/types';
 import { formatPhone } from '@/lib/phone';
 import { mealOf } from '@/lib/reservations';
@@ -8,12 +8,12 @@ import { PLAN_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../../kit';
+import { cardStyle, StatusPill, ToneTag } from '../../../kit';
 
 /**
  * One booking, as in Clarke's picture: the time in a mint square (or "On Dine" once seated), the
  * guest's name, the table and party size, the phone, and on the right the meal and the deposit
- * ("Paid" with a tick, "Unpaid"). Cancelled and no-show bookings are greyed.
+ * badge ("Paid" or "Unpaid", sharp 6 px badge with no checkmark). Cancelled and no-show bookings are greyed.
  */
 export function BookingCard({
   booking,
@@ -100,17 +100,13 @@ export function BookingCard({
             : t(`ownerBookings.meal.${mealOf(booking.startsAt, timeZone)}`)}
         </Text>
         {deposit && !closed ? (
-          <View style={styles.meta}>
-            {deposit.status === 'paid' ? (
-              <Check size={14} color={theme.success} strokeWidth={2.5} />
-            ) : null}
-            <Text
-              variant="caption"
-              style={{ color: deposit.status === 'due' ? theme.warning : theme.text }}
-            >
-              {t(`ownerBookings.deposit.${deposit.status}`)}
-            </Text>
-          </View>
+          deposit.status === 'paid' ? (
+            <ToneTag label={t('ownerBookings.deposit.paid')} tone="success" />
+          ) : deposit.status === 'due' ? (
+            <ToneTag label={t('ownerBookings.deposit.due')} tone="bill" />
+          ) : (
+            <StatusPill label={t(`ownerBookings.deposit.${deposit.status}`)} tone="neutral" boxed />
+          )
         ) : null}
       </View>
     </Pressable>

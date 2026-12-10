@@ -52,7 +52,7 @@ export function HeroCard({
           >
             {/* A see-through layer of the ink, so the pill reads on the charcoal. */}
             <View style={[StyleSheet.absoluteFill, styles.pillFill, { backgroundColor: ink }]} />
-            <Text variant="caption" style={[styles.pillText, { color: ink }]}>
+            <Text variant="caption" style={{ color: ink, fontFamily: fontFamily.strong }}>
               {link}
             </Text>
             <ChevronRight size={14} color={ink} />
@@ -103,7 +103,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pillFill: { opacity: 0.16, borderRadius: tokens.radius.full },
-  pillText: { fontFamily: 'Inter_600' },
   value: {
     fontSize: tokens.owner.type.hero.size,
     lineHeight: tokens.owner.type.hero.line,

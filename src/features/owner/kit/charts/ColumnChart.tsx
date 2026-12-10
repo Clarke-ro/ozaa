@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Line, Path } from 'react-native-svg';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
@@ -20,8 +20,8 @@ function barPath(x: number, y: number, w: number, h: number): string {
 
 /**
  * Columns over a y-axis with dashed grid lines (Sales overview, Clarke's picture, 8 Dec 2026).
- * Each bar fades towards its foot; the picked bar is in full colour and its label is bold. Tap
- * or hover a bar to pick it. Screen readers get one sentence with every value.
+ * Solid flat fills (no gradients, brand.md Rule 9): the picked bar is full colour and the others
+ * sit softly behind it. Tap or hover a bar to pick it.
  */
 export function ColumnChart({
   bars,
@@ -59,17 +59,6 @@ export function ColumnChart({
       >
         {width > 0 ? (
           <Svg width={width} height={height}>
-            <Defs>
-              {/* The picture's bars: strong at the top, fading towards the axis. */}
-              <LinearGradient id="col-on" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={theme.fill} stopOpacity={1} />
-                <Stop offset="1" stopColor={theme.fill} stopOpacity={0.35} />
-              </LinearGradient>
-              <LinearGradient id="col-off" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={theme.fill} stopOpacity={0.45} />
-                <Stop offset="1" stopColor={theme.fill} stopOpacity={0.08} />
-              </LinearGradient>
-            </Defs>
             {ticks.map((tick) => (
               <Line
                 key={tick}
@@ -92,7 +81,8 @@ export function ColumnChart({
                     barW,
                     y(0) - y(bar.value),
                   )}
-                  fill={i === picked ? 'url(#col-on)' : 'url(#col-off)'}
+                  fill={theme.fill}
+                  fillOpacity={i === picked ? 1 : 0.28}
                 />
               ) : null,
             )}

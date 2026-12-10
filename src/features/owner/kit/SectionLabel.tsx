@@ -25,7 +25,7 @@ export function SectionLabel({
         <Text
           variant="caption"
           accessibilityRole="header"
-          style={[styles.caps, { color: theme.muted }]}
+          style={[styles.caps, { color: theme.muted, fontFamily: theme.fonts.strong }]}
         >
           {title.toUpperCase()}
         </Text>
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: tokens.space[2],
   },
-  caps: { fontFamily: 'Inter_600', letterSpacing: 0.8 },
+  caps: { letterSpacing: 0.8 },
   title: { fontSize: tokens.owner.type.title.size, lineHeight: tokens.owner.type.title.line },
 });

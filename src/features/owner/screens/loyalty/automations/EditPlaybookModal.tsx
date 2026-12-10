@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Banknote, Clock, Gift } from 'lucide-react-native';
 import type { LoyaltyOutreachChannel, LoyaltyPlaybook } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -90,18 +91,21 @@ function EditPlaybookForm({
       }
     >
       <Field
+        icon={Clock}
         label={t(`ownerLoyaltyAutomations.playbooks.triggerField.${playbook.kind}`)}
         value={triggerDays}
         onChangeText={(v) => setTriggerDays(v.replace(/[^\d]/g, ''))}
         keyboardType="number-pad"
       />
       <Field
+        icon={Gift}
         label={t('ownerLoyaltyAutomations.playbooks.rewardField')}
         value={rewardLabel}
         onChangeText={setRewardLabel}
         maxLength={60}
       />
       <Field
+        icon={Banknote}
         label={t('ownerLoyaltyAutomations.playbooks.costField')}
         value={costCedis}
         onChangeText={(v) => setCostCedis(v.replace(/[^\d.]/g, ''))}

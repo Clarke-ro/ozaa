@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Banknote, Clock } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import type {
@@ -208,12 +209,14 @@ export function GuardrailsSection({
         }
       >
         <Field
+          icon={Banknote}
           label={t('ownerLoyaltyAutomations.guardrails.capField')}
           value={capCedis}
           onChangeText={(v) => setCapCedis(v.replace(/[^\d.]/g, ''))}
           keyboardType="decimal-pad"
         />
         <Field
+          icon={Clock}
           label={t('ownerLoyaltyAutomations.guardrails.cooldownField')}
           value={cooldownDays}
           onChangeText={(v) => setCooldownDays(v.replace(/[^\d]/g, ''))}

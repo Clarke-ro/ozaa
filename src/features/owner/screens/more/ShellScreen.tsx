@@ -6,7 +6,7 @@ import { type LucideIcon } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { OwnerPage } from '../../chrome/OwnerPage';
-import { DeskCard, IconTile, SectionLabel } from '../../kit';
+import { DeskCard, IconTile, SectionLabel, ToneTag } from '../../kit';
 
 export function ShellScreen({
   title,
@@ -35,11 +35,7 @@ export function ShellScreen({
                 {Icon ? <IconTile icon={Icon} tone="tint" size={36} /> : null}
                 <Text variant="title">{t('ownerShell.prototype')}</Text>
               </View>
-              <View style={styles.phaseBadge}>
-                <Text variant="caption" style={styles.phaseText}>
-                  {badge ?? t('owner.notYet')}
-                </Text>
-              </View>
+              <ToneTag label={badge ?? t('owner.notYet')} tone="order" />
             </View>
 
             <View style={styles.previewSlot}>{preview}</View>
@@ -87,18 +83,6 @@ const useStyles = makeStyles((theme) => ({
     alignItems: 'center',
     gap: tokens.space[2],
   },
-  phaseBadge: {
-    backgroundColor: theme.tint,
-    paddingHorizontal: tokens.space[2],
-    paddingVertical: 3,
-    borderRadius: tokens.radius.full,
-  },
-  phaseText: {
-    color: theme.ink,
-    fontWeight: '700',
-    fontSize: 10,
-    letterSpacing: 0.5,
-  },
   previewSlot: {
     paddingTop: tokens.space[1],
   },
@@ -123,7 +107,7 @@ const useStyles = makeStyles((theme) => ({
     marginTop: 2,
   },
   stepNumberText: {
-    fontWeight: '700',
+    fontFamily: theme.fonts.strong,
     fontSize: 11,
     color: theme.text,
   },

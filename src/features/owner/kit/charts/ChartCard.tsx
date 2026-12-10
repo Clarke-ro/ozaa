@@ -67,7 +67,7 @@ export function ChartCard({
               },
             ]}
           >
-            <Text variant="caption" style={{ fontFamily: 'Inter_600' }}>
+            <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
               {table ? t('ownerCharts.showChart') : t('ownerCharts.showNumbers')}
             </Text>
           </Pressable>

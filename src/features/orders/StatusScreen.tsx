@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { OfflineNote } from '@/ui/OfflineNote';
-import { Check, ClipboardList } from 'lucide-react-native';
+import { ClipboardList } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
@@ -154,8 +154,10 @@ export function StatusScreen({ slug }: { slug: string }) {
           </View>
           {showPaid && !unpaid ? (
             <View style={[styles.pill, { backgroundColor: theme.successTint }]}>
-              <Check size={14} color={theme.success} strokeWidth={3} />
-              <Text variant="caption" style={[styles.strong, { color: theme.success }]}>
+              <Text
+                variant="caption"
+                style={{ color: theme.success, fontFamily: theme.fonts.strong }}
+              >
                 {t(`status.paid.${o.paymentStatus}`)}
               </Text>
             </View>
@@ -227,12 +229,10 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: tokens.space[3],
-    paddingVertical: tokens.space[1],
-    borderRadius: tokens.radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
   },
-  strong: { fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'baseline', gap: tokens.space[3] },
   total: {
     borderTopWidth: StyleSheet.hairlineWidth,

@@ -6,7 +6,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
-import { cardStyle, Toggle } from '../../kit';
+import { cardStyle, StatusPill, Toggle } from '../../kit';
 
 /**
  * One integration on the Integrations list: a brand mark or plain icon, the name and what it does,
@@ -41,11 +41,7 @@ export function IntegrationCard({
   const theme = useTheme();
   const { t } = useTranslation();
   const { wide, cardPad } = useOwnerLayout();
-  const badgeTag = badge ? (
-    <View style={[styles.badge, { backgroundColor: theme.wash }]}>
-      <Text style={[styles.badgeText, { color: theme.muted }]}>{badge}</Text>
-    </View>
-  ) : null;
+  const badgeTag = badge ? <StatusPill label={badge} tone="neutral" boxed /> : null;
 
   return (
     <View
@@ -111,11 +107,4 @@ const styles = StyleSheet.create({
   sub: { fontSize: 14, lineHeight: 20 },
   titlePhone: { fontSize: 15, lineHeight: 20 },
   subPhone: { fontSize: 13, lineHeight: 18 },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: tokens.radius.full,
-  },
-  badgeText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.strong },
 });

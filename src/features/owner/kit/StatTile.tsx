@@ -36,7 +36,10 @@ export function StatTile({
   const body = (
     <>
       <View style={styles.head}>
-        <FitText variant="caption" style={[styles.label, { color: theme.muted }]}>
+        <FitText
+          variant="caption"
+          style={[styles.label, { color: theme.muted, fontFamily: theme.fonts.regular }]}
+        >
           {label}
         </FitText>
         {Icon ? (
@@ -90,8 +93,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-  // Only Inter 400 and 600 are loaded (theme/fonts.ts); 500 fell back to a serif.
-  label: { flex: 1, fontFamily: 'Inter_400' },
+  label: { flex: 1 },
   icon: {
     width: 32,
     height: 32,

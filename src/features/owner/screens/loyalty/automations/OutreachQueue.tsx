@@ -98,7 +98,8 @@ export function OutreachQueue({ items, busyId, currency, onDecide }: Props) {
                 />
                 <Button
                   label={t('ownerLoyaltyAutomations.queue.approve')}
-                  tone="primary"
+                  tone="tinted"
+                  tint="order"
                   size="md"
                   loading={busy}
                   disabled={busy}

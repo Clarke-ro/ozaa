@@ -9,7 +9,7 @@ import { useOwnerSession } from '@/features/session';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { NAV_ICONS } from '../../chrome/navIcons';
 import { moreGroups, type OwnerNavItem } from '../../chrome/nav';
-import { IconTile, SectionLabel } from '../../kit';
+import { cardStyle, IconTile, SectionLabel, StatusPill } from '../../kit';
 
 export function MoreScreen() {
   const { t } = useTranslation();
@@ -32,7 +32,7 @@ function Group({ items, preview }: { items: OwnerNavItem[]; preview: boolean }) 
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <View style={[styles.card, { borderColor: theme.line, backgroundColor: theme.surface }]}>
+    <View style={[cardStyle(theme), styles.card]}>
       {items.map((item, index) => {
         const label = t(`owner.${item.id}`);
         const hint = t(`owner.navHints.${item.id}`);
@@ -61,14 +61,7 @@ function Group({ items, preview }: { items: OwnerNavItem[]; preview: boolean }) 
                   {hint}
                 </Text>
               </View>
-              {preview ? (
-                <Text
-                  variant="caption"
-                  style={[styles.tag, { color: theme.muted, backgroundColor: theme.wash }]}
-                >
-                  {t('owner.preview')}
-                </Text>
-              ) : null}
+              {preview ? <StatusPill label={t('owner.preview')} tone="neutral" boxed /> : null}
               <ChevronRight size={20} color={theme.meta} />
             </View>
           </Pressable>
@@ -80,12 +73,7 @@ function Group({ items, preview }: { items: OwnerNavItem[]; preview: boolean }) 
 
 const styles = StyleSheet.create({
   group: { gap: tokens.space[2] },
-  card: {
-    boxShadow: tokens.shadow.card,
-    borderRadius: tokens.radius.md,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
+  card: { overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,11 +90,4 @@ const styles = StyleSheet.create({
     paddingRight: tokens.space[3],
   },
   copy: { flex: 1, gap: 2 },
-  tag: {
-    fontFamily: 'Inter_600',
-    paddingHorizontal: tokens.space[2],
-    paddingVertical: 2,
-    borderRadius: tokens.radius.full,
-    overflow: 'hidden',
-  },
 });
