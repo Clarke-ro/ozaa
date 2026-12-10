@@ -62,10 +62,10 @@ export function SectionHead({
           onPress={onAction}
           style={({ pressed }) => [styles.link, pressed && { backgroundColor: theme.wash }]}
         >
-          <Text variant="body-strong" style={{ color: theme.ink }}>
+          <Text variant="body-strong" style={{ color: theme.badgeInk }}>
             {action}
           </Text>
-          <ChevronRight size={20} color={theme.ink} />
+          <ChevronRight size={20} color={theme.badgeInk} />
         </Pressable>
       ) : null}
     </View>
