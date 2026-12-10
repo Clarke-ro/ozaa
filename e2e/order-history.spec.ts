@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('History lists finished orders by day, finds one by number and opens it', async ({ page }) => {
   await signIn(page, 'Ama', { wide: true });
   await page.getByRole('button', { name: 'Orders', exact: true }).first().click();
-  await page.getByRole('tab', { name: 'History' }).click();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Today, / })).toBeVisible();
 
   // Search by an order's number: only that order is left.
