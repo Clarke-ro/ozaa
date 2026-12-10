@@ -15,7 +15,13 @@ import {
   webhookSchema,
 } from './rules.ts';
 
-type Deps = { db: Db; chowdeckKeys: VenueChowdeckStore; now: () => number; log: Log };
+type Deps = {
+  db: Db;
+  chowdeckKeys: VenueChowdeckStore;
+  now: () => number;
+  log: Log;
+  report?: (error: Error) => void;
+};
 
 // Staff haven't set a wait yet; this is what Accept sends Chowdeck (jobs.ts uses the same 15).
 const PREP_MINUTES = 15;
@@ -28,7 +34,7 @@ const PREP_MINUTES = 15;
  * Logs carry the event's category and what happened, never the customer.
  */
 export function chowdeckWebhookRoutes(deps: Deps) {
-  const { db, chowdeckKeys, now, log } = deps;
+  const { db, chowdeckKeys, now, log, report } = deps;
   const app = new Hono();
 
   app.post('/webhooks/chowdeck', async (c) => {
@@ -80,7 +86,11 @@ export function chowdeckWebhookRoutes(deps: Deps) {
 
   async function created(tx: Db, venueId: string, body: unknown): Promise<string> {
     const order = orderFromWebhook((body as { payload: unknown }).payload, { now: now() });
-    if (!order) return 'unreadable_order';
+    if (!order) {
+      // Alert ops without any customer details so schema drift never silently drops a paid order.
+      report?.(new Error('Unreadable Chowdeck ORDER_CREATED webhook'));
+      return 'unreadable_order';
+    }
     await saveOrder(tx, {
       venueId,
       // One stream per venue: the reference keeps a retried order from being saved twice.

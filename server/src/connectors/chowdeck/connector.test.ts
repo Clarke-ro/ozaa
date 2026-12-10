@@ -122,13 +122,13 @@ test("accept, ready and reject call Chowdeck's order endpoints with what it need
   );
 });
 
-test('a venue that disconnected Chowdeck sends nothing; the job retries and fails in time', async () => {
+test('a venue that disconnected Chowdeck sends nothing and fails permanently at once', async () => {
   const { chowdeck, run, store, mamas, db } = await setUp();
   await store.removeKeys(mamas, Date.parse('2026-11-16T11:30:00Z'));
   assert.deepEqual(await run({ kind: 'accept', ref: 'CD-1', prepMinutes: 15 }), {
     sent: 0,
-    retrying: 1,
-    failed: 0,
+    retrying: 0,
+    failed: 1,
   });
   assert.equal(chowdeck.calls.length, 0);
   const [job] = await db
@@ -136,6 +136,7 @@ test('a venue that disconnected Chowdeck sends nothing; the job retries and fail
     .from(schema.connectorJobs)
     .orderBy(asc(schema.connectorJobs.createdAt));
   assert.equal(job!.lastError, 'ChowdeckNotConnected');
+  assert.ok(job!.failedAt);
 });
 
 test("a refusal that a retry can't fix fails at once, with Chowdeck's short reason, and frees the line", async () => {

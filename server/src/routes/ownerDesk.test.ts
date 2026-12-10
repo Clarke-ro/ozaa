@@ -114,4 +114,22 @@ test('sales: totals and top dishes for a range, owners and managers only', async
   assert.equal(sales.json.previous, null);
   const ledger = await call('GET', `/owner/venues/${mamas}/transactions`, undefined, owner);
   expectContract('ownerListTransactions', 200, ledger.json);
+
+  const badSales = await call(
+    'GET',
+    `/owner/venues/${mamas}/sales?since=not-a-date`,
+    undefined,
+    owner,
+  );
+  assert.equal(badSales.status, 400);
+  assert.equal(badSales.json.code, 'validation');
+
+  const badInsights = await call(
+    'GET',
+    `/owner/venues/${mamas}/insights?range=custom&since=bad&until=2026-11-17T00:00:00Z`,
+    undefined,
+    owner,
+  );
+  assert.equal(badInsights.status, 400);
+  assert.equal(badInsights.json.code, 'validation');
 });
