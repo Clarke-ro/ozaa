@@ -6,6 +6,7 @@ import { OwnerPage } from '../../../chrome/OwnerPage';
 import { EmptyCard } from '../../../kit';
 import { BankPage, MomoPage } from './ManualPages';
 import { ChowdeckPage } from './ChowdeckPage';
+import { BoltFoodPage, GlovoPage, UberEatsPage } from './DeliveryChannelSoonPage';
 import { FeesPage } from './FeesPage';
 import { PaystackPage } from './PaystackPage';
 import { WhatsAppPage } from './WhatsAppPage';
@@ -16,6 +17,9 @@ const PAGES = {
   bank: { title: 'ownerPay.bank', Body: BankPage },
   momo: { title: 'ownerPay.momo', Body: MomoPage },
   chowdeck: { title: 'ownerChannels.chowdeck', Body: ChowdeckPage },
+  glovo: { title: 'ownerPay.glovo', Body: GlovoPage },
+  'bolt-food': { title: 'ownerPay.boltFood', Body: BoltFoodPage },
+  'uber-eats': { title: 'ownerPay.uberEats', Body: UberEatsPage },
   whatsapp: { title: 'ownerPay.whatsapp', Body: WhatsAppPage },
 } as const;
 

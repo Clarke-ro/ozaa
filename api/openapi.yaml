@@ -2028,6 +2028,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SalesReport' }
 
+  /owner/venues/{venueId}/shift-report:
+    get:
+      tags: [owner-insights]
+      operationId: ownerGetShiftReport
+      summary: "End-of-shift POS cash drawer Z-report: money collected by method, expected cash, refunds, discounts, open unpaid bills, and totals by cashier."
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - in: query
+          name: since
+          description: Shift start (inclusive). Defaults to the start of the venue's current calendar day.
+          schema: { type: string, format: date-time }
+        - in: query
+          name: until
+          description: Shift end (exclusive). Defaults to now.
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Shift cash drawer report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShiftReport' }
+        '400':
+          description: Invalid date range.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /owner/venues/{venueId}/feedback:
     get:
       tags: [owner-feedback]
@@ -2267,6 +2295,35 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LoyaltyScanResult' }
+
+  /owner/onboarding:
+    post:
+      tags: [owner-business]
+      operationId: ownerOnboard
+      summary: Self-serve signup for a signed-in Clerk user creating their first Cravins restaurant.
+      description: Creates a new business, its first unpublished venue, starter tables, and an active owner membership for the caller. Refused with 409 if the slug is taken or the caller already belongs to a Cravins team.
+      security: [{ ownerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OnboardingInput' }
+      responses:
+        '201':
+          description: Account and first venue created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUser' }
+        '400':
+          description: Validation error or reserved slug.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: Slug is already taken or caller already has a venue.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /owner/business:
     get:
@@ -4480,6 +4537,65 @@ components:
           properties:
             count: { type: integer }
             sharePercent: { type: integer, minimum: 0, maximum: 100 }
+
+    OnboardingInput:
+      type: object
+      required: [businessName, venueName, slug, area]
+      properties:
+        businessName: { type: string, minLength: 2, maxLength: 80, example: Osu Grill Group }
+        venueName: { type: string, minLength: 2, maxLength: 80, example: Osu Grill House }
+        slug: { $ref: '#/components/schemas/Slug' }
+        area: { type: string, minLength: 2, maxLength: 120, example: 'Osu, Accra' }
+        firstName: { type: string, minLength: 1, maxLength: 40 }
+        phone: { $ref: '#/components/schemas/GhanaPhone' }
+
+    ShiftCashierSummary:
+      type: object
+      required: [staffId, firstName, role, orders, cashPesewas, totalPesewas]
+      properties:
+        staffId: { type: string }
+        firstName: { type: string }
+        role: { $ref: '#/components/schemas/StaffRole' }
+        orders: { type: integer, minimum: 0 }
+        cashPesewas: { $ref: '#/components/schemas/Pesewas' }
+        totalPesewas: { $ref: '#/components/schemas/Pesewas' }
+
+    ShiftReport:
+      type: object
+      required:
+        - currency
+        - since
+        - until
+        - expectedCashPesewas
+        - cardMachinePesewas
+        - bankTransferPesewas
+        - momoMerchantPesewas
+        - onlinePesewas
+        - totalCollectedPesewas
+        - refundsPesewas
+        - discountsPesewas
+        - unpaidCount
+        - unpaidPesewas
+        - cancelledCount
+        - byCashier
+      properties:
+        currency: { $ref: '#/components/schemas/Currency' }
+        since: { type: string, format: date-time }
+        until: { type: string, format: date-time }
+        expectedCashPesewas: { $ref: '#/components/schemas/Pesewas' }
+        cardMachinePesewas: { $ref: '#/components/schemas/Pesewas' }
+        bankTransferPesewas: { $ref: '#/components/schemas/Pesewas' }
+        momoMerchantPesewas: { $ref: '#/components/schemas/Pesewas' }
+        onlinePesewas: { $ref: '#/components/schemas/Pesewas' }
+        totalCollectedPesewas: { $ref: '#/components/schemas/Pesewas' }
+        refundsPesewas: { $ref: '#/components/schemas/Pesewas' }
+        discountsPesewas: { $ref: '#/components/schemas/Pesewas' }
+        unpaidCount: { type: integer, minimum: 0 }
+        unpaidPesewas: { $ref: '#/components/schemas/Pesewas' }
+        cancelledCount: { type: integer, minimum: 0 }
+        byCashier:
+          type: array
+          items: { $ref: '#/components/schemas/ShiftCashierSummary' }
 
     SalesReport:
       type: object
