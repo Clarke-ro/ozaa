@@ -2344,6 +2344,103 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/LoyaltyScanResult' }
 
+  /owner/venues/{venueId}/loyalty/automations:
+    get:
+      tags: [owner-loyalty]
+      operationId: ownerGetLoyaltyAutomations
+      summary: Read agentic loyalty playbooks, Act 843 guardrails, review queue, and recent activity log.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+      responses:
+        '200':
+          description: Automations configuration, pending outreach queue, recent log, and monthly budget stats.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyAutomationsView' }
+        '403':
+          description: Role cannot view loyalty automations.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    patch:
+      tags: [owner-loyalty]
+      operationId: ownerUpdateLoyaltyAutomations
+      summary: Update agentic loyalty guardrails (approval mode, monthly cap, cooldown, quiet hours) or playbook settings.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoyaltyAutomationsPatch' }
+      responses:
+        '200':
+          description: Updated automations view.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyAutomationsView' }
+        '400':
+          description: Invalid guardrail or playbook configuration.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /owner/venues/{venueId}/loyalty/automations/scan:
+    post:
+      tags: [owner-loyalty]
+      operationId: ownerScanLoyaltyAutomations
+      summary: Run the deterministic retention engine to draft new outreach actions for opted-in guests.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+      responses:
+        '200':
+          description: Newly drafted action count and refreshed automations view.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyAutomationScanResult' }
+        '403':
+          description: Role cannot run loyalty scans.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /owner/venues/{venueId}/loyalty/automations/actions/{actionId}:
+    post:
+      tags: [owner-loyalty]
+      operationId: ownerDecideLoyaltyAction
+      summary: Approve (dispatch) or dismiss a pending loyalty outreach action.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - name: actionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoyaltyActionDecisionInput' }
+      responses:
+        '200':
+          description: Updated outreach action after approval or dismissal.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyAutomationAction' }
+        '400':
+          description: Action already decided or would exceed the monthly reward cap.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Action not found.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /owner/onboarding:
     post:
       tags: [owner-business]
@@ -4896,6 +4993,157 @@ components:
         cooldownRemainingSeconds: { type: integer }
         rewardUnlocked: { type: boolean }
         message: { type: string }
+
+    LoyaltyPlaybookKind:
+      type: string
+      enum: [winback, birthday, vip_milestone, low_rating_recovery]
+
+    LoyaltyOutreachChannel:
+      type: string
+      enum: [sms, whatsapp]
+
+    LoyaltyApprovalMode:
+      type: string
+      enum: [ask_first, auto]
+
+    LoyaltyActionStatus:
+      type: string
+      enum: [pending, sent, dismissed, blocked]
+
+    LoyaltyPlaybook:
+      type: object
+      required: [kind, enabled, triggerDays, rewardLabel, channel, requiresApproval]
+      properties:
+        kind: { $ref: '#/components/schemas/LoyaltyPlaybookKind' }
+        enabled: { type: boolean }
+        triggerDays:
+          type: integer
+          minimum: 1
+          maximum: 180
+          description: Days of inactivity (winback), days before birthday, or milestone count (vip_milestone).
+        rewardLabel: { type: string, minLength: 1, maxLength: 60 }
+        rewardPercent: { type: integer, minimum: 0, maximum: 80 }
+        rewardPesewas: { $ref: '#/components/schemas/Pesewas' }
+        bonusStamps: { type: integer, minimum: 0, maximum: 10 }
+        channel: { $ref: '#/components/schemas/LoyaltyOutreachChannel' }
+        requiresApproval:
+          type: boolean
+          description: Always true for low_rating_recovery so an owner reviews sensitive apologies personally.
+
+    LoyaltyAutomationSettings:
+      type: object
+      required:
+        - approvalMode
+        - monthlyBudgetPesewas
+        - cooldownDays
+        - quietStartHour
+        - quietEndHour
+        - optedInOnly
+      properties:
+        approvalMode: { $ref: '#/components/schemas/LoyaltyApprovalMode' }
+        monthlyBudgetPesewas: { $ref: '#/components/schemas/Pesewas' }
+        cooldownDays: { type: integer, minimum: 1, maximum: 90 }
+        quietStartHour: { type: integer, minimum: 0, maximum: 23 }
+        quietEndHour: { type: integer, minimum: 0, maximum: 23 }
+        optedInOnly:
+          type: boolean
+          description: Ghana Act 843 compliance — always true so only guests with marketingConsent are contacted.
+
+    LoyaltyAutomationAction:
+      type: object
+      required:
+        - id
+        - playbook
+        - memberId
+        - memberName
+        - reason
+        - channel
+        - rewardLabel
+        - estimatedCostPesewas
+        - message
+        - status
+        - createdAt
+      properties:
+        id: { type: string }
+        playbook: { $ref: '#/components/schemas/LoyaltyPlaybookKind' }
+        memberId: { type: string }
+        memberName: { type: string }
+        reason: { type: string }
+        channel: { $ref: '#/components/schemas/LoyaltyOutreachChannel' }
+        rewardLabel: { type: string }
+        estimatedCostPesewas: { $ref: '#/components/schemas/Pesewas' }
+        message: { type: string, maxLength: 400 }
+        status: { $ref: '#/components/schemas/LoyaltyActionStatus' }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: ['string', 'null'], format: date-time }
+
+    LoyaltyAutomationsStats:
+      type: object
+      required:
+        - pendingCount
+        - sentLast30Days
+        - returnedGuests30d
+        - attributedRevenuePesewas
+        - spentThisMonthPesewas
+        - monthlyBudgetPesewas
+      properties:
+        pendingCount: { type: integer, minimum: 0 }
+        sentLast30Days: { type: integer, minimum: 0 }
+        returnedGuests30d: { type: integer, minimum: 0 }
+        attributedRevenuePesewas: { $ref: '#/components/schemas/Pesewas' }
+        spentThisMonthPesewas: { $ref: '#/components/schemas/Pesewas' }
+        monthlyBudgetPesewas: { $ref: '#/components/schemas/Pesewas' }
+
+    LoyaltyAutomationsView:
+      type: object
+      required: [settings, playbooks, queue, recentLog, stats]
+      properties:
+        settings: { $ref: '#/components/schemas/LoyaltyAutomationSettings' }
+        playbooks:
+          type: array
+          items: { $ref: '#/components/schemas/LoyaltyPlaybook' }
+        queue:
+          type: array
+          items: { $ref: '#/components/schemas/LoyaltyAutomationAction' }
+        recentLog:
+          type: array
+          items: { $ref: '#/components/schemas/LoyaltyAutomationAction' }
+        stats: { $ref: '#/components/schemas/LoyaltyAutomationsStats' }
+
+    LoyaltyAutomationsPatch:
+      type: object
+      properties:
+        settings:
+          type: object
+          properties:
+            approvalMode: { $ref: '#/components/schemas/LoyaltyApprovalMode' }
+            monthlyBudgetPesewas: { $ref: '#/components/schemas/Pesewas' }
+            cooldownDays: { type: integer, minimum: 1, maximum: 90 }
+            quietStartHour: { type: integer, minimum: 0, maximum: 23 }
+            quietEndHour: { type: integer, minimum: 0, maximum: 23 }
+        playbooks:
+          type: array
+          items: { $ref: '#/components/schemas/LoyaltyPlaybook' }
+
+    LoyaltyAutomationScanResult:
+      type: object
+      required: [createdCount, view]
+      properties:
+        createdCount: { type: integer, minimum: 0 }
+        view: { $ref: '#/components/schemas/LoyaltyAutomationsView' }
+
+    LoyaltyActionDecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, dismiss]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 400
+          description: Optional owner-edited message sent when approving.
 
     Business:
       type: object

@@ -20,7 +20,12 @@ function testFiles(dir: string): string[] {
 
 // Frontend first (AGENTS.md rule 1): a product's contract and mock come before its server, which
 // waits for Clarke's yes on the screens. Its operations wait here until then, by name.
-const SERVER_LATER: Record<string, string> = {};
+const SERVER_LATER: Record<string, string> = {
+  ownerGetLoyaltyAutomations: 'contract-first PR; backend route and tests land in PR #328',
+  ownerUpdateLoyaltyAutomations: 'contract-first PR; backend route and tests land in PR #328',
+  ownerScanLoyaltyAutomations: 'contract-first PR; backend route and tests land in PR #328',
+  ownerDecideLoyaltyAction: 'contract-first PR; backend route and tests land in PR #328',
+};
 
 function checkedOperations(): Set<string> {
   const checked = new Set<string>();
