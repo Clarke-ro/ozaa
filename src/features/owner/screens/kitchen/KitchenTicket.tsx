@@ -5,7 +5,7 @@ import type { StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { fontFamily, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 import { cardStyle } from '../../kit';
 import { ticketTiming } from '../../kitchen/ticketTiming';
 import { TicketHead } from './TicketHead';
@@ -22,10 +22,8 @@ const STAGE: Partial<Record<Order['status'], Stage>> = {
 const STAGE_TONE: Record<Stage, StatusTone> = { toCook: 'order', cooking: 'info', done: 'success' };
 
 /**
- * One kitchen ticket card (Clarke's picture, 8 Dec 2026): a tinted head with who it is for and
- * the order number, the stage and the time it was placed, the dishes, the time bar, then one
- * button. A late ticket's head turns a light red. A finished one keeps a quiet Undo, for a
- * ticket marked ready by mistake.
+ * One kitchen ticket card: a tinted head with who it is for and the order number, the stage and
+ * concise placed time, tappable dish lines, the time bar, and one primary move button.
  */
 export function KitchenTicket({
   order,
@@ -35,6 +33,8 @@ export function KitchenTicket({
   busy,
   onAction,
   shared = false,
+  struckLineIds,
+  onToggleLine,
 }: {
   order: Order;
   now: number;
@@ -46,15 +46,16 @@ export function KitchenTicket({
   onAction: () => void;
   /** In a row of several cards: share the row's width (a phone stacks them full width). */
   shared?: boolean;
+  struckLineIds?: ReadonlySet<string>;
+  onToggleLine?: (lineId: string) => void;
 }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const stage = STAGE[order.status] ?? 'done';
   const timing = ticketTiming(order, now);
   const tone = timing.kind === 'late' ? 'alert' : STAGE_TONE[stage];
-  const placed = new Date(order.createdAt).toLocaleString(i18n.language, {
-    day: 'numeric',
-    month: 'short',
+  // Kitchen tickets are always from today's service; concise time-only keeps the card calm.
+  const placed = new Date(order.createdAt).toLocaleTimeString(i18n.language, {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -63,13 +64,13 @@ export function KitchenTicket({
     <View style={[cardStyle(theme), styles.card, shared && styles.shared]}>
       <TicketHead order={order} tone={tone} />
       <View style={styles.meta}>
-        <Text style={[styles.stage, { color: theme.text }]}>
+        <Text style={[styles.stage, { color: theme.text, fontFamily: theme.fonts.strong }]}>
           {t(`ownerKitchen.stage.${stage}`)}
         </Text>
         <Text style={[styles.placed, { color: theme.meta }]}>{placed}</Text>
       </View>
       <View style={styles.body}>
-        <TicketLines order={order} />
+        <TicketLines order={order} struckLineIds={struckLineIds} onToggleLine={onToggleLine} />
       </View>
       <TicketProgress timing={timing} tone={STAGE_TONE[stage]} />
       {action ? (
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     gap: tokens.space[2],
     paddingHorizontal: tokens.space[4],
   },
-  stage: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
+  stage: { fontSize: 15, lineHeight: 20 },
   placed: { fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
   body: { flexGrow: 1 },
   foot: { paddingHorizontal: tokens.space[4], paddingBottom: tokens.space[4] },
