@@ -1,9 +1,10 @@
 import { createApp } from '../app.ts';
 import { staffMemberships, staffUsers } from '../db/schema.ts';
+import { paymentStore } from '../db/paymentStore.ts';
 import { seedOwner, seedSamples } from '../db/seedSamples.ts';
 import { testDb } from '../db/testDb.ts';
 import type { VerifyOwner } from '../owner/clerk.ts';
-import type { PaymentService } from '../payments.ts';
+import { paymentService } from '../payments.ts';
 import { PaystackError, type Paystack } from '../paystack.ts';
 import { venuePaystack } from '../venues/venuePaystack.ts';
 import { venueChowdeck } from '../venues/venueChowdeck.ts';
@@ -105,6 +106,13 @@ export async function ownerSetup(
   };
   const logs: Record<string, unknown>[] = [];
   const reported: Error[] = [];
+  const venueKeys = venuePaystack({ db, key: TEST_KEY, client });
+  const payments = paymentService({
+    paystackFor: venueKeys.forVenueSlug,
+    store: paymentStore(db),
+    siteUrl: 'https://cravins-app.vercel.app',
+    now: () => clock,
+  });
   const app = createApp({
     guest: {
       db,
@@ -116,14 +124,14 @@ export async function ownerSetup(
       db,
       verify: options.verify === undefined ? fakeClerk : options.verify,
       now: () => clock,
-      venueKeys: venuePaystack({ db, key: TEST_KEY, client }),
+      venueKeys,
       chowdeckKeys: venueChowdeck({ db, key: TEST_KEY }),
       paystackClient: client,
       storage,
       siteUrl: 'https://cravins-app.vercel.app',
       clerkAdmin,
     },
-    payments: {} as PaymentService,
+    payments,
     allowedOrigins: [],
     log: (event) => logs.push(event),
     report: (error) => reported.push(error),
