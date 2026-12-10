@@ -32,6 +32,7 @@ import { ownerReservationRoutes } from './routes/ownerReservations.ts';
 import { ownerEventsRoutes } from './routes/ownerEvents.ts';
 import { createVenueEventHub } from './live/venueEvents.ts';
 import { touchMenu } from './venues/menuVersion.ts';
+import { queueChannelMenuSync } from './connectors/autoSync.ts';
 import { chowdeckWebhookRoutes } from './connectors/chowdeck/webhook.ts';
 import { ownerBusinessRoutes } from './routes/ownerBusiness.ts';
 import { meRoutes } from './routes/me.ts';
@@ -241,7 +242,11 @@ export function createApp(deps: {
     app.use('/owner/venues/:venueId/menu/*', async (c, next) => {
       await next();
       if (c.req.method !== 'GET' && c.res.status < 400) {
-        await touchMenu(owner.db, c.req.param('venueId'), owner.now());
+        const venueId = c.req.param('venueId');
+        await touchMenu(owner.db, venueId, owner.now());
+        if (deps.connectorsEnabled) {
+          await queueChannelMenuSync(owner.db, venueId, owner.now());
+        }
       }
     });
   }
