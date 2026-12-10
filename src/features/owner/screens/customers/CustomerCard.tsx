@@ -58,16 +58,19 @@ export function CustomerCard({
           {tag ? <ToneTag label={t(`ownerMembers.tagOne.${tag}`)} tone={TAG_TONE[tag]} /> : null}
         </View>
         <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-          {[
-            customer.phoneMasked,
-            t('ownerMembers.visits', { count: customer.visitCount ?? 0 }),
-            stamps,
-          ].join(' · ')}
+          {customer.phoneMasked}
         </Text>
       </View>
-      {last ? (
-        <Text style={[styles.sub, { color: theme.meta }]}>{timeAgo(last, now, t)}</Text>
-      ) : null}
+      <View style={styles.right}>
+        <Text style={[styles.stamps, { color: theme.text }]} numberOfLines={1}>
+          {stamps}
+        </Text>
+        <Text style={[styles.metaRight, { color: theme.meta }]} numberOfLines={1}>
+          {last
+            ? timeAgo(last, now, t)
+            : t('ownerMembers.visits', { count: customer.visitCount ?? 0 })}
+        </Text>
+      </View>
       <ChevronRight size={18} color={theme.meta} />
     </Pressable>
   );
@@ -78,7 +81,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[4],
-    minHeight: 80,
+    minHeight: 76,
     paddingVertical: 14,
     paddingLeft: tokens.owner.controls.cardPadding,
     paddingRight: tokens.space[4],
@@ -94,5 +97,14 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, gap: 2 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
   name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
-  sub: { fontSize: 14, lineHeight: 20 },
+  sub: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  right: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
+  stamps: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: fontFamily.strong,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+  },
+  metaRight: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
 });

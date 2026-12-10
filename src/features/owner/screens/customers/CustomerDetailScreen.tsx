@@ -126,35 +126,51 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                   {t('ownerMembers.noVisits')}
                 </Text>
               ) : null}
-              {c.visits.map((visit, index) => (
-                <View
-                  key={`${visit.at}-${index}`}
-                  style={[
-                    styles.row,
-                    index > 0 && { borderTopColor: theme.line, borderTopWidth: 1 },
-                  ]}
-                >
-                  <View style={styles.flex}>
-                    <Text variant="body">{visitDay(visit.at)}</Text>
-                    <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
-                      {[
-                        visit.tableCode
-                          ? t('ownerOrders.table', { code: visit.tableCode })
-                          : visit.source && visit.source !== 'table'
-                            ? t(`ownerOrders.source.${visit.source}`)
-                            : null,
-                        visit.summary || t('ownerMembers.counterStamp'),
-                        visit.stampAdded ? t('ownerMembers.stampAdded') : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
+              {c.visits.map((visit, index) => {
+                const place = visit.tableCode
+                  ? t('ownerOrders.table', { code: visit.tableCode })
+                  : visit.source && visit.source !== 'table'
+                    ? t(`ownerOrders.source.${visit.source}`)
+                    : null;
+                return (
+                  <View
+                    key={`${visit.at}-${index}`}
+                    style={[
+                      styles.row,
+                      index > 0 && { borderTopColor: theme.line, borderTopWidth: 1 },
+                    ]}
+                  >
+                    <View style={styles.flex}>
+                      <View style={styles.visitHead}>
+                        <Text variant="body-strong">{visitDay(visit.at)}</Text>
+                        {place ? (
+                          <Text variant="caption" style={{ color: theme.meta }}>
+                            {place}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
+                        {visit.summary || t('ownerMembers.counterStamp')}
+                      </Text>
+                    </View>
+                    <View style={styles.visitRight}>
+                      {visit.totalPesewas > 0 ? (
+                        <Text variant="body-strong" style={styles.money}>
+                          {money(visit.totalPesewas)}
+                        </Text>
+                      ) : null}
+                      {visit.stampAdded ? (
+                        <Text
+                          variant="caption"
+                          style={[styles.stampText, { color: theme.success }]}
+                        >
+                          {t('ownerMembers.stampAdded')}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
-                  {visit.totalPesewas > 0 ? (
-                    <Text variant="body-strong">{money(visit.totalPesewas)}</Text>
-                  ) : null}
-                </View>
-              ))}
+                );
+              })}
             </TitledSection>
             <ConsentCard consent={c.consent} date={date} />
             {/* Act 843: a guest can ask to be forgotten. Paid orders stay for tax, without them. */}
@@ -198,9 +214,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[3],
-    minHeight: 56,
-    paddingVertical: tokens.space[2],
+    minHeight: 60,
+    paddingVertical: tokens.space[3],
   },
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  visitHead: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  visitRight: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
+  money: { fontVariant: ['tabular-nums'], textAlign: 'right' },
+  stampText: { textAlign: 'right' },
   remove: { alignSelf: 'flex-start', minHeight: 40 },
 });

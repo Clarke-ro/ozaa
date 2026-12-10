@@ -85,11 +85,14 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
                       <ToneTag label={t('ownerStaff.onShift')} tone="success" />
                     ) : null}
                   </View>
-                  <Text variant="caption" style={{ color: theme.muted }}>
-                    {[m.phoneMasked, joined ? t('ownerStaff.joinedOn', { date: joined }) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <Text variant="caption" style={[styles.phone, { color: theme.muted }]}>
+                    {m.phoneMasked}
                   </Text>
+                  {joined ? (
+                    <Text variant="caption" style={{ color: theme.meta }}>
+                      {t('ownerStaff.joinedOn', { date: joined })}
+                    </Text>
+                  ) : null}
                 </View>
                 {m.onShift && m.role !== 'owner' ? (
                   <Button
@@ -194,8 +197,9 @@ const styles = StyleSheet.create({
   },
   initials: { fontSize: 15, fontFamily: fontFamily.strong },
   flex: { flex: 1, minWidth: 0, gap: 2 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
   name: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.strong, flexShrink: 1 },
+  phone: { fontVariant: ['tabular-nums'] },
   short: { minHeight: 40 },
   start: { alignSelf: 'flex-start', minHeight: 40 },
 });

@@ -5,13 +5,13 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { cardStyle, StatusPill } from '../../kit';
 import { Text } from '@/ui/Text';
 import { useProfile } from './useProfile';
 
 /**
- * Who is signed in (design canvas): a card with their initial, name, role, location and masked
- * phone. "Edit profile" opens the Profile page.
+ * Who is signed in (design canvas): initial, name with role badge, location and masked phone
+ * stacked cleanly (no inline middot clustering). "Edit profile" opens the Profile page.
  */
 export function ProfileSection({ place }: { place?: string }) {
   const theme = useTheme();
@@ -31,11 +31,19 @@ export function ProfileSection({ place }: { place?: string }) {
         </Text>
       </View>
       <View style={styles.who}>
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-          {[t(`ownerSettings.roles.${role}`), place, masked].filter(Boolean).join(' · ')}
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          <StatusPill label={t(`ownerSettings.roles.${role}`)} tone="neutral" boxed />
+        </View>
+        {place ? (
+          <Text style={[styles.sub, { color: theme.muted }]} numberOfLines={1}>
+            {place}
+          </Text>
+        ) : null}
+        <Text style={[styles.phone, { color: theme.meta }]} numberOfLines={1}>
+          {masked}
         </Text>
       </View>
       <Button
@@ -49,7 +57,6 @@ export function ProfileSection({ place }: { place?: string }) {
 }
 
 const styles = StyleSheet.create({
-  // Canvas profile card: 40 px initial, name 16, the rest 14 grey, "Edit profile" on the right.
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -66,7 +73,9 @@ const styles = StyleSheet.create({
   },
   initial: { fontSize: 16, lineHeight: 20, fontFamily: fontFamily.strong },
   who: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong },
-  sub: { fontSize: 14, lineHeight: 20 },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
+  name: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.strong, flexShrink: 1 },
+  sub: { fontSize: 13.5, lineHeight: 18 },
+  phone: { fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
   short: { minHeight: 40 },
 });

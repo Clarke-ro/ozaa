@@ -85,14 +85,21 @@ export function FeedRow({
         </>
       ) : (
         // One weight for every title: the orange dot says unread, so the list reads calm.
-        <View style={styles.copy}>
-          <Text style={styles.title} numberOfLines={2}>
-            {item.title}
+        <>
+          <View style={styles.copy}>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+            {item.detail ? (
+              <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
+                {item.detail}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={[styles.when, { color: theme.meta }]} numberOfLines={1}>
+            {when}
           </Text>
-          <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
-            {item.detail ? `${item.detail} · ${when}` : when}
-          </Text>
-        </View>
+        </>
       )}
       {unread && !compact ? <View style={[styles.dot, { backgroundColor: theme.fill }]} /> : null}
       {onSelect ? null : <ChevronRight size={20} color={theme.muted} />}
@@ -116,9 +123,16 @@ const styles = StyleSheet.create({
     fontSize: tokens.owner.type.rowLabel.size,
     lineHeight: tokens.owner.type.rowLabel.line,
   },
-  compactWhen: { fontSize: 15, lineHeight: 20 },
+  compactWhen: { fontSize: 14, lineHeight: 20, textAlign: 'right', fontVariant: ['tabular-nums'] },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   title: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.regular },
   detail: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.regular },
+  when: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

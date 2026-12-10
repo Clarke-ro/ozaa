@@ -204,13 +204,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: tokens.space[3],
   },
-  pills: { flexDirection: 'row', gap: tokens.space[2] },
   card: { paddingVertical: 2, paddingHorizontal: tokens.owner.controls.cardPadding },
   // The card's own padding is 2 px top and bottom, sized for dish rows; give the note room below.
   noteGap: { paddingBottom: tokens.space[4] },
   cardPad: { padding: tokens.owner.controls.cardPadding },
-  row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3], minHeight: 60 },
-  flex: { flex: 1, minWidth: 0, gap: 2 },
   short: { minHeight: 40 },
   start: { alignSelf: 'flex-start' },
 });

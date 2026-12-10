@@ -47,22 +47,28 @@ export function ScanLog({ venueId, since }: { venueId: string; since: string }) 
                     {row.customerName}
                   </Text>
                   <Text variant="caption" numberOfLines={1} style={{ color: theme.muted }}>
-                    {[
-                      row.action === 'reward'
-                        ? row.reward
-                        : t('ownerScan.stampTo', { count: row.stampsAfter ?? 0 }),
-                      row.by,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {row.action === 'reward'
+                      ? row.reward
+                      : t('ownerScan.stampTo', { count: row.stampsAfter ?? 0 })}
                   </Text>
                 </View>
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {new Date(row.at).toLocaleTimeString(i18n.language, {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </Text>
+                <View style={styles.right}>
+                  <Text variant="caption" style={[styles.time, { color: theme.text }]}>
+                    {new Date(row.at).toLocaleTimeString(i18n.language, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </Text>
+                  {row.by ? (
+                    <Text
+                      variant="caption"
+                      style={[styles.by, { color: theme.meta }]}
+                      numberOfLines={1}
+                    >
+                      {row.by}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
             );
           })}
@@ -78,8 +84,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[3],
-    minHeight: 60,
+    minHeight: 62,
     paddingHorizontal: tokens.space[5],
+    paddingVertical: tokens.space[2],
   },
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  right: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
+  time: { fontVariant: ['tabular-nums'], textAlign: 'right' },
+  by: { textAlign: 'right' },
 });

@@ -10,7 +10,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { cardStyle } from '../../kit';
+import { cardStyle, StatusPill } from '../../kit';
 
 const MAX = 5;
 
@@ -75,10 +75,15 @@ export function GuestLookup({
             <Text variant="body-strong" numberOfLines={1}>
               {member.name}
             </Text>
-            <Text variant="caption" style={{ color: theme.muted }}>
-              {`${member.phoneMasked} · ${t('ownerMembers.stamps', { count: member.stamps })}`}
+            <Text variant="caption" style={[styles.phone, { color: theme.muted }]}>
+              {member.phoneMasked}
             </Text>
           </View>
+          <StatusPill
+            label={t('ownerMembers.stamps', { count: member.stamps })}
+            tone="neutral"
+            boxed
+          />
           <Button
             label={t('ownerMembers.addStamp')}
             tone="secondary"
@@ -111,4 +116,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   flex: { flex: 1, minWidth: 0, gap: 2 },
+  phone: { fontVariant: ['tabular-nums'] },
 });

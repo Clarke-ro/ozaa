@@ -1,12 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { LoyaltyCustomerDetail } from '@/lib/api/types';
-import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { cardStyle } from '../../kit';
+import { cardStyle, ToneTag } from '../../kit';
 import { pickTag, TAG_TONE } from './customerTag';
 import { initialsOf } from './initials';
 
@@ -24,7 +23,6 @@ export function CustomerHead({
   const { t, i18n } = useTranslation();
   const name = customer.name || customer.phoneMasked;
   const tag = pickTag(customer);
-  const tone = tag ? STATUS_TONES[theme.scheme][TAG_TONE[tag]] : null;
   const since = new Date(customer.consent.loyaltyAt).toLocaleDateString(i18n.language, {
     month: 'long',
     year: 'numeric',
@@ -39,16 +37,13 @@ export function CustomerHead({
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          {tag && tone ? (
-            <View style={[styles.tag, { backgroundColor: tone.bg }]}>
-              <Text style={[styles.tagText, { color: tone.ink }]}>
-                {t(`ownerMembers.tagOne.${tag}`)}
-              </Text>
-            </View>
-          ) : null}
+          {tag ? <ToneTag label={t(`ownerMembers.tagOne.${tag}`)} tone={TAG_TONE[tag]} /> : null}
         </View>
-        <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
-          {[customer.phoneMasked, t('ownerMembers.since', { date: since })].join(' · ')}
+        <Text variant="caption" style={[styles.phone, { color: theme.muted }]} numberOfLines={1}>
+          {customer.phoneMasked}
+        </Text>
+        <Text variant="caption" style={{ color: theme.meta }} numberOfLines={1}>
+          {t('ownerMembers.since', { date: since })}
         </Text>
       </View>
       <Button
@@ -78,9 +73,8 @@ const styles = StyleSheet.create({
   },
   initials: { fontSize: 15, fontFamily: fontFamily.strong },
   who: { flex: 1, minWidth: 200, gap: 2 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space[2] },
   name: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.strong, flexShrink: 1 },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: tokens.radius.full },
-  tagText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.strong },
+  phone: { fontVariant: ['tabular-nums'] },
   short: { minHeight: 40 },
 });

@@ -67,9 +67,6 @@ export function ShellScreen({
 
 const useStyles = makeStyles((theme) => ({
   stack: { gap: tokens.space[4] },
-  split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[5] },
-  mainCol: { flex: 1.3, minWidth: 0 },
-  sideCol: { flex: 1, minWidth: 0 },
   previewContainer: {
     gap: tokens.space[3],
   },

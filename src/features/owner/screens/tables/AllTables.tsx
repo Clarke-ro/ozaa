@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Download, Nfc, Pencil, Printer } from 'lucide-react-native';
+import { Download, Nfc, Pencil, Printer, Users } from 'lucide-react-native';
 import type { Table } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -51,7 +51,7 @@ export function AllTables({
         title={t('ownerTables.allTables')}
         badge={String(tables.length)}
         badgeTone="neutral"
-        meta={`· ${styleLabel}`}
+        meta={styleLabel}
       />
       <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {tables.map((table) => (
@@ -65,14 +65,21 @@ export function AllTables({
                   {name(table)}
                 </Text>
                 {table.area || table.seats ? (
-                  <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
-                    {[
-                      table.area,
-                      table.seats ? t('ownerTables.seats', { count: table.seats }) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
+                  <View style={styles.metaRow}>
+                    {table.area ? (
+                      <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
+                        {table.area}
+                      </Text>
+                    ) : null}
+                    {table.seats ? (
+                      <View style={styles.seats}>
+                        <Users size={12} color={theme.meta} strokeWidth={2} />
+                        <Text variant="caption" style={[styles.seatCount, { color: theme.meta }]}>
+                          {table.seats}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
                 ) : null}
               </View>
               {onEdit ? (
@@ -127,6 +134,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  names: { flex: 1 },
+  names: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 15, fontFamily: fontFamily.strong },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  seats: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  seatCount: { fontVariant: ['tabular-nums'] },
 });
