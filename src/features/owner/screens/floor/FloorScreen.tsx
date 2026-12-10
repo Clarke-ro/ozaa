@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Grid2x2 } from 'lucide-react-native';
 import type { StaffRole } from '@/features/orders';
@@ -12,16 +12,21 @@ import { DEFAULT_CURRENCY } from '@/lib/money';
 import { countryForVenue } from '@/lib/phone';
 import { reservationSettingsOf } from '@/lib/reservations';
 import { useNow } from '@/lib/useNow';
-import { useOwnerPollMs } from '../../data/liveState';
 import { tokens } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
+import { canOpen } from '../../chrome/nav';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
+import { useOwnerPollMs } from '../../data/liveState';
 import { ticketAge } from '../../desk/ops';
-import { EmptyCard, Segmented } from '../../kit';
+import { EmptyCard, HeaderAdd, Segmented, ToneTag } from '../../kit';
 import { useWaiterCalls } from '../calls/useWaiterCalls';
 import { MarkPaidSheet } from '../orders/MarkPaidSheet';
 import { useVenuePay } from '../orders/useVenuePay';
+import { floorSummary } from './floorSummary';
 import { roomOrder } from './plan/areaTabs';
 import { FloorPlan } from './plan/FloorPlan';
 import { SeatingColumn } from './SeatingColumn';
@@ -40,12 +45,14 @@ const LIST_WIDTH = 320;
 type View_ = 'list' | 'plan';
 
 /**
- * The Tables page, laid out like Clarke's picture (9 Dec 2026, BUILD.md 9b.3): the list of tables
- * on the left; area tabs, a legend and the floor plan on the right. On a
- * phone the two halves are tabs. Tapping a table, in either, opens its bill in a sheet.
+ * The Floor page, keeping the exact 2-column desktop layout (seating list left, chair-drawn floor
+ * plan right) while moving "+ Add reservation" and live occupancy pills cleanly into the header.
+ * Phones show the compact Tables | Floor switch right beside the + reservation button.
  */
 export function FloorScreen() {
+  const theme = useTheme();
   const { t } = useTranslation();
+  const router = useRouter();
   const { wide } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const role = (useOwnerSession((state) => state.role) ?? 'waiter') as StaffRole;
@@ -53,6 +60,7 @@ export function FloorScreen() {
   const params = useLocalSearchParams<{ table?: string }>();
   const [picked, setPicked] = useState<string | null>(params.table ?? null);
   const [half, setHalf] = useState<View_>('list');
+  const [addingBooking, setAddingBooking] = useState(false);
   const [paying, setPaying] = useState<Order | null>(null);
   // 30 s while the live stream is up, 5 s when it is down (BUILD.md 9.7).
   const pollMs = useOwnerPollMs();
@@ -84,6 +92,7 @@ export function FloorScreen() {
   const settings = reservationSettingsOf(venue.data?.reservations);
   const holdMinutes = settings.holdMinutes;
   const clock = new Date(now);
+  const summary = floorSummary(items, holdMinutes, clock);
   const name = (item: FloorTable) => item.label ?? t('ownerFloor.tableName', { name: item.code });
   // How long the table has been like this, from the server: since the call, or the order moved.
   const minutesOf = (item: FloorTable) => (item.since ? ticketAge(item.since, now).minutes : null);
@@ -95,6 +104,32 @@ export function FloorScreen() {
     onPay: setPaying,
   });
 
+  const openAddBooking = () => {
+    if (!wide && half !== 'list') setHalf('list');
+    setAddingBooking(true);
+  };
+
+  const occupancyStrip =
+    items.length > 0 ? (
+      <View style={styles.summaryRow}>
+        <View
+          style={[styles.occupancyTag, { backgroundColor: theme.surface, borderColor: theme.line }]}
+        >
+          <Text
+            style={[styles.occupancyText, { color: theme.text, fontFamily: theme.fonts.strong }]}
+          >
+            {t('ownerFloor.occupied', { occupied: summary.occupied, total: summary.total })}
+          </Text>
+        </View>
+        {summary.needsAttention > 0 ? (
+          <ToneTag
+            label={t('ownerFloor.needAttention', { count: summary.needsAttention })}
+            tone="alert"
+          />
+        ) : null}
+      </View>
+    ) : null;
+
   const list = (
     <SeatingColumn
       tables={items}
@@ -105,6 +140,8 @@ export function FloorScreen() {
       onPick={setPicked}
       detailOf={(item) => seatDetail(item, minutesOf(item), t)}
       quickFor={quickFor}
+      addingBooking={addingBooking}
+      onCloseAddBooking={() => setAddingBooking(false)}
       venue={{
         venueId,
         timeZone: venue.data?.hours?.timezone ?? DEFAULT_TIME_ZONE,
@@ -129,23 +166,32 @@ export function FloorScreen() {
     />
   );
 
+  const canPos = canOpen(role, '/owner/pos');
+  const canOrders = canOpen(role, '/owner/orders');
+
   return (
     <OwnerPage
       width="wide"
       title={t('owner.floor')}
-      // Phones (Clarke, 9 Dec 2026): the Tables | Floor switch sits in the header, on the title's
-      // line. Wide screens show both halves side by side, as in his picture.
+      tools={wide ? occupancyStrip : undefined}
       action={
-        !wide && items.length > 0 ? (
-          <Segmented<View_>
-            label={t('ownerFloor.plan.show')}
-            value={half}
-            onChange={setHalf}
-            options={[
-              { id: 'list', label: t('ownerFloor.plan.listTab') },
-              { id: 'plan', label: t('ownerFloor.plan.planTab') },
-            ]}
-          />
+        items.length > 0 ? (
+          wide ? (
+            <Button label={t('ownerBookings.add')} size="md" onPress={openAddBooking} />
+          ) : (
+            <View style={styles.phoneHeaderActions}>
+              <Segmented<View_>
+                label={t('ownerFloor.plan.show')}
+                value={half}
+                onChange={setHalf}
+                options={[
+                  { id: 'list', label: t('ownerFloor.plan.listTab') },
+                  { id: 'plan', label: t('ownerFloor.plan.planTab') },
+                ]}
+              />
+              <HeaderAdd label={t('ownerBookings.add')} onPress={openAddBooking} />
+            </View>
+          )
         ) : undefined
       }
     >
@@ -165,10 +211,11 @@ export function FloorScreen() {
             <View style={styles.list}>{list}</View>
             <View style={styles.plan}>{plan}</View>
           </View>
-        ) : half === 'list' ? (
-          list
         ) : (
-          plan
+          <View style={styles.phoneStack}>
+            {occupancyStrip}
+            {half === 'list' ? list : plan}
+          </View>
         )}
       </DeskWait>
       {table && (!table.orderId || bill || billQuery.isError) ? (
@@ -183,6 +230,22 @@ export function FloorScreen() {
             setPicked(null);
             setPaying(order);
           }}
+          onAddItems={
+            canPos
+              ? () => {
+                  setPicked(null);
+                  router.push('/owner/pos' as Href);
+                }
+              : undefined
+          }
+          onOpenOrder={
+            canOrders
+              ? (orderId) => {
+                  setPicked(null);
+                  router.push(`/owner/orders/${orderId}` as Href);
+                }
+              : undefined
+          }
           onClose={() => setPicked(null)}
         />
       ) : null}
@@ -206,4 +269,14 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[6] },
   list: { width: LIST_WIDTH },
   plan: { flex: 1, minWidth: 0 },
+  phoneStack: { gap: tokens.space[3] },
+  phoneHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  occupancyTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  occupancyText: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
 });

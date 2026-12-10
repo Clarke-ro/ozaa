@@ -969,6 +969,10 @@
       "served": "Served"
     },
     "noOrder": "No order yet",
+    "occupied": "{{occupied}} / {{total}} occupied",
+    "needAttention": "{{count}} need you",
+    "addItems": "Add items",
+    "fullOrder": "Full order",
     "filter": {
       "label": "Show"
     },

@@ -4,7 +4,7 @@ import { ModalSheet } from '../../kit';
 import { TableDetailBody, useTableTitle } from './TableDetailBody';
 import type { FloorActions } from './useFloorActions';
 
-/** One table in a sheet over the floor, for screens too narrow for the side panel. */
+/** One table in a sheet over the floor, with bill summary, live actions, and POS/Order links. */
 export function TableDetail({
   onClose,
   ...props
@@ -15,6 +15,8 @@ export function TableDetail({
   role: StaffRole;
   actions: FloorActions;
   onMarkPaid: (order: Order) => void;
+  onAddItems?: () => void;
+  onOpenOrder?: (orderId: string) => void;
   onClose: () => void;
 }) {
   const { title, subtitle } = useTableTitle(props.table);
