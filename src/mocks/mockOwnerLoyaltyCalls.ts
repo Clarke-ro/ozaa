@@ -6,11 +6,13 @@ import { keepLoyalty, STAFF, venueById } from './world';
 import { accessOf, ownerOnly } from './mockRules';
 import { analyticsOf, customerDetail, customersOf, memberFrom } from './loyaltyDesk';
 import { rewardMember, stampMember } from './loyaltyStamps';
+import { createMockLoyaltyAutomations } from './mockLoyaltyAutomations';
 import type { MockContext } from './mockContext';
 
 /** Mock calls: the owner's loyalty programme, members, analytics and card scanning. */
 export function mockOwnerLoyaltyCalls(ctx: MockContext) {
   const { world, tokens, now, random, gate, remember } = ctx;
+  const automations = createMockLoyaltyAutomations(now);
   const staffName = () => {
     const phone = accessOf(world, tokens).phone;
     return STAFF.find((person) => person.phone === phone)?.firstName ?? 'Staff';
@@ -128,6 +130,30 @@ export function mockOwnerLoyaltyCalls(ctx: MockContext) {
       const member = memberFrom(world, venueId, body.qrPayload);
       if (body.action === 'stamp') return stampMember(world, venueId, member, by, now());
       return rewardMember(world, venueId, member, by, now(), random);
+    },
+    async ownerGetLoyaltyAutomations(venueId) {
+      await gate();
+      accessOf(world, tokens);
+      venueById(world, venueId);
+      return automations.get(venueId);
+    },
+    async ownerUpdateLoyaltyAutomations(venueId, body) {
+      await gate();
+      accessOf(world, tokens);
+      venueById(world, venueId);
+      return automations.patch(venueId, body);
+    },
+    async ownerScanLoyaltyAutomations(venueId) {
+      await gate();
+      accessOf(world, tokens);
+      venueById(world, venueId);
+      return automations.scan(venueId);
+    },
+    async ownerDecideLoyaltyAction(venueId, actionId, body) {
+      await gate();
+      accessOf(world, tokens);
+      venueById(world, venueId);
+      return automations.decide(venueId, actionId, body);
     },
   } satisfies Partial<ApiClient>;
 }

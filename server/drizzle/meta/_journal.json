@@ -148,6 +148,13 @@
       "when": 1796894764449,
       "tag": "0020_payment_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796926520480,
+      "tag": "0021_loyalty_automations",
+      "breakpoints": true
     }
   ]
 }

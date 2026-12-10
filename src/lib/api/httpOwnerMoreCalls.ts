@@ -56,6 +56,36 @@ export function httpOwnerMoreCalls({ client, headers, ok }: HttpContext) {
           headers: headers('access'),
         }),
       ),
+    ownerGetLoyaltyAutomations: (venueId) =>
+      ok(
+        client.GET('/owner/venues/{venueId}/loyalty/automations', {
+          params: { path: { venueId } },
+          headers: headers('access'),
+        }),
+      ),
+    ownerUpdateLoyaltyAutomations: (venueId, body) =>
+      ok(
+        client.PATCH('/owner/venues/{venueId}/loyalty/automations', {
+          body,
+          params: { path: { venueId } },
+          headers: headers('access'),
+        }),
+      ),
+    ownerScanLoyaltyAutomations: (venueId) =>
+      ok(
+        client.POST('/owner/venues/{venueId}/loyalty/automations/scan', {
+          params: { path: { venueId } },
+          headers: headers('access'),
+        }),
+      ),
+    ownerDecideLoyaltyAction: (venueId, actionId, body) =>
+      ok(
+        client.POST('/owner/venues/{venueId}/loyalty/automations/actions/{actionId}', {
+          body,
+          params: { path: { venueId, actionId } },
+          headers: headers('access'),
+        }),
+      ),
     ownerListWrittenReviews: (venueId) =>
       ok(
         client.GET('/owner/venues/{venueId}/written-reviews', {

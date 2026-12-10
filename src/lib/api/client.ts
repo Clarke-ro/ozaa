@@ -26,7 +26,12 @@ import type {
   Location,
   LocationInput,
   LocationPatchInput,
+  LoyaltyActionDecisionInput,
   LoyaltyAnalyticsReport,
+  LoyaltyAutomationAction,
+  LoyaltyAutomationScanResult,
+  LoyaltyAutomationsPatch,
+  LoyaltyAutomationsView,
   LoyaltyCard,
   LoyaltyCustomerSummary,
   LoyaltyProgram,
@@ -338,6 +343,17 @@ export type ApiClient = {
     venueId: string,
     body: { qrPayload: string; action: 'stamp' | 'redeem' },
   ): Promise<LoyaltyScanResult>;
+  ownerGetLoyaltyAutomations(venueId: string): Promise<LoyaltyAutomationsView>;
+  ownerUpdateLoyaltyAutomations(
+    venueId: string,
+    body: LoyaltyAutomationsPatch,
+  ): Promise<LoyaltyAutomationsView>;
+  ownerScanLoyaltyAutomations(venueId: string): Promise<LoyaltyAutomationScanResult>;
+  ownerDecideLoyaltyAction(
+    venueId: string,
+    actionId: string,
+    body: LoyaltyActionDecisionInput,
+  ): Promise<LoyaltyAutomationAction>;
   ownerGetDashboard(venueId: string): Promise<OwnerDashboard>;
   ownerGetFloor(venueId: string): Promise<{ items: FloorTable[] }>;
   ownerListTransactions(venueId: string): Promise<{ items: VenueTransaction[] }>;
