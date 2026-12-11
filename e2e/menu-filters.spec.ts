@@ -18,7 +18,7 @@ test(
   SERVER,
   async ({ page }) => {
     // Ordering needs a table: start from its QR, as a guest does.
-    await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+    await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
     // Offers are banners at the top of the table menu too (Clarke, 30 Nov 2026).
     await expect(page.getByText('Jollof Tuesday', { exact: true })).toBeVisible();
@@ -50,7 +50,7 @@ test(
   SERVER,
   async ({ page }) => {
     // Ordering needs a table: start from its QR, as a guest does.
-    await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+    await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
     // Search is an icon in the menu bar; it opens the search field.
     await page.getByRole('button', { name: 'Search the menu', exact: true }).click();

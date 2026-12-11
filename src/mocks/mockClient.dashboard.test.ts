@@ -1,4 +1,5 @@
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 test('Today counts orders, pending and visits; a new scan is one more visit', async () => {
   const { api } = await signedInMock();
@@ -8,7 +9,11 @@ test('Today counts orders, pending and visits; a new scan is one more visit', as
   expect(before.pendingOrders).toBeGreaterThanOrEqual(0);
   expect(before.visitorsToday).toBeGreaterThan(0);
 
-  await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '5' });
+  await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '5',
+    tableKey: DEMO_TABLE_KEY,
+  });
   const after = await api.ownerGetDashboard(id);
   expect(after.visitorsToday).toBe(before.visitorsToday + 1);
 });

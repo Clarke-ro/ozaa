@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 const shots = [
   ['/', 'landing'],
   ['/dev/ui', 'gallery'],
-  ['/mamas-kitchen/t/12', 'home-mamas'],
-  ['/bean-there/t/4', 'home-bean'],
-  ['/auntie-akos/t/7', 'home-akos'],
+  ['/mamas-kitchen/t/12?k=demo', 'home-mamas'],
+  ['/bean-there/t/4?k=demo', 'home-bean'],
+  ['/auntie-akos/t/7?k=demo', 'home-akos'],
   ['/mamas-kitchen/menu', 'menu'],
   ['/mamas-kitchen/wifi', 'wifi'],
   ['/mamas-kitchen/waiter', 'waiter'],

@@ -100,4 +100,14 @@ describe('injectPreview', () => {
     expect(html).toContain('&quot;&gt;&lt;script&gt;');
     expect(html).toContain('a=1&amp;b=&quot;2&quot;');
   });
+
+  it('keeps $ in a venue name as typed, so it cannot copy page text into the title', () => {
+    const html = injectPreview(PAGE, {
+      title: "Cash $` and $' and $& Grill",
+      description: 'x',
+      image: 'https://x/a.jpg',
+    });
+    expect(html).toContain('<title>Cash $` and $&#39; and $&amp; Grill</title>');
+    expect(html.match(/<title>/g)).toHaveLength(1);
+  });
 });

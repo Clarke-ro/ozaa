@@ -18,6 +18,8 @@ type GuestSessionState = {
   token: string | null;
   slug: string | null;
   tableCode: string | null;
+  /** The secret from the table's QR code (?k=), so a run-out visit can start again at that table. */
+  tableKey: string | null;
   orderId: string | null;
   loyaltyToken: string | null;
   /** False until the saved visit has been read back (instant on web, a moment on phones). */
@@ -27,6 +29,7 @@ type GuestSessionState = {
     token: string;
     slug: string;
     tableCode: string | null;
+    tableKey?: string | null;
     orderId?: string | null;
   }) => void;
   setOrderId: (orderId: string) => void;
@@ -70,15 +73,16 @@ export const useGuestSession = create<GuestSessionState>()(
       token: null,
       slug: null,
       tableCode: null,
+      tableKey: null,
       orderId: null,
       loyaltyToken: null,
       hydrated: false,
       markHydrated: () => set({ hydrated: true }),
-      saveGuest: ({ token, slug, tableCode, orderId = null }) => {
+      saveGuest: ({ token, slug, tableCode, tableKey = null, orderId = null }) => {
         // A new guest token is a new visit: the last table's waiter calls belong to that visit.
         if (get().token !== token) useMyCalls.getState().clear();
         setGuestToken(token);
-        set({ token, slug, tableCode, orderId });
+        set({ token, slug, tableCode, tableKey: tableCode ? tableKey : null, orderId });
       },
       setOrderId: (orderId) => set({ orderId }),
       setLoyaltyToken: (loyaltyToken) => {
@@ -90,16 +94,17 @@ export const useGuestSession = create<GuestSessionState>()(
         if (state.slug !== slug || state.tableCode === null) return;
         useMyCalls.getState().clear();
         setGuestToken(null);
-        set({ token: null, tableCode: null, orderId: null });
+        set({ token: null, tableCode: null, tableKey: null, orderId: null });
       },
     }),
     {
       name: 'cravins-guest-visit',
       storage: createJSONStorage(() => ownerSessionStorage),
-      partialize: ({ token, slug, tableCode, orderId, loyaltyToken }) => ({
+      partialize: ({ token, slug, tableCode, tableKey, orderId, loyaltyToken }) => ({
         token,
         slug,
         tableCode,
+        tableKey,
         orderId,
         loyaltyToken,
       }),
@@ -167,14 +172,17 @@ setOnUnauthorized(
 
 // A guest's session runs out (or, in the demo, a page reload forgets it). When sending an order or
 // calling the waiter comes back 401, start a new session for the same venue and table and try
-// once more, so a guest never sees "unauthorized" (src/lib/api/guestRetry.ts).
+// once more, so a guest never sees "unauthorized" (src/lib/api/guestRetry.ts). A table visit
+// needs the QR code's key again; if the owner has made a new QR code since, this fails and the
+// guest is asked to scan again.
 setOnGuestUnauthorized(async () => {
-  const { slug, tableCode } = useGuestSession.getState();
+  const { slug, tableCode, tableKey } = useGuestSession.getState();
   if (!slug) return false;
   const session = await api.createGuestSession({
     venueSlug: slug,
     tableCode: tableCode ?? undefined,
+    tableKey: tableCode ? (tableKey ?? undefined) : undefined,
   });
-  useGuestSession.getState().saveGuest({ token: session.guestToken, slug, tableCode });
+  useGuestSession.getState().saveGuest({ token: session.guestToken, slug, tableCode, tableKey });
   return true;
 });

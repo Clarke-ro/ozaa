@@ -14,7 +14,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a 6-digit code by SMS to a guest joining loyalty. Owners and staff sign in with Clerk instead. */
+        /**
+         * Send a 6-digit code by SMS to a guest joining loyalty. Owners and staff sign in with Clerk instead.
+         * @description Needs a guest session (guestAuth) from a table QR code, or one that has paid for an order. Texts cost money,
+         *     so a visit from the venue link alone can't ask for one. Wrong codes use up that code (5 tries) and slow
+         *     down the address that sent them; they never lock the phone number itself.
+         */
         post: operations["requestOtp"];
         delete?: never;
         options?: never;
@@ -156,7 +161,10 @@ export interface paths {
         put?: never;
         /**
          * Start a guest session after a QR scan. No account and no personal data.
-         * @description The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}`. The web app calls this on load.
+         * @description The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}?k={tableKey}`. The web app calls this on load.
+         *     A table visit needs the table's secret key from that QR code: table codes are short and easy to guess,
+         *     so a code alone is refused. A table visit lasts 2 hours; a visit from the venue link (no table) lasts 4 hours.
+         *     One network address may start only a few visits a minute without a table.
          */
         post: operations["createGuestSession"];
         delete?: never;
@@ -206,7 +214,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Wi-Fi details. Needs a guest session so the password is not public on the web. */
+        /** Wi-Fi details. Needs a table visit at this venue (a session started from a table QR code), so the password is not public on the web. */
         get: operations["getWifi"];
         put?: never;
         post?: never;
@@ -846,6 +854,26 @@ export interface paths {
         get: operations["ownerGetTableQr"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/tables/{tableId}/new-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a table a new secret key, so a new QR code. Owners and managers.
+         * @description The old QR code stops working at once, and so does every guest visit started from it. Print the new QR code (qrUrl) and replace the old one on the table.
+         */
+        post: operations["ownerRotateTableKey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2515,7 +2543,8 @@ export interface components {
             label?: string;
             /**
              * Format: uri
-             * @example https://cravins.app/mamas-kitchen/t/12
+             * @description The table's page with its secret key (`k`). Only staff see it; print it in the table's QR code. It changes when the owner makes a new QR code for the table.
+             * @example https://cravins.app/mamas-kitchen/t/12?k=3q2-7wEXAMPLEkeyAAAAAA
              */
             qrUrl?: string;
             area?: components["schemas"]["TableArea"];
@@ -4302,6 +4331,16 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description This visit can't ask for a text (code `otp_needs_table`): scan the code on your table, or pay for an order first. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -4504,6 +4543,11 @@ export interface operations {
                      * @example 12
                      */
                     tableCode?: string;
+                    /**
+                     * @description The table's secret key, from the QR code's `k`. Needed with tableCode.
+                     * @example 3q2-7wEXAMPLEkeyAAAAAA
+                     */
+                    tableKey?: string;
                     language?: components["schemas"]["Language"];
                 };
             };
@@ -4525,7 +4569,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description The table key is missing or wrong (code `table_key_invalid`): the QR code is old, or the address was typed. Scan the code on the table again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getVenue: {
@@ -4614,6 +4668,7 @@ export interface operations {
                     "application/json": components["schemas"]["Wifi"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -4675,6 +4730,16 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            /** @description Too many orders from this visit or this network address, or too many promo codes that didn't work (code `promo_tries`). Wait and try again. */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getOrder: {
@@ -5974,6 +6039,31 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
+        };
+    };
+    ownerRotateTableKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                tableId: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table with its new qrUrl. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Table"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     ownerUpdateTable: {

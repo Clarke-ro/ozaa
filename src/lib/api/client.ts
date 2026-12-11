@@ -133,6 +133,8 @@ export type ApiClient = {
   createGuestSession(body: {
     venueSlug: string;
     tableCode?: string;
+    /** The table's key from its QR code (?k=…). Needed with tableCode. */
+    tableKey?: string;
     language?: 'en' | 'tw' | 'ga' | 'ee' | 'fr';
   }): Promise<GuestSession>;
   getVenue(slug: string, call?: Call): Promise<VenuePublic>;
@@ -259,6 +261,8 @@ export type ApiClient = {
   ownerListTables(venueId: string): Promise<{ items: Table[] }>;
   ownerCreateTables(venueId: string, body: { codes: string[] }): Promise<{ items: Table[] }>;
   ownerUpdateTable(venueId: string, tableId: string, body: TablePatch): Promise<Table>;
+  /** A new key for the table: its old QR code and the visits started with it stop working. */
+  ownerRotateTableKey(venueId: string, tableId: string): Promise<Table>;
   /** One venue day ("2026-12-09"). Search runs in the app, so a phone never goes in a URL. */
   ownerListReservations(venueId: string, date: string): Promise<{ items: Reservation[] }>;
   ownerCreateReservation(

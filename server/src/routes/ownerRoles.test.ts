@@ -60,6 +60,7 @@ const ALLOWED: Record<string, StaffRole[]> = {
   ownerListTables: READ_ROOM,
   ownerCreateTables: DESK,
   ownerUpdateTable: DESK,
+  ownerRotateTableKey: DESK,
   // Bookings (BUILD.md 9b.6): the front of house runs them; refunds are for owners and managers.
   ownerListReservations: FRONT,
   ownerCreateReservation: FRONT,

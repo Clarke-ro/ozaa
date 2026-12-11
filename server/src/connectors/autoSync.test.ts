@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { connectorJobs } from '../db/schema.ts';
 import { as, NOW, OWNER, ownerSetup } from '../routes/ownerTestSetup.ts';
-import { TEST_KEY } from '../routes/testHelpers.ts';
+import { TEST_KEY, scanOf } from '../routes/testHelpers.ts';
 import { venueChowdeck } from '../venues/venueChowdeck.ts';
 import { MENU_SYNC_DEBOUNCE_MS, queueChannelMenuSync } from './autoSync.ts';
 import { createConnectorRegistry } from './registry.ts';
@@ -109,7 +109,7 @@ test('menu edits, stock-out orders, and restocking cancellations auto-sync enabl
 
   // 2. Guest orders the last plate -> dish sells out -> immediate publish_menu queued
   const token = (
-    await world.call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '1' })
+    await world.call('POST', '/guest-sessions', await scanOf(world.db, 'mamas-kitchen', '1'))
   ).json.guestToken;
   const orderRes = await world.call(
     'POST',

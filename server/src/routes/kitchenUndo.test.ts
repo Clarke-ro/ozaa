@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const kitchen = as('user_kitchen', KITCHEN);
@@ -12,10 +13,11 @@ const waiter = as('user_waiter', WAITER);
 async function readyOrder() {
   const setup = await ownerSetup();
   const { call } = setup;
-  const session = await call('POST', '/guest-sessions', {
-    venueSlug: 'mamas-kitchen',
-    tableCode: '4',
-  });
+  const session = await call(
+    'POST',
+    '/guest-sessions',
+    await scanOf(setup.db, 'mamas-kitchen', '4'),
+  );
   const guest = { Authorization: `Bearer ${session.json.guestToken}` };
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
   const placed = await call(

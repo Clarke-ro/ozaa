@@ -406,6 +406,13 @@
     "share": "Share link",
     "download": "Download QR",
     "printOnWeb": "To print or download cards, open Cravins on a computer.",
+    "reprint": "Cards printed before December 2026 no longer open your menu. Print them again and swap them on the tables.",
+    "newQr": {
+      "title": "Make a new QR code for {{name}}?",
+      "body": "The card on the table stops working straight away, and guests sitting there are asked to scan again. Print the new card and put it on the table.",
+      "confirm": "Make new code",
+      "done": "New QR code ready. Print the card for {{name}} again."
+    },
     "popupBlocked": "The browser blocked the print window. Allow pop-ups for Cravins and try again.",
     "copied": "Link copied",
     "shareFailed": "Could not share. Copy the link from the list instead.",
@@ -515,6 +522,8 @@
       "seatsHint": "How many people it seats, 1 to 20. Leave blank if you're not sure.",
       "save": "Save table",
       "saved": "Table saved",
+      "newQr": "Make a new QR code",
+      "newQrHint": "If a photo of this table’s QR code got out, or its card went missing, make a new code. The old one stops working, and anyone who joined with it is asked to scan again.",
       "err": {
         "label": "Give the table a name, up to 30 letters.",
         "area": "Keep the area to 30 letters.",

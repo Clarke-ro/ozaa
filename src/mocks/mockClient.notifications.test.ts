@@ -1,9 +1,14 @@
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 test('a new call shows as unread, opens the right call and leaves the feed queue once answered', async () => {
   const { api, setGuest } = await signedInMock();
   const { id } = await api.getVenue('mamas-kitchen');
-  const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '9' });
+  const session = await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '9',
+    tableKey: DEMO_TABLE_KEY,
+  });
   setGuest(session.guestToken);
   const call = await api.callWaiter({ reason: 'water' }, { idempotencyKey: 'call-n1' });
   const feed = await api.ownerListNotifications(id);

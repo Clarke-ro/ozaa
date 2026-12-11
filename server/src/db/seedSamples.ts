@@ -64,6 +64,11 @@ const ONLINE: Record<string, { ordering: OnlineOrdering; pin?: { lat: number; ln
 
 // Tables 1 to 12 at each sample venue, plus the table each venue's sample order uses.
 const TABLE_CODES = Array.from({ length: 12 }, (_, i) => String(i + 1));
+// Sample venues are a public demo that only the sandbox stage seeds (SEED_SAMPLES=true). Their
+// tables open with the published demo key, the same as the mock demo (src/mocks/demo.ts), so a
+// demo link and the real-server browser tests work there. Tables an owner adds get a random key,
+// and an owner can give a sample table a new one.
+const SAMPLE_TABLE_KEY = 'demo';
 
 /**
  * Puts the three sample venues (Mama's Kitchen, Bean There, Auntie Akos) into the database, with
@@ -125,7 +130,13 @@ export async function seedSamples(
     for (const code of TABLE_CODES) {
       await db
         .insert(diningTables)
-        .values({ id: `tbl_${slug}_${code}`, venueId: id, code, label: `Table ${code}` })
+        .values({
+          id: `tbl_${slug}_${code}`,
+          venueId: id,
+          code,
+          label: `Table ${code}`,
+          secret: SAMPLE_TABLE_KEY,
+        })
         .onConflictDoNothing();
     }
 

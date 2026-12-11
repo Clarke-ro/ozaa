@@ -44,6 +44,9 @@ export const MESSAGES: Record<string, string> = {
   bad_code: 'errors.badCode',
   review_needs_order: 'review.needsOrder',
   feedback_limit: 'simple.feedbackLimit',
+  table_key_invalid: 'errors.tableKeyInvalid',
+  promo_tries: 'errors.promoTries',
+  otp_needs_table: 'errors.otpNeedsTable',
 };
 
 export function toMessageKey(error: unknown): string {

@@ -1,16 +1,15 @@
 import { setupOf } from './worldLookups';
-import { DEMO_CODE } from './demo';
+import { DEMO_CODE, DEMO_TABLE_KEY } from './demo';
+import { keyOfTable } from './tableKeys';
 import type { ApiClient } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { rememberOpenOrder } from './openOrder';
 import { nextId, publicVenue, STAFF, venueBySlug } from './world';
-import { accessOf } from './mockRules';
+import { accessOf, sessionOf } from './mockRules';
 import type { MockContext } from './mockContext';
 import type { World } from './worldTypes';
 import type { StaffPrefs, StaffUser } from '@/lib/api/types';
 import { mockUploadedImage } from './mediaRegistry';
-import { tableLink } from '@/lib/tableLink';
-import { env } from '@/lib/env';
 
 const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
@@ -93,6 +92,18 @@ export function mockAuthCalls(ctx: MockContext) {
     verifyOtp,
     async requestOtp() {
       await gate();
+      // As on the server: texts go to a table visit, or a visit whose order has been paid, so a
+      // bare menu link can't be used to send codes to any number.
+      const session = sessionOf(world, tokens);
+      const paid = world.orders.some(
+        ({ order }) => order.id === session.orderId && order.paidPesewas > 0,
+      );
+      if (session.tableCode === null && !paid)
+        throw new ApiError(
+          403,
+          'otp_needs_table',
+          'Scan the code on your table to join, or join after you pay for an order.',
+        );
       return { expiresInSeconds: 300, resendInSeconds: 30 };
     },
     async getMe() {
@@ -150,12 +161,18 @@ export function mockAuthCalls(ctx: MockContext) {
       await gate();
       const venue = venueBySlug(world, body.venueSlug);
       const tableCode = body.tableCode ?? null;
-      if (
-        tableCode &&
-        !/^([1-9]|[1-3]\d|40)$/.test(tableCode) &&
-        !world.tables[venue.id]?.some((table) => table.code === tableCode)
-      ) {
+      const known = world.tables[venue.id]?.find((table) => table.code === tableCode);
+      if (tableCode && !/^([1-9]|[1-3]\d|40)$/.test(tableCode) && !known) {
         throw new ApiError(404, 'venue_not_found', 'That table code is not in this venue');
+      }
+      // Like the server: a table visit needs the key in the table's QR code. Sample codes with
+      // no table row take the sample key.
+      if (tableCode && body.tableKey !== (known ? keyOfTable(known) : DEMO_TABLE_KEY)) {
+        throw new ApiError(
+          403,
+          'table_key_invalid',
+          'This table’s QR code has changed. Scan the code on your table again, or ask a member of staff.',
+        );
       }
       const token = `gst_${venue.slug}_${tableCode ?? 'walkin'}_${nextId(world, 's')}`;
       const open = world.orders.find(
@@ -173,19 +190,18 @@ export function mockAuthCalls(ctx: MockContext) {
         startedAt: new Date(now()).toISOString(),
       });
       rememberOpenOrder(token, orderId);
-      const table =
-        world.tables[venue.id]?.find((item) => item.code === tableCode) ??
-        (tableCode
-          ? {
-              id: `tbl_${tableCode}`,
-              code: tableCode,
-              label: `Table ${tableCode}`,
-              qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, venue.slug, tableCode),
-            }
-          : undefined);
+      // The guest's copy of the table never carries its key (no qrUrl), like the server's.
+      const table = tableCode
+        ? {
+            id: known?.id ?? `tbl_${tableCode}`,
+            code: tableCode,
+            label: known?.label ?? `Table ${tableCode}`,
+          }
+        : undefined;
       return {
         guestToken: token,
-        expiresAt: new Date(now() + 12 * 3600_000).toISOString(),
+        // Like the server: a table visit lasts 2 hours, a venue-link visit 4.
+        expiresAt: new Date(now() + (tableCode ? 2 : 4) * 3600_000).toISOString(),
         venue: publicVenue(
           venue,
           world.notices[venue.slug],

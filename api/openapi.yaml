@@ -65,6 +65,11 @@ paths:
       tags: [auth]
       operationId: requestOtp
       summary: Send a 6-digit code by SMS to a guest joining loyalty. Owners and staff sign in with Clerk instead.
+      description: |
+        Needs a guest session (guestAuth) from a table QR code, or one that has paid for an order. Texts cost money,
+        so a visit from the venue link alone can't ask for one. Wrong codes use up that code (5 tries) and slow
+        down the address that sent them; they never lock the phone number itself.
+      security: [{ guestAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
         required: true
@@ -88,6 +93,10 @@ paths:
                   expiresInSeconds: { type: integer, example: 300 }
                   resendInSeconds: { type: integer, example: 30 }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: "This visit can't ask for a text (code `otp_needs_table`): scan the code on your table, or pay for an order first."
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /auth/otp/verify:
     post:
@@ -237,7 +246,11 @@ paths:
       tags: [guest-session]
       operationId: createGuestSession
       summary: Start a guest session after a QR scan. No account and no personal data.
-      description: The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}`. The web app calls this on load.
+      description: |
+        The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}?k={tableKey}`. The web app calls this on load.
+        A table visit needs the table's secret key from that QR code: table codes are short and easy to guess,
+        so a code alone is refused. A table visit lasts 2 hours; a visit from the venue link (no table) lasts 4 hours.
+        One network address may start only a few visits a minute without a table.
       requestBody:
         required: true
         content:
@@ -248,6 +261,12 @@ paths:
               properties:
                 venueSlug: { $ref: '#/components/schemas/Slug' }
                 tableCode: { type: string, description: Missing when the guest opened the venue link without a table QR., example: '12' }
+                tableKey:
+                  type: string
+                  maxLength: 64
+                  pattern: '^[A-Za-z0-9_-]+$'
+                  description: The table's secret key, from the QR code's `k`. Needed with tableCode.
+                  example: 3q2-7wEXAMPLEkeyAAAAAA
                 language: { $ref: '#/components/schemas/Language' }
       responses:
         '201':
@@ -262,7 +281,11 @@ paths:
                   expiresAt: { type: string, format: date-time }
                   venue: { $ref: '#/components/schemas/VenuePublic' }
                   table: { $ref: '#/components/schemas/Table' }
+        '403':
+          description: "The table key is missing or wrong (code `table_key_invalid`): the QR code is old, or the address was typed. Scan the code on the table again."
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ---------------------------------------------------------------- venues (public)
   /venues/{venueSlug}:
@@ -300,7 +323,7 @@ paths:
       tags: [venues]
       operationId: getWifi
       security: [{ guestAuth: [] }]
-      summary: Wi-Fi details. Needs a guest session so the password is not public on the web.
+      summary: Wi-Fi details. Needs a table visit at this venue (a session started from a table QR code), so the password is not public on the web.
       parameters: [{ $ref: '#/components/parameters/VenueSlug' }]
       responses:
         '200':
@@ -308,6 +331,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Wifi' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /venues/{venueSlug}/offers:
     get:
@@ -353,6 +377,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '429':
+          description: "Too many orders from this visit or this network address, or too many promo codes that didn't work (code `promo_tries`). Wait and try again."
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
   /orders/{orderId}:
     get:
       tags: [orders]
@@ -1251,6 +1280,22 @@ paths:
             image/svg+xml: { schema: { type: string } }
             image/png: { schema: { type: string, contentMediaType: image/png } }
             application/pdf: { schema: { type: string, contentMediaType: application/pdf } }
+  /owner/venues/{venueId}/tables/{tableId}/new-key:
+    post:
+      tags: [owner-tables]
+      operationId: ownerRotateTableKey
+      security: [{ ownerAuth: [] }]
+      summary: Give a table a new secret key, so a new QR code. Owners and managers.
+      description: The old QR code stops working at once, and so does every guest visit started from it. Print the new QR code (qrUrl) and replace the old one on the table.
+      parameters: [{ $ref: '#/components/parameters/VenueId' }, { $ref: '#/components/parameters/TableId' }]
+      responses:
+        '200':
+          description: The table with its new qrUrl.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Table' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /owner/venues/{venueId}/tables/{tableId}:
     patch:
       tags: [owner-tables]
@@ -3012,7 +3057,7 @@ components:
     guestAuth:
       type: http
       scheme: bearer
-      description: Token from POST /guest-sessions. Bound to one venue and table. Expires after 4 hours.
+      description: Token from POST /guest-sessions. Bound to one venue and table. A table visit expires after 2 hours, and at once when the owner gives the table a new QR code; a venue-link visit expires after 4 hours.
     loyaltyAuth:
       type: http
       scheme: bearer
@@ -3588,7 +3633,11 @@ components:
         id: { type: string }
         code: { type: string, example: '12' }
         label: { type: string, example: Table 12 }
-        qrUrl: { type: string, format: uri, example: 'https://cravins.app/mamas-kitchen/t/12' }
+        qrUrl:
+          type: string
+          format: uri
+          description: "The table's page with its secret key (`k`). Only staff see it; print it in the table's QR code. It changes when the owner makes a new QR code for the table."
+          example: 'https://cravins.app/mamas-kitchen/t/12?k=3q2-7wEXAMPLEkeyAAAAAA'
         area: { $ref: '#/components/schemas/TableArea' }
         seats: { $ref: '#/components/schemas/TableSeats' }
     TableArea:

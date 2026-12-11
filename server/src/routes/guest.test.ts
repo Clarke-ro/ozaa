@@ -8,7 +8,7 @@ import { menuItems, orders, paymentSettings, venues } from '../db/schema.ts';
 import { seedSamples } from '../db/seedSamples.ts';
 import { testDb } from '../db/testDb.ts';
 import type { PaymentService } from '../payments.ts';
-import { connectTestPaystack } from './testHelpers.ts';
+import { connectTestPaystack, scanOf } from './testHelpers.ts';
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 
@@ -46,10 +46,11 @@ async function setup() {
     };
   };
   const session = async (venueSlug: string, tableCode?: string) => {
-    const res = await call('POST', '/guest-sessions', {
-      venueSlug,
-      ...(tableCode ? { tableCode } : {}),
-    });
+    const res = await call(
+      'POST',
+      '/guest-sessions',
+      tableCode ? await scanOf(db, venueSlug, tableCode) : { venueSlug },
+    );
     expectContract('createGuestSession', res.status, res.json);
     return res.json.guestToken as string;
   };
@@ -76,7 +77,13 @@ test('a table scan starts a session, and the venue, menu, offers and Wi-Fi follo
   const missing = await call('POST', '/guest-sessions', { venueSlug: 'no-such-place' });
   expectContract('createGuestSession', 404, missing.json);
   assert.equal(
-    (await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '99' })).status,
+    (
+      await call('POST', '/guest-sessions', {
+        venueSlug: 'mamas-kitchen',
+        tableCode: '99',
+        tableKey: 'x',
+      })
+    ).status,
     404,
   );
 });

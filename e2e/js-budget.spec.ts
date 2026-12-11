@@ -15,7 +15,7 @@ test('the guest table home stays inside its JavaScript budget', async ({ page })
     const body = await response.body().catch(() => null);
     if (body) bytes += gzipSync(body).length;
   });
-  await page.goto('/mamas-kitchen/t/12');
+  await page.goto('/mamas-kitchen/t/12?k=demo');
   await expect(page.getByRole('heading', { name: "Mama's Kitchen" }).first()).toBeVisible({
     timeout: 15_000,
   });
