@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const waiter = as('user_waiter', WAITER);
@@ -40,6 +41,24 @@ test("staff take orders: for a table, at the counter, or a pickup with details; 
     )
   ).json;
   assert.equal(pickup.contact.name, 'Kofi');
+  const delivery = await call(
+    'POST',
+    base,
+    {
+      clientOrderId: randomUUID(),
+      tableCode: null,
+      lines,
+      fulfilment: {
+        type: 'delivery',
+        contact: { name: 'Ama', phone: '+233245550192' },
+        address: 'Oxford St, Osu',
+      },
+    },
+    waiter,
+  );
+  expectContract('ownerCreateOrder', 201, delivery.json);
+  assert.equal(delivery.json.source, 'delivery');
+  assert.equal(delivery.json.deliveryAddress, 'Oxford St, Osu');
   assert.equal(
     (await call('POST', base, { clientOrderId: randomUUID(), tableCode: '99', lines }, waiter))
       .status,
@@ -59,9 +78,9 @@ test("staff take orders: for a table, at the counter, or a pickup with details; 
 });
 
 test('insights for a range: orders, visits and the funnel', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, mamas, db } = await ownerSetup();
   const guest = {
-    Authorization: `Bearer ${(await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '2' })).json.guestToken}`,
+    Authorization: `Bearer ${(await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '2'))).json.guestToken}`,
   };
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
   await call(

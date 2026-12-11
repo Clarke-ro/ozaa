@@ -1,10 +1,24 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
-/** What a guest token says: which visit, at which venue, at which table (null: the venue's link). */
-export type GuestClaims = { sid: string; venueId: string; tableCode: string | null; exp: number };
+/**
+ * What a guest token says: which visit, at which venue, at which table (null: the venue's link).
+ * A table visit also holds `keyTag`, the fingerprint of the table's key when the visit started
+ * (src/guest/tableKey.ts). A new key for the table ends the visit.
+ */
+export type GuestClaims = {
+  sid: string;
+  venueId: string;
+  tableCode: string | null;
+  exp: number;
+  keyTag?: string;
+};
 
-// The contract: a guest session lasts 4 hours (guestAuth).
-export const GUEST_TTL_MS = 4 * 3600_000;
+// The contract (guestAuth): a table visit lasts 2 hours. A table QR code can be photographed and
+// used from elsewhere, so its visit should not outlast a meal by much. A venue-link visit (pickup
+// or delivery) lasts 4 hours: the guest follows their order by this session, and can't start
+// a new one that still sees it.
+export const TABLE_GUEST_TTL_MS = 2 * 3600_000;
+export const LINK_GUEST_TTL_MS = 4 * 3600_000;
 
 const b64 = (text: string) => Buffer.from(text).toString('base64url');
 

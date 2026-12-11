@@ -8,9 +8,13 @@ import { REAL_SERVER } from './signIn';
  * Against the mock these do nothing, so a test reads the same either way.
  */
 const API = 'http://127.0.0.1:4000/v1';
+// The sample venues' tables open with the published demo key (server/src/db/seedSamples.ts).
+const SAMPLE_TABLE_KEY = 'demo';
 
 async function guestAt(request: APIRequestContext, venueSlug: string, tableCode: string) {
-  const res = await request.post(`${API}/guest-sessions`, { data: { venueSlug, tableCode } });
+  const res = await request.post(`${API}/guest-sessions`, {
+    data: { venueSlug, tableCode, tableKey: SAMPLE_TABLE_KEY },
+  });
   expect(res.ok(), `guest session at ${venueSlug} table ${tableCode}`).toBeTruthy();
   const { guestToken } = (await res.json()) as { guestToken: string };
   return { Authorization: `Bearer ${guestToken}` };

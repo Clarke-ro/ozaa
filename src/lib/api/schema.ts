@@ -13,7 +13,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a 6-digit code by SMS to a guest joining loyalty. Owners and staff sign in with Clerk instead. */
+        /**
+         * Send a 6-digit code by SMS to a guest joining loyalty. Owners and staff sign in with Clerk instead.
+         * @description Needs a guest session (guestAuth) from a table QR code, or one that has paid for an order. Texts cost money,
+         *     so a visit from the venue link alone can't ask for one. Wrong codes use up that code (5 tries) and slow
+         *     down the address that sent them; they never lock the phone number itself.
+         */
         post: operations["requestOtp"];
         delete?: never;
         options?: never;
@@ -93,10 +98,51 @@ export interface paths {
          *     staff record by its verified email (staff sign in by email code while Clerk can't text Ghana
          *     numbers) or verified phone the first time, then by Clerk user id. A phone number changed in Clerk
          *     shows up on the next call.
+         *
+         *     `pendingInvites` lists invites that wait for this person to accept. They give no access until
+         *     accepted. An invite made for someone new (the invite made their staff record) joins on their
+         *     first sign-in instead; an invite to someone who already has an account always waits.
          */
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{membershipId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invite to join a venue's team.
+         * @description Only the invited person can accept. The job starts now, and the owner sees their name from then on.
+         */
+        post: operations["acceptMyInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{membershipId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline an invite. It goes from the owner's staff list too. */
+        post: operations["declineMyInvite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -114,7 +160,10 @@ export interface paths {
         put?: never;
         /**
          * Start a guest session after a QR scan. No account and no personal data.
-         * @description The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}`. The web app calls this on load.
+         * @description The QR code holds `https://cravins.app/{venueSlug}/t/{tableCode}?k={tableKey}`. The web app calls this on load.
+         *     A table visit needs the table's secret key from that QR code: table codes are short and easy to guess,
+         *     so a code alone is refused. A table visit lasts 2 hours; a visit from the venue link (no table) lasts 4 hours.
+         *     One network address may start only a few visits a minute without a table.
          */
         post: operations["createGuestSession"];
         delete?: never;
@@ -164,7 +213,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Wi-Fi details. Needs a guest session so the password is not public on the web. */
+        /** Wi-Fi details. Needs a table visit at this venue (a session started from a table QR code), so the password is not public on the web. */
         get: operations["getWifi"];
         put?: never;
         post?: never;
@@ -804,6 +853,26 @@ export interface paths {
         get: operations["ownerGetTableQr"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/tables/{tableId}/new-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a table a new secret key, so a new QR code. Owners and managers.
+         * @description The old QR code stops working at once, and so does every guest visit started from it. Print the new QR code (qrUrl) and replace the old one on the table.
+         */
+        post: operations["ownerRotateTableKey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1822,7 +1891,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke staff access. The server also ends their Clerk sessions. */
+        /**
+         * Revoke staff access.
+         * @description Removes them from this venue. An invite nobody accepted is only removed. Someone who joined is also signed out on every device (their Clerk sessions end), unless they also work at a venue this owner doesn't own; then that other job keeps them signed in.
+         */
         delete: operations["ownerRevokeStaff"];
         options?: never;
         head?: never;
@@ -1844,7 +1916,7 @@ export interface paths {
         put?: never;
         /**
          * Clear someone's sign-in PIN. They sign in with a code next time and set a new one.
-         * @description Owner only.
+         * @description Owner only. Refused (409) for the owner (`owner_pin`), for an invite nobody accepted yet (`not_joined`), and for someone who also works at a venue this owner doesn't own (`works_elsewhere`): their PIN is shared by every job.
          */
         post: operations["ownerResetStaffPin"];
         delete?: never;
@@ -1864,7 +1936,7 @@ export interface paths {
         put?: never;
         /**
          * End someone's shift by signing them out on every device (the server revokes their Clerk sessions). They sign in again with a code.
-         * @description Owner only. Signing out the owner is refused (409); they use Sign out in Settings.
+         * @description Owner only. Refused (409) for the owner (`owner_sign_out`; they use Sign out in Settings), for an invite nobody accepted yet (`not_joined`), and for someone who also works at a venue this owner doesn't own (`works_elsewhere`; remove them instead).
          */
         post: operations["ownerSignOutStaff"];
         delete?: never;
@@ -2060,7 +2132,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the signed-in staff member's own name, email, photo and app preferences. The phone changes in Clerk (the app verifies the new number with Clerk's code), and /me then shows it. */
+        /**
+         * Change the signed-in staff member's own name, email, photo and app preferences. The phone changes in Clerk (the app verifies the new number with Clerk's code), and /me then shows it.
+         * @description The email can only be set to the address Clerk has verified for this person (they change it by signing in with the new email). Any other address is refused with 422 `email_not_verified`, so nobody can hold someone else's address.
+         */
         patch: operations["updateMyProfile"];
         trace?: never;
     };
@@ -2152,14 +2227,27 @@ export interface components {
                 name: string;
                 role: components["schemas"]["StaffRole"];
             }[];
+            /** @description Invites waiting for this person to accept. They give no access until accepted. */
+            pendingInvites?: {
+                /** @description The membership id to accept or decline. */
+                id: string;
+                venueId: string;
+                /** @description The venue's name. */
+                name: string;
+                role: components["schemas"]["StaffRole"];
+            }[];
         };
         StaffMember: {
             id: string;
+            /** @description Until they join (status invited), the first name the owner typed on the invite. */
             firstName: string;
             role: components["schemas"]["StaffRole"];
             /** @example 024 *** 4567 */
             phoneMasked: string;
-            /** @enum {string} */
+            /**
+             * @description Until they join, lastName is left out, lastActiveAt is null and hasPin is false.
+             * @enum {string}
+             */
             status: "invited" | "active" | "removed";
             lastName?: string;
             /**
@@ -2454,7 +2542,8 @@ export interface components {
             label?: string;
             /**
              * Format: uri
-             * @example https://cravins.app/mamas-kitchen/t/12
+             * @description The table's page with its secret key (`k`). Only staff see it; print it in the table's QR code. It changes when the owner makes a new QR code for the table.
+             * @example https://cravins.app/mamas-kitchen/t/12?k=3q2-7wEXAMPLEkeyAAAAAA
              */
             qrUrl?: string;
             area?: components["schemas"]["TableArea"];
@@ -3834,12 +3923,16 @@ export interface components {
             priceRange?: number | null;
             yearOpened?: number | null;
             website?: string | null;
+            /** @description Sent to owners and managers only. */
             phone?: string | null;
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Sent to owners and managers only.
+             */
             email?: string | null;
-            /** @description Ghana Revenue Authority taxpayer number. Printed on receipts. */
+            /** @description Ghana Revenue Authority taxpayer number. Printed on receipts. Sent to owners and managers only. */
             tin?: string | null;
-            /** @description Office of the Registrar of Companies number. */
+            /** @description Office of the Registrar of Companies number. Sent to owners and managers only. */
             registrationNumber?: string | null;
         };
         Location: {
@@ -4083,7 +4176,10 @@ export interface components {
         StaffProfilePatch: {
             firstName?: string;
             lastName?: string | null;
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Only the address Clerk has verified for this person.
+             */
             email?: string | null;
             photoMediaId?: string | null;
             prefs?: components["schemas"]["StaffPrefs"];
@@ -4234,6 +4330,16 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description This visit can't ask for a text (code `otp_needs_table`): scan the code on your table, or pay for an order first. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -4358,6 +4464,68 @@ export interface operations {
             };
         };
     };
+    acceptMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Joined. The signed-in person, with the venue now in `venues`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No open invite with that id for this person (`invite_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    declineMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Declined. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No open invite with that id for this person (`invite_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createGuestSession: {
         parameters: {
             query?: never;
@@ -4374,6 +4542,11 @@ export interface operations {
                      * @example 12
                      */
                     tableCode?: string;
+                    /**
+                     * @description The table's secret key, from the QR code's `k`. Needed with tableCode.
+                     * @example 3q2-7wEXAMPLEkeyAAAAAA
+                     */
+                    tableKey?: string;
                     language?: components["schemas"]["Language"];
                 };
             };
@@ -4395,7 +4568,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description The table key is missing or wrong (code `table_key_invalid`): the QR code is old, or the address was typed. Scan the code on the table again. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getVenue: {
@@ -4484,6 +4667,7 @@ export interface operations {
                     "application/json": components["schemas"]["Wifi"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -4545,6 +4729,16 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            /** @description Too many orders from this visit or this network address, or too many promo codes that didn't work (code `promo_tries`). Wait and try again. */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getOrder: {
@@ -5270,7 +5464,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent to their email (or, once Clerk can text Ghana numbers, their phone). */
+            /** @description Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent to their email (or, once Clerk can text Ghana numbers, their phone). Someone who already has a Cravins account must accept the invite in the app first. Until they join, the reply and the staff list show only the first name the owner typed and the masked phone. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5279,7 +5473,7 @@ export interface operations {
                     "application/json": components["schemas"]["StaffMember"];
                 };
             };
-            /** @description `already_staff` (on the team already), `email_taken` (another person signs in with that email) or `email_not_yours` (that number has an account at a venue you don't own, so you can't set its sign-in email; they add it themselves). */
+            /** @description `already_staff` (on the team already), `email_taken` (another person signs in with that email), `email_not_yours` (that number has an account at a venue you don't own, so you can't set its sign-in email; they add it themselves) or `phone_unverified` (that number was typed at signup by an account that never confirmed it, so invites can't use it). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5844,6 +6038,31 @@ export interface operations {
                     "application/pdf": string;
                 };
             };
+        };
+    };
+    ownerRotateTableKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                tableId: components["parameters"]["TableId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table with its new qrUrl. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Table"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     ownerUpdateTable: {
@@ -7764,6 +7983,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     ownerSignOutStaff: {

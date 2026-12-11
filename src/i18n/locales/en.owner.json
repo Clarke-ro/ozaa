@@ -406,6 +406,13 @@
     "share": "Share link",
     "download": "Download QR",
     "printOnWeb": "To print or download cards, open Cravins on a computer.",
+    "reprint": "Cards printed before December 2026 no longer open your menu. Print them again and swap them on the tables.",
+    "newQr": {
+      "title": "Make a new QR code for {{name}}?",
+      "body": "The card on the table stops working straight away, and guests sitting there are asked to scan again. Print the new card and put it on the table.",
+      "confirm": "Make new code",
+      "done": "New QR code ready. Print the card for {{name}} again."
+    },
     "popupBlocked": "The browser blocked the print window. Allow pop-ups for Cravins and try again.",
     "copied": "Link copied",
     "shareFailed": "Could not share. Copy the link from the list instead.",
@@ -515,6 +522,8 @@
       "seatsHint": "How many people it seats, 1 to 20. Leave blank if you're not sure.",
       "save": "Save table",
       "saved": "Table saved",
+      "newQr": "Make a new QR code",
+      "newQrHint": "If a photo of this table’s QR code got out, or its card went missing, make a new code. The old one stops working, and anyone who joined with it is asked to scan again.",
       "err": {
         "label": "Give the table a name, up to 30 letters.",
         "area": "Keep the area to 30 letters.",
@@ -1794,7 +1803,7 @@
     "removed": "Removed from the team",
     "remove": "Remove {{name}}",
     "removeTitle": "Remove {{name}}?",
-    "removeBody": "They will be signed out and cannot sign in to this venue again unless you invite them.",
+    "removeBody": "They lose access to this venue straight away. You can invite them again later.",
     "removeConfirm": "Remove",
     "can": {
       "owner": "Every screen, including payouts and staff.",
@@ -1845,7 +1854,23 @@
     "pin": "Sign-in PIN",
     "pinSet": "{{name}} signs in on the staff app with a 4-digit PIN",
     "pinNone": "{{name}} hasn't set a PIN yet. They sign in with a texted code.",
-    "resetPin": "Reset PIN"
+    "resetPin": "Reset PIN",
+    "err": {
+      "worksElsewhere": "They also work at another restaurant, so they manage their own sign-in. Remove them instead.",
+      "notJoined": "They haven't joined yet. You can remove the invite.",
+      "phoneUnverified": "That number is on a Cravins account that hasn't confirmed it. Check the number, or ask Cravins support.",
+      "alreadyStaff": "They are already on your team."
+    }
+  },
+  "ownerInvites": {
+    "title": "Invites",
+    "line": "{{venue}} invited you to join as {{role}}.",
+    "join": "Join",
+    "decline": "Decline",
+    "joined": "You joined {{venue}}",
+    "declined": "Invite declined",
+    "loginTitle": "You have an invite",
+    "loginBody": "Join the team to start. If you decline, you can set up your own restaurant instead."
   },
   "ownerDevices": {
     "pair": "Pair a phone",
@@ -2784,7 +2809,8 @@
     "name": "Name",
     "phoneHint": "We text a code to confirm a new number",
     "moreLanguages": "More languages are coming.",
-    "deleteBody": "Deletes your venues, menus and staff. Paid orders stay on record for tax for 6 years."
+    "deleteBody": "Deletes your venues, menus and staff. Paid orders stay on record for tax for 6 years.",
+    "emailHint": "Your email is the one you sign in with. To change it, sign in with the new email."
   },
   "ownerShort": {
     "stampsGiven": "Stamps given",
@@ -2946,7 +2972,22 @@
     "filterShow_other": "Show {{count}} dishes",
     "inStockOnly": "In stock only",
     "inStockHint": "Hide dishes that are sold out right now.",
-    "dietaryTitle": "Dietary"
+    "dietaryTitle": "Dietary",
+    "delivery": "Delivery",
+    "selectOne": "Select one",
+    "whereRequired": "Pick Takeaway, At a table, or Delivery first.",
+    "tableRequired": "Pick a table first.",
+    "deliveryRequired": "Add customer name, Ghana phone, and delivery address.",
+    "deliveryDetails": "Delivery details",
+    "addDeliveryDetails": "Add delivery details",
+    "deliveryName": "Customer name",
+    "deliveryNamePlaceholder": "Customer name",
+    "deliveryPhone": "Customer phone",
+    "deliveryAddress": "Delivery address",
+    "deliveryAddressPlaceholder": "Address or landmark",
+    "deliveryDone": "Done",
+    "deliveryFee": "Delivery fee",
+    "scrollMore": "Showing {{shown}} of {{total}} items · scroll for more"
   },
   "ownerStock": {
     "search": "Search ingredients",

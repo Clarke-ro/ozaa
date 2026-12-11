@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, ownerAuth, setAccessToken } from '@/lib/api';
 import { ApiError } from '@/lib/api/errors';
-import type { StaffUser } from '@/lib/api/types';
+import type { PendingInvite, StaffUser } from '@/lib/api/types';
 import { DEMO } from '@/lib/demo';
 import { parseGhanaPhone } from '@/lib/phone';
 import { useOwnerSession } from '@/features/session';
@@ -18,6 +18,7 @@ import { Text } from '@/ui/Text';
 import { cravinsDarkTheme, cravinsTheme, ThemeProvider, useTheme } from '@/ui/theme';
 import { CravinsMark } from './kit';
 import { AuthSplitLayout } from './AuthSplitLayout';
+import { LoginInvites } from './LoginInvites';
 import { OnboardingForm } from './OnboardingForm';
 import { SampleLogins, SAMPLES } from './SampleLogins';
 import { loginError, type LoginStep } from './loginError';
@@ -61,6 +62,8 @@ function LoginForm() {
   const [error, setError] = useState<{ message: string; ref: string } | null>(null);
   // Holds the verified Clerk token when a brand-new user signs in and needs to create their venue.
   const [onboardingToken, setOnboardingToken] = useState<string | null>(null);
+  // Someone on no team yet but with invites to answer: their token and the open invites.
+  const [invites, setInvites] = useState<{ token: string; list: PendingInvite[] } | null>(null);
 
   const dismissKeyboard = () => {
     Keyboard.dismiss();
@@ -116,6 +119,11 @@ function LoginForm() {
       step = 'me';
       const me = await api.getMe();
       const venue = me.venues[0];
+      if (!venue && me.pendingInvites?.length) {
+        setInvites({ token: accessToken, list: me.pendingInvites });
+        setLoading(false);
+        return;
+      }
       if (!venue) throw new ApiError(403, 'not_staff', 'No venue');
       saveOwner({ accessToken, venueId: venue.venueId, role: venue.role, firstName: me.firstName });
       setLoading(false);
@@ -147,6 +155,33 @@ function LoginForm() {
 
   if (onboardingToken) {
     return <OnboardingForm onCreated={handleOnboardingCreated} />;
+  }
+
+  if (invites) {
+    return (
+      <LoginInvites
+        invites={invites.list}
+        onJoined={(me, invite) => {
+          const venue = me.venues.find((v) => v.venueId === invite.venueId) ?? me.venues[0];
+          if (!venue) return;
+          saveOwner({
+            accessToken: invites.token,
+            venueId: venue.venueId,
+            role: venue.role,
+            firstName: me.firstName,
+          });
+          setInvites(null);
+          router.replace(venue.role === 'kitchen' ? '/owner/kitchen' : '/owner');
+        }}
+        onDeclined={(invite) => {
+          const rest = invites.list.filter((item) => item.id !== invite.id);
+          if (rest.length > 0) return setInvites({ ...invites, list: rest });
+          // Nothing left to join: they can set up their own restaurant, like any new owner.
+          setInvites(null);
+          setOnboardingToken(invites.token);
+        }}
+      />
+    );
   }
 
   return (

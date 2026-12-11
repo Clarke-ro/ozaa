@@ -189,6 +189,13 @@ export function httpOwnerVenueCalls({ client, headers, ok }: HttpContext) {
           headers: headers('access'),
         }),
       ),
+    ownerRotateTableKey: (venueId, tableId) =>
+      ok(
+        client.POST('/owner/venues/{venueId}/tables/{tableId}/new-key', {
+          params: { path: { venueId, tableId } },
+          headers: headers('access'),
+        }),
+      ),
     async ownerGetTableQr(venueId, tableId, format) {
       const result = await client.GET('/owner/venues/{venueId}/tables/{tableId}/qr', {
         params: { path: { venueId, tableId }, query: format ? { format } : {} },

@@ -5,9 +5,9 @@ import { audit, type Finding } from './a11yAudit';
 // contrast. Run: npx expo export -p web && npx playwright test e2e/a11y.spec.ts
 const GUEST = [
   '/',
-  '/mamas-kitchen/t/12',
-  '/bean-there/t/4',
-  '/auntie-akos/t/7',
+  '/mamas-kitchen/t/12?k=demo',
+  '/bean-there/t/4?k=demo',
+  '/auntie-akos/t/7?k=demo',
   '/mamas-kitchen/menu',
   '/mamas-kitchen/menu/itm_mamas0',
   '/mamas-kitchen/order',

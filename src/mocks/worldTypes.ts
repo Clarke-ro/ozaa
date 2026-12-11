@@ -52,7 +52,8 @@ export type World = {
   written: (WrittenReview & { venueId: string })[];
   transactions: (VenueTransaction & { venueId: string })[];
   loyalty: Record<string, VenueLoyalty>;
-  staff: (StaffMember & { venueId: string; phone: string })[];
+  /** needsAccept: invited someone who already has an account, who must say yes (acceptMyInvite). */
+  staff: (StaffMember & { venueId: string; phone: string; needsAccept?: boolean })[];
   tables: Record<string, Table[]>;
   feedback: (FeedbackItem & { venueId: string })[];
   customLinks: (CustomLink & { venueId: string })[];

@@ -32,13 +32,20 @@ export function LoadingState() {
   );
 }
 
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+/** A page that could not load. `messageKey` says why, when we know (default: errors.generic). */
+export function ErrorState({
+  onRetry,
+  messageKey = 'errors.generic',
+}: {
+  onRetry: () => void;
+  messageKey?: string;
+}) {
   const { t } = useTranslation();
   return (
     <SafeScreen>
       <View style={styles.box}>
         <Text variant="body" style={styles.copy}>
-          {t('errors.generic')}
+          {t(messageKey)}
         </Text>
         <Button label={t('errors.tryAgain')} onPress={onRetry} tone="secondary" />
       </View>

@@ -99,7 +99,10 @@ export async function ownerSetup(
       return file === 'phone photo' ? PHONE_PHOTO : (file ?? null);
     },
     put: async (path, bytes) => void stored.set(path, bytes),
-    remove: async (path) => void stored.delete(path),
+    remove: async (path) => {
+      stored.delete(path);
+      return true;
+    },
   };
   const upload = (uploadUrl: string, bytes?: Uint8Array) =>
     stored.set(new URL(uploadUrl).pathname.replace('/upload/', ''), bytes ?? 'phone photo');

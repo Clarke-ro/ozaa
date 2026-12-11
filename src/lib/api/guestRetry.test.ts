@@ -13,13 +13,17 @@ function setup(renew: () => Promise<boolean>) {
   const getOrder = jest.fn(async () => {
     throw unauthorized();
   });
-  const base = { createOrder, getOrder } as unknown as ApiClient;
+  const getWifi = jest.fn(async () => {
+    if (token !== 'gst_new') throw unauthorized();
+    return { network: 'Mamas' };
+  });
+  const base = { createOrder, getOrder, getWifi } as unknown as ApiClient;
   const api = withGuestRetry(base, () => async () => {
     const ok = await renew();
     if (ok) token = 'gst_new';
     return ok;
   });
-  return { api, createOrder, getOrder };
+  return { api, createOrder, getOrder, getWifi };
 }
 
 test('an expired guest session is renewed and the order is sent once more', async () => {
@@ -44,4 +48,11 @@ test("reading an old order is not retried: a new session can't read the old visi
   await expect(api.getOrder('ord_1')).rejects.toMatchObject({ status: 401 });
   expect(getOrder).toHaveBeenCalledTimes(1);
   expect(renew).not.toHaveBeenCalled();
+});
+
+// The Wi-Fi password needs a table visit; the table's own key starts a new one.
+test('the Wi-Fi password is read again after a new table visit starts', async () => {
+  const { api, getWifi } = setup(async () => true);
+  await expect(api.getWifi('mamas-kitchen')).resolves.toEqual({ network: 'Mamas' });
+  expect(getWifi).toHaveBeenCalledTimes(2);
 });

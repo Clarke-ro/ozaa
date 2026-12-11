@@ -1,14 +1,16 @@
 import { Hono, type Context } from 'hono';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { slidingWindow } from '../http/rateLimit.ts';
+import { clientIp, type GuestLimits } from '../http/rateLimit.ts';
 import type { Db } from '../db/client.ts';
-import { promos, visits } from '../db/schema.ts';
-import { GUEST_TTL_MS, readGuestToken, signGuestToken, type GuestClaims } from '../guest/token.ts';
+import { promos } from '../db/schema.ts';
+import { bearerOf, checkGuest } from '../guest/checkGuest.ts';
+import type { GuestClaims } from '../guest/token.ts';
 import { jsonWithEtag } from '../http/etag.ts';
 import { body, Problem } from '../http/problem.ts';
 import { memberForOrder } from '../loyalty/paidOrder.ts';
 import { makeQuote } from '../orders/billQuote.ts';
+import { guestOrderLimits } from '../orders/guestOrderLimits.ts';
 import { releaseExpiredHolds } from '../orders/orderInventory.ts';
 import { orderById, saveOrder } from '../orders/orderStore.ts';
 import { priceOrder } from '../orders/priceOrder.ts';
@@ -21,7 +23,6 @@ import {
   offersOf,
   paymentSettingsOf,
   publicVenue,
-  tableOf,
   venueRowById,
   venueRowBySlug,
   wifiOf,
@@ -36,14 +37,10 @@ export type GuestDeps = {
   /** Opens loyalty tokens (the server's encryption key). Loyalty is off without it. */
   loyaltyKey?: Buffer;
   nudge?: Nudge;
+  /** Tests lower the guest caps (src/http/rateLimit.ts). Production uses the defaults. */
+  limits?: GuestLimits;
 };
 
-const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-const sessionBody = z.object({
-  venueSlug: slug,
-  tableCode: z.string().min(1).max(12).optional(),
-  language: z.string().optional(),
-});
 const phone = z.string().regex(/^\+233\d{9}$/);
 const orderBody = z.object({
   clientOrderId: z.string().uuid(),
@@ -90,10 +87,13 @@ const quoteBody = z.object({
     .optional(),
 });
 
-/** The guest token from `Authorization: Bearer …`, or 401: guests start one by scanning. */
-export function guestOf(c: Context, deps: GuestDeps): GuestClaims {
-  const header = c.req.header('Authorization');
-  const claims = readGuestToken(deps.guestSecret, header?.replace(/^Bearer /, ''), deps.now());
+/**
+ * The guest token from `Authorization: Bearer …`, or 401: guests start one by scanning. A table
+ * visit also ends when the owner gives the table a new QR code (src/guest/checkGuest.ts).
+ */
+export async function guestOf(c: Context, deps: GuestDeps): Promise<GuestClaims> {
+  const token = bearerOf(c.req.header('Authorization'));
+  const claims = await checkGuest(deps.db, deps.guestSecret, token, deps.now());
   if (!claims)
     throw new Problem(401, 'unauthorized', 'Start again from the venue’s QR code or link.');
   return claims;
@@ -114,54 +114,11 @@ export function canSeeOrder(
   );
 }
 
-/** Guest calls (api/openapi.yaml: guest-session, venues, menu, orders). No personal data in logs. */
-// One table visit placing more than this many orders in 10 minutes is a script, not a guest:
-// it would flood the kitchen. Retries of the same order count too, which is fine at this level.
-const ORDERS_PER_VISIT = 20;
-const ORDER_WINDOW_MS = 10 * 60_000;
-
+/** Guest calls (api/openapi.yaml: venues, menu, orders). No personal data in logs. */
 export function guestRoutes(deps: GuestDeps) {
   const app = new Hono();
   const { db } = deps;
-  const ordersPerVisit = slidingWindow({
-    limit: ORDERS_PER_VISIT,
-    windowMs: ORDER_WINDOW_MS,
-    now: deps.now,
-  });
-
-  app.post('/guest-sessions', async (c) => {
-    const input = await body(c, sessionBody);
-    const row = await venueRowBySlug(db, input.venueSlug);
-    let table = null;
-    if (input.tableCode) {
-      table = await tableOf(db, row.id, input.tableCode);
-      if (!table)
-        throw new Problem(404, 'venue_not_found', 'That table code is not at this venue.');
-    }
-    // One row per scan or opened link, for "visitors today". No personal data: venue, table, time.
-    await db.insert(visits).values({
-      id: `vis_${crypto.randomUUID().replaceAll('-', '')}`,
-      venueId: row.id,
-      tableCode: table?.code ?? null,
-      source: table ? 'table' : 'link',
-      startedAt: new Date(deps.now()),
-    });
-    const exp = deps.now() + GUEST_TTL_MS;
-    const guestToken = signGuestToken(deps.guestSecret, {
-      venueId: row.id,
-      tableCode: table?.code ?? null,
-      exp,
-    });
-    return c.json(
-      {
-        guestToken,
-        expiresAt: new Date(exp).toISOString(),
-        venue: await publicVenue(db, row, deps.now()),
-        ...(table ? { table } : {}),
-      },
-      201,
-    );
-  });
+  const limits = guestOrderLimits(deps);
 
   app.get('/venues/:slug', async (c) => {
     const row = await venueRowBySlug(db, c.req.param('slug'));
@@ -176,8 +133,10 @@ export function guestRoutes(deps: GuestDeps) {
 
   app.get('/venues/:slug/wifi', async (c) => {
     const row = await venueRowBySlug(db, c.req.param('slug'));
-    // The password isn't public on the web: only guests in a session at this venue get it.
-    if (guestOf(c, deps).venueId !== row.id)
+    // The password isn't public on the web: only guests at a table of this venue get it. A visit
+    // from the venue link needs no QR code, so it could come from anywhere.
+    const guest = await guestOf(c, deps);
+    if (guest.venueId !== row.id || guest.tableCode === null)
       throw new Problem(404, 'not_found', 'No Wi-Fi details here.');
     const wifi = wifiOf(row);
     if (!wifi) throw new Problem(404, 'not_found', 'This venue has no Wi-Fi to share.');
@@ -190,15 +149,12 @@ export function guestRoutes(deps: GuestDeps) {
   });
 
   app.post('/orders', async (c) => {
-    const guest = guestOf(c, deps);
-    if (!ordersPerVisit.hit(guest.sid))
-      throw new Problem(
-        429,
-        'rate_limited',
-        'Too many orders at once. Ask a waiter if something is wrong.',
-      );
+    const guest = await guestOf(c, deps);
+    const ip = clientIp(c.req.header('x-forwarded-for'));
+    limits.countOrder(guest, ip);
     await releaseExpiredHolds(db, deps.now(), guest.venueId);
     const input = await body(c, orderBody);
+    if (input.promoCode) limits.checkPromoTries(ip, guest.venueId);
     const row = await venueRowById(db, guest.venueId);
     const [venue, menu, rules] = await Promise.all([
       publicVenue(db, row, deps.now()),
@@ -207,23 +163,31 @@ export function guestRoutes(deps: GuestDeps) {
     ]);
     if (venue.published === false)
       throw new Problem(409, 'venue_not_published', "This menu isn't open yet.");
-    const priced = priceOrder({
-      items: menu.items,
-      venue,
-      promos: rules
-        .filter((rule) => !rule.deletedAt)
-        .map((rule) => ({
-          ...(rule.rule as PromoRule),
-          id: rule.id,
-          usageCount: rule.usageCount,
-          enabled: rule.enabled,
-          code: rule.code,
-        })),
-      tax: (row.tax as TaxSetup | null) ?? null,
-      body: input,
-      tableCode: guest.tableCode,
-      now: deps.now(),
-    });
+    const rulesNow = rules
+      .filter((rule) => !rule.deletedAt)
+      .map((rule) => ({
+        ...(rule.rule as PromoRule),
+        id: rule.id,
+        usageCount: rule.usageCount,
+        enabled: rule.enabled,
+        code: rule.code,
+      }));
+    let priced: ReturnType<typeof priceOrder>;
+    try {
+      priced = priceOrder({
+        items: menu.items,
+        venue,
+        promos: rulesNow,
+        tax: (row.tax as TaxSetup | null) ?? null,
+        body: input,
+        tableCode: guest.tableCode,
+        now: deps.now(),
+      });
+    } catch (error) {
+      if (error instanceof Problem && error.code === 'promo_not_valid')
+        limits.notePromoFail(ip, guest.venueId);
+      throw error;
+    }
     const loyaltyMemberId = await memberForOrder(
       db,
       deps.loyaltyKey,
@@ -248,7 +212,7 @@ export function guestRoutes(deps: GuestDeps) {
 
   /** An order this guest may see: their own, or their table's while it is still open. */
   async function visibleOrder(c: Context) {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     await releaseExpiredHolds(db, deps.now(), guest.venueId);
     const found = await orderById(db, c.req.param('orderId') ?? '');
     if (!found || !canSeeOrder(guest, found.row))

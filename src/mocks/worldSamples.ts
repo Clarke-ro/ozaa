@@ -2,6 +2,7 @@ import type { PaymentSettings, Table, VenuePublic } from '@/lib/api/types';
 import { defaultPaymentSettings } from './worldLookups';
 import { tableLink } from '@/lib/tableLink';
 import { env } from '@/lib/env';
+import { DEMO_TABLE_KEY } from './demo';
 
 /** Small sample data the world starts with: staff details, tables, a test Paystack. */
 
@@ -89,7 +90,7 @@ export function tablesFor(slug: string, code: string): Table[] {
     id: `tbl_${slug}_${item}`,
     code: item,
     label: `Table ${item}`,
-    qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, item),
+    qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, item, DEMO_TABLE_KEY),
     ...(slug === 'mamas-kitchen' ? MAMAS_LAYOUT[item] : {}),
   }));
 }

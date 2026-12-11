@@ -21,7 +21,7 @@ export function venuePaystack(deps: { db: Db; key: Buffer; client: (secret: stri
     const [row] = await db.select().from(paymentSettings).where(eq(paymentSettings.venueId, venueId));
     // Sandbox only until Clarke says otherwise (AGENTS.md rule 5): live keys don't charge yet.
     if (!row?.paystackSecretEncrypted || row.paystackMode !== 'test') return null;
-    const secret = openSecret(key, row.paystackSecretEncrypted);
+    const secret = openSecret(key, row.paystackSecretEncrypted, 'paystack-secret');
     return { paystack: deps.client(secret), secret, testMode: row.paystackMode === 'test' };
   }
 
@@ -38,7 +38,7 @@ export function venuePaystack(deps: { db: Db; key: Buffer; client: (secret: stri
       const values = {
         paystackMode: keys.mode,
         paystackPublicKey: keys.publicKey,
-        paystackSecretEncrypted: sealSecret(key, keys.secretKey),
+        paystackSecretEncrypted: sealSecret(key, keys.secretKey, 'paystack-secret'),
         paystackSecretHint: secretHint(keys.secretKey),
         paystackConnectedAt: new Date(now),
         updatedAt: new Date(now),

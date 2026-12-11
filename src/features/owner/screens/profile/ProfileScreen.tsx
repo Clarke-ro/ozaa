@@ -32,25 +32,16 @@ export function ProfileScreen() {
   const endSession = useSignOut();
   const { me, save } = useProfile();
   const [name, setName] = useState<string | null>(null);
-  const [email, setEmail] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'phone' | 'language' | 'delete' | null>(null);
   const u = me.data;
   const fullName = u ? [u.firstName, u.lastName].filter(Boolean).join(' ') : '';
-  const changed = name !== null || email !== null;
+  const changed = name !== null;
 
   const submit = () => {
     if (!changed) return;
     const parts = name !== null ? splitName(name) : null;
     if (parts && !parts.firstName) return;
-    save.mutate(
-      { ...(parts ?? {}), ...(email !== null ? { email: email.trim() || null } : {}) },
-      {
-        onSuccess: () => {
-          setName(null);
-          setEmail(null);
-        },
-      },
-    );
+    save.mutate({ ...(parts ?? {}) }, { onSuccess: () => setName(null) });
   };
 
   return (
@@ -101,14 +92,14 @@ export function ProfileScreen() {
                   </Text>
                 </View>
               </View>
+              {/* Read-only: the email is the one they sign in with, checked by Clerk. Letting
+                  anyone type one would let them hold someone else's address (api/openapi.yaml). */}
               <Field
                 icon={Mail}
                 label={t('ownerSettings.email')}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                placeholder="you@example.com"
-                value={email ?? u.email ?? ''}
-                onChangeText={setEmail}
+                value={u.email ?? ''}
+                editable={false}
+                hint={t('ownerProfile.emailHint')}
               />
             </TitledSection>
             <TitledSection title={t('ownerSettings.language')} cardStyle={styles.bare}>

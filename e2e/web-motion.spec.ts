@@ -56,7 +56,7 @@ test("a long store notice scrolls across the guest's home page", SERVER, async (
   await page.getByRole('button', { name: 'Save notice' }).click();
   // Only once it has saved, or the guest page could load the venue before the notice exists.
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-  await go(page, '/mamas-kitchen/t/12');
+  await go(page, '/mamas-kitchen/t/12?k=demo');
   // The owner's notice page shows a preview with the same text: wait until it has gone.
   await expect(page.getByPlaceholder('Kitchen closes at 9 tonight')).toHaveCount(0);
   // The one-line text sits in a measuring box inside the moving row; read the row's offset fresh

@@ -1,5 +1,6 @@
 import { decideMockCard } from './cardBox';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 const keys = {
   mode: 'test' as const,
@@ -15,7 +16,13 @@ async function twoDishesTwoQuotes() {
   const [first, second] = (await api.getMenu('mamas-kitchen')).items;
   if (!first || !second) throw new Error('fixture menu needs two dishes');
   setGuest(
-    (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken,
+    (
+      await api.createGuestSession({
+        venueSlug: 'mamas-kitchen',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
   );
   const order = await api.createOrder(
     {

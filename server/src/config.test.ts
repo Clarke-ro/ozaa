@@ -24,3 +24,12 @@ test('outside channels stay off unless CONNECTORS_ENABLED is exactly "true"', ()
   assert.equal(readConfig({ ...base, CONNECTORS_ENABLED: 'false' }).CONNECTORS_ENABLED, false);
   assert.equal(readConfig({ ...base, CONNECTORS_ENABLED: 'yes' }).CONNECTORS_ENABLED, false);
 });
+
+test('texts across all venues stop at 1,000 a day unless SMS_GLOBAL_DAILY_LIMIT says otherwise', () => {
+  assert.equal(readConfig(base).SMS_GLOBAL_DAILY_LIMIT, 1_000);
+  assert.equal(
+    readConfig({ ...base, SMS_GLOBAL_DAILY_LIMIT: '5000' }).SMS_GLOBAL_DAILY_LIMIT,
+    5_000,
+  );
+  assert.throws(() => readConfig({ ...base, SMS_GLOBAL_DAILY_LIMIT: '0' }));
+});

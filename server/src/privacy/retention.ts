@@ -1,4 +1,4 @@
-import { and, inArray, isNotNull, lt, or } from 'drizzle-orm';
+import { and, isNotNull, lt, or } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import {
   connectorEvents,
@@ -15,7 +15,8 @@ const DAY_MS = 24 * 60 * 60_000;
  * Industry-standard retention windows (Ghana Data Protection Act 843, section 24):
  * - Guest contact details (name, phone, address, booking note) are anonymised 90 days after the
  *   order or visit while keeping anonymised financial figures intact for accounting and GRA tax
- *   records.
+ *   records. This holds for every order, whatever its status: a real order is open for hours,
+ *   so one still "preparing" after 90 days is stuck, and its contact details have no use left.
  * - Operational dedupe tables (`idempotency_keys`, `connector_events`, finished `connector_jobs`)
  *   are pruned once retries can no longer arrive, preventing unbounded table bloat.
  */
@@ -49,7 +50,6 @@ export async function pruneRetention(db: Db, now: number): Promise<RetentionSumm
         .set({ contact: null, deliveryAddress: null })
         .where(
           and(
-            inArray(orders.status, ['served', 'cancelled']),
             lt(orders.createdAt, piiCutoff),
             or(isNotNull(orders.contact), isNotNull(orders.deliveryAddress)),
           ),

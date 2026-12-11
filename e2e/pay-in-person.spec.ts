@@ -26,7 +26,7 @@ test(
   SERVER,
   async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto('/auntie-akos/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Call waiter').first()).toBeVisible({ timeout: 15_000 });
     await noPayWords(page);
     await page.screenshot({ path: 'test-results/pay-in-person-guest-home.png' });

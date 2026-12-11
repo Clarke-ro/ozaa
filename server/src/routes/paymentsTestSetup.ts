@@ -7,7 +7,7 @@ import { paymentService } from '../payments.ts';
 import type { Paystack } from '../paystack.ts';
 import type { PaystackTransaction } from '../status.ts';
 import { venuePaystack } from '../venues/venuePaystack.ts';
-import { connectTestPaystack, TEST_KEY } from './testHelpers.ts';
+import { connectTestPaystack, TEST_KEY, scanOf } from './testHelpers.ts';
 
 // The payment tests' world: the sample venues, a fake Paystack, and a table bill ready to pay.
 
@@ -104,9 +104,8 @@ export async function setup(options: { connect?: boolean } = {}) {
 
   /** Scan table 12, order two of the first dish, and get a quote for the whole bill. */
   const tableBill = async (table = '12') => {
-    const token = (
-      await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: table })
-    ).json.guestToken as string;
+    const token = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', table)))
+      .json.guestToken as string;
     const auth = { Authorization: `Bearer ${token}` };
     const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
     const order = (

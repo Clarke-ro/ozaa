@@ -10,7 +10,8 @@ import { canPrint } from './qrActions';
 import { TableCardControls } from './TableCardPreview';
 
 /**
- * Table QR codes (canvas): style and colour on the left, then Print all and Download all; on
+ * Table QR codes (canvas): style and colour on the left, then Print all and Download all, with a
+ * note that cards printed before table keys (December 2026) no longer work; on
  * the right, on a grey panel, the card for the first table in the chosen style. Phones stack them.
  */
 export function TableQrCard({
@@ -81,11 +82,19 @@ export function TableQrCard({
               labelColor={theme.white}
             />
             <Button label={t('ownerTables.pdfAll')} tone="secondary" onPress={onPdfAll} />
+            <Text variant="caption" style={{ color: theme.meta }}>
+              {t('ownerTables.reprint')}
+            </Text>
           </View>
         ) : (
-          <Text variant="caption" style={{ color: theme.muted }}>
-            {t('ownerTables.printOnWeb')}
-          </Text>
+          <View style={styles.buttons}>
+            <Text variant="caption" style={{ color: theme.muted }}>
+              {t('ownerTables.printOnWeb')}
+            </Text>
+            <Text variant="caption" style={{ color: theme.meta }}>
+              {t('ownerTables.reprint')}
+            </Text>
+          </View>
         )}
       </View>
       {side ? panel : null}

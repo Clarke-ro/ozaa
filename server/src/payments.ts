@@ -60,6 +60,32 @@ const MISMATCH = 'The amount did not match, so nothing was counted.';
 const RECHECK_QUIET_MS = 5 * 60_000;
 const RECHECK_MAX_AGE_MS = 24 * 60 * 60_000;
 const RECHECK_BATCH = 50;
+// A payment whose start we never heard back about (the connection dropped) stays pending. If
+// Paystack still has no record of it this long after it started, the charge never began.
+const NO_RECORD_AFTER_MS = 2 * 60_000;
+
+/**
+ * True only when Paystack itself answered and refused the charge (a 4xx such as a bad phone),
+ * so no transaction exists. A dropped connection, a timeout, a 5xx or a reply we couldn't read
+ * may come after Paystack took the charge: those are not failures, and the payment stays pending
+ * until verify, the webhook or the re-check hears Paystack's own word.
+ */
+function paystackRefused(error: unknown): error is PaystackError {
+  return (
+    error instanceof PaystackError &&
+    error.httpStatus >= 400 &&
+    error.httpStatus < 500 &&
+    error.httpStatus !== 408
+  );
+}
+
+/** Paystack's verify says it has no transaction with this reference. */
+function paystackHasNoRecord(error: unknown): boolean {
+  return (
+    error instanceof PaystackError &&
+    (error.httpStatus === 404 || (error.httpStatus === 400 && /not found/i.test(error.message)))
+  );
+}
 
 /**
  * Payments, kept in Postgres (store) so a restart or another copy of the server still knows them.
@@ -77,7 +103,11 @@ export function paymentService(deps: {
   const newReference = deps.newReference ?? (() => `pay_${randomUUID().replaceAll('-', '')}`);
 
   const apply = async (payment: Payment, tx: PaystackTransaction): Promise<Payment> => {
-    if (payment.status === 'succeeded' || payment.status === 'failed') return payment;
+    if (payment.status === 'succeeded') return payment;
+    // Failed is not the end either: Paystack's word wins over ours. If Paystack later says the
+    // right amount was taken (a retry on its page, or a charge we lost track of), it counts.
+    // Only a success moves it on; the amount is checked below, so a wrong amount stays failed.
+    if (payment.status === 'failed' && tx.status !== 'success') return payment;
     // Abandoned is not the end for a card: the guest can go back to Paystack's page and pay.
     // Only a success (checked for amount below) moves it on; anything else leaves it abandoned.
     if (payment.status === 'abandoned' && tx.status !== 'success') return payment;
@@ -109,11 +139,26 @@ export function paymentService(deps: {
     } catch (error) {
       // A slow Paystack is not a failed payment. The next poll, or the webhook, asks again.
       if (error instanceof PaystackError && error.httpStatus === 503) return payment;
+      if (payment.status === 'pending' && paystackHasNoRecord(error)) {
+        // Too soon to tell: the start may still be reaching Paystack.
+        if (now() - Date.parse(payment.createdAt) < NO_RECORD_AFTER_MS) return payment;
+        const failed: Payment = {
+          ...payment,
+          status: 'failed',
+          failureReason: 'The payment did not start. Try again.',
+        };
+        await store.save(failed);
+        return failed;
+      }
       throw error;
     }
   };
 
-  /** Asks Paystack to start the charge for a claimed payment. Never throws: a refusal is saved as failed. */
+  /**
+   * Asks Paystack to start the charge for a claimed payment. A refusal from Paystack is saved as
+   * failed. When we can't tell whether Paystack took the charge, it throws 503 and the payment
+   * stays pending, so verify, the webhook or the re-check can still settle it.
+   */
   const charge = async (base: Payment, input: StartInput, paystack: Paystack): Promise<Payment> => {
     const email = input.email ?? PLACEHOLDER_EMAIL;
     let payment: Payment;
@@ -149,8 +194,16 @@ export function paymentService(deps: {
           };
         } else if (res.status === 'success') {
           // Paystack approved immediately (common in sandbox test mode): verify the exact amount
-          // before marking succeeded so the order settles in the same round-trip.
-          const verified = await apply(base, await paystack.verify(base.reference));
+          // before marking succeeded so the order settles in the same round-trip. If that check
+          // itself fails, the money may have moved: keep it pending for the next check.
+          let tx: PaystackTransaction;
+          try {
+            tx = await paystack.verify(base.reference);
+          } catch {
+            await store.asked(base.reference, now());
+            return base;
+          }
+          const verified = await apply(base, tx);
           await store.asked(verified.reference, now());
           return verified;
         } else {
@@ -168,16 +221,17 @@ export function paymentService(deps: {
         payment = { ...base, status: 'open_url', authorizationUrl: res.authorization_url };
       }
     } catch (error) {
-      // The charge may already have reached Paystack. Leave it pending so a webhook can still
-      // mark it paid, and tell the guest to wait instead of recording a failure.
-      if (error instanceof PaystackError && error.httpStatus === 503) {
+      if (paystackRefused(error)) {
+        payment = { ...base, status: 'failed', failureReason: error.message };
+      } else {
+        // The charge may already have reached Paystack. Leave it pending so a webhook or a check
+        // can still mark it paid, and tell the guest to wait instead of recording a failure.
         throw new Problem(
           503,
           'paystack_unavailable',
           'Paystack took too long. Wait a moment, then check the payment.',
         );
       }
-      payment = { ...base, status: 'failed', failureReason: (error as PaystackError).message };
     }
     await store.save(payment);
     await store.asked(payment.reference, now());
@@ -221,6 +275,15 @@ export function paymentService(deps: {
         input.charge.venueSlug,
         input.charge.quoteId,
       );
+      if ('refused' in claim) {
+        throw new Problem(
+          409,
+          'quote_expired',
+          claim.refused === 'quote_stale'
+            ? 'Someone paid part of this bill just now. Refresh the bill and try again.'
+            : 'This bill already has a payment going. Refresh the bill to pay again.',
+        );
+      }
       // A repeat: the latest word on the first payment, in case it has moved on since it started.
       if (!claim.created)
         return (await store.get(claim.payment.reference))?.payment ?? claim.payment;
