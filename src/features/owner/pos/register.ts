@@ -42,3 +42,19 @@ export function sectionCounts(items: readonly MenuItem[]): Record<string, number
 export function lineCount(lines: readonly DraftLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
+
+/** Tight gutter between compact Register dish cards. */
+export const POS_GRID_GAP = 10;
+
+const MIN_TILE_SLOT = 168;
+
+/**
+ * Column count for the wide Register dish grid: up to 5 compact columns on desktop, adapting
+ * cleanly from the measured grid width when the checkout rail opens or on smaller tablets.
+ */
+export function posGridColumns(gridWidth: number, desktop: boolean, hasTicket: boolean): number {
+  if (gridWidth <= 0) {
+    return hasTicket ? (desktop ? 4 : 3) : desktop ? 5 : 4;
+  }
+  return Math.min(5, Math.max(2, Math.floor((gridWidth + POS_GRID_GAP) / MIN_TILE_SLOT)));
+}

@@ -1,5 +1,12 @@
 import type { MenuItem } from '@/lib/api/types';
-import { addDish, lineCount, sectionCounts, setLineNote, setQuantity } from './register';
+import {
+  addDish,
+  lineCount,
+  posGridColumns,
+  sectionCounts,
+  setLineNote,
+  setQuantity,
+} from './register';
 
 const dish = (id: string, groups: MenuItem['modifierGroups'] = []) =>
   ({ id, name: { en: id }, pricePesewas: 6500, modifierGroups: groups }) as unknown as MenuItem;
@@ -42,4 +49,21 @@ test('section chips count the dishes staff can see in each section, and All coun
   ] as MenuItem[];
   expect(sectionCounts(items)).toEqual({ all: 3, mains: 2, drinks: 1 });
   expect(sectionCounts([])).toEqual({ all: 0 });
+});
+
+test('posGridColumns fits up to 5 compact columns on desktop and adapts cleanly when checkout opens', () => {
+  // Initial fallback before layout measurement.
+  expect(posGridColumns(0, true, false)).toBe(5);
+  expect(posGridColumns(0, true, true)).toBe(4);
+  expect(posGridColumns(0, false, false)).toBe(4);
+  expect(posGridColumns(0, false, true)).toBe(3);
+  // Measured widths: desktop full width (1128 px / 888 px) -> 5 columns.
+  expect(posGridColumns(1128, true, false)).toBe(5);
+  expect(posGridColumns(888, true, false)).toBe(5);
+  // Desktop with checkout aside open (744 px at 1440 px) -> 4 columns; ultra-wide (984 px) -> 5.
+  expect(posGridColumns(744, true, true)).toBe(4);
+  expect(posGridColumns(984, true, true)).toBe(5);
+  // Tablet widths stay readable (2 to 4 columns).
+  expect(posGridColumns(700, false, false)).toBe(4);
+  expect(posGridColumns(360, false, true)).toBe(2);
 });
