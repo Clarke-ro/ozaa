@@ -176,6 +176,13 @@
       "when": 1796975921114,
       "tag": "0024_drizzle_migrations_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796975929353,
+      "tag": "0025_table_keys",
+      "breakpoints": true
     }
   ]
 }
