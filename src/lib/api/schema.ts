@@ -3894,12 +3894,16 @@ export interface components {
             priceRange?: number | null;
             yearOpened?: number | null;
             website?: string | null;
+            /** @description Sent to owners and managers only. */
             phone?: string | null;
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Sent to owners and managers only.
+             */
             email?: string | null;
-            /** @description Ghana Revenue Authority taxpayer number. Printed on receipts. */
+            /** @description Ghana Revenue Authority taxpayer number. Printed on receipts. Sent to owners and managers only. */
             tin?: string | null;
-            /** @description Office of the Registrar of Companies number. */
+            /** @description Office of the Registrar of Companies number. Sent to owners and managers only. */
             registrationNumber?: string | null;
         };
         Location: {

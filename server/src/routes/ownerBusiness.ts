@@ -144,13 +144,28 @@ export function ownerBusinessRoutes(deps: OwnerDeps) {
       .where(and(eq(venues.businessId, businessId), inArray(venues.id, owned)));
     return rows.length > 0;
   };
-  const businessView = (row: typeof businesses.$inferSelect, ownerId: string) => ({
-    ...(row.profile as object),
-    id: row.id,
-    name: row.name,
-    plan: row.plan,
-    ownerId,
-  });
+  /**
+   * The business as the app shows it. Tax and registration numbers and the business's own email
+   * and phone are for the people who run it (owners and managers), not every waiter or cook.
+   */
+  const businessView = (
+    row: typeof businesses.$inferSelect,
+    ownerId: string,
+    seesPrivate: boolean,
+  ) => {
+    const { tin, registrationNumber, email, phone, ...open } = row.profile as Record<
+      string,
+      unknown
+    >;
+    return {
+      ...open,
+      ...(seesPrivate ? { tin, registrationNumber, email, phone } : {}),
+      id: row.id,
+      name: row.name,
+      plan: row.plan,
+      ownerId,
+    };
+  };
 
   const locationOf = async (row: VenueRow) => {
     const address = row.address as Address;
@@ -211,8 +226,16 @@ export function ownerBusinessRoutes(deps: OwnerDeps) {
         ),
       )
       .limit(1);
+    // An owner or manager at any venue of this business sees its private details.
+    const runsIt = rows.some(
+      (r) =>
+        r.businessId === business.id &&
+        who.memberships.some(
+          (m) => m.venueId === r.id && (m.role === 'owner' || m.role === 'manager'),
+        ),
+    );
     return c.json({
-      business: businessView(business, owner?.userId ?? who.user.id),
+      business: businessView(business, owner?.userId ?? who.user.id, runsIt),
       locations: await Promise.all(rows.map(locationOf)),
     });
   });
@@ -235,7 +258,7 @@ export function ownerBusinessRoutes(deps: OwnerDeps) {
       .set({ ...(name ? { name } : {}), profile: { ...(business.profile as object), ...profile } })
       .where(eq(businesses.id, business.id))
       .returning();
-    return c.json(businessView(saved!, who.user.id));
+    return c.json(businessView(saved!, who.user.id, true));
   });
 
   /**
