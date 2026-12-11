@@ -275,6 +275,15 @@ export function paymentService(deps: {
         input.charge.venueSlug,
         input.charge.quoteId,
       );
+      if ('refused' in claim) {
+        throw new Problem(
+          409,
+          'quote_expired',
+          claim.refused === 'quote_stale'
+            ? 'Someone paid part of this bill just now. Refresh the bill and try again.'
+            : 'This bill already has a payment going. Refresh the bill to pay again.',
+        );
+      }
       // A repeat: the latest word on the first payment, in case it has moved on since it started.
       if (!claim.created)
         return (await store.get(claim.payment.reference))?.payment ?? claim.payment;

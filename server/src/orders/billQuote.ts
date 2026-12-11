@@ -50,6 +50,7 @@ export async function makeQuote(
     feePesewas: fee,
     totalPesewas: share.totalPesewas + fee,
     remainingAfterPesewas: share.remainingAfterPesewas,
+    orderPaidPesewas: order.paidPesewas,
     expiresAt,
   });
   return {

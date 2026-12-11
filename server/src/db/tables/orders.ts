@@ -162,6 +162,10 @@ export const billQuotes = pgTable(
     feePesewas: money('fee_pesewas').notNull().default(0),
     totalPesewas: money('total_pesewas').notNull(),
     remainingAfterPesewas: money('remaining_after_pesewas').notNull(),
+    // What the order had been paid when this quote was made. If another share is paid before
+    // this quote is charged, the quote is out of date and the guest must refresh the bill.
+    // Null on quotes made before this column existed.
+    orderPaidPesewas: money('order_paid_pesewas'),
     expiresAt: at('expires_at').notNull(),
     createdAt: at('created_at').notNull().defaultNow(),
   },
