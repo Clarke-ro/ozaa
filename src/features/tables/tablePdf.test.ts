@@ -68,3 +68,13 @@ test('names are escaped so a venue or table name cannot break the printed page',
   expect(html).toContain("Mama's &lt;Kitchen&gt;");
   expect(html).toContain('Scan &amp; order');
 });
+
+test('non-http logo URLs are omitted from printed table cards', () => {
+  const html = generateTableCardHtml(
+    tables,
+    { ...settings, template: 'folded_tent', logoUrl: 'javascript:alert(1)' },
+    'Mama',
+  );
+  expect(html).not.toContain('javascript:');
+  expect(html).not.toContain('<img');
+});

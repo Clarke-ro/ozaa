@@ -59,9 +59,11 @@ export function generateTableCardHtml(
   // The colour goes into CSS, so only a plain hex code is let through.
   const accent = HEX.test(rawSettings.accentColor) ? rawSettings.accentColor : FALLBACK;
   const template = rawSettings.template;
-  const logo = rawSettings.logoUrl
-    ? `<img class="logo" src="${escapeHtml(rawSettings.logoUrl)}" alt="">`
-    : '';
+  const safeLogoUrl =
+    rawSettings.logoUrl && /^(https?:\/\/|\/)/i.test(rawSettings.logoUrl.trim())
+      ? rawSettings.logoUrl.trim()
+      : null;
+  const logo = safeLogoUrl ? `<img class="logo" src="${escapeHtml(safeLogoUrl)}" alt="">` : '';
 
   const cards = tables
     .map((table) => {

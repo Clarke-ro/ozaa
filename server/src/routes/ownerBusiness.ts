@@ -36,7 +36,12 @@ const businessPatch = z
     cuisines: z.array(z.string().trim().min(1).max(30)).max(10),
     priceRange: z.number().int().min(1).max(4).nullish(),
     yearOpened: z.number().int().min(1900).max(2100).nullish(),
-    website: nullableText(200),
+    website: z
+      .string()
+      .trim()
+      .max(200)
+      .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Use an https:// website address.')
+      .nullish(),
     phone: nullableText(20),
     email: z.email().nullish(),
     tin: z

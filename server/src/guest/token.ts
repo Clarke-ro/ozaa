@@ -12,7 +12,10 @@ const b64 = (text: string) => Buffer.from(text).toString('base64url');
  * Guest tokens are signed, not stored: the server can check one without a database read, and a
  * guest can't change their table or venue without breaking the signature. No personal data.
  */
-export function signGuestToken(secret: string, claims: Omit<GuestClaims, 'sid'> & { sid?: string }): string {
+export function signGuestToken(
+  secret: string,
+  claims: Omit<GuestClaims, 'sid'> & { sid?: string },
+): string {
   const full: GuestClaims = { sid: claims.sid ?? randomUUID(), ...claims };
   const payload = b64(JSON.stringify(full));
   const sig = createHmac('sha256', secret).update(payload).digest('base64url');
@@ -20,9 +23,15 @@ export function signGuestToken(secret: string, claims: Omit<GuestClaims, 'sid'> 
 }
 
 /** The claims, or null for a token that is missing, forged, malformed or expired. */
-export function readGuestToken(secret: string, token: string | undefined, now: number): GuestClaims | null {
+export function readGuestToken(
+  secret: string,
+  token: string | undefined,
+  now: number,
+): GuestClaims | null {
   if (!token?.startsWith('gst.')) return null;
-  const [, payload, sig] = token.split('.');
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [, payload, sig] = parts;
   if (!payload || !sig) return null;
   const expected = createHmac('sha256', secret).update(payload).digest('base64url');
   const a = Buffer.from(sig);

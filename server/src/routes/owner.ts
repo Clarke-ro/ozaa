@@ -288,6 +288,9 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
 
   app.post('/owner/orders/:orderId/manual-payment', async (c) => {
     const { found, membershipId } = await staffOrder(c, ROLES.markPaid);
+    if (found.row.status === 'cancelled') {
+      throw new Problem(409, 'order_cancelled', 'This order was cancelled.');
+    }
     const input = await body(
       c,
       z.object({ method: z.enum(['cash', 'card_machine', 'bank_transfer', 'momo_merchant']) }),
@@ -315,7 +318,13 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           paidAt: at,
           updatedAt: at,
         })
-        .where(and(eq(orders.id, found.row.id), lt(orders.paidPesewas, orders.totalPesewas)))
+        .where(
+          and(
+            eq(orders.id, found.row.id),
+            lt(orders.paidPesewas, orders.totalPesewas),
+            sql`${orders.status} <> 'cancelled'`,
+          ),
+        )
         .returning({ id: orders.id });
       if (paid) {
         await tx.update(orderLines).set({ paid: true }).where(eq(orderLines.orderId, found.row.id));
