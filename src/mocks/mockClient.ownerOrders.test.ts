@@ -79,3 +79,27 @@ test('an order with no dishes is refused, as the contract says (at least one lin
     ),
   ).rejects.toMatchObject({ status: 400, code: 'validation' });
 });
+
+test('staff can create a counter delivery order with contact and address (no GPS pin needed)', async () => {
+  const api = await ownerApi(now);
+  const { id } = await api.getVenue('mamas-kitchen');
+  const dish = (await api.getMenu('mamas-kitchen')).items[0]!;
+  const delivered = await api.ownerCreateOrder(
+    id,
+    {
+      clientOrderId: crypto.randomUUID(),
+      tableCode: null,
+      lines: [{ menuItemId: dish.id, quantity: 1 }],
+      fulfilment: {
+        type: 'delivery',
+        contact: { name: 'Kwame Mensah', phone: '+233245550192' },
+        address: 'Oxford St, Osu',
+      },
+    },
+    { idempotencyKey: 'manual-delivery-1' },
+  );
+  expect(delivered.source).toBe('delivery');
+  expect(delivered.tableCode).toBeNull();
+  expect(delivered.contact).toEqual({ name: 'Kwame Mensah', phone: '+233245550192' });
+  expect(delivered.deliveryAddress).toBe('Oxford St, Osu');
+});

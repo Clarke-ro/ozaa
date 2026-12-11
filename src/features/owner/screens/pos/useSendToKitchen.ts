@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { toMessageKey } from '@/lib/api/errors';
-import type { OrderLineInput } from '@/lib/api/types';
+import type { OnlineFulfilment, OrderLineInput } from '@/lib/api/types';
 import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
 
@@ -20,6 +20,7 @@ export function useSendToKitchen(venueId: string, onSent: () => void) {
       lines: OrderLineInput[];
       note: string;
       tableCode: string | null;
+      fulfilment?: OnlineFulfilment;
       promoCode?: string;
     }) =>
       api.ownerCreateOrder(
@@ -29,6 +30,7 @@ export function useSendToKitchen(venueId: string, onSent: () => void) {
           lines: order.lines,
           tableCode: order.tableCode,
           note: order.note.trim() || undefined,
+          ...(order.fulfilment ? { fulfilment: order.fulfilment } : {}),
           ...(order.promoCode ? { promoCode: order.promoCode } : {}),
         },
         { idempotencyKey: order.clientOrderId },

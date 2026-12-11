@@ -128,11 +128,25 @@ export function priceOrder(input: {
         ? { lat: venue.location.lat, lng: venue.location.lng }
         : null;
     const settings = onlineOrderingOf(venue.onlineOrdering);
+    const effectivePin = input.counter ? (pin ?? { lat: 0, lng: 0 }) : pin;
+    const effectiveFulfilment =
+      input.counter && body.fulfilment.type === 'delivery' && !body.fulfilment.location
+        ? { ...body.fulfilment, location: effectivePin ?? { lat: 0, lng: 0 } }
+        : body.fulfilment;
     const check = checkFulfilment(
-      // The minimum order is for customers ordering online; staff taking an order skip it.
-      input.counter ? { ...settings, minimumOrderPesewas: 0 } : settings,
-      pin,
-      body.fulfilment,
+      // Staff taking a counter or phone order don't need guest online ordering turned on, and the
+      // online minimum order does not apply to them.
+      input.counter
+        ? {
+            ...settings,
+            enabled: true,
+            pickup: { ...settings.pickup, enabled: true },
+            delivery: { ...settings.delivery, enabled: true },
+            minimumOrderPesewas: 0,
+          }
+        : settings,
+      effectivePin,
+      effectiveFulfilment,
       subtotal,
     );
     if (!check.ok) {

@@ -11,7 +11,13 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { api } from '@/lib/api';
-import type { ManualPaymentMethod, Order, OrderLineInput, Payment } from '@/lib/api/types';
+import type {
+  ManualPaymentMethod,
+  OnlineFulfilment,
+  Order,
+  OrderLineInput,
+  Payment,
+} from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney, parseMoneyInput } from '@/lib/money';
 import { parseGhanaPhone, type MomoProvider } from '@/lib/phone';
@@ -49,6 +55,7 @@ export function ChargeSheet({
   lines,
   note,
   tableCode,
+  fulfilment,
   promoCode,
   count,
   estimatePesewas,
@@ -62,8 +69,9 @@ export function ChargeSheet({
   clientOrderId: string;
   lines: OrderLineInput[];
   note: string;
-  /** Null for takeaway. */
+  /** Null for takeaway or delivery. */
   tableCode: string | null;
+  fulfilment?: OnlineFulfilment;
   promoCode?: string | null;
   count: number;
   estimatePesewas: number;
@@ -115,6 +123,7 @@ export function ChargeSheet({
         lines,
         tableCode,
         note: note.trim() || undefined,
+        ...(fulfilment ? { fulfilment } : {}),
         ...(promoCode ? { promoCode } : {}),
       },
       { idempotencyKey: clientOrderId },
