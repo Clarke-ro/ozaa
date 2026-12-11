@@ -14,8 +14,9 @@ export type MediaStorage = {
   /**
    * Deletes a file with the secret key: the phone's original once its clean copy is saved. Never
    * throws, so an owner's save never fails over a clean-up; a file it couldn't delete is logged.
+   * True when the file is gone (or was never there).
    */
-  remove(path: string): Promise<void>;
+  remove(path: string): Promise<boolean>;
 };
 
 // Uploads ask for 5 MB at most, but the signed URL can't enforce it. Refuse to read anything far
@@ -93,8 +94,9 @@ export function supabaseStorage(options: {
         headers: auth,
       }).catch(() => null);
       // Already gone (404, or 400 as Supabase sometimes answers) counts as deleted.
-      if (res && (res.ok || res.status === 404 || res.status === 400)) return;
+      if (res && (res.ok || res.status === 404 || res.status === 400)) return true;
       options.log?.({ event: 'media_original_not_deleted', status: res?.status ?? 'timeout' });
+      return false;
     },
   };
 }
