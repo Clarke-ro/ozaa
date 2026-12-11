@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const kitchen = as('usr_kitchen', KITCHEN);
@@ -20,7 +21,7 @@ async function setUp() {
     (await call('POST', base, { name, unit: 'piece', onHand, lowAt }, owner)).json;
   const guest = async () => {
     const token = (
-      await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '3' })
+      await call('POST', '/guest-sessions', await scanOf(world.db, 'mamas-kitchen', '3'))
     ).json.guestToken;
     return { Authorization: `Bearer ${token}` };
   };

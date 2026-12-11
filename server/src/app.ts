@@ -10,6 +10,7 @@ import {
   GUEST_IP_WRITES_PER_MIN,
   GUEST_NEW_VISITS_PER_MIN,
   GUEST_SESSION_WRITES_PER_MIN,
+  type GuestLimits,
   OWNER_CALLS_PER_MIN,
   PUBLIC_READS_PER_MIN,
   slidingWindow,
@@ -20,6 +21,7 @@ import type { Log } from './log.ts';
 import { Problem, problemResponse } from './http/problem.ts';
 import { guestRoutes, type GuestDeps } from './routes/guest.ts';
 import { guestExtraRoutes } from './routes/guestExtras.ts';
+import { guestSessionRoutes } from './routes/guestSession.ts';
 import { ownerFeedbackRoutes } from './routes/ownerFeedback.ts';
 import { ownerRoutes, type OwnerRouteDeps } from './routes/owner.ts';
 import { staffPinRoutes } from './routes/staffPin.ts';
@@ -67,14 +69,8 @@ export function createApp(deps: {
    * Guest write caps. Defaults suit a busy venue on one shared Wi-Fi address. Tests pass small
    * numbers so they can prove the cap without hundreds of requests.
    */
-  guestLimits?: {
-    newVisitsPerMinute?: number;
-    sessionWritesPerMinute?: number;
-    ipWritesPerMinute?: number;
-    publicReadsPerMinute?: number;
-    ownerCallsPerMinute?: number;
-    webhooksPerMinute?: number;
-  };
+  guestLimits?: GuestLimits;
+
   /** Throws when the database doesn't answer. Used by the health check. */
   ping: () => Promise<void>;
   /**
@@ -292,8 +288,9 @@ export function createApp(deps: {
     });
   }
 
-  const guest = deps.guest ? { ...deps.guest, nudge } : null;
+  const guest = deps.guest ? { ...deps.guest, nudge, limits: deps.guestLimits } : null;
   if (guest) {
+    app.route('/', guestSessionRoutes(guest));
     app.route('/', guestRoutes(guest));
     app.route('/', guestExtraRoutes(guest));
     if (guest.loyaltyKey) app.route('/', loyaltyRoutes({ ...guest, loyaltyKey: guest.loyaltyKey }));

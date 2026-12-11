@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { businesses, payments, staffMemberships, staffUsers, venues } from '../db/schema.ts';
 import type { StaffRole } from '../shared/types.ts';
 import { as, KITCHEN, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 /** Every staff role in the contract, least able first (see the grid test for why the order matters). */
 export const ROLE_ORDER: readonly StaffRole[] = [
@@ -80,7 +81,7 @@ export async function gridSetup() {
 
   const owner = people.owner;
   const guest = {
-    Authorization: `Bearer ${(await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '4' })).json.guestToken}`,
+    Authorization: `Bearer ${(await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '4'))).json.guestToken}`,
   };
   const menu = (await call('GET', `/owner/venues/${mamas}/menu/categories`, undefined, owner)).json;
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];

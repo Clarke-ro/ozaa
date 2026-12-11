@@ -10,6 +10,7 @@ import { menuOf, publicVenue, venueRowById } from '../venues/venueData.ts';
 import { as, NOW, OWNER, ownerSetup, WAITER } from '../routes/ownerTestSetup.ts';
 import { priceOrder } from './priceOrder.ts';
 import { saveOrder } from './orderStore.ts';
+import { scanOf } from '../routes/testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const waiter = as('user_waiter', WAITER);
@@ -19,8 +20,11 @@ const HOLD_MS = 60 * 60_000;
 const OPEN_CAP = 20;
 const ORDER_WINDOW_MS = 10 * 60_000;
 
-async function guestToken(call: Awaited<ReturnType<typeof ownerSetup>>['call'], tableCode = '4') {
-  const res = await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode });
+async function guestToken(
+  { call, db }: Pick<Awaited<ReturnType<typeof ownerSetup>>, 'call' | 'db'>,
+  tableCode = '4',
+) {
+  const res = await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', tableCode));
   return res.json.guestToken as string;
 }
 
@@ -88,7 +92,7 @@ async function priceFor(
 
 test('cancelling gives the dish and the promo back, and a second cancel does not give them back twice', async () => {
   const { call, db, mamas } = await ownerSetup();
-  const token = await guestToken(call);
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   await db
     .update(menuItems)
@@ -190,7 +194,7 @@ test('cancelling gives the dish and the promo back, and a second cancel does not
 
 test('an unpaid guest order that nobody accepts expires; paid, accepted, part-paid and staff orders stay', async () => {
   const { call, db, mamas, tick } = await ownerSetup();
-  const token = await guestToken(call);
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   await db
     .update(menuItems)
@@ -261,7 +265,7 @@ test('an unpaid guest order that nobody accepts expires; paid, accepted, part-pa
 
 test('a payment that is still in progress keeps the hold; a failed one does not', async () => {
   const { call, db, tick } = await ownerSetup();
-  const token = await guestToken(call);
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   await db
     .update(menuItems)
@@ -295,8 +299,8 @@ test('a payment that is still in progress keeps the hold; a failed one does not'
 });
 
 test('one visit cannot leave a pile of unpaid orders waiting', async () => {
-  const { call, tick } = await ownerSetup();
-  const token = await guestToken(call);
+  const { call, tick, db } = await ownerSetup();
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   const firstId = randomUUID();
   let savedId = '';
@@ -324,9 +328,9 @@ test('one visit cannot leave a pile of unpaid orders waiting', async () => {
 });
 
 test('with table orders going straight to the kitchen, the open-order cap still holds', async () => {
-  const { call, tick, mamas } = await ownerSetup();
+  const { call, tick, mamas, db } = await ownerSetup();
   await call('PATCH', `/owner/venues/${mamas}`, { tableOrdersToKitchen: true }, owner);
-  const token = await guestToken(call);
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   for (let i = 0; i < OPEN_CAP; i += 1) {
     const res = await place(call, token, dish.id);
@@ -428,7 +432,7 @@ test('the last portion and the last promo use cannot be taken twice, even togeth
 
 test('a daily number collision is retried and the order still saves', async () => {
   const { call, db } = await ownerSetup();
-  const token = await guestToken(call);
+  const token = await guestToken({ call, db });
   const dish = await dishOf(call);
   await db.execute(sql`create sequence test_order_number_collide`);
   await db.execute(sql`
@@ -456,7 +460,7 @@ test('a daily number collision is retried and the order still saves', async () =
   assert.equal(second.status, 201);
   assert.equal(second.json.number, 2);
 
-  const tokenB = await guestToken(call, '5');
+  const tokenB = await guestToken({ call, db }, '5');
   const together = await Promise.all([
     place(call, token, dish.id),
     place(call, tokenB, dish.id),

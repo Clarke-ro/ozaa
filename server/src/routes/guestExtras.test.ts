@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 
 async function setup() {
   const app = await ownerSetup();
   const token = (
-    await app.call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '4' })
+    await app.call('POST', '/guest-sessions', await scanOf(app.db, 'mamas-kitchen', '4'))
   ).json.guestToken;
   return { ...app, guest: { Authorization: `Bearer ${token}` } };
 }
@@ -30,7 +31,7 @@ async function placeOrder(
 }
 
 test('a review reaches the owner with the same thank-you for any stars; the owner can reply', async () => {
-  const { call, mamas, guest } = await setup();
+  const { call, mamas, guest, db } = await setup();
   const firstOrder = await placeOrder(call, guest);
   const secondOrder = await placeOrder(call, guest);
   const made = [];
@@ -53,9 +54,8 @@ test('a review reaches the owner with the same thank-you for any stars; the owne
   assert.equal(again.status, 201);
   assert.equal(again.json.id, made[0]);
   // No order yet: nothing to review. An order id from somewhere else is the same answer.
-  const fresh = (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '5' })
-  ).json.guestToken;
+  const fresh = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '5'))).json
+    .guestToken;
   const none = await call('POST', '/reviews', { stars: 4 }, { Authorization: `Bearer ${fresh}` });
   assert.equal(none.status, 422);
   assert.equal(none.json.code, 'review_needs_order');
@@ -208,7 +208,7 @@ test('the game: scores rank this week, impossible ones are refused, the board sh
 });
 
 test('a name typed after the round is added to that same score, once, by the same visit only', async () => {
-  const { call, guest } = await setup();
+  const { call, guest, db } = await setup();
   const runId = randomUUID();
   const send = (body: Record<string, unknown>, who = guest) =>
     call(
@@ -227,7 +227,7 @@ test('a name typed after the round is added to that same score, once, by the sam
 
   // Someone at another table can't name this visit's score.
   const other = {
-    Authorization: `Bearer ${(await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '7' })).json.guestToken}`,
+    Authorization: `Bearer ${(await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '7'))).json.guestToken}`,
   };
   await send({ nickname: 'Hijack' }, other);
   assert.deepEqual(await board(), []);

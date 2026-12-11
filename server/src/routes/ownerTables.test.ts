@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup } from './ownerTestSetup.ts';
+import { scanOf, tableKeyOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 
 test('tables: listed in number order with their QR address; adding is safe to repeat', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, db, mamas } = await ownerSetup();
   const base = `/owner/venues/${mamas}/tables`;
   const list = await call('GET', base, undefined, as('user_kitchen', KITCHEN));
   expectContract('ownerListTables', 200, list.json);
@@ -14,7 +15,10 @@ test('tables: listed in number order with their QR address; adding is safe to re
     list.json.items.slice(0, 3).map((t: { code: string }) => t.code),
     ['1', '2', '3'],
   );
-  assert.equal(list.json.items[11].qrUrl, 'https://cravins-app.vercel.app/mamas-kitchen/t/12');
+  assert.equal(
+    list.json.items[11].qrUrl,
+    `https://cravins-app.vercel.app/mamas-kitchen/t/12?k=${await tableKeyOf(db, 'mamas-kitchen', '12')}`,
+  );
 
   assert.equal(
     (await call('POST', base, { codes: ['13'] }, as('user_kitchen', KITCHEN))).status,
@@ -29,10 +33,7 @@ test('tables: listed in number order with their QR address; adding is safe to re
   );
   // Table 12 kept its id; the new ones work for guests straight away.
   assert.equal(added.json.items[0].id, list.json.items[11].id);
-  const scan = await call('POST', '/guest-sessions', {
-    venueSlug: 'mamas-kitchen',
-    tableCode: 'Patio-1',
-  });
+  const scan = await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', 'Patio-1'));
   assert.equal(scan.status, 201);
   assert.equal((await call('GET', base, undefined, owner)).json.items.length, 14);
 });
