@@ -35,6 +35,7 @@ export function OwnerPage({
   subtitle,
   action,
   footer,
+  aside,
   width = 'form',
   bell,
   back,
@@ -61,6 +62,8 @@ export function OwnerPage({
   switcher?: boolean;
   /** Pinned under the scroll area, e.g. a SaveBar. */
   footer?: ReactNode;
+  /** Optional full-height right rail on wide screens, starting flush at the header height (POS checkout). */
+  aside?: ReactNode;
   /** Column width from the canvas: form 900 (Today, Floor, Calls, settings), mid 1000 (Menu, Tables, Sales, Insights, Loyalty), wide 1240 (Orders). */
   width?: 'form' | 'mid' | 'wide';
   /** Show the bell in the phone bar. Wide screens use the sidebar's Notifications row instead. */
@@ -84,38 +87,54 @@ export function OwnerPage({
   const column = inSettings && width === 'form' ? 'mid' : width;
   const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
 
+  const scroll = (
+    <ScrollView
+      style={wide && aside ? styles.mainScroll : undefined}
+      contentContainerStyle={[
+        styles.page,
+        wide && aside ? { paddingLeft: gutter, paddingRight: tokens.space[4] } : frame,
+        wide && styles.pageWide,
+      ]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
+      {/* The tabs belong to the title, so they sit close under it. */}
+      <View style={styles.top}>
+        <PageHeader
+          title={inSettings ? t('owner.settings') : title}
+          // Phones drop the grey line under the title: the title and the content say enough.
+          subtitle={wide && back ? subtitle : undefined}
+          tools={wide ? tools : undefined}
+          action={action}
+          more={more}
+          switcher={switcher}
+          bell={false}
+          back={back}
+          compact={compactTitle && !wide}
+        />
+        {tabs ?? (inSettings ? <SettingsTabs /> : null)}
+        {!wide && tools ? <View style={styles.tools}>{tools}</View> : null}
+      </View>
+      {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
+      <OfflineNote />
+      <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
+    </ScrollView>
+  );
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.fill, { backgroundColor: theme.bg }]}
     >
       {wide ? null : <PhoneBar bell={mayNotify && Boolean(bell)} start={barStart} />}
-      <ScrollView
-        contentContainerStyle={[styles.page, frame, wide && styles.pageWide]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        {/* The tabs belong to the title, so they sit close under it. */}
-        <View style={styles.top}>
-          <PageHeader
-            title={inSettings ? t('owner.settings') : title}
-            // Phones drop the grey line under the title: the title and the content say enough.
-            subtitle={wide && back ? subtitle : undefined}
-            tools={wide ? tools : undefined}
-            action={action}
-            more={more}
-            switcher={switcher}
-            bell={false}
-            back={back}
-            compact={compactTitle && !wide}
-          />
-          {tabs ?? (inSettings ? <SettingsTabs /> : null)}
-          {!wide && tools ? <View style={styles.tools}>{tools}</View> : null}
+      {wide && aside ? (
+        <View style={styles.splitWorkspace}>
+          {scroll}
+          <View style={[styles.asideSlot, { paddingRight: gutter }]}>{aside}</View>
         </View>
-        {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
-        <OfflineNote />
-        <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
-      </ScrollView>
+      ) : (
+        scroll
+      )}
       {footer}
     </KeyboardAvoidingView>
   );
@@ -123,6 +142,13 @@ export function OwnerPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  splitWorkspace: { flex: 1, flexDirection: 'row', minHeight: 0 },
+  mainScroll: { flex: 1, minWidth: 0 },
+  asideSlot: {
+    paddingTop: tokens.owner.controls.pagePadding,
+    paddingBottom: tokens.space[5],
+    justifyContent: 'flex-start',
+  },
   page: {
     // Phones: the title starts just under the bar, iOS large-title style.
     paddingTop: tokens.space[1],

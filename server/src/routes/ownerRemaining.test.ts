@@ -40,6 +40,24 @@ test("staff take orders: for a table, at the counter, or a pickup with details; 
     )
   ).json;
   assert.equal(pickup.contact.name, 'Kofi');
+  const delivery = await call(
+    'POST',
+    base,
+    {
+      clientOrderId: randomUUID(),
+      tableCode: null,
+      lines,
+      fulfilment: {
+        type: 'delivery',
+        contact: { name: 'Ama', phone: '+233245550192' },
+        address: 'Oxford St, Osu',
+      },
+    },
+    waiter,
+  );
+  expectContract('ownerCreateOrder', 201, delivery.json);
+  assert.equal(delivery.json.source, 'delivery');
+  assert.equal(delivery.json.deliveryAddress, 'Oxford St, Osu');
   assert.equal(
     (await call('POST', base, { clientOrderId: randomUUID(), tableCode: '99', lines }, waiter))
       .status,
