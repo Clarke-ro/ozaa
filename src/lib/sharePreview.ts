@@ -75,6 +75,8 @@ export function injectPreview(html: string, preview: Preview): string {
     set('name', 'description', preview.description),
   ].reduce(
     (page, apply) => apply(page),
-    html.replace(/<title>[^<]*<\/title>/, `<title>${escape(preview.title)}</title>`),
+    // A function, so a "$`" or "$'" in the venue name is kept as typed and not read as "the page
+    // before / after the title".
+    html.replace(/<title>[^<]*<\/title>/, () => `<title>${escape(preview.title)}</title>`),
   );
 }
