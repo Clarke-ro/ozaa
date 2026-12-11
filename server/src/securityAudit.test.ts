@@ -90,14 +90,33 @@ test('H2: vercel.json preserves full Content-Security-Policy on /owner routes al
   const config = JSON.parse(raw) as {
     headers: { source: string; headers: { key: string; value: string }[] }[];
   };
+  const rootRule = config.headers.find(
+    (h) => h.source === '/(.*)' && h.headers.some((hdr) => hdr.key === 'Content-Security-Policy'),
+  );
+  assert.ok(rootRule, 'Missing root /(.*) CSP rule');
+  const rootDirectives = (
+    rootRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
+  )
+    .split(';')
+    .map((d) => d.trim())
+    .filter(Boolean);
+
   for (const route of ['/owner', '/owner/(.*)']) {
     const rule = config.headers.find((h) => h.source === route);
     assert.ok(rule, `Missing header rule for ${route}`);
     const csp = rule.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
-    assert.match(csp, /frame-ancestors 'none'/);
-    assert.match(csp, /default-src 'self'/);
-    assert.match(csp, /script-src /);
-    assert.match(csp, /object-src 'none'/);
+    const directives = csp
+      .split(';')
+      .map((d) => d.trim())
+      .filter(Boolean);
+    assert.ok(directives.includes("frame-ancestors 'none'"), `${route} missing frame-ancestors`);
+    assert.match(csp, /protect\.clerk\.com/);
+    for (const dir of rootDirectives) {
+      assert.ok(
+        directives.includes(dir),
+        `${route} CSP drifted from root /(.*) — missing directive: ${dir}`,
+      );
+    }
   }
 });
 
