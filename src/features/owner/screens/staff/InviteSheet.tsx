@@ -11,6 +11,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { Chips, Field, ModalSheet, toast } from '../../kit';
 import { ownerKeys } from '../../data/keys';
+import { staffErrorKey } from './staffError';
 
 // Owners are not invited from here: a second owner can change payment settings, so that stays a support step.
 export const INVITE_ROLES: StaffRole[] = [
@@ -55,7 +56,7 @@ export function InviteSheet({ venueId, onClose }: { venueId: string; onClose: ()
       void client.invalidateQueries({ queryKey: ownerKeys.staff(venueId) });
       onClose();
     },
-    onError: () => toast.error(t('ownerKit.saveFailed')),
+    onError: (error) => toast.error(t(staffErrorKey(error))),
   });
 
   return (

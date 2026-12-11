@@ -175,6 +175,10 @@ paths:
         staff record by its verified email (staff sign in by email code while Clerk can't text Ghana
         numbers) or verified phone the first time, then by Clerk user id. A phone number changed in Clerk
         shows up on the next call.
+
+        `pendingInvites` lists invites that wait for this person to accept. They give no access until
+        accepted. An invite made for someone new (the invite made their staff record) joins on their
+        first sign-in instead; an invite to someone who already has an account always waits.
       security: [{ ownerAuth: [] }]
       responses:
         '200':
@@ -185,6 +189,44 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
           description: Signed in with Clerk, but this email or number is on no Cravins team (code `not_staff`). The app asks them to get an invite from their venue owner.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /me/invites/{membershipId}/accept:
+    post:
+      tags: [auth]
+      operationId: acceptMyInvite
+      summary: Accept an invite to join a venue's team.
+      description: Only the invited person can accept. The job starts now, and the owner sees their name from then on.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { in: path, name: membershipId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Joined. The signed-in person, with the venue now in `venues`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No open invite with that id for this person (`invite_not_found`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /me/invites/{membershipId}/decline:
+    post:
+      tags: [auth]
+      operationId: declineMyInvite
+      summary: Decline an invite. It goes from the owner's staff list too.
+      security: [{ ownerAuth: [] }]
+      parameters:
+        - { in: path, name: membershipId, required: true, schema: { type: string } }
+      responses:
+        '204':
+          description: Declined.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No open invite with that id for this person (`invite_not_found`).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -834,15 +876,20 @@ paths:
                 role: { $ref: '#/components/schemas/StaffRole' }
       responses:
         '201':
-          description: Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent to their email (or, once Clerk can text Ghana numbers, their phone).
+          description: >-
+            Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent
+            to their email (or, once Clerk can text Ghana numbers, their phone). Someone who already
+            has a Cravins account must accept the invite in the app first. Until they join, the reply
+            and the staff list show only the first name the owner typed and the masked phone.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StaffMember' }
         '409':
           description: >-
             `already_staff` (on the team already), `email_taken` (another person signs in with that
-            email) or `email_not_yours` (that number has an account at a venue you don't own, so you
-            can't set its sign-in email; they add it themselves).
+            email), `email_not_yours` (that number has an account at a venue you don't own, so you
+            can't set its sign-in email; they add it themselves) or `phone_unverified` (that number
+            was typed at signup by an account that never confirmed it, so invites can't use it).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -2646,7 +2693,11 @@ paths:
     delete:
       tags: [owner-venue]
       operationId: ownerRevokeStaff
-      summary: Revoke staff access. The server also ends their Clerk sessions.
+      summary: Revoke staff access.
+      description: >-
+        Removes them from this venue. An invite nobody accepted is only removed. Someone who joined is
+        also signed out on every device (their Clerk sessions end), unless they also work at a venue
+        this owner doesn't own; then that other job keeps them signed in.
       security: [{ ownerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
@@ -2662,7 +2713,10 @@ paths:
       tags: [owner-venue]
       operationId: ownerResetStaffPin
       summary: Clear someone's sign-in PIN. They sign in with a code next time and set a new one.
-      description: Owner only.
+      description: >-
+        Owner only. Refused (409) for the owner (`owner_pin`), for an invite nobody accepted yet
+        (`not_joined`), and for someone who also works at a venue this owner doesn't own
+        (`works_elsewhere`): their PIN is shared by every job.
       security: [{ ownerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
@@ -2671,12 +2725,16 @@ paths:
         '204':
           description: Cleared. hasPin is false from now.
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /owner/venues/{venueId}/staff/{staffId}/sign-out:
     post:
       tags: [owner-venue]
       operationId: ownerSignOutStaff
       summary: End someone's shift by signing them out on every device (the server revokes their Clerk sessions). They sign in again with a code.
-      description: Owner only. Signing out the owner is refused (409); they use Sign out in Settings.
+      description: >-
+        Owner only. Refused (409) for the owner (`owner_sign_out`; they use Sign out in Settings), for
+        an invite nobody accepted yet (`not_joined`), and for someone who also works at a venue this
+        owner doesn't own (`works_elsewhere`; remove them instead).
       security: [{ ownerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
@@ -2931,6 +2989,10 @@ paths:
       tags: [owner-profile]
       operationId: updateMyProfile
       summary: Change the signed-in staff member's own name, email, photo and app preferences. The phone changes in Clerk (the app verifies the new number with Clerk's code), and /me then shows it.
+      description: >-
+        The email can only be set to the address Clerk has verified for this person (they change it by
+        signing in with the new email). Any other address is refused with 422 `email_not_verified`, so
+        nobody can hold someone else's address.
       security: [{ ownerAuth: [] }]
       requestBody:
         required: true
@@ -3192,15 +3254,29 @@ components:
               venueId: { type: string }
               name: { type: string }
               role: { $ref: '#/components/schemas/StaffRole' }
+        pendingInvites:
+          type: array
+          description: Invites waiting for this person to accept. They give no access until accepted.
+          items:
+            type: object
+            required: [id, venueId, name, role]
+            properties:
+              id: { type: string, description: The membership id to accept or decline. }
+              venueId: { type: string }
+              name: { type: string, description: The venue's name. }
+              role: { $ref: '#/components/schemas/StaffRole' }
     StaffMember:
       type: object
       required: [id, firstName, role, phoneMasked, status]
       properties:
         id: { type: string }
-        firstName: { type: string }
+        firstName: { type: string, description: "Until they join (status invited), the first name the owner typed on the invite." }
         role: { $ref: '#/components/schemas/StaffRole' }
         phoneMasked: { type: string, example: '024 *** 4567' }
-        status: { type: string, enum: [invited, active, removed] }
+        status:
+          type: string
+          enum: [invited, active, removed]
+          description: Until they join, lastName is left out, lastActiveAt is null and hasPin is false.
         lastName: { type: string }
         joinedAt: { type: string, format: date-time, description: When they accepted the invite. }
         lastActiveAt:
@@ -5166,10 +5242,10 @@ components:
         priceRange: { type: ['integer', 'null'], minimum: 1, maximum: 4 }
         yearOpened: { type: ['integer', 'null'], minimum: 1900, maximum: 2100 }
         website: { type: ['string', 'null'], maxLength: 200 }
-        phone: { type: ['string', 'null'] }
-        email: { type: ['string', 'null'], format: email }
-        tin: { type: ['string', 'null'], description: Ghana Revenue Authority taxpayer number. Printed on receipts. }
-        registrationNumber: { type: ['string', 'null'], description: Office of the Registrar of Companies number. }
+        phone: { type: ['string', 'null'], description: Sent to owners and managers only. }
+        email: { type: ['string', 'null'], format: email, description: Sent to owners and managers only. }
+        tin: { type: ['string', 'null'], description: Ghana Revenue Authority taxpayer number. Printed on receipts. Sent to owners and managers only. }
+        registrationNumber: { type: ['string', 'null'], description: Office of the Registrar of Companies number. Sent to owners and managers only. }
     Location:
       type: object
       required: [id, businessId, slug, name, country, currency]
@@ -5426,6 +5502,6 @@ components:
       properties:
         firstName: { type: string, minLength: 1, maxLength: 40 }
         lastName: { type: ['string', 'null'], maxLength: 40 }
-        email: { type: ['string', 'null'], format: email }
+        email: { type: ['string', 'null'], format: email, description: Only the address Clerk has verified for this person. }
         photoMediaId: { type: ['string', 'null'] }
         prefs: { $ref: '#/components/schemas/StaffPrefs' }

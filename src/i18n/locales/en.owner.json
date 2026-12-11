@@ -1794,7 +1794,7 @@
     "removed": "Removed from the team",
     "remove": "Remove {{name}}",
     "removeTitle": "Remove {{name}}?",
-    "removeBody": "They will be signed out and cannot sign in to this venue again unless you invite them.",
+    "removeBody": "They lose access to this venue straight away. You can invite them again later.",
     "removeConfirm": "Remove",
     "can": {
       "owner": "Every screen, including payouts and staff.",
@@ -1845,7 +1845,23 @@
     "pin": "Sign-in PIN",
     "pinSet": "{{name}} signs in on the staff app with a 4-digit PIN",
     "pinNone": "{{name}} hasn't set a PIN yet. They sign in with a texted code.",
-    "resetPin": "Reset PIN"
+    "resetPin": "Reset PIN",
+    "err": {
+      "worksElsewhere": "They also work at another restaurant, so they manage their own sign-in. Remove them instead.",
+      "notJoined": "They haven't joined yet. You can remove the invite.",
+      "phoneUnverified": "That number is on a Cravins account that hasn't confirmed it. Check the number, or ask Cravins support.",
+      "alreadyStaff": "They are already on your team."
+    }
+  },
+  "ownerInvites": {
+    "title": "Invites",
+    "line": "{{venue}} invited you to join as {{role}}.",
+    "join": "Join",
+    "decline": "Decline",
+    "joined": "You joined {{venue}}",
+    "declined": "Invite declined",
+    "loginTitle": "You have an invite",
+    "loginBody": "Join the team to start. If you decline, you can set up your own restaurant instead."
   },
   "ownerDevices": {
     "pair": "Pair a phone",
@@ -2784,7 +2800,8 @@
     "name": "Name",
     "phoneHint": "We text a code to confirm a new number",
     "moreLanguages": "More languages are coming.",
-    "deleteBody": "Deletes your venues, menus and staff. Paid orders stay on record for tax for 6 years."
+    "deleteBody": "Deletes your venues, menus and staff. Paid orders stay on record for tax for 6 years.",
+    "emailHint": "Your email is the one you sign in with. To change it, sign in with the new email."
   },
   "ownerShort": {
     "stampsGiven": "Stamps given",

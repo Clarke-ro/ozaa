@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Building2, CircleHelp, LogOut, Smartphone, Trash2, Users } from 'lucide-react-native';
 import { api } from '@/lib/api';
@@ -9,8 +9,10 @@ import { useOwnerLayout } from '../../chrome/layout';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { useSignOut } from '../../chrome/useSignOut';
 import { ownerKeys } from '../../data/keys';
+import { useMe } from '../../data/useMe';
 import { ConfirmDialog, LinkRow, Section } from '../../kit';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
+import { PendingInvites } from './PendingInvites';
 import { PrefsSection } from './PrefsSection';
 import { ProfileSection } from './ProfileSection';
 import { LanguageSheet } from './LanguageSheet';
@@ -23,6 +25,8 @@ export function SettingsScreen() {
   const venueId = useOwnerSession((state) => state.venueId);
   const endSession = useSignOut();
   const { wide } = useOwnerLayout();
+  const client = useQueryClient();
+  const me = useMe();
   const business = useQuery({
     queryKey: ownerKeys.business(),
     queryFn: () => api.ownerGetBusiness(),
@@ -109,6 +113,15 @@ export function SettingsScreen() {
     // "Settings › Profile and preferences". Phones reach it from More and keep the links.
     <OwnerPage title={wide ? t('ownerChrome.profilePrefs') : t('owner.settings')}>
       <ProfileSection place={location?.name} />
+      <PendingInvites
+        invites={me.data?.pendingInvites ?? []}
+        onJoined={(user) => {
+          client.setQueryData(ownerKeys.me(), user);
+          // The new venue shows in the location switcher.
+          void client.invalidateQueries({ queryKey: ownerKeys.business() });
+        }}
+        onDeclined={() => void me.refetch()}
+      />
       {wide ? null : mainSections}
       <PrefsSection onLanguage={() => setSheet('language')} />
       {accountSections}

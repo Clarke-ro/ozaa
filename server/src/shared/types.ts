@@ -36,6 +36,7 @@ export type Reservation = Schemas['Reservation'];
 export type ReservationInput = Schemas['ReservationInput'];
 export type ReservationPatch = Schemas['ReservationPatch'];
 export type StaffUser = Schemas['StaffUser'];
+export type PendingInvite = NonNullable<StaffUser['pendingInvites']>[number];
 export type StaffMember = Schemas['StaffMember'];
 export type StaffRole = Schemas['StaffRole'];
 export type LoyaltyToken = Schemas['LoyaltyToken'];
