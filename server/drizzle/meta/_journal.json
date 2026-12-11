@@ -162,6 +162,20 @@
       "when": 1796974009596,
       "tag": "0022_staff_invite_accept",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796975920377,
+      "tag": "0023_quote_order_paid",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796975921114,
+      "tag": "0024_drizzle_migrations_rls",
+      "breakpoints": true
     }
   ]
 }
