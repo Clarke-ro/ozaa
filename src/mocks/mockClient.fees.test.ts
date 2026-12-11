@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api/errors';
 import { passedFee } from '@/lib/paystackFee';
 import { decideMockCard } from './cardBox';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 // The owner can pass some or all of Paystack's fee to guests paying in the app. The mock is the
 // server until Phase 5, so it adds the fee to the quote and never counts it as paying for food.
@@ -19,7 +20,13 @@ async function guestOrder() {
   const dish = (await api.getMenu('mamas-kitchen')).items[0];
   if (!dish) throw new Error('fixture menu is empty');
   setGuest(
-    (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken,
+    (
+      await api.createGuestSession({
+        venueSlug: 'mamas-kitchen',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
   );
   const order = await api.createOrder(
     { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity: 2 }] },

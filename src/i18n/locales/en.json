@@ -466,7 +466,10 @@
     "offlinePage": "This page opens as soon as you're back online.",
     "quantityRange": "One dish in your order is for too few or too many. Change how many and send it again.",
     "notPublished": "This menu isn’t open yet, so the order wasn’t sent.",
-    "forbidden": "Your role can’t do this. Ask the owner."
+    "forbidden": "Your role can’t do this. Ask the owner.",
+    "tableKeyInvalid": "This QR code has changed. Scan the code on your table again, or ask a member of staff.",
+    "promoTries": "Too many codes that didn’t work. Wait a few minutes, then try again.",
+    "otpNeedsTable": "Scan the code on your table to join, or join after you pay for an order."
   },
   "common": {
     "back": "Back",

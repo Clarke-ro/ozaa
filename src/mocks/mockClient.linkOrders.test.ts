@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 const settings = {
   enabled: true,
@@ -101,7 +102,13 @@ test('link orders are refused without a contact, when switched off, or too far, 
 test('a table order is unchanged: source table and no contact, even if one is sent', async () => {
   const { api, setGuest } = await signedInMock();
   setGuest(
-    (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken,
+    (
+      await api.createGuestSession({
+        venueSlug: 'mamas-kitchen',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
   );
   const dish = (await api.getMenu('mamas-kitchen')).items[0]!;
   const placed = await api.createOrder(

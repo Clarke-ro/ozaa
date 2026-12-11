@@ -66,6 +66,10 @@ export function mockGuestCalls(ctx: MockContext) {
     async getWifi(slug) {
       await gate();
       venueBySlug(world, slug);
+      // Like the server: the password is only for a table visit at this venue.
+      const session = sessionOf(world, tokens);
+      if (session.slug !== slug || !session.tableCode)
+        throw new ApiError(404, 'not_found', 'No Wi-Fi details here');
       const wifi = world.wifi[slug];
       if (!wifi) throw new ApiError(404, 'venue_not_found', 'No Wi-Fi saved');
       return wifi;

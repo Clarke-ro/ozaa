@@ -9,6 +9,7 @@ import type { World } from './world';
 import { accessOf, themeOf } from './mockRules';
 import type { MockContext } from './mockContext';
 import { tableLink } from '@/lib/tableLink';
+import { mockTableKey } from './tableKeys';
 import { env } from '@/lib/env';
 
 /** Mock calls: the owner sets up the venue: details, theme, staff, menu and tables. */
@@ -47,7 +48,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
           id: `tbl_${slug}_${code}`,
           code,
           label: `Table ${code}`,
-          qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code),
+          qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code, mockTableKey()),
         };
       });
       return {
@@ -341,7 +342,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         id: `tbl_${venue.slug}_${code}`,
         code,
         label: `Table ${code}`,
-        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, venue.slug, code),
+        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, venue.slug, code, mockTableKey()),
       }));
       world.tables[venueId] = [...(world.tables[venueId] ?? []), ...created];
       return { items: created };

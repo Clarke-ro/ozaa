@@ -1,3 +1,4 @@
+import { DEMO_TABLE_KEY } from './demo';
 import { signedInMock } from './testOwner';
 
 /** A guest at table 12 and one on the menu link, at a venue that may send table orders on. */
@@ -14,7 +15,11 @@ async function guests(toKitchen: boolean) {
   });
   const dish = (await api.getMenu('mamas-kitchen')).items[0]!;
   const order = async (tableCode: string | undefined, extra: object = {}) => {
-    const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode });
+    const session = await api.createGuestSession({
+      venueSlug: 'mamas-kitchen',
+      tableCode,
+      tableKey: tableCode ? DEMO_TABLE_KEY : undefined,
+    });
     setGuest(session.guestToken);
     return api.createOrder(
       {

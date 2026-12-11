@@ -1,5 +1,6 @@
 import { OfflineError } from '@/lib/api/errors';
 import { createMockClient } from './mockClient';
+import { DEMO_TABLE_KEY } from './demo';
 
 // The mock stands in for the server until Phase 5, so it must behave like one on a bad network:
 // fail while offline, and treat a retried order (same key) as the same order.
@@ -27,7 +28,13 @@ describe('mock on a bad network', () => {
     const dish = (await api.getMenu('mamas-kitchen')).items[0];
     if (!dish) throw new Error('fixture menu is empty');
     setGuest(
-      (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken,
+      (
+        await api.createGuestSession({
+          venueSlug: 'mamas-kitchen',
+          tableCode: '4',
+          tableKey: DEMO_TABLE_KEY,
+        })
+      ).guestToken,
     );
     const body = { clientOrderId: 'retry-1', lines: [{ menuItemId: dish.id, quantity: 1 }] };
     const first = await api.createOrder(body, { idempotencyKey: 'retry-1' });

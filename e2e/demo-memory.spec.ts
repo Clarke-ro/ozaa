@@ -31,7 +31,7 @@ test('an owner connects Paystack, and after a reload guests can pay in the app',
   await page.waitForTimeout(800);
 
   // A full page load starts the demo afresh, yet the connection is still there.
-  await page.goto('/auntie-akos/t/7', { waitUntil: 'domcontentloaded' });
+  await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   await page
     .getByRole('button', { name: /^Add .+ to your order$/ })
