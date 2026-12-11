@@ -15,12 +15,16 @@ test(
       timeout: 15_000,
     });
 
+    // Checkout stays hidden until at least one dish is selected.
+    await expect(page.getByRole('button', { name: /^Charge/ })).toHaveCount(0);
+
     await page.getByRole('button', { name: /^Add Jollof & chicken/ }).click();
     await page.getByRole('button', { name: /^Add Jollof & chicken/ }).click();
     await page.getByRole('button', { name: /^Add Sobolo/ }).click();
     await expect(page.getByLabel('2 in the order')).toBeVisible();
 
     if (!wide) await page.getByRole('button', { name: /3 items · Review order/ }).click();
+    await page.getByRole('radio', { name: 'Takeaway' }).click();
     await page.getByRole('button', { name: /^Charge GH₵145/ }).click();
 
     const charge = page.getByRole('dialog');
@@ -43,6 +47,7 @@ test(
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByLabel('2 in the order')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Charge/ })).toHaveCount(0);
   },
 );
 
@@ -77,6 +82,7 @@ test(
     // The register is empty again, ready for the next customer.
     await page.getByRole('button', { name: /^Add Sobolo/ }).click();
     if (!wide) await page.getByRole('button', { name: /1 items · Review order/ }).click();
+    await page.getByRole('radio', { name: 'Takeaway' }).click();
     await page.getByRole('button', { name: /^Charge GH₵15/ }).click();
     const charge = page.getByRole('dialog');
     for (const key of ['2', '0'])

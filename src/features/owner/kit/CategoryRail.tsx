@@ -1,13 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import {
-  Cake,
-  ChevronLeft,
-  ChevronRight,
-  UtensilsCrossed,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Cake, UtensilsCrossed, type LucideIcon } from 'lucide-react-native';
 // Icons only the register uses come from their own files, so they load with this screen and
 // not in the icon bundle every guest downloads (e2e/js-budget.spec.ts).
 import Coffee from 'lucide-react-native/icons/coffee';
@@ -22,7 +15,6 @@ import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { useOwnerLayout } from '../chrome/layout';
 import type { CategoryIcon } from '../pos/categoryIcon';
 
 export type RailCategory = { id: string; label: string; count: number; icon: CategoryIcon };
@@ -40,16 +32,9 @@ const ICONS: Record<CategoryIcon, LucideIcon> = {
   breakfast: EggFried,
 };
 
-const ITEM = 84;
-// An arrow moves the row by about three categories.
-const STEP = (ITEM + tokens.space[3]) * 3;
-
 /**
- * The register's categories (Clarke's inspiration, 8 Dec 2026), the first line under the header:
- * a small grey label and ‹ ›, then a row of rounded icons with the name and its dish count. Search and
- * Filter are in the header (Clarke, 9 Dec 2026). The
- * picked one is solid black with a white icon (orange stays for Charge, brand.md). Phones swipe
- * the row instead of arrows.
+ * Compact Orders-style category chips for the Register: crisp 8 px corners, 14 px Lucide icon,
+ * label, and subtle dish count pill. No "Categories" heading above it so the dish grid starts high.
  */
 export function CategoryRail({
   items,
@@ -60,194 +45,111 @@ export function CategoryRail({
   value: string;
   onChange: (id: string) => void;
 }) {
-  const theme = useTheme();
   const { t } = useTranslation();
-  const { wide } = useOwnerLayout();
-  const scroller = useRef<ScrollViewInstance>(null);
-  const [x, setX] = useState(0);
-  const [room, setRoom] = useState({ view: 0, content: 0 });
-  const atStart = x <= 0;
-  const atEnd = x + room.view >= room.content - 1;
-  const move = (by: number) => {
-    const next = Math.max(0, Math.min(x + by, room.content - room.view));
-    scroller.current?.scrollTo({ x: next, animated: true });
-  };
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.head}>
-        <Text
-          variant="caption"
-          accessibilityRole="header"
-          style={[styles.label, { color: theme.muted }]}
-        >
-          {t('ownerPos.categories')}
-        </Text>
-        <View style={styles.tools}>
-          {/* Arrows only when the categories run past the edge. */}
-          {wide && room.content > room.view + 1 ? (
-            <>
-              <Arrow label={t('ownerPos.previous')} off={atStart} onPress={() => move(-STEP)}>
-                <ChevronLeft size={18} color={atStart ? theme.meta : theme.text} />
-              </Arrow>
-              <Arrow label={t('ownerPos.next')} off={atEnd} onPress={() => move(STEP)}>
-                <ChevronRight size={18} color={atEnd ? theme.meta : theme.text} />
-              </Arrow>
-            </>
-          ) : null}
-        </View>
-      </View>
-      <ScrollView
-        ref={scroller}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('ownerPos.sections')}
-        contentContainerStyle={styles.row}
-        scrollEventThrottle={32}
-        onScroll={(e) => setX(e.nativeEvent.contentOffset.x)}
-        onLayout={(e) => {
-          const view = e.nativeEvent.layout.width;
-          setRoom((r) => ({ ...r, view }));
-        }}
-        onContentSizeChange={(content) => setRoom((r) => ({ ...r, content }))}
-      >
-        {items.map((item) => (
-          <Category
-            key={item.id}
-            item={item}
-            on={item.id === value}
-            onPress={() => onChange(item.id)}
-          />
-        ))}
-      </ScrollView>
-    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('ownerPos.sections')}
+      contentContainerStyle={styles.row}
+    >
+      {items.map((item) => (
+        <CategoryChip
+          key={item.id}
+          item={item}
+          active={item.id === value}
+          onPress={() => onChange(item.id)}
+        />
+      ))}
+    </ScrollView>
   );
 }
 
-function Category({ item, on, onPress }: { item: RailCategory; on: boolean; onPress: () => void }) {
+function CategoryChip({
+  item,
+  active,
+  onPress,
+}: {
+  item: RailCategory;
+  active: boolean;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const Icon = ICONS[item.icon];
+  const ink = active ? theme.surface : theme.text;
+  const countBg = active ? 'rgba(255,255,255,0.18)' : theme.wash;
+  const countInk = active ? theme.surface : theme.muted;
+
   return (
     <PressableScale
       accessibilityRole="radio"
-      aria-checked={on}
+      aria-checked={active}
+      accessibilityState={{ checked: active }}
       accessibilityLabel={t('ownerPos.categoryLabel', { name: item.label, count: item.count })}
       onPress={onPress}
-      style={styles.item}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: active ? theme.text : theme.surface,
+          borderColor: active ? theme.text : theme.line,
+        },
+        pressed && !active && { backgroundColor: theme.wash },
+      ]}
     >
-      <View
+      <Icon size={14} color={ink} strokeWidth={2} />
+      <Text
         style={[
-          styles.picture,
-          on
-            ? { backgroundColor: theme.text, borderColor: theme.text }
-            : { backgroundColor: theme.surface, borderColor: theme.line },
+          styles.label,
+          { color: ink, fontFamily: active ? theme.fonts.strong : theme.fonts.regular },
         ]}
+        numberOfLines={1}
       >
-        <Icon size={26} color={on ? theme.surface : theme.text} strokeWidth={1.75} />
-      </View>
-      {/* The count after the name, like Open orders (Clarke, 9 Dec 2026). */}
-      <View style={styles.words}>
-        <Text
-          variant="caption"
-          numberOfLines={1}
-          style={[styles.name, { color: theme.text }, on && styles.strong]}
-        >
-          {item.label}
+        {item.label}
+      </Text>
+      <View style={[styles.count, { backgroundColor: countBg }]}>
+        <Text style={[styles.countText, { color: countInk, fontFamily: theme.fonts.strong }]}>
+          {item.count}
         </Text>
-        <View
-          style={[
-            styles.count,
-            on
-              ? { backgroundColor: theme.text, borderColor: theme.text }
-              : { backgroundColor: theme.surface, borderColor: theme.line },
-          ]}
-        >
-          <Text style={[styles.countText, { color: on ? theme.surface : theme.muted }]}>
-            {item.count}
-          </Text>
-        </View>
       </View>
-    </PressableScale>
-  );
-}
-
-function Arrow({
-  label,
-  off,
-  onPress,
-  children,
-}: {
-  label: string;
-  off: boolean;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  const theme = useTheme();
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={off}
-      onPress={onPress}
-      style={[styles.arrow, { borderColor: theme.line, backgroundColor: theme.surface }]}
-    >
-      {children}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: tokens.space[3] },
-  head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
-  // A quiet label: small grey capitals, so the dishes are what stands out.
-  label: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
-  strong: { fontWeight: '600' },
-  arrow: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
-  },
-  row: { gap: tokens.space[3], paddingVertical: 2 },
-  // No card round each one: a rounded icon with the name and count under it (Clarke, 8 Dec 2026).
-  item: { width: ITEM, alignItems: 'center', gap: tokens.space[2] },
-  picture: {
-    width: 64,
-    height: 64,
-    borderRadius: tokens.radius.lg,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  words: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: tokens.space[1],
-    alignSelf: 'stretch',
+    gap: tokens.space[2],
+    paddingVertical: 2,
   },
-  name: { flexShrink: 1 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: tokens.owner.controls.radius,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+  },
+  label: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
   count: {
     minWidth: 20,
     height: 18,
     paddingHorizontal: 5,
-    borderRadius: 9,
-    borderWidth: 1,
+    borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  countText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontVariant: ['tabular-nums'],
+  },
 });

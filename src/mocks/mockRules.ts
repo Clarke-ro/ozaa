@@ -137,19 +137,25 @@ export function linkExtras(
     venue.location.lat != null && venue.location.lng != null
       ? { lat: venue.location.lat, lng: venue.location.lng }
       : null;
+  const effectivePin = forceOn ? (pin ?? { lat: 0, lng: 0 }) : pin;
+  const effectiveFulfilment =
+    forceOn && fulfilment.type === 'delivery' && !fulfilment.location
+      ? { ...fulfilment, location: effectivePin ?? { lat: 0, lng: 0 } }
+      : fulfilment;
   const check = checkFulfilment(
-    // Staff taking a phone order don't need online ordering switched on, and the customer
-    // minimum order doesn't apply to them.
+    // Staff taking a phone or counter order don't need online ordering switched on, and the
+    // customer minimum order doesn't apply to them.
     forceOn
       ? {
           ...settings,
           enabled: true,
           pickup: { ...settings.pickup, enabled: true },
+          delivery: { ...settings.delivery, enabled: true },
           minimumOrderPesewas: 0,
         }
       : settings,
-    pin,
-    fulfilment,
+    effectivePin,
+    effectiveFulfilment,
     foodPesewas,
   );
   if (!check.ok) {

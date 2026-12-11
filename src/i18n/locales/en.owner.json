@@ -2946,7 +2946,22 @@
     "filterShow_other": "Show {{count}} dishes",
     "inStockOnly": "In stock only",
     "inStockHint": "Hide dishes that are sold out right now.",
-    "dietaryTitle": "Dietary"
+    "dietaryTitle": "Dietary",
+    "delivery": "Delivery",
+    "selectOne": "Select one",
+    "whereRequired": "Pick Takeaway, At a table, or Delivery first.",
+    "tableRequired": "Pick a table first.",
+    "deliveryRequired": "Add customer name, Ghana phone, and delivery address.",
+    "deliveryDetails": "Delivery details",
+    "addDeliveryDetails": "Add delivery details",
+    "deliveryName": "Customer name",
+    "deliveryNamePlaceholder": "Customer name",
+    "deliveryPhone": "Customer phone",
+    "deliveryAddress": "Delivery address",
+    "deliveryAddressPlaceholder": "Address or landmark",
+    "deliveryDone": "Done",
+    "deliveryFee": "Delivery fee",
+    "scrollMore": "Showing {{shown}} of {{total}} items · scroll for more"
   },
   "ownerStock": {
     "search": "Search ingredients",
