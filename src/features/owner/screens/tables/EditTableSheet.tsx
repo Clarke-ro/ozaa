@@ -5,12 +5,15 @@ import { Hash, MapPin, Users } from 'lucide-react-native';
 import type { Table, TablePatch } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { Chips, Field, ModalSheet } from '../../kit';
 import { checkTable, tableDraftOf, type TableDraft } from '../../desk/tableForm';
 
 /**
  * Edit one table: its name, the area it is in and how many it seats (BUILD.md 9b.2). Areas become
- * the tabs on the Floor's plan, and seats decide how big the table is drawn there.
+ * the tabs on the Floor's plan, and seats decide how big the table is drawn there. Under them, a
+ * new QR code for the table, for when a photo of the code got out or a card went missing.
  */
 export function EditTableSheet({
   table,
@@ -18,6 +21,7 @@ export function EditTableSheet({
   onClose,
   onSave,
   saving,
+  onNewQr,
 }: {
   table: Table;
   /** Areas other tables already use, offered as one-tap choices. */
@@ -25,8 +29,11 @@ export function EditTableSheet({
   onClose: () => void;
   onSave: (patch: TablePatch) => void;
   saving: boolean;
+  /** Asks to give the table a new QR code (the screen confirms first). */
+  onNewQr: () => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const [draft, setDraft] = useState<TableDraft>(() => tableDraftOf(table));
   const [showErrors, setShowErrors] = useState(false);
   const check = checkTable(draft);
@@ -86,6 +93,13 @@ export function EditTableSheet({
         error={error('seats')}
       />
       <Button label={t('ownerTables.edit.save')} onPress={save} loading={saving} />
+      <View style={styles.group}>
+        <Text variant="body-strong">{t('ownerTables.edit.newQr')}</Text>
+        <Text variant="caption" style={{ color: theme.meta }}>
+          {t('ownerTables.edit.newQrHint')}
+        </Text>
+        <Button label={t('ownerTables.edit.newQr')} tone="secondary" onPress={onNewQr} />
+      </View>
     </ModalSheet>
   );
 }

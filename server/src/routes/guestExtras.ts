@@ -139,7 +139,7 @@ export function guestExtraRoutes(deps: GuestDeps) {
 
   /** Every guest gets the same thank-you: reviews are never routed by their stars. */
   app.post('/reviews', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     // Per venue, because many phones can share one network address. 120 an hour is a script, not a lunch.
     if (!reviewsPerIp.hit(`${clientIp(c.req.header('x-forwarded-for'))}:${guest.venueId}`)) {
       throw new Problem(
@@ -185,7 +185,7 @@ export function guestExtraRoutes(deps: GuestDeps) {
 
   /** A private note to the manager. The phone is kept only if the guest chose to leave it. */
   app.post('/feedback', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     const input = await body(c, feedbackBody);
     const [{ n } = { n: 0 }] = await db
       .select({ n: count() })
@@ -242,7 +242,7 @@ export function guestExtraRoutes(deps: GuestDeps) {
   });
 
   app.post('/venues/:slug/game/scores', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     const row = await venueRowBySlug(db, c.req.param('slug'));
     if (row.id !== guest.venueId)
       throw new Problem(404, 'venue_not_found', 'Play from this venue’s page.');

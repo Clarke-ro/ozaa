@@ -47,13 +47,15 @@ App settings are read once, checked with zod, in `src/lib/env.ts`. Anything star
 | `EXPO_PUBLIC_SITE_URL`                               | `https://cravins.app`      | Guest links when the app isn't on a web page                                       |
 | `PREVIEWS_ENABLED`                                   | `false`                    | Shows roadmap previews on sample data (build time, `app.config.ts`)                |
 
-Server settings live in `server/.env` (`server/.env.example`): `DATABASE_URL`, `GUEST_TOKEN_SECRET`, `ENCRYPTION_KEY`, `PORT`, `SITE_URL`, `ALLOWED_ORIGINS`.
+Server settings live in `server/.env` (`server/.env.example`): `DATABASE_URL`, `GUEST_TOKEN_SECRET`, `ENCRYPTION_KEY`, `PORT`, `SITE_URL`, `ALLOWED_ORIGINS`, `SMS_GLOBAL_DAILY_LIMIT` (loyalty texts per day across all venues, default 1000).
 
 ## How an order flows
 
 ```
-Guest scans table QR ─► /mamas-kitchen/t/12
-   POST /guest-sessions  ─► guest token (one venue, one table, 4 hours)
+Guest scans table QR ─► /mamas-kitchen/t/12?k=<table key>
+   POST /guest-sessions  ─► guest token (one venue, one table, 2 hours)
+        the key is the table's secret (dining_tables.secret); without it, no table visit.
+        A new QR code for the table (owner, Tables) ends every visit started with the old one.
    GET  /venues/{slug}, /venues/{slug}/menu
    cart (zustand, one venue at a time) ─► POST /orders  (Idempotency-Key, clientOrderId)
         server prices every line from the menu; the guest's estimate is never trusted
@@ -72,7 +74,7 @@ Paying
    or staff mark it paid in person: POST /owner/orders/{id}/manual-payment
 ```
 
-Menu-link orders (pickup or delivery) come in through `/mamas-kitchen` without a table. They carry name, phone and address on the order only. Rules: `src/lib/onlineOrdering.ts`.
+Menu-link orders (pickup or delivery) come in through `/mamas-kitchen` without a table (a 4-hour visit, fewer per address than table visits: `server/src/http/rateLimit.ts`). They carry name, phone and address on the order only. Rules: `src/lib/onlineOrdering.ts`.
 
 Realtime is polling with React Query. Polling stops when the app is in the background (`src/lib/queryLifecycle.ts`) and catches up on reconnect. There are no push notifications yet (Phase 5).
 
@@ -80,7 +82,7 @@ Realtime is polling with React Query. Polling stops when the app is in the backg
 
 | Who                   | How                                | Token                                 |
 | --------------------- | ---------------------------------- | ------------------------------------- |
-| Guest at a table      | `POST /guest-sessions`             | `guestAuth`, bound to venue and table |
+| Guest at a table      | `POST /guest-sessions` + table key | `guestAuth`, bound to venue and table |
 | Guest joining loyalty | phone OTP, purpose `guest_loyalty` | `loyaltyAuth`                         |
 | Owner and staff       | phone OTP, purpose `owner_login`   | `ownerAuth` access + refresh token    |
 

@@ -21,11 +21,18 @@ const base: Payment = {
   testMode: true,
 };
 
+/** A claim with no bill quote is never refused; this narrows the answer for the checks below. */
+async function claimed(result: ReturnType<ReturnType<typeof paymentStore>['claim']>) {
+  const claim = await result;
+  if ('refused' in claim) throw new Error(`refused: ${claim.refused}`);
+  return claim;
+}
+
 test('claims a new key once, and gives back the same payment for the same key', async () => {
   const store = paymentStore(await testDb());
-  const first = await store.claim('key-1', base, 'bean-there');
+  const first = await claimed(store.claim('key-1', base, 'bean-there'));
   assert.equal(first.created, true);
-  const again = await store.claim('key-1', { ...base, id: 'pay_2', reference: 'pay_2' }, 'bean-there');
+  const again = await claimed(store.claim('key-1', { ...base, id: 'pay_2', reference: 'pay_2' }, 'bean-there'));
   assert.equal(again.created, false);
   assert.equal(again.payment.reference, 'pay_1');
 });
@@ -33,8 +40,8 @@ test('claims a new key once, and gives back the same payment for the same key', 
 test('two taps at the same moment still make one payment', async () => {
   const store = paymentStore(await testDb());
   const [a, b] = await Promise.all([
-    store.claim('key-2', base, 'bean-there'),
-    store.claim('key-2', { ...base, id: 'pay_2', reference: 'pay_2' }, 'bean-there'),
+    claimed(store.claim('key-2', base, 'bean-there')),
+    claimed(store.claim('key-2', { ...base, id: 'pay_2', reference: 'pay_2' }, 'bean-there')),
   ]);
   assert.equal([a, b].filter((r) => r.created).length, 1);
   assert.equal(a.payment.reference, b.payment.reference);

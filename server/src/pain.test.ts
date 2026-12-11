@@ -12,6 +12,7 @@ import {
   visits,
 } from './db/schema.ts';
 import { as, NOW, OWNER, ownerSetup, WAITER } from './routes/ownerTestSetup.ts';
+import { scanOf } from './routes/testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const waiter = as('user_waiter', WAITER);
@@ -178,9 +179,8 @@ test('pain: idempotent retry storm and last-plate stock race stay atomic', async
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
 
   // (a) 15 concurrent retries with one clientOrderId -> 1 order
-  const firstToken = (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '1' })
-  ).json.guestToken;
+  const firstToken = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '1')))
+    .json.guestToken;
   const sameKey = randomUUID();
   const retries = await Promise.all(
     Array.from({ length: 15 }, () =>
@@ -207,10 +207,9 @@ test('pain: idempotent retry storm and last-plate stock race stay atomic', async
   await call('PATCH', `/owner/venues/${mamas}/menu/items/${dish.id}`, { stockCount: 1 }, owner);
   const guestTokens = await Promise.all(
     Array.from({ length: 10 }, (_, i) =>
-      call('POST', '/guest-sessions', {
-        venueSlug: 'mamas-kitchen',
-        tableCode: String((i % 5) + 1),
-      }).then((r) => r.json.guestToken as string),
+      scanOf(db, 'mamas-kitchen', String((i % 5) + 1))
+        .then((scan) => call('POST', '/guest-sessions', scan))
+        .then((r) => r.json.guestToken as string),
     ),
   );
   const stockRace = await Promise.all(

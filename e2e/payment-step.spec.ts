@@ -16,7 +16,7 @@ async function basket(page: Page) {
 test('table: the order page has the payment choices, and MoMo opens the payment page', async ({
   page,
 }) => {
-  await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+  await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   await basket(page);
   await expect(page.getByRole('radio', { name: /^MoMo/ })).toBeChecked();
@@ -35,7 +35,7 @@ test('table: the order page has the payment choices, and MoMo opens the payment 
 });
 
 test('table: Cash asks the waiter for the bill', SERVER, async ({ page }) => {
-  await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+  await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   await basket(page);
   await page.getByRole('radio', { name: /^Cash/ }).click();
@@ -62,7 +62,7 @@ test(
   'a venue without payments in the app sends the order straight to the kitchen',
   SERVER,
   async ({ page }) => {
-    await page.goto('/auntie-akos/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
     await basket(page);
     await page.getByRole('button', { name: 'Send to kitchen' }).click();
@@ -82,7 +82,7 @@ test(
 );
 
 test('table: instructions for the whole order go with it', async ({ page }) => {
-  await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+  await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   await basket(page);
   await page.getByRole('button', { name: 'Add instructions' }).click();

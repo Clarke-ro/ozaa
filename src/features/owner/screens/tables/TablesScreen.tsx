@@ -12,7 +12,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, toast } from '../../kit';
+import { ConfirmDialog, EmptyCard, toast } from '../../kit';
 import { Text } from '@/ui/Text';
 import { useOwnerLayout } from '../../chrome/layout';
 import { AddTablesSheet } from './AddTablesSheet';
@@ -25,6 +25,7 @@ import { TableQrCard } from './TableQrCard';
 import { NfcTagSheet } from './NfcTagSheet';
 import { EditTableSheet } from './EditTableSheet';
 import { useEditTable } from './useEditTable';
+import { useNewTableKey } from './useNewTableKey';
 import { areasOf } from '../../desk/tableForm';
 import { CARD_ACCENTS } from './TableCardPreview';
 
@@ -53,6 +54,9 @@ export function TablesScreen() {
   const role = useOwnerSession((state) => state.role);
   const mayEdit = role === 'owner' || role === 'manager';
   const edit = useEditTable(venueId, () => setEditing(null));
+  // The table waiting on "Make a new QR code?", or null.
+  const [renewing, setRenewing] = useState<Table | null>(null);
+  const renew = useNewTableKey(venueId, () => setRenewing(null));
 
   const tables = useQuery({
     queryKey: ownerKeys.tables(venueId),
@@ -206,8 +210,22 @@ export function TablesScreen() {
           onClose={() => setEditing(null)}
           onSave={(patch) => edit.mutate({ tableId: editing.id, patch })}
           saving={edit.isPending}
+          onNewQr={() => {
+            setRenewing(editing);
+            setEditing(null);
+          }}
         />
       ) : null}
+      <ConfirmDialog
+        visible={renewing !== null}
+        title={t('ownerTables.newQr.title', { name: renewing ? name(renewing) : '' })}
+        message={t('ownerTables.newQr.body')}
+        confirmLabel={t('ownerTables.newQr.confirm')}
+        destructive
+        loading={renew.isPending}
+        onConfirm={() => renewing && renew.mutate(renewing)}
+        onCancel={() => setRenewing(null)}
+      />
       <AddTablesSheet
         visible={adding}
         onClose={() => setAdding(false)}

@@ -48,6 +48,17 @@ export function scopedPaymentKey(orderId: string, key: string): string {
   return `${orderId}:${key}`;
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** The payment already saved under this (order-scoped) Idempotency-Key, if any. */
+async function existingFor(tx: Tx, scopedKey: string, orderId: string): Promise<Payment | null> {
+  const [row] = await tx
+    .select()
+    .from(payments)
+    .where(and(eq(payments.idempotencyKey, scopedKey), eq(payments.orderId, orderId)));
+  return row ? toPayment(row) : null;
+}
+
 /** Payments in Postgres. The payment service holds the rules; this only reads and writes rows. */
 export function paymentStore(db: Db) {
   return {
@@ -55,43 +66,75 @@ export function paymentStore(db: Db) {
      * Saves a new payment under the app's Idempotency-Key (scoped to the order), unless that key
      * already has one. The unique key makes Postgres the judge, so two taps at once still make a
      * single payment, while colliding keys on different orders or venues stay isolated.
+     *
+     * A payment for a bill quote is also refused (nothing saved) when:
+     * - `quote_stale`: the order's paid amount moved since the quote was made (another share
+     *   landed), so this quote may now charge more than is owed;
+     * - `quote_in_use`: the quote already has a payment that hasn't failed.
+     * The order row is locked while this is decided, so two claims for one order take turns, and
+     * a success being saved for the same order waits too.
      */
     async claim(
       key: string,
       payment: Payment,
       venueSlug: string,
       quoteId: string | null = null,
-    ): Promise<{ created: boolean; payment: Payment }> {
+    ): Promise<
+      | { created: boolean; payment: Payment }
+      | { refused: 'quote_stale' | 'quote_in_use' }
+    > {
       const scoped = scopedPaymentKey(payment.orderId, key);
-      const inserted = await db
-        .insert(payments)
-        .values({
-          reference: payment.reference,
-          idempotencyKey: scoped,
-          orderId: payment.orderId,
-          venueSlug,
-          method: payment.method,
-          provider: payment.provider ?? null,
-          amountPesewas: payment.amountPesewas,
-          tipPesewas: payment.tipPesewas,
-          feePesewas: payment.feePesewas,
-          quoteId,
-          currency: payment.currency,
-          approveBy: at(payment.approveBy),
-          testMode: payment.testMode,
-          createdAt: new Date(payment.createdAt),
-          ...changes(payment),
-        })
-        .onConflictDoNothing({ target: payments.idempotencyKey })
-        .returning();
-      const row = inserted[0];
-      if (row) return { created: true, payment: toPayment(row) };
-      const [existing] = await db
-        .select()
-        .from(payments)
-        .where(and(eq(payments.idempotencyKey, scoped), eq(payments.orderId, payment.orderId)));
-      if (!existing) throw new Error('A claimed payment key had no payment.');
-      return { created: false, payment: toPayment(existing) };
+      return db.transaction(async (tx) => {
+        if (quoteId) {
+          const [order] = await tx
+            .select({ paidPesewas: orders.paidPesewas })
+            .from(orders)
+            .where(eq(orders.id, payment.orderId))
+            .for('update');
+          const repeat = await existingFor(tx, scoped, payment.orderId);
+          if (repeat) return { created: false, payment: repeat };
+          const [quote] = await tx.select().from(billQuotes).where(eq(billQuotes.id, quoteId));
+          if (
+            quote?.orderPaidPesewas != null &&
+            order &&
+            order.paidPesewas !== quote.orderPaidPesewas
+          ) {
+            return { refused: 'quote_stale' as const };
+          }
+          const [live] = await tx
+            .select({ reference: payments.reference })
+            .from(payments)
+            .where(and(eq(payments.quoteId, quoteId), ne(payments.status, 'failed')))
+            .limit(1);
+          if (live) return { refused: 'quote_in_use' as const };
+        }
+        const inserted = await tx
+          .insert(payments)
+          .values({
+            reference: payment.reference,
+            idempotencyKey: scoped,
+            orderId: payment.orderId,
+            venueSlug,
+            method: payment.method,
+            provider: payment.provider ?? null,
+            amountPesewas: payment.amountPesewas,
+            tipPesewas: payment.tipPesewas,
+            feePesewas: payment.feePesewas,
+            quoteId,
+            currency: payment.currency,
+            approveBy: at(payment.approveBy),
+            testMode: payment.testMode,
+            createdAt: new Date(payment.createdAt),
+            ...changes(payment),
+          })
+          .onConflictDoNothing({ target: payments.idempotencyKey })
+          .returning();
+        const row = inserted[0];
+        if (row) return { created: true, payment: toPayment(row) };
+        const existing = await existingFor(tx, scoped, payment.orderId);
+        if (!existing) throw new Error('A claimed payment key had no payment.');
+        return { created: false, payment: existing };
+      });
     },
 
     async get(

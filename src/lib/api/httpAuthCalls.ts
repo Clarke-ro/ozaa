@@ -15,6 +15,20 @@ export function httpAuthCalls({ client, headers, ok }: HttpContext) {
       ),
     verifyOtp: (body) => ok(client.POST('/auth/otp/verify', { body })),
     getMe: () => ok(client.GET('/me', { headers: headers('access') })),
+    acceptMyInvite: (membershipId) =>
+      ok(
+        client.POST('/me/invites/{membershipId}/accept', {
+          params: { path: { membershipId } },
+          headers: headers('access'),
+        }),
+      ),
+    async declineMyInvite(membershipId) {
+      const result = await client.POST('/me/invites/{membershipId}/decline', {
+        params: { path: { membershipId } },
+        headers: headers('access'),
+      });
+      if (!result.response.ok) throw problem(result.error, result.response.status);
+    },
     createGuestSession: (body) => ok(client.POST('/guest-sessions', { body })),
     async deleteAccount(body) {
       const result = await client.DELETE('/auth/account', { body, headers: headers('access') });

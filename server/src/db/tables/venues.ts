@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, integer, jsonb, pgTable, text, unique } from 'drizzle-orm/pg-core';
+import { newTableKey } from '../../guest/tableKey.ts';
 import { at } from './columns.ts';
 
 /**
@@ -98,7 +99,7 @@ export const chowdeckChannels = pgTable('chowdeck_channels', {
   updatedAt: at('updated_at').notNull().defaultNow(),
 }).enableRLS();
 
-/** Tables with a QR code. The code is what the QR holds: /{venueSlug}/t/{code}. */
+/** Tables with a QR code. The QR holds the code and the table's key: /{venueSlug}/t/{code}?k={key}. */
 export const diningTables = pgTable(
   'dining_tables',
   {
@@ -112,6 +113,9 @@ export const diningTables = pgTable(
     // (BUILD.md 9b.5). Null until the owner sets them.
     area: text('area'),
     seats: integer('seats'),
+    // The secret in the table's QR code (?k=…). A guest needs it to start a visit at this table,
+    // so a guessed table code is not enough (src/guest/tableKey.ts). Never sent to guests.
+    secret: text('secret').notNull().$defaultFn(newTableKey),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [

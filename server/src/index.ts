@@ -14,6 +14,7 @@ import { clerkVerifier } from './owner/clerk.ts';
 import { clerkAdmin } from './owner/clerkAdmin.ts';
 import { arkeselSender } from './sms/arkesel.ts';
 import { supabaseStorage } from './media/storage.ts';
+import { sweepUnusedUploads } from './media/sweep.ts';
 import { sentryReport } from './monitor.ts';
 import { stopGracefully } from './shutdown.ts';
 import { chowdeckApi } from './connectors/chowdeck/client.ts';
@@ -46,6 +47,15 @@ const payments = paymentService({
   store: paymentStore(db),
   siteUrl: config.SITE_URL,
 });
+const storage =
+  config.SUPABASE_URL && config.SUPABASE_SECRET_KEY
+    ? supabaseStorage({
+        url: config.SUPABASE_URL,
+        secretKey: config.SUPABASE_SECRET_KEY,
+        bucket: config.MEDIA_BUCKET,
+        log,
+      })
+    : null;
 const app = createApp({
   guest: {
     db,
@@ -63,6 +73,7 @@ const app = createApp({
       ? arkeselSender({ apiKey: config.ARKESEL_API_KEY, sender: config.ARKESEL_SENDER_ID })
       : null,
     dailyLimit: config.SMS_DAILY_LIMIT,
+    globalDailyLimit: config.SMS_GLOBAL_DAILY_LIMIT,
     guestSecret: config.GUEST_TOKEN_SECRET,
   },
   owner: {
@@ -80,15 +91,7 @@ const app = createApp({
     paystackClient: (secret) => paystackClient(secret),
     siteUrl: config.SITE_URL,
     clerkAdmin: config.CLERK_SECRET_KEY ? clerkAdmin(config.CLERK_SECRET_KEY) : null,
-    storage:
-      config.SUPABASE_URL && config.SUPABASE_SECRET_KEY
-        ? supabaseStorage({
-            url: config.SUPABASE_URL,
-            secretKey: config.SUPABASE_SECRET_KEY,
-            bucket: config.MEDIA_BUCKET,
-            log,
-          })
-        : null,
+    storage,
   },
   allowedOrigins: config.ALLOWED_ORIGINS,
   log,
@@ -157,13 +160,17 @@ const outbox = connectors
   : null;
 outbox?.unref();
 
-// Every hour, anonymise guest PII older than 90 days (Act 843) and prune old operational rows.
+// Every hour, anonymise guest PII older than 90 days (Act 843), prune old operational rows, and
+// delete photo uploads no dish, venue or profile ever used (they may carry EXIF and GPS).
 let pruning = false;
 const retention = setInterval(() => {
   if (pruning) return;
   pruning = true;
-  pruneRetention(db, Date.now())
-    .then((summary) => {
+  const now = Date.now();
+  pruneRetention(db, now)
+    .then(async (pruned) => {
+      const unusedUploadsDeleted = storage ? await sweepUnusedUploads(db, storage, now) : 0;
+      const summary = { ...pruned, unusedUploadsDeleted };
       const total = Object.values(summary).reduce((sum, n) => sum + n, 0);
       if (total > 0) log({ event: 'retention_pruned', ...summary });
     })

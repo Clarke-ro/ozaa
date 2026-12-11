@@ -13,7 +13,7 @@ async function shot(page: Page, name: string) {
 test('the guest menu opens with the dishes ordered most, and one can be added', async ({
   page,
 }) => {
-  await page.goto('/mamas-kitchen/t/12', { waitUntil: 'domcontentloaded' });
+  await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   const heading = page.getByRole('heading', { name: 'Most ordered' });
   await expect(heading).toBeVisible();

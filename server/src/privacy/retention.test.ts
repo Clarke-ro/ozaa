@@ -55,7 +55,7 @@ test('pruneRetention anonymises PII older than 90 days while keeping financial r
       createdAt: freshPii,
       updatedAt: freshPii,
     },
-    // Old still-open order (must NOT be anonymised while open).
+    // An order still "preparing" after 90 days is stuck, not open: it loses its contact too.
     {
       id: 'ord_open',
       venueId: mamas,
@@ -167,7 +167,7 @@ test('pruneRetention anonymises PII older than 90 days while keeping financial r
 
   const summary = await pruneRetention(db, NOW);
   assert.deepEqual(summary, {
-    ordersAnonymised: 1,
+    ordersAnonymised: 2,
     reservationsAnonymised: 1,
     feedbackAnonymised: 1,
     idempotencyDeleted: 1,
@@ -180,6 +180,11 @@ test('pruneRetention anonymises PII older than 90 days while keeping financial r
   assert.equal(oldOrder!.totalPesewas, 8_000);
   assert.equal(oldOrder!.contact, null);
   assert.equal(oldOrder!.deliveryAddress, null);
+
+  const [stuck] = await db.select().from(schema.orders).where(eq(schema.orders.id, 'ord_open'));
+  assert.equal(stuck!.contact, null);
+  assert.equal(stuck!.deliveryAddress, null);
+  assert.equal(stuck!.totalPesewas, 5_000);
 
   const [freshOrder] = await db
     .select()
@@ -211,4 +216,29 @@ test('pruneRetention anonymises PII older than 90 days while keeping financial r
     connectorEventsDeleted: 0,
     connectorJobsDeleted: 0,
   });
+});
+
+test('an order that is open now keeps its contact details, whatever its status', async () => {
+  const { db, mamas } = await ownerSetup();
+  const recent = new Date(NOW - 2 * 60 * 60_000);
+  await db.insert(schema.orders).values(
+    (['received', 'accepted', 'preparing', 'ready'] as const).map((status, i) => ({
+      id: `ord_live_${status}`,
+      venueId: mamas,
+      number: 10 + i,
+      businessDay: '2026-12-10',
+      source: 'delivery' as const,
+      channel: 'online' as const,
+      status,
+      subtotalPesewas: 5_000,
+      totalPesewas: 5_000,
+      contact: { name: 'Akos', phone: '+233240000444' },
+      deliveryAddress: 'East Legon',
+      createdAt: recent,
+      updatedAt: recent,
+    })),
+  );
+  assert.equal((await pruneRetention(db, NOW)).ordersAnonymised, 0);
+  const rows = await db.select().from(schema.orders);
+  assert.ok(rows.filter((r) => r.id.startsWith('ord_live_')).every((r) => r.contact && r.deliveryAddress));
 });

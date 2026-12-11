@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 
 async function withOrder() {
   const app = await ownerSetup();
   const token = (
-    await app.call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '4' })
+    await app.call('POST', '/guest-sessions', await scanOf(app.db, 'mamas-kitchen', '4'))
   ).json.guestToken;
   await app.call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen' });
   const guest = { Authorization: `Bearer ${token}` };

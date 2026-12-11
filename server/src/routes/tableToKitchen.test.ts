@@ -3,20 +3,22 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, OWNER, ownerSetup, WAITER } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const waiter = as('user_waiter', WAITER);
 
 /** A guest at a table (or on the menu link, with no table) at a sample venue. */
 async function guestAt(
-  call: Awaited<ReturnType<typeof ownerSetup>>['call'],
+  { call, db }: Pick<Awaited<ReturnType<typeof ownerSetup>>, 'call' | 'db'>,
   slug: string,
   tableCode?: string,
 ) {
-  const session = await call('POST', '/guest-sessions', {
-    venueSlug: slug,
-    ...(tableCode ? { tableCode } : {}),
-  });
+  const session = await call(
+    'POST',
+    '/guest-sessions',
+    tableCode ? await scanOf(db, slug, tableCode) : { venueSlug: slug },
+  );
   const guest = { Authorization: `Bearer ${session.json.guestToken}` };
   const dish = (await call('GET', `/venues/${slug}/menu`)).json.items[0];
   return (extra: object = {}) =>
@@ -29,7 +31,7 @@ async function guestAt(
 }
 
 test('the setting is off until the owner turns it on; waiters can not change it', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, mamas, db } = await ownerSetup();
   const path = `/owner/venues/${mamas}`;
   assert.equal((await call('GET', path, undefined, owner)).json.tableOrdersToKitchen, false);
   assert.equal((await call('PATCH', path, { tableOrdersToKitchen: true }, waiter)).status, 403);
@@ -42,16 +44,16 @@ test('the setting is off until the owner turns it on; waiters can not change it'
 });
 
 test('off: a table order is New until someone at the counter accepts it', async () => {
-  const { call } = await ownerSetup();
-  const order = await (await guestAt(call, 'mamas-kitchen', '4'))();
+  const { call, db } = await ownerSetup();
+  const order = await (await guestAt({ call, db }, 'mamas-kitchen', '4'))();
   assert.equal(order.status, 201);
   assert.equal(order.json.status, 'received');
 });
 
 test('on: a table order goes straight to the kitchen; staff and menu-link orders still start as New', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, mamas, db } = await ownerSetup();
   await call('PATCH', `/owner/venues/${mamas}`, { tableOrdersToKitchen: true }, owner);
-  const table = await (await guestAt(call, 'mamas-kitchen', '4'))();
+  const table = await (await guestAt({ call, db }, 'mamas-kitchen', '4'))();
   expectContract('createOrder', 201, table.json);
   assert.equal(table.json.status, 'accepted');
 
@@ -67,7 +69,7 @@ test('on: a table order goes straight to the kitchen; staff and menu-link orders
   const bean = (await call('GET', '/venues/bean-there')).json.id;
   await call('PATCH', `/owner/venues/${bean}`, { tableOrdersToKitchen: true }, owner);
   const pickup = await (
-    await guestAt(call, 'bean-there')
+    await guestAt({ call, db }, 'bean-there')
   )({
     fulfilment: { type: 'pickup', contact: { name: 'Ama', phone: '+233241234567' } },
   });

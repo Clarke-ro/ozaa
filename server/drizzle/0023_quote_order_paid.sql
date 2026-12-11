@@ -1,0 +1,1 @@
+ALTER TABLE "bill_quotes" ADD COLUMN "order_paid_pesewas" integer;

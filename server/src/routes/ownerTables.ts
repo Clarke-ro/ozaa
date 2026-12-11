@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { diningTables } from '../db/schema.ts';
+import { newTableKey } from '../guest/tableKey.ts';
 import { body, Problem } from '../http/problem.ts';
 import { roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
 import { qrSvg } from '../shared/qrSvg.ts';
@@ -39,8 +40,8 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
     id: row.id,
     code: row.code,
     label: row.label ?? `Table ${row.code}`,
-    // The QR holds the real app's table page: scanning it starts a table visit.
-    qrUrl: tableLink(deps.siteUrl, slug, row.code),
+    // The QR holds the real app's table page and the table's key: scanning it starts a visit.
+    qrUrl: tableLink(deps.siteUrl, slug, row.code, row.secret),
     area: row.area,
     seats: row.seats,
   });
@@ -107,6 +108,21 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
     return c.json(tableOf(venue.slug, row));
   });
 
+  /**
+   * A new key for the table, so a new QR code. The old code stops working, and so does every
+   * visit started with it (src/guest/checkGuest.ts), for when a code was copied or misused.
+   */
+  app.post('/owner/venues/:venueId/tables/:tableId/new-key', async (c) => {
+    const venue = await venueFor(c, ROLES.menu);
+    const [row] = await db
+      .update(diningTables)
+      .set({ secret: newTableKey() })
+      .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)))
+      .returning();
+    if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
+    return c.json(tableOf(venue.slug, row));
+  });
+
   /** The QR code as SVG, the same drawing the app shows. PNG and PDF come later. */
   app.get('/owner/venues/:venueId/tables/:tableId/qr', async (c) => {
     const venue = await venueFor(c, ROLES.menu);
@@ -122,7 +138,7 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
       .from(diningTables)
       .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)));
     if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
-    return c.body(qrSvg(tableLink(deps.siteUrl, venue.slug, row.code), 512), 200, {
+    return c.body(qrSvg(tableLink(deps.siteUrl, venue.slug, row.code, row.secret), 512), 200, {
       'Content-Type': 'image/svg+xml',
     });
   });

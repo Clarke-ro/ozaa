@@ -44,6 +44,21 @@ test("every table has Row Level Security on, so Supabase's public API reads noth
   assert.deepEqual(open, []);
 });
 
+test("Drizzle's own migration record has Row Level Security on too, and migrating again still works", async () => {
+  const db = await testDb();
+  const [table] = rows(
+    await db.execute(sql`select relrowsecurity from pg_class
+      where relnamespace = 'drizzle'::regnamespace and relname = '__drizzle_migrations'`),
+  );
+  assert.equal(table?.relrowsecurity, true);
+  // The migrator reads and writes that table on every run: a second run must still see it.
+  const { migrate } = await import('drizzle-orm/pglite/migrator');
+  const { MIGRATIONS } = await import('./client.ts');
+  await migrate(db as never, { migrationsFolder: MIGRATIONS });
+  const [count] = rows(await db.execute(sql`select count(*)::int as n from drizzle.__drizzle_migrations`));
+  assert.ok(Number(count?.n) >= 24);
+});
+
 async function venueWithDish() {
   const db = await testDb();
   await db.insert(businesses).values({ id: 'bus_1', name: "Mama's" });

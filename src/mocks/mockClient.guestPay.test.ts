@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 // Auntie Akos is the sample that takes payment in person, with no online ordering, until its
 // owner (Akosua) sets them up. Mama's Kitchen and Bean There start with both on.
@@ -20,7 +21,15 @@ async function guestWithQuote(connect: boolean) {
   if (connect) await api.ownerConnectPaystack(venue.id, keys);
   const dish = (await api.getMenu('auntie-akos')).items[0];
   if (!dish) throw new Error('fixture menu is empty');
-  setGuest((await api.createGuestSession({ venueSlug: 'auntie-akos', tableCode: '4' })).guestToken);
+  setGuest(
+    (
+      await api.createGuestSession({
+        venueSlug: 'auntie-akos',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
+  );
   const order = await api.createOrder(
     { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
     { idempotencyKey: crypto.randomUUID() },

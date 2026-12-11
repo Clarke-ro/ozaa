@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expectContract } from '../contract/contract.ts';
 import { as, KITCHEN, OWNER, ownerSetup } from './ownerTestSetup.ts';
+import { scanOf } from './testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 const kitchen = as('user_kitchen', KITCHEN);
@@ -58,7 +59,7 @@ async function openStream(
 }
 
 test('SSE stream sends ready at once, nudges on orders and calls, and filters kitchen staff', async () => {
-  const { app, call, mamas } = await ownerSetup();
+  const { app, call, mamas, db } = await ownerSetup();
   const ownerStream = await openStream(app, mamas, owner);
   const kitchenStream = await openStream(app, mamas, kitchen);
 
@@ -73,7 +74,7 @@ test('SSE stream sends ready at once, nudges on orders and calls, and filters ki
 
     // Guest scans a table and calls the waiter: owner sees waiterCalls + notifications; kitchen sees neither.
     const guestToken = (
-      await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '4' })
+      await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '4'))
     ).json.guestToken;
     const guest = { Authorization: `Bearer ${guestToken}` };
     await call('POST', '/waiter-calls', { reason: 'water' }, guest);

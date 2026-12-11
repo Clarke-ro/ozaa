@@ -123,7 +123,9 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
       throw new Problem(503, 'sign_in_not_ready', 'Sign-in is not set up on this server yet.');
     }
     const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
-    const identity = token ? await deps.verify(token) : null;
+    const identity = token
+      ? await deps.verify(token, { origin: c.req.header('Origin') ?? null })
+      : null;
     if (!identity) throw new Problem(401, 'unauthorized', 'Sign in again.');
     const ip = clientIp(c.req.header('x-forwarded-for'));
     if (!perUser.hit(identity.clerkUserId) || !perIp.hit(ip)) {
@@ -149,8 +151,11 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
       identity.firstName ||
       (identity.email ? identity.email.split('@')[0]?.slice(0, 40) : null) ||
       'Owner';
-    // Prefer Clerk's verified phone so a signed-in user cannot claim a different verified number.
+    // Prefer the phone Clerk verified. Clerk can't text Ghana numbers yet, so most owners type
+    // theirs. A typed number is kept, but marked unchecked: anyone can type anyone's number, so
+    // invites sent to that number never land on this account (ownerStaff.ts).
     const phone = identity.phone ?? input.phone ?? null;
+    const phoneUnverified = !identity.phone;
     if (!phone || !GHANA_PHONE.test(phone)) {
       throw new Problem(400, 'phone_required', 'Enter a Ghana phone number, like 024 123 4567.');
     }
@@ -263,6 +268,7 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
           clerkUserId: identity.clerkUserId,
           email: identity.email,
           phone,
+          phoneUnverified,
           firstName,
         })
         .returning();
@@ -280,7 +286,7 @@ export function ownerOnboardingRoutes(deps: OwnerDeps) {
         })
         .returning();
 
-      return { user: user!, memberships: [membership!] };
+      return { user: user!, memberships: [membership!], pendingInvites: [] };
     });
 
     return c.json(await meOf(db, created), 201);

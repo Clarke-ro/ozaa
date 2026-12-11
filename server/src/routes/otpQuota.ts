@@ -7,14 +7,11 @@ export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 export const RESEND_MS = 30_000;
 export const PER_PHONE_PER_HOUR = 5;
+/** Five wrong tries burn one code. Wrong guesses never lock the phone (routes/otp.ts). */
 export const MAX_TRIES = 5;
-/**
- * Five wrong tries burn one code. Two more codes can still be wrong before the phone locks,
- * so a mistyped code and a second text still leave a way in.
- */
-export const FAILS_BEFORE_LOCK = 15;
 
-const UNSCOPED = 'unscoped';
+/** The bucket every venue's texts also count in, for the all-venue daily cap. */
+export const GLOBAL_BUCKET = 'all-venues';
 
 type PhoneRow = typeof otpPhoneLimits.$inferSelect;
 
@@ -26,12 +23,15 @@ function limited(code: 'rate_limited' | 'resend_too_soon', seconds: number): Pro
   return new Problem(429, code, `Too many tries. Wait ${seconds} seconds and try again.`);
 }
 
-/** A guest session counts against its venue. Anything else shares one bucket. */
-export function sendBucket(venueId: string | null): string {
-  return venueId ? `venue:${venueId}` : UNSCOPED;
+/** A text counts against the venue of the guest's visit. */
+export function sendBucket(venueId: string): string {
+  return `venue:${venueId}`;
 }
 
-/** Why a reservation was refused, in the same order the route used to check. */
+/**
+ * Why a reservation was refused, in the same order the route used to check. Phones are no longer
+ * locked for wrong guesses; a lock saved before that change still runs out within the hour.
+ */
 export function explainSendBlock(row: PhoneRow, now: number): Problem {
   if (row.lockedUntil && at(row.lockedUntil).getTime() > now) {
     const seconds = Math.max(1, Math.ceil((at(row.lockedUntil).getTime() - now) / 1000));
@@ -74,7 +74,9 @@ export async function reservePhone(db: Db, phoneHash: string, now: number): Prom
 export async function undoPhone(db: Db, phoneHash: string, sentAt: Date): Promise<void> {
   await db
     .update(otpPhoneLimits)
-    .set({ sentAt: sql`${otpPhoneLimits.sentAt}[1:greatest(cardinality(${otpPhoneLimits.sentAt}) - 1, 0)]` })
+    .set({
+      sentAt: sql`${otpPhoneLimits.sentAt}[1:greatest(cardinality(${otpPhoneLimits.sentAt}) - 1, 0)]`,
+    })
     .where(
       and(
         eq(otpPhoneLimits.phoneHash, phoneHash),
@@ -84,7 +86,12 @@ export async function undoPhone(db: Db, phoneHash: string, sentAt: Date): Promis
 }
 
 /** Reserves one text in a venue's rolling day, or null when that bucket is full. */
-export async function reserveBucket(db: Db, bucket: string, now: number, limit: number): Promise<Date | null> {
+export async function reserveBucket(
+  db: Db,
+  bucket: string,
+  now: number,
+  limit: number,
+): Promise<Date | null> {
   const nowDate = new Date(now);
   const dayAgo = new Date(now - DAY_MS);
   const rows = await db
@@ -105,7 +112,9 @@ export async function reserveBucket(db: Db, bucket: string, now: number, limit: 
 export async function undoBucket(db: Db, bucket: string, sentAt: Date): Promise<void> {
   await db
     .update(otpSendBuckets)
-    .set({ sentAt: sql`${otpSendBuckets.sentAt}[1:greatest(cardinality(${otpSendBuckets.sentAt}) - 1, 0)]` })
+    .set({
+      sentAt: sql`${otpSendBuckets.sentAt}[1:greatest(cardinality(${otpSendBuckets.sentAt}) - 1, 0)]`,
+    })
     .where(
       and(
         eq(otpSendBuckets.bucket, bucket),
@@ -115,33 +124,9 @@ export async function undoBucket(db: Db, bucket: string, sentAt: Date): Promise<
 }
 
 export async function phoneLimitRow(db: Db, phoneHash: string) {
-  const [row] = await db.select().from(otpPhoneLimits).where(eq(otpPhoneLimits.phoneHash, phoneHash));
+  const [row] = await db
+    .select()
+    .from(otpPhoneLimits)
+    .where(eq(otpPhoneLimits.phoneHash, phoneHash));
   return row;
-}
-
-/** Seconds left on a lock, or null when this phone can still try. */
-export async function phoneLockedSeconds(db: Db, phoneHash: string, now: number): Promise<number | null> {
-  const row = await phoneLimitRow(db, phoneHash);
-  if (!row?.lockedUntil) return null;
-  const until = at(row.lockedUntil).getTime();
-  if (until <= now) return null;
-  return Math.max(1, Math.ceil((until - now) / 1000));
-}
-
-/** Counts a wrong guess. Fifteen in an hour locks the phone for the next hour. */
-export async function noteWrongGuess(db: Db, phoneHash: string, now: number): Promise<void> {
-  const nowDate = new Date(now);
-  const hourAgo = new Date(now - HOUR_MS);
-  const lockUntil = new Date(now + HOUR_MS);
-  await db
-    .insert(otpPhoneLimits)
-    .values({ phoneHash, sentAt: [], failCount: 1, failWindowStartedAt: nowDate })
-    .onConflictDoUpdate({
-      target: otpPhoneLimits.phoneHash,
-      set: {
-        failWindowStartedAt: sql`case when ${otpPhoneLimits.failWindowStartedAt} <= ${hourAgo} then ${nowDate} else ${otpPhoneLimits.failWindowStartedAt} end`,
-        failCount: sql`case when ${otpPhoneLimits.failWindowStartedAt} <= ${hourAgo} then 1 else ${otpPhoneLimits.failCount} + 1 end`,
-        lockedUntil: sql`case when (case when ${otpPhoneLimits.failWindowStartedAt} <= ${hourAgo} then 1 else ${otpPhoneLimits.failCount} + 1 end) >= ${FAILS_BEFORE_LOCK} then ${lockUntil} else ${otpPhoneLimits.lockedUntil} end`,
-      },
-    });
 }

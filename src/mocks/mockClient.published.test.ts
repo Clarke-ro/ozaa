@@ -1,4 +1,5 @@
 import { ownerApi, signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 test('an unpublished venue refuses orders, and publishing opens it again', async () => {
   const api = await ownerApi();
@@ -16,7 +17,13 @@ test('ordering from an unpublished venue fails with venue_not_published', async 
   const { api, setGuest } = await signedInMock();
   const { id } = await api.getVenue('mamas-kitchen');
   setGuest(
-    (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken,
+    (
+      await api.createGuestSession({
+        venueSlug: 'mamas-kitchen',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
   );
   await api.ownerUpdateVenue(id, { published: false });
   const dish = (await api.getMenu('mamas-kitchen')).items[0]!;

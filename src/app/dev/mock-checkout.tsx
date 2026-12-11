@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-route
 import { View } from 'react-native';
 import { Button } from '@/ui/Button';
 import { env } from '@/lib/env';
+import { samePath } from '@/lib/samePath';
 
 // Loaded only in a mock build, like src/lib/api/index.ts: a real-server build drops the mock.
 const mocks =
@@ -18,10 +19,10 @@ export default function MockCheckout() {
   if (env.EXPO_PUBLIC_API_MODE !== 'mock' || !mocks) return <Redirect href="/" />;
 
   // Like Paystack's callback: back to the venue's pay page with the reference added. Only a path
-  // on this app ("/x", never "//other.site") is followed.
+  // on this app ("/x", never "//other.site" or a backslash trick like "/\other.site") is followed.
   const finish = (result: 'succeeded' | 'abandoned') => {
     mocks?.decideMockCard(reference, result);
-    const path = back && back.startsWith('/') && !back.startsWith('//') ? back : '/';
+    const path = samePath(back);
     router.replace(`${path}?reference=${reference}&trxref=${reference}` as Href);
   };
 

@@ -53,7 +53,7 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
    * one is open changes its reason, so a guest tapping twice doesn't fill the queue.
    */
   app.post('/waiter-calls', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     if (!guest.tableCode)
       throw new Problem(400, 'validation', 'Scan the code on your table first.');
     const input = await body(c, callBody);
@@ -107,7 +107,7 @@ export function waiterRoutes(deps: GuestDeps & OwnerDeps) {
 
   /** The guest's view: "Kwesi is on the way". Only for the table that made the call. */
   app.get('/waiter-calls/:waiterCallId', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     const [row] = await db
       .select()
       .from(waiterCalls)

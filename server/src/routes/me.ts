@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { and, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
-import { media, staffUsers } from '../db/schema.ts';
+import { media, staffMemberships, staffUsers } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import { imageFor } from '../media/images.ts';
 import type { MediaStorage } from '../media/storage.ts';
@@ -58,6 +58,19 @@ export function meRoutes(
     const { photoMediaId, ...fields } = input.data;
     const nextEmail =
       fields.email === undefined ? undefined : (fields.email?.toLowerCase() ?? null);
+    // The email is a sign-in and how invites find people. Typing someone else's address could
+    // hold it, so it only changes to the address Clerk checked for this person.
+    if (
+      nextEmail !== undefined &&
+      nextEmail !== who.user.email &&
+      nextEmail !== who.identity.email
+    ) {
+      throw new Problem(
+        422,
+        'email_not_verified',
+        'Your email comes from how you sign in. Sign in with the new email to change it.',
+      );
+    }
     if (nextEmail) {
       const [taken] = await db
         .select({ id: staffUsers.id })
@@ -101,6 +114,35 @@ export function meRoutes(
       .where(eq(staffUsers.id, who.user.id))
       .returning();
     return c.json(await meOf(db, { ...who, user: user! }));
+  });
+
+  /** One of the caller's own invites that still waits for their yes. */
+  const myInvite = async (c: Context) => {
+    const who = await signedIn(c, deps);
+    const invite = who.pendingInvites.find((m) => m.id === c.req.param('membershipId'));
+    if (!invite) throw new Problem(404, 'invite_not_found', 'That invite is not open any more.');
+    return { who, invite };
+  };
+
+  /** Saying yes to an invite: the job starts now, and the owner sees their name. */
+  app.post('/me/invites/:membershipId/accept', async (c) => {
+    const { invite } = await myInvite(c);
+    const at = new Date(deps.now());
+    await db
+      .update(staffMemberships)
+      .set({ status: 'active', needsAccept: false, joinedAt: at, lastActiveAt: at })
+      .where(eq(staffMemberships.id, invite.id));
+    return c.json(await meOf(db, await signedIn(c, deps)));
+  });
+
+  /** Saying no: the invite goes, and the owner's list no longer shows it. */
+  app.post('/me/invites/:membershipId/decline', async (c) => {
+    const { invite } = await myInvite(c);
+    await db
+      .update(staffMemberships)
+      .set({ status: 'removed', needsAccept: false })
+      .where(eq(staffMemberships.id, invite.id));
+    return c.body(null, 204);
   });
 
   /**

@@ -11,7 +11,7 @@ test(
   SERVER,
   async ({ page, context }) => {
     // Auntie Akos takes payment in person, so the order goes straight to the kitchen.
-    await page.goto('/auntie-akos/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Call waiter').first()).toBeVisible({ timeout: 15_000 });
 
     // Move inside the app: a full page load restarts the in-browser mock and forgets the table.

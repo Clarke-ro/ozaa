@@ -1,4 +1,5 @@
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 test('a guest who scans and opens the menu moves the funnel, and Today agrees on visits', async () => {
   const { api, setGuest } = await signedInMock();
@@ -8,7 +9,11 @@ test('a guest who scans and opens the menu moves the funnel, and Today agrees on
   expect(before.sample).toBe(false);
   expect(before.scansCount).toBe(today.visitorsToday);
 
-  const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '5' });
+  const session = await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '5',
+    tableKey: DEMO_TABLE_KEY,
+  });
   setGuest(session.guestToken);
   await api.getMenu('mamas-kitchen');
   await api.getMenu('mamas-kitchen');

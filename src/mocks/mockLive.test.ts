@@ -1,6 +1,7 @@
 import type { LiveState } from '@/lib/live/pollMs';
 import type { VenueEventKind } from '@/lib/api/types';
 import { createMockApi } from './mockClient';
+import { DEMO_TABLE_KEY } from './demo';
 
 let clock = Date.parse('2026-12-08T12:00:00Z');
 
@@ -31,7 +32,11 @@ async function guestOrder(
   setGuest: (t: string) => void,
 ) {
   const dish = (await api.getMenu('mamas-kitchen')).items[0]!;
-  const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '12' });
+  const session = await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '12',
+    tableKey: DEMO_TABLE_KEY,
+  });
   setGuest(session.guestToken);
   return api.createOrder(
     { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
@@ -88,6 +93,7 @@ test('a waiter call nudges waiterCalls; kitchen staff never get it', async () =>
   const session = await owner.api.createGuestSession({
     venueSlug: 'mamas-kitchen',
     tableCode: '9',
+    tableKey: DEMO_TABLE_KEY,
   });
   owner.setGuest(session.guestToken);
   await owner.api.callWaiter({ reason: 'water' }, { idempotencyKey: 'live-call' });
@@ -96,6 +102,7 @@ test('a waiter call nudges waiterCalls; kitchen staff never get it', async () =>
   const theirs = await kitchen.api.createGuestSession({
     venueSlug: 'mamas-kitchen',
     tableCode: '9',
+    tableKey: DEMO_TABLE_KEY,
   });
   kitchen.setGuest(theirs.guestToken);
   await kitchen.api.callWaiter({ reason: 'water' }, { idempotencyKey: 'live-call-k' });

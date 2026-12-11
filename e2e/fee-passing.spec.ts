@@ -33,7 +33,7 @@ test('owner passes the whole fee; the guest sees a Payment fee line before payin
   await page.waitForTimeout(400); // let the switch finish sliding before the screenshot
   await page.screenshot({ path: 'test-results/fee-passing-owner.png' });
 
-  await goInApp(page, '/bean-there/t/7');
+  await goInApp(page, '/bean-there/t/7?k=demo');
   await page.getByRole('button', { name: /^Menu/ }).first().click();
   await page
     .getByRole('button', { name: /^Add .+ to your order$/ })

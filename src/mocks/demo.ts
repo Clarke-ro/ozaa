@@ -24,8 +24,14 @@ export const STAFF: StaffSeed[] = [
 /** Every sample sign-in (owner, staff and loyalty member) takes this code. */
 export const DEMO_CODE = '123456';
 
+/**
+ * The key in every sample table's QR code (?k=…). Real tables each get 128 random bits from the
+ * server; the demo's tables share this one so its links can be written down and tried.
+ */
+export const DEMO_TABLE_KEY = 'demo';
+
 /** The table the landing page opens, so someone without a QR code can try the guest app. */
-export const DEMO_TABLE_PATH = '/mamas-kitchen/t/12';
+export const DEMO_TABLE_PATH = `/mamas-kitchen/t/12?k=${DEMO_TABLE_KEY}`;
 
 /** One sample loyalty member per venue, with stamps already on the card. */
 export const DEMO_LOYALTY_PHONES: Record<string, string> = {

@@ -155,6 +155,34 @@
       "when": 1796926520480,
       "tag": "0021_loyalty_automations",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796974009596,
+      "tag": "0022_staff_invite_accept",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796975920377,
+      "tag": "0023_quote_order_paid",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796975921114,
+      "tag": "0024_drizzle_migrations_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796975929353,
+      "tag": "0025_table_keys",
+      "breakpoints": true
     }
   ]
 }

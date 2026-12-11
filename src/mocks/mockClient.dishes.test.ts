@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
 import { createMockClient } from './mockClient';
+import { DEMO_TABLE_KEY } from './demo';
 
 // The mock is the server until the real one exists, so it must keep the same money and stock rules.
 async function venueWithDish(
@@ -11,7 +12,13 @@ async function venueWithDish(
   const dish = (await api.getMenu('mamas-kitchen')).items[0];
   if (!dish) throw new Error('fixture menu is empty');
   await api.ownerUpdateItem(venue.id, dish.id, change);
-  guest = (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '4' })).guestToken;
+  guest = (
+    await api.createGuestSession({
+      venueSlug: 'mamas-kitchen',
+      tableCode: '4',
+      tableKey: DEMO_TABLE_KEY,
+    })
+  ).guestToken;
   const order = (quantity: number) =>
     api.createOrder(
       { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity }] },

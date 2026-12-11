@@ -7,12 +7,12 @@ import { readGuestToken, signGuestToken } from './guest/token.ts';
 import { loyaltyAutomationActions, loyaltyFacts } from './db/schema.ts';
 import { signLoyaltyToken } from './guest/loyaltyToken.ts';
 import { as, OWNER, ownerSetup } from './routes/ownerTestSetup.ts';
-import { TEST_KEY } from './routes/testHelpers.ts';
+import { TEST_KEY, scanOf } from './routes/testHelpers.ts';
 
 const owner = as('user_owner', OWNER);
 
 test('H1: colliding Idempotency-Key across different orders never leaks another payment', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, db, mamas } = await ownerSetup();
   // Connect Paystack on Mama's Kitchen so payments can start.
   const conn = await call(
     'PUT',
@@ -26,7 +26,7 @@ test('H1: colliding Idempotency-Key across different orders never leaks another 
   const dish = menu.items[0];
 
   const startSession = async (tableCode: string) =>
-    (await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode })).json
+    (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', tableCode))).json
       .guestToken as string;
   const t1 = await startSession('1');
   const t2 = await startSession('2');
@@ -102,7 +102,7 @@ test('H2: vercel.json preserves full Content-Security-Policy on /owner routes al
 });
 
 test('M1: server order pricing enforces required modifier min/max and rejects unknown options', async () => {
-  const { call, mamas } = await ownerSetup();
+  const { call, mamas, db } = await ownerSetup();
   const menu = (await call('GET', '/venues/mamas-kitchen/menu')).json;
   const dish = menu.items[0];
   const updated = await call(
@@ -126,9 +126,8 @@ test('M1: server order pricing enforces required modifier min/max and rejects un
   );
   assert.equal(updated.status, 200);
 
-  const token = (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '1' })
-  ).json.guestToken as string;
+  const token = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '1'))).json
+    .guestToken as string;
   const guest = { Authorization: `Bearer ${token}` };
 
   // Missing required modifier (min: 1) -> 422.

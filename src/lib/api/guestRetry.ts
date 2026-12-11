@@ -5,19 +5,22 @@ import { ApiError } from './errors';
 export type OnGuestUnauthorized = () => Promise<boolean>;
 
 // Guest calls that start something new. A fresh session can safely send these again: the
-// Idempotency-Key still stops a second order. Reading an old order or bill isn't here, because a
-// new session can't see the old visit's order anyway.
+// Idempotency-Key still stops a second order. The Wi-Fi password and the loyalty text need a
+// table visit, which a fresh session at the same table (with its QR key) is too. Reading an old
+// order or bill isn't here, because a new session can't see the old visit's order anyway.
 const RENEWABLE = new Set([
   'createOrder',
   'callWaiter',
   'createReview',
   'submitScore',
   'sendFeedback',
+  'getWifi',
+  'requestOtp',
 ]);
 
 /**
  * Guests never sign in, so they must never see "unauthorized". Their session token runs out
- * (4 hours on the server), and in the demo a page reload forgets it. When one of the calls above
+ * (2 hours at a table, 4 on the menu link; sooner if the owner makes a new QR code), and in the demo a page reload forgets it. When one of the calls above
  * comes back 401, start a new session for the same table once and try again.
  */
 export function withGuestRetry(

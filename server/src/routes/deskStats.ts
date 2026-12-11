@@ -159,7 +159,7 @@ export async function floorOf(db: Db, venueId: string, slug: string, now: number
       id: table.id,
       code: table.code,
       label: table.label ?? `Table ${table.code}`,
-      qrUrl: tableLink(siteUrl, slug, table.code),
+      qrUrl: tableLink(siteUrl, slug, table.code, table.secret),
       area: table.area,
       seats: table.seats,
     })),

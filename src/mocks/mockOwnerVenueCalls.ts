@@ -4,11 +4,12 @@ import type { ModifierGroup } from '@/lib/api/types';
 import { ownGroups, resolveDish } from '@/lib/addOns';
 import { ApiError } from '@/lib/api/errors';
 import { qrSvg } from '@/lib/qrSvg';
-import { nextId, serviceSettings, venueById } from './world';
+import { nextId, serviceSettings, STAFF, venueById } from './world';
 import type { World } from './world';
 import { accessOf, themeOf } from './mockRules';
 import type { MockContext } from './mockContext';
 import { tableLink } from '@/lib/tableLink';
+import { mockTableKey } from './tableKeys';
 import { env } from '@/lib/env';
 
 /** Mock calls: the owner sets up the venue: details, theme, staff, menu and tables. */
@@ -47,7 +48,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
           id: `tbl_${slug}_${code}`,
           code,
           label: `Table ${code}`,
-          qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code),
+          qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, slug, code, mockTableKey()),
         };
       });
       return {
@@ -165,8 +166,14 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         role: body.role,
         phoneMasked: `0${body.phone.slice(4, 6)} *** ${body.phone.slice(-4)}`,
         status: 'invited',
+        lastActiveAt: null,
+        hasPin: false,
         venueId,
         phone: body.phone,
+        // Like the server: someone who already has an account must accept in the app.
+        needsAccept:
+          STAFF.some((person) => person.phone === body.phone) ||
+          world.staff.some((s) => s.phone === body.phone && s.status !== 'removed'),
       };
       world.staff.push(member);
       return member;
@@ -187,12 +194,15 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
       if (member.role === 'owner')
         throw new ApiError(409, 'owner_sign_out', 'The owner signs out in Settings');
+      if (member.status !== 'active') throw new ApiError(409, 'not_joined', 'Not joined yet');
       member.onShift = false;
     },
     async ownerResetStaffPin(venueId, staffId) {
       await gate();
       const member = world.staff.find((s) => s.id === staffId && s.venueId === venueId);
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
+      if (member.role === 'owner') throw new ApiError(409, 'owner_pin', 'Owner PIN');
+      if (member.status !== 'active') throw new ApiError(409, 'not_joined', 'Not joined yet');
       member.hasPin = false;
     },
     async setStaffPin(body) {
@@ -341,7 +351,7 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         id: `tbl_${venue.slug}_${code}`,
         code,
         label: `Table ${code}`,
-        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, venue.slug, code),
+        qrUrl: tableLink(env.EXPO_PUBLIC_SITE_URL, venue.slug, code, mockTableKey()),
       }));
       world.tables[venueId] = [...(world.tables[venueId] ?? []), ...created];
       return { items: created };

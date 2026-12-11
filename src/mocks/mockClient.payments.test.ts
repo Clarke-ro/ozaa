@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api/errors';
 import { decideMockCard } from './cardBox';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 // Auntie Akos is the sample that takes payment in person, with no online ordering, until its
 // owner (Akosua) sets them up. Mama's Kitchen and Bean There start with both on.
@@ -98,7 +99,15 @@ test('after part of the bill is paid, paying the whole bill asks only for what i
   const { id } = await api.getVenue('auntie-akos');
   await api.ownerConnectPaystack(id, keys);
   const dish = (await api.getMenu('auntie-akos')).items[0]!;
-  setGuest((await api.createGuestSession({ venueSlug: 'auntie-akos', tableCode: '4' })).guestToken);
+  setGuest(
+    (
+      await api.createGuestSession({
+        venueSlug: 'auntie-akos',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
+  );
   const order = await api.createOrder(
     { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity: 2 }] },
     { idempotencyKey: crypto.randomUUID() },
@@ -150,7 +159,15 @@ test('MoMo without a phone opens the checkout page, like card (Clarke, 2026-11-2
   const { id } = await api.getVenue('auntie-akos');
   await api.ownerConnectPaystack(id, keys);
   const dish = (await api.getMenu('auntie-akos')).items[0]!;
-  setGuest((await api.createGuestSession({ venueSlug: 'auntie-akos', tableCode: '4' })).guestToken);
+  setGuest(
+    (
+      await api.createGuestSession({
+        venueSlug: 'auntie-akos',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
+  );
   const order = await api.createOrder(
     { clientOrderId: crypto.randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
     { idempotencyKey: crypto.randomUUID() },
@@ -171,7 +188,15 @@ test('MoMo without a phone opens the checkout page, like card (Clarke, 2026-11-2
 test('the venue shows its rating from written reviews, and an order keeps its note', async () => {
   const { api, setGuest } = await signedInMock(Date.now(), AKOSUA);
   const dish = (await api.getMenu('auntie-akos')).items[0]!;
-  setGuest((await api.createGuestSession({ venueSlug: 'auntie-akos', tableCode: '4' })).guestToken);
+  setGuest(
+    (
+      await api.createGuestSession({
+        venueSlug: 'auntie-akos',
+        tableCode: '4',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
+  );
   expect((await api.getVenue('auntie-akos')).rating ?? null).toBeNull();
   const order = await api.createOrder(
     {

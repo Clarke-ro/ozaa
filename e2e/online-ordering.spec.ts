@@ -52,13 +52,13 @@ test(
   'a table QR opens the table home with its list first, and stays on the table address',
   SERVER,
   async ({ page }) => {
-    await page.goto('/bean-there/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('At your table')).toBeVisible({ timeout: 15_000 });
-    await expect(page).toHaveURL(/\/bean-there\/t\/7$/);
+    await expect(page).toHaveURL(/\/bean-there\/t\/7(\?k=demo)?$/);
     await page.getByRole('button', { name: /^Menu/ }).first().click();
     await expect(page).toHaveURL(/\/bean-there\/menu$/, { timeout: 15_000 });
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page).toHaveURL(/\/bean-there\/t\/7$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/bean-there\/t\/7(\?k=demo)?$/, { timeout: 15_000 });
     await expect(page.getByText('At your table')).toBeVisible({ timeout: 15_000 });
   },
 );
@@ -67,7 +67,7 @@ test(
   'opening the menu link after a table scan orders online, never to that table',
   SERVER,
   async ({ page }) => {
-    await page.goto('/bean-there/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('At your table')).toBeVisible({ timeout: 15_000 });
     await page.goto('/bean-there', { waitUntil: 'domcontentloaded' });
     await addFirstDish(page);
@@ -88,7 +88,7 @@ test(
     });
     await expect(page.getByRole('button', { name: /^Add .+ to your order$/ })).toHaveCount(0);
     // The same dish from a table scan can be ordered.
-    await page.goto('/auntie-akos/t/7', { waitUntil: 'domcontentloaded' });
+    await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
     await expect(
       page.getByRole('button', { name: /^Add .+ to your order$/ }).first(),

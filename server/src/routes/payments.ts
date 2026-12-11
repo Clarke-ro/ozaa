@@ -56,7 +56,7 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
 
   /** A payment this guest may see: one for an order they can see. */
   async function visiblePayment(c: Context) {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     const reference = c.req.param('reference') ?? '';
     const [row] = await db
       .select({ orderId: paymentRows.orderId })
@@ -69,7 +69,7 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
   }
 
   app.post('/payments', async (c) => {
-    const guest = guestOf(c, deps);
+    const guest = await guestOf(c, deps);
     const key = c.req.header('Idempotency-Key');
     if (!key) throw new Problem(400, 'idempotency_key_missing', 'Missing Idempotency-Key.');
     const input = startBody.safeParse(await c.req.json().catch(() => null));

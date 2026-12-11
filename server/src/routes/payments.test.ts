@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { expectContract } from '../contract/contract.ts';
 import { billQuotes, paymentSettings } from '../db/schema.ts';
 import type { Paystack } from '../paystack.ts';
-import { TEST_KEY, VENUE_SECRET } from './testHelpers.ts';
+import { TEST_KEY, VENUE_SECRET, scanOf } from './testHelpers.ts';
 import { venuePaystack } from '../venues/venuePaystack.ts';
 import { signLoyaltyToken } from '../guest/loyaltyToken.ts';
 import { UNPAID_HOLD_MS } from '../orders/orderInventory.ts';
@@ -232,9 +232,8 @@ test('paying for your own items marks just those lines paid, and the order part 
     .update(paymentSettings)
     .set({ feePassing: { enabled: true, percent: 100 } })
     .where(eq(paymentSettings.venueId, venueId));
-  const token = (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '5' })
-  ).json.guestToken;
+  const token = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '5'))).json
+    .guestToken;
   const auth = { Authorization: `Bearer ${token}` };
   const [a, b] = (await call('GET', '/venues/mamas-kitchen/menu')).json.items;
   const order = (
@@ -287,7 +286,7 @@ test('paying for your own items marks just those lines paid, and the order part 
 });
 
 test("an online payment that pays the order off stamps the guest's loyalty card", async () => {
-  const { call, fake, momo } = await setup();
+  const { call, fake, momo, db } = await setup();
   const loyalty = signLoyaltyToken(TEST_KEY, '+233241234567', Date.parse('2027-01-01'));
   const card = { Authorization: `Bearer ${loyalty}` };
   await call(
@@ -296,9 +295,8 @@ test("an online payment that pays the order off stamps the guest's loyalty card"
     { consent: { loyalty: true, marketing: false, textVersion: 'v1' } },
     card,
   );
-  const token = (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '9' })
-  ).json.guestToken;
+  const token = (await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '9'))).json
+    .guestToken;
   const auth = { Authorization: `Bearer ${token}` };
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
   const order = (

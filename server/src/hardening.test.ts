@@ -6,6 +6,7 @@ import { createApp } from './app.ts';
 import { seedSamples } from './db/seedSamples.ts';
 import { testDb } from './db/testDb.ts';
 import type { PaymentService } from './payments.ts';
+import { scanOf } from './routes/testHelpers.ts';
 
 // Security hardening that sits in front of every route: headers, HTTPS only, a body size cap and
 // rate limits on what guests can do without signing in.
@@ -36,7 +37,7 @@ async function setup() {
         ? {}
         : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
     });
-  return { call };
+  return { call, db };
 }
 
 test('every answer carries security headers', async () => {
@@ -85,14 +86,12 @@ test('a request body over 256 KB is refused before any route reads it', async ()
   assert.equal((await res.json()).code, 'too_large');
 });
 
-test('a dining room can start more than 30 visits from one address', async () => {
-  const { call } = await setup();
+test('a dining room can start more than 30 table visits from one address', async () => {
+  const { call, db } = await setup();
   const from = { 'x-forwarded-for': '9.9.9.9, 1.1.1.1' };
+  const scan = await scanOf(db, 'mamas-kitchen', '1');
   for (let i = 0; i < 40; i += 1) {
-    assert.equal(
-      (await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen' }, from)).status,
-      201,
-    );
+    assert.equal((await call('POST', '/guest-sessions', scan, from)).status, 201);
   }
 });
 
@@ -145,7 +144,7 @@ test('one guest who writes too fast does not block another guest on the same add
     const res = await app.request('/v1/guest-sessions', {
       method: 'POST',
       headers: from,
-      body: JSON.stringify({ venueSlug: 'mamas-kitchen', tableCode: table }),
+      body: JSON.stringify(await scanOf(db, 'mamas-kitchen', table)),
     });
     return (await res.json()).guestToken as string;
   };
@@ -167,9 +166,9 @@ test('one guest who writes too fast does not block another guest on the same add
 });
 
 test('one table visit can place 20 orders in 10 minutes, not a flood', async () => {
-  const { call } = await setup();
+  const { call, db } = await setup();
   const session = await (
-    await call('POST', '/guest-sessions', { venueSlug: 'mamas-kitchen', tableCode: '12' })
+    await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '12'))
   ).json();
   const dish = (await (await call('GET', '/venues/mamas-kitchen/menu')).json()).items[0];
   const auth = { Authorization: `Bearer ${session.guestToken}` };

@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/errors';
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 const spice = {
   name: { en: 'Spice level' },
@@ -83,7 +84,11 @@ test('a library add-on is charged on the order', async () => {
   const { api, venueId, dish, setGuest } = await setUp();
   const group = await api.ownerCreateModifierGroup(venueId, spice);
   await api.ownerUpdateItem(venueId, dish.id, { modifierGroupIds: [group.id] });
-  const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '12' });
+  const session = await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '12',
+    tableKey: DEMO_TABLE_KEY,
+  });
   setGuest(session.guestToken);
   const hot = group.options[1]!.id;
   const order = await api.createOrder(
@@ -101,7 +106,11 @@ test('a library add-on is charged on the order', async () => {
 test('a snoozed dish is sold out until the time, for orders too', async () => {
   const { api, venueId, dish, setGuest } = await setUp();
   await api.ownerUpdateItem(venueId, dish.id, { snoozedUntil: '2026-11-24T17:00:00.000Z' });
-  const session = await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '12' });
+  const session = await api.createGuestSession({
+    venueSlug: 'mamas-kitchen',
+    tableCode: '12',
+    tableKey: DEMO_TABLE_KEY,
+  });
   setGuest(session.guestToken);
   const order = api.createOrder(
     { clientOrderId: 'c2', lines: [{ menuItemId: dish.id, quantity: 1 }] },

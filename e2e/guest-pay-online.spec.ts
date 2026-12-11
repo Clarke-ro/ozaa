@@ -10,7 +10,7 @@ test('guest at a venue with Paystack: order, pay by MoMo in test mode, and see i
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/bean-there/t/7', { waitUntil: 'domcontentloaded' });
+  await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Call waiter').first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Pay & split bill').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/pay-online-home.png' });
@@ -46,7 +46,7 @@ test('guest at a venue with Paystack: order, pay by MoMo in test mode, and see i
 });
 
 test('a guest who leaves the payment page can pay later from the Pay page', async ({ page }) => {
-  await page.goto('/bean-there/t/7', { waitUntil: 'domcontentloaded' });
+  await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click();
   await page
     .getByRole('button', { name: /^Add .+ to your order$/ })
@@ -70,7 +70,7 @@ test('a guest who leaves the payment page can pay later from the Pay page', asyn
 
 // Order at Bean There and pay by card on the order page.
 async function payByCard(page: import('@playwright/test').Page) {
-  await page.goto('/bean-there/t/7', { waitUntil: 'domcontentloaded' });
+  await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click();
   await page
     .getByRole('button', { name: /^Add .+ to your order$/ })

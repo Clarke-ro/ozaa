@@ -1,9 +1,16 @@
 import { signedInMock } from './testOwner';
+import { DEMO_TABLE_KEY } from './demo';
 
 test('a round saved without a name, then named, joins the board with that score', async () => {
   const { api, setGuest } = await signedInMock();
   setGuest(
-    (await api.createGuestSession({ venueSlug: 'mamas-kitchen', tableCode: '12' })).guestToken,
+    (
+      await api.createGuestSession({
+        venueSlug: 'mamas-kitchen',
+        tableCode: '12',
+        tableKey: DEMO_TABLE_KEY,
+      })
+    ).guestToken,
   );
   const round = { runId: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', score: 30, durationMs: 90_000 };
   await api.submitScore('mamas-kitchen', round);
