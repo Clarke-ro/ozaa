@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { createApp } from '../app.ts';
 import { expectContract } from '../contract/contract.ts';
 import { otpCodes, otpPhoneLimits } from '../db/schema.ts';
@@ -185,4 +186,17 @@ test('requests with no venue share one daily cap, and a bad number never reaches
   assert.equal((await ask('+233200000003', '1.1.1.3')).json.code, 'sms_busy');
   assert.equal((await ask('0241234567', '1.1.1.4')).status, 400);
   assert.equal(texts.length, 2);
+});
+
+test('phones and codes are hashed with their own key, not the guest-token key', async () => {
+  const { db, ask } = await setup();
+  assert.equal((await ask()).status, 202);
+  const [code] = await db.select().from(otpCodes);
+  const [limit] = await db.select().from(otpPhoneLimits);
+  // The same secret signs guest tokens. Hashing with it directly would mix the two uses.
+  const withTokenKey = createHmac('sha256', SECRET).update(PHONE).digest('hex');
+  assert.notEqual(code!.phoneHash, withTokenKey);
+  assert.equal(code!.phoneHash, limit!.phoneHash);
+  assert.equal(code!.phoneHash.length, 64);
+  assert.ok(!code!.phoneHash.includes('241234567'));
 });
