@@ -84,7 +84,7 @@ export function NeedsYou() {
                   styles.title,
                   {
                     color: theme.text,
-                    fontFamily: unread ? theme.fonts.strong : theme.fonts.regular,
+                    fontFamily: theme.fonts.regular,
                   },
                 ]}
                 numberOfLines={1}
@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     minWidth: 0,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: tokens.owner.type.rowLabel.size,
+    lineHeight: tokens.owner.type.rowLabel.line,
   },
   when: {
     fontSize: 13,

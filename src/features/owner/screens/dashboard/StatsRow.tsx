@@ -20,9 +20,8 @@ const STAT_ICONS: Partial<Record<FigureKey, LucideIcon>> = {
 };
 
 /**
- * The top KPI band on Overview: the venue-tinted Sales today card, then three live operational
- * cards (Orders today, In kitchen, Open tables). Wide screens place all four in one balanced row;
- * phones give Sales today the full column width and put the three operational cards in one row.
+ * The top of Today: the authoritative charcoal sales card (2 parts wide on desktop), then three
+ * crisp operational stat cards (Orders today, In kitchen, Open tables) with neutral left icons.
  */
 export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const { t } = useTranslation();
@@ -33,6 +32,7 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
   const go = (f: Figure) => (canOpen(role, f.href) ? () => router.push(f.href as Href) : undefined);
   const top = figureText(hero, d.currency, t);
   const line = salesLine(d);
+  const note = t(line.key, { amount: top.value, percent: line.percent ?? 0 });
   const delta =
     line.percent !== null && (line.tone === 'up' || line.tone === 'down')
       ? { percent: line.percent, tone: line.tone }
@@ -60,7 +60,7 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
           label={top.label}
           value={top.value}
           delta={delta}
-          caption={delta ? t('ownerDash.vsYesterday') : undefined}
+          note={note}
           link={t('ownerDash.viewSales')}
           onPress={go(hero)}
           compact={!wide}
@@ -74,6 +74,7 @@ export function StatsRow({ dashboard: d }: { dashboard: OwnerDashboard }) {
 const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.listGap },
   row: { flexDirection: 'row', gap: tokens.owner.controls.listGap },
-  heroWide: { flex: 1.85 },
+  // Charcoal card takes 2 parts and the three KPI cards take 3, restoring the exact bold ratio.
+  heroWide: { flex: 2 },
   smallWide: { flex: 3 },
 });
