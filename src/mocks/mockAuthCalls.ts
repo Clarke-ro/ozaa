@@ -70,7 +70,7 @@ export function mockAuthCalls(ctx: MockContext) {
     const invite = world.staff.find(
       (s) => s.id === membershipId && s.phone === phone && s.status === 'invited' && s.needsAccept,
     );
-    if (!invite) throw new ApiError(404, 'invite_not_found', 'That invite is not open any more');
+    if (!invite) throw new ApiError(404, 'invite_not_found', 'Invite not found');
     return { phone, invite };
   };
   // Loyalty only: owners and staff sign in through mockOwnerAuth, the stand-in for Clerk.
@@ -99,11 +99,7 @@ export function mockAuthCalls(ctx: MockContext) {
         ({ order }) => order.id === session.orderId && order.paidPesewas > 0,
       );
       if (session.tableCode === null && !paid)
-        throw new ApiError(
-          403,
-          'otp_needs_table',
-          'Scan the code on your table to join, or join after you pay for an order.',
-        );
+        throw new ApiError(403, 'otp_needs_table', 'Table visit needed');
       return { expiresInSeconds: 300, resendInSeconds: 30 };
     },
     async getMe() {
@@ -137,11 +133,7 @@ export function mockAuthCalls(ctx: MockContext) {
       // Like the server: the email is the one the sign-in checked. The mock signs in by phone,
       // so it checks no email, and only the current one can be sent back.
       if (body.email !== undefined && body.email !== current.email)
-        throw new ApiError(
-          422,
-          'email_not_verified',
-          'Your email comes from how you sign in. Sign in with the new email to change it.',
-        );
+        throw new ApiError(422, 'email_not_verified', 'Email not verified');
       world.profiles.set(phone, {
         ...current,
         firstName: body.firstName?.trim() || current.firstName,
@@ -168,11 +160,7 @@ export function mockAuthCalls(ctx: MockContext) {
       // Like the server: a table visit needs the key in the table's QR code. Sample codes with
       // no table row take the sample key.
       if (tableCode && body.tableKey !== (known ? keyOfTable(known) : DEMO_TABLE_KEY)) {
-        throw new ApiError(
-          403,
-          'table_key_invalid',
-          'This table’s QR code has changed. Scan the code on your table again, or ask a member of staff.',
-        );
+        throw new ApiError(403, 'table_key_invalid', 'Wrong table key');
       }
       const token = `gst_${venue.slug}_${tableCode ?? 'walkin'}_${nextId(world, 's')}`;
       const open = world.orders.find(

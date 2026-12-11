@@ -194,26 +194,15 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
       if (member.role === 'owner')
         throw new ApiError(409, 'owner_sign_out', 'The owner signs out in Settings');
-      if (member.status !== 'active')
-        throw new ApiError(
-          409,
-          'not_joined',
-          'They haven’t joined yet, so there is nothing to sign out.',
-        );
+      if (member.status !== 'active') throw new ApiError(409, 'not_joined', 'Not joined yet');
       member.onShift = false;
     },
     async ownerResetStaffPin(venueId, staffId) {
       await gate();
       const member = world.staff.find((s) => s.id === staffId && s.venueId === venueId);
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
-      if (member.role === 'owner')
-        throw new ApiError(409, 'owner_pin', 'The owner changes their own PIN in Settings.');
-      if (member.status !== 'active')
-        throw new ApiError(
-          409,
-          'not_joined',
-          'They haven’t joined yet, so there is no PIN to reset.',
-        );
+      if (member.role === 'owner') throw new ApiError(409, 'owner_pin', 'Owner PIN');
+      if (member.status !== 'active') throw new ApiError(409, 'not_joined', 'Not joined yet');
       member.hasPin = false;
     },
     async setStaffPin(body) {
