@@ -432,7 +432,7 @@ export function PosScreen() {
 
 const styles = StyleSheet.create({
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[4] },
-  aside: { width: 368, maxHeight: '100%', overflow: 'hidden' },
+  aside: { width: 316, maxHeight: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
   mobileFooter: {
