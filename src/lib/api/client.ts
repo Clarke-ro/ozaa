@@ -126,6 +126,10 @@ export type ApiClient = {
   ): Promise<{ expiresInSeconds: number; resendInSeconds: number }>;
   verifyOtp(body: { phone: string; code: string; purpose: OtpPurpose }): Promise<LoyaltyToken>;
   getMe(): Promise<StaffUser>;
+  /** Says yes to an invite in StaffUser.pendingInvites. The answer lists the venue in `venues`. */
+  acceptMyInvite(membershipId: string): Promise<StaffUser>;
+  /** Says no to an invite. It goes from the owner's staff list too. */
+  declineMyInvite(membershipId: string): Promise<void>;
   createGuestSession(body: {
     venueSlug: string;
     tableCode?: string;

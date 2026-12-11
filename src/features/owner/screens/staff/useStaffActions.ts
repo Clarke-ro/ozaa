@@ -4,13 +4,14 @@ import { api } from '@/lib/api';
 import type { StaffRole } from '@/lib/api/types';
 import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
+import { staffErrorKey } from './staffError';
 
 /** What the owner can do to one staff member: role and tables, end shift, reset PIN, remove. */
 export function useStaffActions(venueId: string, staffId: string) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ownerKeys.staff(venueId) });
-  const failed = () => toast.error(t('ownerKit.saveFailed'));
+  const failed = (error: unknown) => toast.error(t(staffErrorKey(error)));
   const update = useMutation({
     mutationFn: (body: { role?: Exclude<StaffRole, 'owner'>; tableCodes?: string[] }) =>
       api.ownerUpdateStaff(venueId, staffId, body),

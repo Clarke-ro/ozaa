@@ -30,6 +30,9 @@ const ALLOWED: Record<string, StaffRole[]> = {
   ownerSetRecipe: DESK,
   // Your own account: everyone signed in.
   getMe: EVERYONE,
+  // Only the invited person's own invites are found; any other id is 404 for everyone.
+  acceptMyInvite: EVERYONE,
+  declineMyInvite: EVERYONE,
   updateMyProfile: EVERYONE,
   setStaffPin: EVERYONE,
   deleteAccount: EVERYONE,
@@ -151,6 +154,8 @@ const NOT_IN_GRID: Record<string, string> = {
 // Calls about the caller's own account or business, which another venue's owner may make.
 const OWN_SCOPE = new Set([
   'getMe',
+  'acceptMyInvite',
+  'declineMyInvite',
   'updateMyProfile',
   'setStaffPin',
   'deleteAccount',

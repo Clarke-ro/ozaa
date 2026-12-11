@@ -4,7 +4,7 @@ import type { ModifierGroup } from '@/lib/api/types';
 import { ownGroups, resolveDish } from '@/lib/addOns';
 import { ApiError } from '@/lib/api/errors';
 import { qrSvg } from '@/lib/qrSvg';
-import { nextId, serviceSettings, venueById } from './world';
+import { nextId, serviceSettings, STAFF, venueById } from './world';
 import type { World } from './world';
 import { accessOf, themeOf } from './mockRules';
 import type { MockContext } from './mockContext';
@@ -165,8 +165,14 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
         role: body.role,
         phoneMasked: `0${body.phone.slice(4, 6)} *** ${body.phone.slice(-4)}`,
         status: 'invited',
+        lastActiveAt: null,
+        hasPin: false,
         venueId,
         phone: body.phone,
+        // Like the server: someone who already has an account must accept in the app.
+        needsAccept:
+          STAFF.some((person) => person.phone === body.phone) ||
+          world.staff.some((s) => s.phone === body.phone && s.status !== 'removed'),
       };
       world.staff.push(member);
       return member;
@@ -187,12 +193,26 @@ export function mockOwnerVenueCalls(ctx: MockContext) {
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
       if (member.role === 'owner')
         throw new ApiError(409, 'owner_sign_out', 'The owner signs out in Settings');
+      if (member.status !== 'active')
+        throw new ApiError(
+          409,
+          'not_joined',
+          'They haven’t joined yet, so there is nothing to sign out.',
+        );
       member.onShift = false;
     },
     async ownerResetStaffPin(venueId, staffId) {
       await gate();
       const member = world.staff.find((s) => s.id === staffId && s.venueId === venueId);
       if (!member) throw new ApiError(404, 'not_found', 'Staff member not found');
+      if (member.role === 'owner')
+        throw new ApiError(409, 'owner_pin', 'The owner changes their own PIN in Settings.');
+      if (member.status !== 'active')
+        throw new ApiError(
+          409,
+          'not_joined',
+          'They haven’t joined yet, so there is no PIN to reset.',
+        );
       member.hasPin = false;
     },
     async setStaffPin(body) {

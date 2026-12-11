@@ -94,10 +94,51 @@ export interface paths {
          *     staff record by its verified email (staff sign in by email code while Clerk can't text Ghana
          *     numbers) or verified phone the first time, then by Clerk user id. A phone number changed in Clerk
          *     shows up on the next call.
+         *
+         *     `pendingInvites` lists invites that wait for this person to accept. They give no access until
+         *     accepted. An invite made for someone new (the invite made their staff record) joins on their
+         *     first sign-in instead; an invite to someone who already has an account always waits.
          */
         get: operations["getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{membershipId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invite to join a venue's team.
+         * @description Only the invited person can accept. The job starts now, and the owner sees their name from then on.
+         */
+        post: operations["acceptMyInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{membershipId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline an invite. It goes from the owner's staff list too. */
+        post: operations["declineMyInvite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1823,7 +1864,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke staff access. The server also ends their Clerk sessions. */
+        /**
+         * Revoke staff access.
+         * @description Removes them from this venue. An invite nobody accepted is only removed. Someone who joined is also signed out on every device (their Clerk sessions end), unless they also work at a venue this owner doesn't own; then that other job keeps them signed in.
+         */
         delete: operations["ownerRevokeStaff"];
         options?: never;
         head?: never;
@@ -1845,7 +1889,7 @@ export interface paths {
         put?: never;
         /**
          * Clear someone's sign-in PIN. They sign in with a code next time and set a new one.
-         * @description Owner only.
+         * @description Owner only. Refused (409) for the owner (`owner_pin`), for an invite nobody accepted yet (`not_joined`), and for someone who also works at a venue this owner doesn't own (`works_elsewhere`): their PIN is shared by every job.
          */
         post: operations["ownerResetStaffPin"];
         delete?: never;
@@ -1865,7 +1909,7 @@ export interface paths {
         put?: never;
         /**
          * End someone's shift by signing them out on every device (the server revokes their Clerk sessions). They sign in again with a code.
-         * @description Owner only. Signing out the owner is refused (409); they use Sign out in Settings.
+         * @description Owner only. Refused (409) for the owner (`owner_sign_out`; they use Sign out in Settings), for an invite nobody accepted yet (`not_joined`), and for someone who also works at a venue this owner doesn't own (`works_elsewhere`; remove them instead).
          */
         post: operations["ownerSignOutStaff"];
         delete?: never;
@@ -2061,7 +2105,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the signed-in staff member's own name, email, photo and app preferences. The phone changes in Clerk (the app verifies the new number with Clerk's code), and /me then shows it. */
+        /**
+         * Change the signed-in staff member's own name, email, photo and app preferences. The phone changes in Clerk (the app verifies the new number with Clerk's code), and /me then shows it.
+         * @description The email can only be set to the address Clerk has verified for this person (they change it by signing in with the new email). Any other address is refused with 422 `email_not_verified`, so nobody can hold someone else's address.
+         */
         patch: operations["updateMyProfile"];
         trace?: never;
     };
@@ -2153,14 +2200,27 @@ export interface components {
                 name: string;
                 role: components["schemas"]["StaffRole"];
             }[];
+            /** @description Invites waiting for this person to accept. They give no access until accepted. */
+            pendingInvites?: {
+                /** @description The membership id to accept or decline. */
+                id: string;
+                venueId: string;
+                /** @description The venue's name. */
+                name: string;
+                role: components["schemas"]["StaffRole"];
+            }[];
         };
         StaffMember: {
             id: string;
+            /** @description Until they join (status invited), the first name the owner typed on the invite. */
             firstName: string;
             role: components["schemas"]["StaffRole"];
             /** @example 024 *** 4567 */
             phoneMasked: string;
-            /** @enum {string} */
+            /**
+             * @description Until they join, lastName is left out, lastActiveAt is null and hasPin is false.
+             * @enum {string}
+             */
             status: "invited" | "active" | "removed";
             lastName?: string;
             /**
@@ -4084,7 +4144,10 @@ export interface components {
         StaffProfilePatch: {
             firstName?: string;
             lastName?: string | null;
-            /** Format: email */
+            /**
+             * Format: email
+             * @description Only the address Clerk has verified for this person.
+             */
             email?: string | null;
             photoMediaId?: string | null;
             prefs?: components["schemas"]["StaffPrefs"];
@@ -4350,6 +4413,68 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             /** @description Signed in with Clerk, but this email or number is on no Cravins team (code `not_staff`). The app asks them to get an invite from their venue owner. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    acceptMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Joined. The signed-in person, with the venue now in `venues`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUser"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No open invite with that id for this person (`invite_not_found`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    declineMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Declined. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No open invite with that id for this person (`invite_not_found`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5271,7 +5396,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent to their email (or, once Clerk can text Ghana numbers, their phone). */
+            /** @description Invited. The server also creates their Clerk sign-in, so they can sign in with a code sent to their email (or, once Clerk can text Ghana numbers, their phone). Someone who already has a Cravins account must accept the invite in the app first. Until they join, the reply and the staff list show only the first name the owner typed and the masked phone. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5280,7 +5405,7 @@ export interface operations {
                     "application/json": components["schemas"]["StaffMember"];
                 };
             };
-            /** @description `already_staff` (on the team already), `email_taken` (another person signs in with that email) or `email_not_yours` (that number has an account at a venue you don't own, so you can't set its sign-in email; they add it themselves). */
+            /** @description `already_staff` (on the team already), `email_taken` (another person signs in with that email), `email_not_yours` (that number has an account at a venue you don't own, so you can't set its sign-in email; they add it themselves) or `phone_unverified` (that number was typed at signup by an account that never confirmed it, so invites can't use it). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7765,6 +7890,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     ownerSignOutStaff: {
