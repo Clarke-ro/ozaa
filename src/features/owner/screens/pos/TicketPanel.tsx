@@ -5,7 +5,7 @@ import { StickyNote, Tag, X } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
-import { Button } from '@/ui/Button';
+import { Button, SlimButtons } from '@/ui/Button';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -18,9 +18,9 @@ import { lineCount, setLineNote, setQuantity } from '../../pos/register';
 import { OrderLine } from './OrderLine';
 import { OrderWhere } from './OrderWhere';
 
-// Cap the items scroll area to ~3 lines so the checkout card never stretches past the viewport.
+// Cap the items scroll area to ~3 compact lines so the checkout sidebar stays short and anchored.
 const MAX_VISIBLE_LINES = 3;
-const ITEMS_CAP_HEIGHT = 236;
+const ITEMS_CAP_HEIGHT = 180;
 
 /**
  * The counter checkout panel: starts flush with the page header on wide screens and hides when the
@@ -110,7 +110,10 @@ export function TicketPanel({
       <View style={[styles.head, { borderBottomColor: theme.line }]}>
         <View style={styles.titleRow}>
           {titled ? (
-            <Text variant="title" accessibilityRole="header">
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: theme.text, fontFamily: theme.fonts.strong }]}
+            >
               {t('ownerPos.order')}
             </Text>
           ) : null}
@@ -339,28 +342,38 @@ export function TicketPanel({
           </View>
         ) : null}
         <View style={styles.total}>
-          <Text variant="title">{t('ownerPos.total')}</Text>
-          <Text variant="title" style={styles.num}>
+          <Text style={[styles.totalLabel, { color: theme.text, fontFamily: theme.fonts.strong }]}>
+            {t('ownerPos.total')}
+          </Text>
+          <Text
+            style={[
+              styles.totalValue,
+              styles.num,
+              { color: theme.text, fontFamily: theme.fonts.strong },
+            ]}
+          >
             {total ?? formatMoney(pesewas(0), currency)}
           </Text>
         </View>
-        <View style={styles.actions}>
-          <Button
-            tone="secondary"
-            label={t('ownerPos.send')}
-            accessibilityHint={t('ownerPos.sendHint')}
-            disabled={empty}
-            loading={sending}
-            onPress={onSend}
-            style={styles.flex}
-          />
-          <Button
-            label={total ? t('ownerPos.charge', { total }) : t('ownerPos.chargeEmpty')}
-            disabled={empty || sending}
-            onPress={onCharge}
-            style={styles.flex}
-          />
-        </View>
+        <SlimButtons.Provider value>
+          <View style={styles.actions}>
+            <Button
+              tone="secondary"
+              label={t('ownerPos.send')}
+              accessibilityHint={t('ownerPos.sendHint')}
+              disabled={empty}
+              loading={sending}
+              onPress={onSend}
+              style={[styles.flex, styles.actionBtn]}
+            />
+            <Button
+              label={total ? t('ownerPos.charge', { total }) : t('ownerPos.chargeEmpty')}
+              disabled={empty || sending}
+              onPress={onCharge}
+              style={[styles.flex, styles.actionBtn]}
+            />
+          </View>
+        </SlimButtons.Provider>
       </View>
     </View>
   );
@@ -372,45 +385,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: tokens.space[4],
-    paddingTop: tokens.space[3] + 2,
-    paddingBottom: tokens.space[3],
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 15, lineHeight: 20 },
   countPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 5,
   },
-  itemCount: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  clearBtn: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 6 },
+  itemCount: { fontSize: 11, lineHeight: 15, fontVariant: ['tabular-nums'] },
+  clearBtn: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 4 },
   whereSection: {
-    paddingHorizontal: tokens.space[4],
-    paddingVertical: tokens.space[3],
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  linesBlock: { paddingHorizontal: tokens.space[4] },
+  linesBlock: { paddingHorizontal: 14 },
   scrollHint: {
-    paddingTop: tokens.space[2],
+    paddingTop: 6,
     paddingBottom: 2,
   },
   linesScroll: { maxHeight: ITEMS_CAP_HEIGHT },
-  linesContent: { paddingVertical: tokens.space[1] },
-  empty: { paddingVertical: tokens.space[8], textAlign: 'center' },
+  linesContent: { paddingVertical: 2 },
+  empty: { paddingVertical: tokens.space[6], textAlign: 'center' },
   extras: {
-    paddingHorizontal: tokens.space[4],
-    paddingVertical: tokens.space[3],
-    gap: tokens.space[2],
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  triggerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
+  triggerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   triggerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 10,
+    gap: 5,
+    minHeight: 30,
+    paddingHorizontal: 9,
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
     borderCurve: 'continuous',
@@ -418,39 +431,42 @@ const styles = StyleSheet.create({
   promoPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    minHeight: 34,
-    paddingHorizontal: tokens.space[3],
+    gap: 6,
+    minHeight: 30,
+    paddingHorizontal: 10,
     borderRadius: tokens.owner.controls.radius,
     alignSelf: 'flex-start',
   },
-  promoRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  promoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   promoInput: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 34,
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
-    paddingHorizontal: tokens.space[3],
-    fontSize: 13,
+    paddingHorizontal: 10,
+    fontSize: 12.5,
   },
   promoApply: {
-    minHeight: 38,
-    paddingHorizontal: tokens.space[3],
+    minHeight: 34,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderRadius: tokens.owner.controls.radius,
     justifyContent: 'center',
     alignItems: 'center',
   },
   foot: {
-    paddingHorizontal: tokens.space[4],
-    paddingTop: tokens.space[3],
-    paddingBottom: tokens.space[4],
-    gap: tokens.space[2],
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 12,
+    gap: 6,
     borderTopWidth: 1,
   },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  totalLabel: { fontSize: 15, lineHeight: 20 },
+  totalValue: { fontSize: 16, lineHeight: 21 },
   num: { fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: tokens.space[2], marginTop: 2 },
+  actions: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  actionBtn: { paddingHorizontal: 10 },
   flex: { flex: 1 },
 });

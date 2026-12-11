@@ -14,13 +14,13 @@ import { Stepper } from '../../kit';
 
 // A register holds a few hundred portions at most; the stepper stops well above that.
 const MAX_PORTIONS = 99;
-// Thin frame round the photo so the dish picture dominates and the text strip stays compact.
-const TILE_PAD = 5;
+// Thin frame round the photo so 5 compact dish cards fit per row with clean visual focus.
+const TILE_PAD = 4;
 
 /**
- * One dish on the register. Wide screens put visual focus on the dish photo with a tight, compact
- * name + price strip underneath; once added, the tile outlines cleanly and swaps + for − count +.
- * Phones (`row`) show a crisp 48 px dish thumbnail beside the name, price, count badge, and +.
+ * One dish on the register. Wide screens put visual focus on the dish photo with a compact name
+ * and price strip underneath sized for a 5-column grid; once added, the tile outlines cleanly and
+ * swaps + for a compact − count + stepper. Phones (`row`) show a crisp 48 px dish thumbnail.
  */
 export function DishTile({
   item,
@@ -51,6 +51,7 @@ export function DishTile({
   const stepper =
     count > 0 ? (
       <Stepper
+        compact
         label={t('ownerPos.inOrderOf', { name, count })}
         value={count}
         min={0}
@@ -137,7 +138,7 @@ export function DishTile({
               style={[StyleSheet.absoluteFill, soldOut && styles.faded]}
             />
           ) : (
-            <UtensilsCrossed size={24} color={theme.meta} />
+            <UtensilsCrossed size={20} color={theme.meta} />
           )}
         </View>
         <View style={styles.copy}>
@@ -147,7 +148,7 @@ export function DishTile({
           >
             {name}
           </Text>
-          <View style={styles.priceRow}>
+          <View style={[styles.priceRow, count > 0 && styles.priceRowWithStepper]}>
             <Text
               style={[styles.price, { color: ink, fontFamily: theme.fonts.strong }]}
               numberOfLines={1}
@@ -160,7 +161,7 @@ export function DishTile({
                 style={[styles.plusMark, { borderColor: theme.line }]}
                 importantForAccessibility="no-hide-descendants"
               >
-                <Plus size={15} color={theme.text} strokeWidth={2.2} />
+                <Plus size={14} color={theme.text} strokeWidth={2.2} />
               </View>
             ) : null}
           </View>
@@ -177,34 +178,35 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     minWidth: 0,
-    borderRadius: tokens.radius.md,
+    borderRadius: 10,
     borderCurve: 'continuous',
   },
   press: { gap: 4 },
   photo: {
-    aspectRatio: 4 / 3,
-    borderRadius: tokens.radius.sm,
+    aspectRatio: 16 / 10,
+    borderRadius: 6,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   faded: { opacity: 0.4 },
-  copy: { gap: 2, paddingHorizontal: 4, paddingTop: 2, paddingBottom: 1 },
-  tileName: { fontSize: 13, lineHeight: 17 },
-  // Compact 34 px strip keeps focus on the dish photo while giving the stepper clean room.
+  copy: { gap: 2, paddingHorizontal: 3, paddingTop: 2, paddingBottom: 1 },
+  tileName: { fontSize: 12.5, lineHeight: 16 },
+  // Compact 28 px footer row keeps 5-column cards sleek and leaves clean room for the stepper.
   priceRow: {
-    minHeight: 34,
+    minHeight: 28,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
   },
-  price: { fontSize: 14, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  priceRowWithStepper: { paddingRight: 80 },
+  price: { fontSize: 13, lineHeight: 17, fontVariant: ['tabular-nums'], flexShrink: 1 },
   plusMark: {
-    width: 30,
-    height: 30,
+    width: 26,
+    height: 26,
     borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
