@@ -69,7 +69,7 @@ export function venueChowdeck(deps: { db: Db; key: Buffer }) {
       if (!row?.merchantReference || !row.secretEncrypted) return null;
       return {
         merchantReference: row.merchantReference,
-        secretKey: openSecret(key, row.secretEncrypted),
+        secretKey: openSecret(key, row.secretEncrypted, 'chowdeck-secret'),
         enabled: row.enabled,
       };
     },
@@ -90,7 +90,7 @@ export function venueChowdeck(deps: { db: Db; key: Buffer }) {
           ? [
               {
                 venueId: row.venueId,
-                secret: openSecret(key, row.webhookSecretEncrypted),
+                secret: openSecret(key, row.webhookSecretEncrypted, 'chowdeck-secret'),
                 enabled: row.enabled,
               },
             ]
@@ -101,9 +101,9 @@ export function venueChowdeck(deps: { db: Db; key: Buffer }) {
     async saveKeys(venueId: string, keys: ChowdeckKeysInput, now: number): Promise<void> {
       const values = {
         merchantReference: keys.merchantReference.trim(),
-        secretEncrypted: sealSecret(key, keys.secretKey.trim()),
+        secretEncrypted: sealSecret(key, keys.secretKey.trim(), 'chowdeck-secret'),
         secretHint: secretHint(keys.secretKey.trim()),
-        webhookSecretEncrypted: sealSecret(key, keys.webhookSecret.trim()),
+        webhookSecretEncrypted: sealSecret(key, keys.webhookSecret.trim(), 'chowdeck-secret'),
         connectedAt: new Date(now),
         updatedAt: new Date(now),
       };

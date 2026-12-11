@@ -42,7 +42,9 @@ export async function signedIn(c: Context, deps: OwnerDeps): Promise<SignedIn> {
   if (!deps.verify)
     throw new Problem(503, 'sign_in_not_ready', 'Sign-in is not set up on this server yet.');
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
-  const identity = token ? await deps.verify(token) : null;
+  const identity = token
+    ? await deps.verify(token, { origin: c.req.header('Origin') ?? null })
+    : null;
   if (!identity) throw new Problem(401, 'unauthorized', 'Sign in again.');
   const { db } = deps;
 

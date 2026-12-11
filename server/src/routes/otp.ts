@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, hkdfSync, randomInt, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { and, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -36,7 +36,10 @@ const VERIFY_PER_IP_PER_MINUTE = 60;
 export type OtpDeps = {
   db: Db;
   now: () => number;
-  /** Hashes phones and codes (the guest token secret), so the table holds neither. */
+  /**
+   * The root of the key that hashes phones and codes, so the tables hold neither. In production
+   * this is the guest token secret, so a key for hashing only is made from it (otpHashKey).
+   */
   hashSecret: string;
   /** Reads the optional guest session on a text request. The secret that signs guest tokens. */
   guestSecret: string;
@@ -52,6 +55,15 @@ export type OtpDeps = {
 
 const request = z.object({ phone: z.string().regex(/^\+233\d{9}$/), purpose: z.literal('guest_loyalty') });
 const verifyBody = request.extend({ code: z.string().regex(/^\d{6}$/) });
+
+/**
+ * The key that hashes phones and codes: made from the secret with HKDF, so it is never the same
+ * key that signs guest tokens. Changing it only matters for an hour: codes last 5 minutes and the
+ * per-phone limits an hour; loyalty members keep the phone itself, never this hash.
+ */
+export function otpHashKey(secret: string): Buffer {
+  return Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), 'cravins/otp-hash', 32));
+}
 
 function sameHash(left: string, right: string): boolean {
   const a = Buffer.from(left);
@@ -69,7 +81,8 @@ function venueOf(secret: string, authorization: string | undefined, now: number)
 export function otpRoutes(deps: OtpDeps) {
   const app = new Hono();
   const { db } = deps;
-  const hash = (text: string) => createHmac('sha256', deps.hashSecret).update(text).digest('hex');
+  const hashKey = otpHashKey(deps.hashSecret);
+  const hash = (text: string) => createHmac('sha256', hashKey).update(text).digest('hex');
   // Per-IP counts live in memory: one dyno serves every request. A restart clears them.
   const sendsByIp = slidingWindow({ limit: deps.ipPerHour ?? PER_IP_PER_HOUR, windowMs: 60 * 60_000, now: deps.now });
   const verifyByIp = slidingWindow({ limit: VERIFY_PER_IP_PER_MINUTE, windowMs: 60_000, now: deps.now });
