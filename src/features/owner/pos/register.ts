@@ -46,6 +46,9 @@ export function lineCount(lines: readonly DraftLine[]): number {
 /** Tight gutter between compact Register dish cards. */
 export const POS_GRID_GAP = 10;
 
+/** Phones show the dish plates three to a row, like the inspiration Clarke sent on 11 Dec 2026. */
+export const POS_PHONE_COLUMNS = 3;
+
 const MIN_TILE_SLOT = 168;
 
 /**

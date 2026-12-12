@@ -2,6 +2,7 @@ import type { MenuItem } from '@/lib/api/types';
 import {
   addDish,
   lineCount,
+  POS_PHONE_COLUMNS,
   posGridColumns,
   sectionCounts,
   setLineNote,
@@ -66,4 +67,8 @@ test('posGridColumns fits up to 5 compact columns on desktop and adapts cleanly 
   // Tablet widths stay readable (2 to 4 columns).
   expect(posGridColumns(700, false, false)).toBe(4);
   expect(posGridColumns(360, false, true)).toBe(2);
+});
+
+test('phones show the dish plates three to a row', () => {
+  expect(POS_PHONE_COLUMNS).toBe(3);
 });
