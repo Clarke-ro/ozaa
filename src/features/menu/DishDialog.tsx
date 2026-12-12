@@ -2,20 +2,22 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { TextField } from '@/ui/TextField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, UtensilsCrossed, X } from 'lucide-react-native';
+import { Minus, Plus, X } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
-import { VenueImage } from '@/ui/VenueImage';
 import { guestFont, useTheme } from '@/ui/theme';
 import { DishChoices } from './DishChoices';
+import { DishPlate } from './DishPlate';
 import { DishPrice } from './DishPrice';
+import { PopularNote } from './PopularNote';
 import { STORE_WIDE } from './storeLayout';
 import { useDishOrder } from './useDishOrder';
 
 /**
- * A dish on the online page, opened over the menu (design canvas, Clarke 30 Nov 2026): a pop-up
- * with the photo on the left on desktop, a sheet from the bottom with the photo on top on phones.
+ * A dish on the online page, opened over the menu (design canvas, Clarke 30 Nov 2026; restyled to
+ * match the dish cards, 12 Dec 2026): a pop-up with the photo as a round plate on a soft panel on
+ * the left on desktop, a sheet from the bottom with the plate half over its top edge on phones.
  * Choices, quantity and Add work as on the dish page (same rules, useDishOrder).
  */
 export function DishDialog({
@@ -78,37 +80,27 @@ function DishBody({
   const { item } = dish;
   if (!item) return null;
 
-  const cardWidth = Math.min(1120, width - 48);
-  const photoSize = Math.min(520, Math.round(cardWidth * 0.46));
+  const cardWidth = Math.min(1040, width - 48);
+  const panelWidth = Math.round(cardWidth * 0.42);
+  const plateSize = Math.min(320, panelWidth - 80);
+  const photos = item.photo ? [item.photo, ...(item.gallery ?? [])] : [];
   const close = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('common.close')}
       onPress={onClose}
-      style={[styles.close, { backgroundColor: wide ? theme.wash : theme.white }]}
+      style={[styles.close, { backgroundColor: theme.wash }]}
     >
       <X size={18} color={theme.text} strokeWidth={2} />
     </Pressable>
   );
-  const photo = (
-    <View
-      style={[
-        styles.photo,
-        { backgroundColor: theme.wash },
-        wide ? { width: photoSize, height: photoSize, borderRadius: 14 } : styles.photoPhone,
-      ]}
-    >
-      {item.photo ? (
-        <VenueImage
-          url={item.photo.url}
-          alt={item.photo.alt ?? item.name.en}
-          blurhash={item.photo.blurhash}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : (
-        <UtensilsCrossed size={36} color={theme.meta} />
-      )}
-      {wide ? null : <View style={styles.closeOnPhoto}>{close}</View>}
+  const photo = wide ? (
+    <View style={[styles.panel, { width: panelWidth, backgroundColor: theme.wash }]}>
+      <DishPlate photos={photos} name={item.name.en} size={plateSize} />
+    </View>
+  ) : (
+    <View style={styles.platePhone} pointerEvents="box-none">
+      <DishPlate photos={photos.slice(0, 1)} name={item.name.en} size={PLATE_PHONE} ring />
     </View>
   );
   const chips = [
@@ -119,23 +111,29 @@ function DishBody({
   const details = (
     <>
       <View style={styles.titleRow}>
-        <Text
-          variant="display-m"
-          style={[styles.flex, wide ? styles.titleWide : styles.title]}
-          accessibilityRole="header"
-        >
-          {item.name.en}
-        </Text>
+        <View style={[styles.flex, styles.titleBlock, !wide && styles.centered]}>
+          <PopularNote item={item} center={!wide} />
+          <Text
+            variant="display-m"
+            style={[wide ? styles.titleWide : [styles.title, styles.centerText]]}
+            accessibilityRole="header"
+          >
+            {item.name.en}
+          </Text>
+          <DishPrice item={item} currency={dish.currency} size="title" />
+        </View>
         {wide ? close : null}
       </View>
-      <DishPrice item={item} currency={dish.currency} size="title" />
       {item.description.en ? (
-        <Text variant="body" style={[wide && styles.descWide, { color: theme.muted }]}>
+        <Text
+          variant="body"
+          style={[wide ? styles.descWide : styles.centerText, { color: theme.muted }]}
+        >
           {item.description.en}
         </Text>
       ) : null}
       {chips.length ? (
-        <View style={styles.chips}>
+        <View style={[styles.chips, !wide && styles.chipsCenter]}>
           {chips.map((chip) => (
             <View key={chip} style={[styles.chip, { backgroundColor: theme.wash }]}>
               <Text variant="caption" style={styles.strong}>
@@ -229,7 +227,7 @@ function DishBody({
         accessibilityViewIsModal
         style={[
           styles.card,
-          { width: cardWidth, maxHeight: Math.min(760, height - 48), backgroundColor: theme.white },
+          { width: cardWidth, height: Math.min(720, height - 48), backgroundColor: theme.white },
         ]}
       >
         {photo}
@@ -241,15 +239,21 @@ function DishBody({
     );
   }
   return (
-    <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: theme.white }]}>
-      <ScrollView contentContainerStyle={styles.sheetBody}>
-        {photo}
-        <View style={styles.phoneDetails}>{details}</View>
-      </ScrollView>
-      {footer}
+    <View accessibilityViewIsModal pointerEvents="box-none" style={styles.sheetWrap}>
+      <View style={[styles.sheet, { backgroundColor: theme.white }]}>
+        <ScrollView contentContainerStyle={styles.sheetBody}>
+          <View style={styles.phoneDetails}>{details}</View>
+        </ScrollView>
+        {footer}
+        <View style={styles.closeOnSheet}>{close}</View>
+      </View>
+      {photo}
     </View>
   );
 }
+
+// The plate on a phone sits half above the sheet's top edge.
+const PLATE_PHONE = 200;
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1 },
@@ -257,24 +261,33 @@ const styles = StyleSheet.create({
   backdropPhone: { justifyContent: 'flex-end' },
   card: {
     flexDirection: 'row',
-    gap: tokens.space[8],
-    padding: tokens.space[6],
-    borderRadius: 20,
+    borderRadius: 28,
     borderCurve: 'continuous',
-  },
-  side: { flex: 1, minWidth: 0 },
-  sideBody: { gap: tokens.space[4], paddingBottom: tokens.space[4] },
-  sheet: {
-    height: '94%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     overflow: 'hidden',
   },
-  sheetBody: { paddingBottom: tokens.space[4] },
-  phoneDetails: { padding: tokens.space[4], gap: tokens.space[4] },
-  photo: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  photoPhone: { height: 300 },
-  closeOnPhoto: { position: 'absolute', top: tokens.space[4], right: tokens.space[4] },
+  // The soft panel on the left of the pop-up, with the round plate in the middle.
+  panel: { alignItems: 'center', justifyContent: 'center' },
+  side: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: tokens.space[8],
+    paddingTop: tokens.space[6],
+    paddingBottom: tokens.space[6],
+  },
+  sideBody: { gap: tokens.space[4], paddingBottom: tokens.space[4] },
+  // Room above the sheet for the top half of the plate.
+  sheetWrap: { height: '92%', paddingTop: PLATE_PHONE / 2 },
+  sheet: {
+    flex: 1,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  sheetBody: { paddingTop: PLATE_PHONE / 2 + tokens.space[4], paddingBottom: tokens.space[4] },
+  phoneDetails: { paddingHorizontal: tokens.space[4], gap: tokens.space[4] },
+  platePhone: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
+  closeOnSheet: { position: 'absolute', top: tokens.space[3], right: tokens.space[3] },
   close: {
     width: 40,
     height: 40,
@@ -283,9 +296,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[4] },
+  titleBlock: { gap: tokens.space[2] },
+  centered: { alignItems: 'center' },
+  centerText: { textAlign: 'center' },
+  chipsCenter: { justifyContent: 'center' },
   flex: { flex: 1 },
-  title: { fontSize: 26, lineHeight: 32 },
-  titleWide: { fontSize: 34, lineHeight: 42 },
+  title: { fontSize: 24, lineHeight: 30 },
+  titleWide: { fontSize: 28, lineHeight: 34 },
   descWide: { fontSize: 17, lineHeight: 26 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   chip: {

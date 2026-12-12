@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { TextField } from '@/ui/TextField';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,16 +12,22 @@ import { guestFont, useTheme } from '@/ui/theme';
 import { SHADOW_INK } from '@/theme/palette';
 import { DishPrice } from './DishPrice';
 import { DishChoices } from './DishChoices';
-import { DishGallery } from './DishGallery';
+import { DishPlate } from './DishPlate';
+import { PopularNote } from './PopularNote';
 import { RelatedDishes } from './RelatedDishes';
 import { useDishOrder } from './useDishOrder';
 
-/** One dish: swipeable photos, what is in it, the venue's add-on choices, and Add with the full price. */
+/**
+ * One dish: the photo as a round plate (with small round photos to switch, if there are more), what
+ * is in it, the venue's add-on choices, then − 1 + and Add with the full price at the bottom
+ * (Clarke's design, 12 Dec 2026, to match the dish cards).
+ */
 export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const dish = useDishOrder(slug, itemId, () => router.back());
   const { item, canOrder, currency, money, count, limits, missing, showMissing, total } = dish;
 
@@ -36,22 +42,22 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
         <View
           style={[styles.hero, { backgroundColor: theme.wash, paddingTop: insets.top + HERO_TOP }]}
         >
-          <DishGallery
+          <DishPlate
             photos={item.photo ? [item.photo, ...(item.gallery ?? [])] : []}
             name={item.name.en}
+            size={Math.min(PLATE_MAX, width - 96)}
           />
         </View>
         <View style={styles.body}>
-          <View style={styles.titleRow}>
-            <Text variant="display-m" style={styles.flex}>
+          <View style={styles.titleBlock}>
+            <PopularNote item={item} center />
+            <Text variant="display-m" style={styles.title} accessibilityRole="header">
               {item.name.en}
             </Text>
-            <View>
-              <DishPrice item={item} currency={currency} size="title" />
-            </View>
+            <DishPrice item={item} currency={currency} size="title" />
           </View>
           {item.description.en ? (
-            <Text variant="body" style={{ color: theme.muted }}>
+            <Text variant="body" style={[styles.center, { color: theme.muted }]}>
               {item.description.en}
             </Text>
           ) : null}
@@ -76,7 +82,7 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
             </View>
           ) : null}
           {item.allergens?.length ? (
-            <Text variant="caption" style={{ color: theme.muted }}>
+            <Text variant="caption" style={[styles.center, { color: theme.muted }]}>
               {t('menu.contains', {
                 list: item.allergens
                   // Standard allergens have names; ones the owner typed show as written.
@@ -94,42 +100,6 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
             money={money}
           />
 
-          <View style={styles.qtyRow}>
-            <Text variant="title" style={styles.flex}>
-              {t('menu.quantity')}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('menu.less')}
-              aria-disabled={count <= limits.min}
-              disabled={count <= limits.min}
-              onPress={dish.less}
-              style={[
-                styles.step,
-                { backgroundColor: theme.wash },
-                count <= limits.min && styles.off,
-              ]}
-            >
-              <Minus size={18} color={theme.text} />
-            </Pressable>
-            <Text variant="title" style={styles.qty}>
-              {count}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('menu.more')}
-              aria-disabled={count >= limits.max}
-              disabled={count >= limits.max}
-              onPress={dish.more}
-              style={[
-                styles.step,
-                { backgroundColor: theme.wash },
-                count >= limits.max && styles.off,
-              ]}
-            >
-              <Plus size={18} color={theme.text} />
-            </Pressable>
-          </View>
           <TextField
             accessibilityLabel={t('menu.note')}
             placeholder={t('menu.note')}
@@ -173,11 +143,48 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
               {t('menu.choose', { group: missing.name.en })}
             </Text>
           ) : null}
-          <Button
-            label={item.available ? t('menu.add', { price: money(total) }) : t('menu.soldOut')}
-            disabled={!item.available}
-            onPress={submit}
-          />
+          <View style={styles.footerRow}>
+            <View style={[styles.stepper, { backgroundColor: theme.wash }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('menu.less')}
+                aria-disabled={count <= limits.min}
+                disabled={count <= limits.min}
+                onPress={dish.less}
+                style={[
+                  styles.step,
+                  { backgroundColor: theme.white },
+                  count <= limits.min && styles.off,
+                ]}
+              >
+                <Minus size={18} color={theme.text} strokeWidth={2.5} />
+              </Pressable>
+              <Text variant="title" style={styles.qty}>
+                {count}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('menu.more')}
+                aria-disabled={count >= limits.max}
+                disabled={count >= limits.max}
+                onPress={dish.more}
+                style={[
+                  styles.step,
+                  { backgroundColor: theme.white },
+                  count >= limits.max && styles.off,
+                ]}
+              >
+                <Plus size={18} color={theme.text} strokeWidth={2.5} />
+              </Pressable>
+            </View>
+            <View style={styles.flex}>
+              <Button
+                label={item.available ? t('menu.add', { price: money(total) }) : t('menu.soldOut')}
+                disabled={!item.available}
+                onPress={submit}
+              />
+            </View>
+          </View>
         </View>
       ) : null}
     </View>
@@ -186,23 +193,28 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
 
 // Space for the back button above the photo.
 const HERO_TOP = 56;
+// Largest plate, for wide screens. Phones shrink it to fit.
+const PLATE_MAX = 260;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   // The soft panel behind the photo, with rounded bottom corners (the original look).
   hero: {
     alignSelf: 'stretch',
+    alignItems: 'center',
     paddingHorizontal: tokens.space[5],
-    paddingBottom: tokens.space[4],
+    paddingBottom: tokens.space[8],
     borderBottomLeftRadius: tokens.radius.xl + 4,
     borderBottomRightRadius: tokens.radius.xl + 4,
   },
   body: { padding: 20, gap: 16 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  titleBlock: { alignItems: 'center', gap: 8 },
+  title: { textAlign: 'center' },
+  center: { textAlign: 'center' },
   flex: { flex: 1 },
   // A stepper at its limit fades, so it doesn't look tappable.
   off: { opacity: 0.4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -213,7 +225,8 @@ const styles = StyleSheet.create({
     minHeight: 32,
   },
   group: { gap: 8 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 999 },
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   qty: { minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'] },
   note: {
