@@ -7,7 +7,10 @@ import { hapticSelection } from '@/lib/haptics';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 
-/** The venue's add-on groups for one dish: one choice (radio) or several (tick boxes). */
+/**
+ * The venue's add-on groups for one dish: one choice (radio) or several (tick boxes). Each choice
+ * is a white rounded row: its name, any extra price, then the mark on the right (12 Dec 2026).
+ */
 export function DishChoices({
   groups,
   picks,
@@ -61,10 +64,18 @@ export function DishChoices({
                     styles.option,
                     {
                       borderColor: on ? theme.fill : theme.line,
-                      backgroundColor: on ? theme.tint : theme.white,
+                      backgroundColor: theme.white,
                     },
                   ]}
                 >
+                  <Text variant="body" style={styles.flex}>
+                    {option.name.en}
+                  </Text>
+                  {option.pricePesewas ? (
+                    <Text variant="caption" style={{ color: theme.muted }}>
+                      +{money(option.pricePesewas)}
+                    </Text>
+                  ) : null}
                   <View
                     style={[
                       group.max === 1 ? styles.radio : styles.box,
@@ -76,14 +87,6 @@ export function DishChoices({
                   >
                     {on ? <Check size={14} color={theme.onFill} strokeWidth={3} /> : null}
                   </View>
-                  <Text variant="body" style={styles.flex}>
-                    {option.name.en}
-                  </Text>
-                  {option.pricePesewas ? (
-                    <Text variant="caption" style={{ color: theme.muted }}>
-                      +{money(option.pricePesewas)}
-                    </Text>
-                  ) : null}
                 </Pressable>
               );
             })}
@@ -104,8 +107,10 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 52,
     paddingHorizontal: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: 14,
+    borderCurve: 'continuous',
+    boxShadow: '0 2px 8px rgba(17, 17, 17, 0.04)',
   },
   radio: {
     width: 22,
