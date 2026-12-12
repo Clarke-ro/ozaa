@@ -56,14 +56,11 @@ import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
 import { useSendToKitchen } from './useSendToKitchen';
 
-// Inner padding of the white panel that holds the plates.
-const PLATES_PAD = tokens.space[4];
-
 /**
  * The register (POS): search, Filter, Open orders, Shift report, and cashier lock in the header,
- * compact category chips above a grid of round dish plates in one white panel (3 to a row on
- * phones), and a header-aligned checkout card on wide screens that stays hidden while the cart
- * is empty so the full dish grid breathes.
+ * compact category chips above a grid of round dish plates sitting straight on the page (3 to a
+ * row on phones), and a header-aligned checkout card on wide screens that stays hidden while the
+ * cart is empty so the full dish grid breathes.
  */
 export function PosScreen() {
   const theme = useTheme();
@@ -356,14 +353,10 @@ export function PosScreen() {
               description={t('ownerPos.noDishesBody')}
             />
           ) : (
-            // One white panel holds every plate, like the inspiration: no card round each dish.
-            <View style={[cardStyle(theme), styles.plates]}>
+            // The plates sit straight on the page background, like the inspiration: no card at all.
+            <View style={styles.plates}>
               <CardGrid
-                columns={
-                  wide
-                    ? posGridColumns(gridWidth - 2 * PLATES_PAD, desktop, hasTicket)
-                    : POS_PHONE_COLUMNS
-                }
+                columns={wide ? posGridColumns(gridWidth, desktop, hasTicket) : POS_PHONE_COLUMNS}
                 gap={wide ? POS_GRID_GAP * 2 : tokens.space[3]}
               >
                 {tiles}
@@ -444,7 +437,7 @@ export function PosScreen() {
 const styles = StyleSheet.create({
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[4] },
   aside: { width: 316, maxHeight: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
-  plates: { padding: PLATES_PAD, paddingTop: PLATES_PAD + tokens.space[2] },
+  plates: { paddingTop: tokens.space[2] },
   sheet: { minHeight: 480 },
   mobileFooter: {
     paddingVertical: tokens.space[3],
