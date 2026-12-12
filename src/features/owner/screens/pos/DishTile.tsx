@@ -1,26 +1,22 @@
-import { StyleSheet, Text as Span, View } from 'react-native';
+import { StyleSheet, Text as Span } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuItem } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { onSale, unitPrice } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
-import { PressableScale } from '@/ui/PressableScale';
+import { AddPill } from '@/ui/AddPill';
+import { FoodCard, type FoodCardTag } from '@/ui/FoodCard';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { Stepper } from '../../kit';
-import { DishPlate } from './DishPlate';
+import { CountPill } from './CountPill';
 
-// A register holds a few hundred portions at most; the stepper stops well above that.
-const MAX_PORTIONS = 99;
 // Same line as the Menu page: 5 or fewer left shows "3 left".
 const LOW_STOCK = 5;
-// Room for the stepper is kept even when it is hidden, so adding a dish never moves the grid.
-const STEPPER_SLOT = 34;
 
 /**
- * One dish on the register (Clarke's inspiration, 11 Dec 2026): a round plate photo, the name
- * centred underneath and a quiet price line. Tapping the plate adds one. Once the dish is in the
- * order, the plate gets a dark ring and a count, and a − count + stepper shows under the price.
+ * One dish on the register as a white card (Clarke's inspiration, 12 Dec 2026). Tapping the card
+ * or "+ Add" adds one; once the dish is in the order, the button becomes − 2 + and tapping the
+ * card still adds one more.
  */
 export function DishTile({
   item,
@@ -35,7 +31,7 @@ export function DishTile({
   count: number;
   soldOut: boolean;
   onAdd: () => void;
-  /** − and + on the tile; 0 takes the dish off the order. */
+  /** − and + on the card; 0 takes the dish off the order. */
   onCount: (next: number) => void;
 }) {
   const theme = useTheme();
@@ -44,67 +40,51 @@ export function DishTile({
   const price = money(unitPrice(item));
   const name = item.name.en;
   const label = soldOut ? t('ownerPos.soldOutLabel', { name }) : t('ownerPos.add', { name, price });
-  const few =
-    !soldOut && item.stockCount != null && item.stockCount <= LOW_STOCK
-      ? t('ownerMenu.left', { count: item.stockCount })
-      : null;
+  const tag: FoodCardTag | null = soldOut
+    ? { label: t('ownerPos.soldOut'), tone: 'error' }
+    : item.stockCount != null && item.stockCount <= LOW_STOCK
+      ? { label: t('ownerMenu.left', { count: item.stockCount }), tone: 'warning' }
+      : item.badges.includes('popular')
+        ? { label: t('ownerMenu.filter.popular'), tone: 'star' }
+        : null;
 
   return (
-    <View style={styles.tile}>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={soldOut}
-        onPress={onAdd}
-        style={styles.press}
-      >
-        <DishPlate item={item} count={count} soldOut={soldOut} />
-        <View style={styles.copy}>
-          <Text
-            style={[
-              styles.name,
-              { color: soldOut ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
-            ]}
-            numberOfLines={2}
-          >
-            {name}
-          </Text>
-          {soldOut ? (
-            <Text style={[styles.sub, { color: theme.error }]}>{t('ownerPos.soldOut')}</Text>
-          ) : (
-            // Inner spans are plain React Native text so they keep this line's size and colour.
-            <Text style={[styles.sub, { color: theme.meta }]} numberOfLines={1}>
-              {price}
-              {onSale(item) ? (
-                <Span style={styles.was}>{`  ${money(item.pricePesewas)}`}</Span>
-              ) : null}
-              {few ? <Span style={{ color: theme.warning }}>{` · ${few}`}</Span> : null}
-            </Text>
-          )}
-        </View>
-      </PressableScale>
-      <View style={styles.stepperSlot}>
-        {count > 0 ? (
-          <Stepper
-            compact
-            label={t('ownerPos.inOrderOf', { name, count })}
-            value={count}
-            min={0}
-            max={MAX_PORTIONS}
-            onChange={onCount}
-          />
-        ) : null}
-      </View>
-    </View>
+    <FoodCard
+      photo={item.photo}
+      name={name}
+      description={item.description?.en}
+      tag={tag}
+      dim={soldOut}
+      onOpen={onAdd}
+      // The card adds one too, but screen readers hear one Add button per dish: the one below.
+      openLabel={soldOut ? label : name}
+      disabled={soldOut}
+      price={
+        <Text
+          numberOfLines={1}
+          style={[styles.price, { color: theme.text, fontFamily: theme.fonts.strong }]}
+        >
+          {price}
+          {onSale(item) ? (
+            // Plain React Native text, so it keeps this line's font but takes its own size.
+            <Span
+              style={[styles.was, { color: theme.meta }]}
+            >{`  ${money(item.pricePesewas)}`}</Span>
+          ) : null}
+        </Text>
+      }
+      action={
+        soldOut ? null : count > 0 ? (
+          <CountPill name={name} count={count} onCount={onCount} />
+        ) : (
+          <AddPill label={t('ownerPos.addShort')} accessibilityLabel={label} onPress={onAdd} />
+        )
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8 },
-  press: { width: '100%', alignItems: 'center', gap: 12, paddingTop: 4 },
-  copy: { width: '100%', alignItems: 'center', gap: 2 },
-  name: { fontSize: 15, lineHeight: 20, textAlign: 'center' },
-  sub: { fontSize: 13, lineHeight: 18, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  was: { textDecorationLine: 'line-through' },
-  stepperSlot: { height: STEPPER_SLOT, justifyContent: 'center' },
+  price: { fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  was: { fontSize: 12, textDecorationLine: 'line-through' },
 });

@@ -133,6 +133,7 @@
     "results_one": "1 result",
     "results_other": "{{count}} results",
     "addA11y": "Add {{name}} to your order",
+    "addShort": "Add",
     "chooseA11y": "Choose options for {{name}}",
     "fullMenu": "Full menu",
     "rowBack": "Back",

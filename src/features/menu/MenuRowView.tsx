@@ -6,12 +6,11 @@ import { Text } from '@/ui/Text';
 import { DishCard } from './DishCard';
 import { DishRow } from './DishRow';
 import type { MenuRow } from './menuRows';
-import { StoreDishCard } from './StoreDishCard';
 import { useStoreLayout } from './storeLayout';
 
 /**
- * One row of the guest menu: a section heading, a dish in the list, or a row of the grid. The
- * online page (`store`) draws square storefront cards and bigger headings.
+ * One row of the guest menu: a section heading, a dish in the list, or a row of white dish cards.
+ * The online page (`store`) has bigger headings and more space between cards.
  */
 export function MenuRowView({
   row,
@@ -77,11 +76,7 @@ export function MenuRowView({
           onAdd: addFor(item),
           back: backFor(item),
         };
-        return store ? (
-          <StoreDishCard key={item.id} {...card} />
-        ) : (
-          <DishCard key={item.id} {...card} />
-        );
+        return <DishCard key={item.id} {...card} />;
       })}
       {/* Keep the last row's cards the same width as the rows above. */}
       {Array.from({ length: columns - row.items.length }, (_, i) => (

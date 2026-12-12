@@ -5,22 +5,20 @@ import { UtensilsCrossed } from 'lucide-react-native';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
+import { foodCardColumns } from '@/ui/foodCardColumns';
 import { useTheme } from '@/ui/theme';
 import { CardGrid, CategoryRail, EmptyCard } from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { sectionCounts } from '../../pos/register';
 import { DishCard } from './DishCard';
 
-// A card needs about this much width for the photo, the name and the switch; up to 3 across.
-const MIN_CARD = 300;
-const MAX_COLUMNS = 3;
 const GAP = tokens.space[4];
 
 /**
  * The Menu page's dishes (Clarke's picture, 9 Dec 2026): the Register's category tiles (an icon,
- * the name and its dish count; Clarke picked them over chips), then the dishes as cards in a grid,
- * in the order guests see them. The grid measures its own width, so it fits as many cards across
- * as there is room for. Search and Filter are in the page header, as on the Register.
+ * the name and its dish count; Clarke picked them over chips), then the dishes as the register's
+ * white cards (12 Dec 2026) in a grid, in the order guests see them. The grid measures its own
+ * width, so it fits as many cards across as there is room for. Search and Filter are in the page header, as on the Register.
  */
 export function MenuGrid({
   sections,
@@ -55,9 +53,9 @@ export function MenuGrid({
   const theme = useTheme();
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
-  const columns = Math.max(1, Math.min(MAX_COLUMNS, Math.floor((width + GAP) / (MIN_CARD + GAP))));
+  // The same white dish cards as the register: two on a phone, as many as fit on wider screens.
+  const columns = foodCardColumns(width, GAP);
   const counts = sectionCounts(dishes);
-  const names = new Map(sections.map((s) => [s.id, s.name.en]));
 
   if (sections.length === 0) {
     return (
@@ -107,10 +105,8 @@ export function MenuGrid({
             <DishCard
               key={item.id}
               item={item}
-              section={names.get(item.categoryId) ?? t('ownerMenu.noSection')}
               currency={currency}
               timeZone={timeZone}
-              shared={columns > 1}
               onToggle={() => onToggleDish(item)}
               onEdit={() => onEditDish(item)}
             />

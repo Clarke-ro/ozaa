@@ -16,7 +16,6 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { useOwnerPrefs } from '../../data/ownerPrefs';
 import { manualOrder, type DraftLine } from '../../desk/manualOrder';
 import {
   CardGrid,
@@ -59,15 +58,14 @@ import { useSendToKitchen } from './useSendToKitchen';
 
 /**
  * The register (POS): search, Filter, Open orders, Shift report, and cashier lock in the header,
- * compact category chips above a grid of round dish plates sitting straight on the page (3 to a
- * row on phones), and a header-aligned checkout card on wide screens that stays hidden while the
+ * compact category chips above a grid of white dish cards (2 to a row on phones, as many as fit
+ * on wider screens), and a header-aligned checkout card on wide screens that stays hidden while the
  * cart is empty so the full dish grid breathes.
  */
 export function PosScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { wide, desktop, gutter } = useOwnerLayout();
-  const sidebarCollapsed = useOwnerPrefs((state) => state.sidebarCollapsed);
+  const { wide, gutter } = useOwnerLayout();
   const params = useLocalSearchParams<{ table?: string }>();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
@@ -355,15 +353,10 @@ export function PosScreen() {
               description={t('ownerPos.noDishesBody')}
             />
           ) : (
-            // The plates sit straight on the page background, like the inspiration: no card at all.
             <View style={styles.plates}>
               <CardGrid
-                columns={
-                  wide
-                    ? posGridColumns(gridWidth, desktop, hasTicket, sidebarCollapsed)
-                    : POS_PHONE_COLUMNS
-                }
-                gap={wide ? POS_GRID_GAP * 2 : tokens.space[3]}
+                columns={wide ? posGridColumns(gridWidth, hasTicket) : POS_PHONE_COLUMNS}
+                gap={wide ? POS_GRID_GAP : tokens.space[3]}
               >
                 {tiles}
               </CardGrid>

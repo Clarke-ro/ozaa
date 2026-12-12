@@ -20,6 +20,15 @@ export const QR_PAPER = '#FFFFFF';
 export const QR_INK = '#111111';
 /** Rating star decoration next to scores (never used as text ink). */
 export const STAR_GOLD = '#F5A524';
+/**
+ * The "+ Add" button on owner dish cards (Clarke's inspiration, 12 Dec 2026): Cravins orange
+ * into pink, dark enough at both ends for white text. `solid` is shown where a gradient can't be.
+ */
+export const ADD_GRADIENT = {
+  image: 'linear-gradient(90deg, #D24000 0%, #C2255C 100%)',
+  solid: '#CA3330',
+  ink: '#FFFFFF',
+} as const;
 /** Soft charcoal surface for Today's primary sales HeroCard (14:1 contrast with white ink). */
 export const HERO_SURFACE = '#2A2A2D';
 /** Owner sidebar outer shell: white beside the warm grey sheet in light mode, deep obsidian in dark mode. */

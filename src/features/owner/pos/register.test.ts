@@ -52,22 +52,14 @@ test('section chips count the dishes staff can see in each section, and All coun
   expect(sectionCounts([])).toEqual({ all: 0 });
 });
 
-test('desktop shows 7, 6 or 5 dish columns by sidebar and checkout', () => {
-  // Sidebar folded, checkout hidden -> 7; one of them showing -> 6; both showing -> 5.
-  expect(posGridColumns(1128, true, false, true)).toBe(7);
-  expect(posGridColumns(1128, true, false, false)).toBe(6);
-  expect(posGridColumns(900, true, true, true)).toBe(6);
-  expect(posGridColumns(744, true, true, false)).toBe(5);
-  expect(posGridColumns(0, true, false, true)).toBe(7);
+test('wide registers fit as many dish cards as there is room for', () => {
+  expect(posGridColumns(0, false)).toBe(4);
+  expect(posGridColumns(0, true)).toBe(3);
+  expect(posGridColumns(812, true)).toBe(4);
+  expect(posGridColumns(1144, false)).toBe(5);
+  expect(posGridColumns(1320, false)).toBe(6);
 });
 
-test('tablet dish columns still come from the grid width', () => {
-  expect(posGridColumns(0, false, false)).toBe(4);
-  expect(posGridColumns(0, false, true)).toBe(3);
-  expect(posGridColumns(700, false, false)).toBe(4);
-  expect(posGridColumns(360, false, true)).toBe(2);
-});
-
-test('phones show the dish plates three to a row', () => {
-  expect(POS_PHONE_COLUMNS).toBe(3);
+test('phones show the dish cards two to a row', () => {
+  expect(POS_PHONE_COLUMNS).toBe(2);
 });

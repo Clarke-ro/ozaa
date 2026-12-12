@@ -24,7 +24,7 @@ export function useStoreLayout() {
     /** Section titles: Most ordered, Full menu, Mains… */
     heading: wide ? { fontSize: 32, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 },
     /** A card in a sideways row: two and a bit on a phone, a grid column on desktop. */
-    cardWidth: wide ? Math.floor((inner - GAP * 3) / 4) : 160,
+    cardWidth: wide ? Math.floor((inner - GAP * 3) / 4) : 176,
     gap: GAP,
   };
 }

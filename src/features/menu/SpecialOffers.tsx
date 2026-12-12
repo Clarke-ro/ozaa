@@ -4,15 +4,14 @@ import { Percent, Tag } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
-import { DishTile, tileStyle } from './DishTile';
+import { DishCard } from './DishCard';
 import { MenuStrip } from './MenuStrip';
-import { StoreDishCard } from './StoreDishCard';
 import { useStoreLayout } from './storeLayout';
 import type { SpecialOffer } from './specialOffers';
 
 /**
  * "Special offers": a row of cards that scrolls sideways, shown only while something is on
- * offer. A dish card opens the dish and has its own add button; a general offer is a note.
+ * offer. A dish card opens the dish and has its own Add button; a general offer is a note.
  */
 export function SpecialOffers({
   offers,
@@ -26,7 +25,7 @@ export function SpecialOffers({
   onOpen: (menuItemId: string) => void;
   /** Null for a dish that needs choices first; it opens instead. */
   onAdd: (offer: Extract<SpecialOffer, { kind: 'dish' }>) => (() => void) | null;
-  /** Square storefront cards, as on the online page. */
+  /** The online page's bigger row title. */
   store?: boolean;
 }) {
   const { t } = useTranslation();
@@ -45,9 +44,8 @@ export function SpecialOffers({
           <View
             key={offer.id}
             style={[
-              store ? [styles.storeNote, { width: cardWidth, height: cardWidth }] : tileStyle.card,
               styles.note,
-              { backgroundColor: theme.surface, borderColor: theme.line },
+              { width: cardWidth, backgroundColor: theme.surface, borderColor: theme.line },
             ]}
           >
             <Tag size={18} color={theme.ink} strokeWidth={2} />
@@ -60,22 +58,13 @@ export function SpecialOffers({
               </Text>
             ) : null}
           </View>
-        ) : store ? (
-          <StoreDishCard
+        ) : (
+          <DishCard
             key={offer.item.id}
             item={offer.item}
             label={offer.label}
             currency={currency}
             width={cardWidth}
-            onOpen={() => onOpen(offer.item.id)}
-            onAdd={onAdd(offer)}
-          />
-        ) : (
-          <DishTile
-            key={offer.item.id}
-            item={offer.item}
-            label={offer.label}
-            currency={currency}
             onOpen={() => onOpen(offer.item.id)}
             onAdd={onAdd(offer)}
           />
@@ -93,12 +82,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Square like the dish photos beside it.
-  storeNote: {
-    borderRadius: tokens.radius.lg,
+  // As tall as the dish cards beside it, with the same round corners.
+  note: {
+    padding: tokens.space[4],
+    gap: tokens.space[1],
+    justifyContent: 'center',
+    borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  note: { padding: tokens.space[4], gap: tokens.space[1], justifyContent: 'center' },
   strong: { fontFamily: guestFont.strong },
 });
