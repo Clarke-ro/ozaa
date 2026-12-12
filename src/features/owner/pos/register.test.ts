@@ -52,19 +52,18 @@ test('section chips count the dishes staff can see in each section, and All coun
   expect(sectionCounts([])).toEqual({ all: 0 });
 });
 
-test('posGridColumns fits up to 5 compact columns on desktop and adapts cleanly when checkout opens', () => {
-  // Initial fallback before layout measurement.
-  expect(posGridColumns(0, true, false)).toBe(5);
-  expect(posGridColumns(0, true, true)).toBe(4);
+test('desktop shows 7, 6 or 5 dish columns by sidebar and checkout', () => {
+  // Sidebar folded, checkout hidden -> 7; one of them showing -> 6; both showing -> 5.
+  expect(posGridColumns(1128, true, false, true)).toBe(7);
+  expect(posGridColumns(1128, true, false, false)).toBe(6);
+  expect(posGridColumns(900, true, true, true)).toBe(6);
+  expect(posGridColumns(744, true, true, false)).toBe(5);
+  expect(posGridColumns(0, true, false, true)).toBe(7);
+});
+
+test('tablet dish columns still come from the grid width', () => {
   expect(posGridColumns(0, false, false)).toBe(4);
   expect(posGridColumns(0, false, true)).toBe(3);
-  // Measured widths: desktop full width (1128 px / 888 px) -> 5 columns.
-  expect(posGridColumns(1128, true, false)).toBe(5);
-  expect(posGridColumns(888, true, false)).toBe(5);
-  // Desktop with checkout aside open (744 px at 1440 px) -> 4 columns; ultra-wide (984 px) -> 5.
-  expect(posGridColumns(744, true, true)).toBe(4);
-  expect(posGridColumns(984, true, true)).toBe(5);
-  // Tablet widths stay readable (2 to 4 columns).
   expect(posGridColumns(700, false, false)).toBe(4);
   expect(posGridColumns(360, false, true)).toBe(2);
 });

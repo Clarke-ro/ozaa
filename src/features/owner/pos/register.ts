@@ -52,12 +52,25 @@ export const POS_PHONE_COLUMNS = 3;
 const MIN_TILE_SLOT = 168;
 
 /**
- * Column count for the wide Register dish grid: up to 5 compact columns on desktop, adapting
- * cleanly from the measured grid width when the checkout rail opens or on smaller tablets.
+ * Desktop dish columns, set by Clarke on 12 Dec 2026: 7 when the sidebar is folded and the
+ * checkout is hidden, 6 when one of the two shows, and 5 when both show.
  */
-export function posGridColumns(gridWidth: number, desktop: boolean, hasTicket: boolean): number {
-  if (gridWidth <= 0) {
-    return hasTicket ? (desktop ? 4 : 3) : desktop ? 5 : 4;
-  }
+export function posDesktopColumns(sidebarCollapsed: boolean, hasTicket: boolean): number {
+  if (sidebarCollapsed) return hasTicket ? 6 : 7;
+  return hasTicket ? 5 : 6;
+}
+
+/**
+ * Column count for the wide Register dish grid. Desktop uses the fixed counts above; tablets
+ * work it out from the measured grid width so plates stay readable.
+ */
+export function posGridColumns(
+  gridWidth: number,
+  desktop: boolean,
+  hasTicket: boolean,
+  sidebarCollapsed = false,
+): number {
+  if (desktop) return posDesktopColumns(sidebarCollapsed, hasTicket);
+  if (gridWidth <= 0) return hasTicket ? 3 : 4;
   return Math.min(5, Math.max(2, Math.floor((gridWidth + POS_GRID_GAP) / MIN_TILE_SLOT)));
 }

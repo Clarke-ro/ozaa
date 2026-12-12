@@ -16,6 +16,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
+import { useOwnerPrefs } from '../../data/ownerPrefs';
 import { manualOrder, type DraftLine } from '../../desk/manualOrder';
 import {
   CardGrid,
@@ -66,6 +67,7 @@ export function PosScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const { wide, desktop, gutter } = useOwnerLayout();
+  const sidebarCollapsed = useOwnerPrefs((state) => state.sidebarCollapsed);
   const params = useLocalSearchParams<{ table?: string }>();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
@@ -356,7 +358,11 @@ export function PosScreen() {
             // The plates sit straight on the page background, like the inspiration: no card at all.
             <View style={styles.plates}>
               <CardGrid
-                columns={wide ? posGridColumns(gridWidth, desktop, hasTicket) : POS_PHONE_COLUMNS}
+                columns={
+                  wide
+                    ? posGridColumns(gridWidth, desktop, hasTicket, sidebarCollapsed)
+                    : POS_PHONE_COLUMNS
+                }
                 gap={wide ? POS_GRID_GAP * 2 : tokens.space[3]}
               >
                 {tiles}
