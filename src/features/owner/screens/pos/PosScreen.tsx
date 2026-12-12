@@ -40,6 +40,7 @@ import {
   addDish,
   lineCount,
   POS_GRID_GAP,
+  POS_PHONE_COLUMNS,
   posGridColumns,
   sectionCounts,
   setQuantity,
@@ -55,10 +56,14 @@ import { TicketPanel } from './TicketPanel';
 import { usePosData } from './usePosData';
 import { useSendToKitchen } from './useSendToKitchen';
 
+// Inner padding of the white panel that holds the plates.
+const PLATES_PAD = tokens.space[4];
+
 /**
  * The register (POS): search, Filter, Open orders, Shift report, and cashier lock in the header,
- * compact category chips above a photo-first dish grid, and a header-aligned checkout card on wide
- * screens that stays hidden while the cart is empty so the full dish grid breathes.
+ * compact category chips above a grid of round dish plates in one white panel (3 to a row on
+ * phones), and a header-aligned checkout card on wide screens that stays hidden while the cart
+ * is empty so the full dish grid breathes.
  */
 export function PosScreen() {
   const theme = useTheme();
@@ -209,15 +214,13 @@ export function PosScreen() {
     });
   };
 
-  const tiles = dishes.map((item, i) => (
+  const tiles = dishes.map((item) => (
     <DishTile
       key={item.id}
       item={item}
       currency={data.currency}
       count={countOf(item.id)}
       soldOut={!item.available || isSoldOut(item, now)}
-      row={!wide}
-      first={i === 0}
       onAdd={() => add(item.id)}
       onCount={(n) => setLines(setQuantity(lines, item.id, n))}
     />
@@ -352,12 +355,20 @@ export function PosScreen() {
               title={t('ownerPos.noDishes')}
               description={t('ownerPos.noDishesBody')}
             />
-          ) : wide ? (
-            <CardGrid columns={posGridColumns(gridWidth, desktop, hasTicket)} gap={POS_GRID_GAP}>
-              {tiles}
-            </CardGrid>
           ) : (
-            <View style={[cardStyle(theme), styles.list]}>{tiles}</View>
+            // One white panel holds every plate, like the inspiration: no card round each dish.
+            <View style={[cardStyle(theme), styles.plates]}>
+              <CardGrid
+                columns={
+                  wide
+                    ? posGridColumns(gridWidth - 2 * PLATES_PAD, desktop, hasTicket)
+                    : POS_PHONE_COLUMNS
+                }
+                gap={wide ? POS_GRID_GAP * 2 : tokens.space[3]}
+              >
+                {tiles}
+              </CardGrid>
+            </View>
           )}
         </View>
       </DeskWait>
@@ -433,7 +444,7 @@ export function PosScreen() {
 const styles = StyleSheet.create({
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[4] },
   aside: { width: 316, maxHeight: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
-  list: { overflow: 'hidden' },
+  plates: { padding: PLATES_PAD, paddingTop: PLATES_PAD + tokens.space[2] },
   sheet: { minHeight: 480 },
   mobileFooter: {
     paddingVertical: tokens.space[3],
