@@ -19,7 +19,8 @@ test(
     await expect(page.getByRole('button', { name: /^Charge/ })).toHaveCount(0);
 
     await page.getByRole('button', { name: /^Add Jollof & chicken/ }).click();
-    await page.getByRole('button', { name: /^Add Jollof & chicken/ }).click();
+    // Once a dish is in the order, its Add button becomes − 1 +.
+    await page.getByRole('button', { name: 'One more Jollof & chicken' }).click();
     await page.getByRole('button', { name: /^Add Sobolo/ }).click();
     await expect(page.getByLabel('2 in the order')).toBeVisible();
 

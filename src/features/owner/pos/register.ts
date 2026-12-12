@@ -1,4 +1,5 @@
 import type { MenuItem } from '@/lib/api/types';
+import { foodCardColumns } from '@/ui/foodCardColumns';
 import type { DraftLine } from '../desk/manualOrder';
 
 /**
@@ -43,34 +44,17 @@ export function lineCount(lines: readonly DraftLine[]): number {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
 
-/** Tight gutter between compact Register dish cards. */
-export const POS_GRID_GAP = 10;
+/** Space between the register's dish cards on a wide screen. */
+export const POS_GRID_GAP = 16;
 
-/** Phones show the dish plates three to a row, like the inspiration Clarke sent on 11 Dec 2026. */
-export const POS_PHONE_COLUMNS = 3;
-
-const MIN_TILE_SLOT = 168;
+/** Phones show the dish cards two to a row (Clarke's inspiration, 12 Dec 2026). */
+export const POS_PHONE_COLUMNS = 2;
 
 /**
- * Desktop dish columns, set by Clarke on 12 Dec 2026: 7 when the sidebar is folded and the
- * checkout is hidden, 6 when one of the two shows, and 5 when both show.
+ * Dish columns on a wide register: as many cards as fit across the measured grid. Before the
+ * grid is measured, a first guess that leaves room for the checkout when it shows.
  */
-export function posDesktopColumns(sidebarCollapsed: boolean, hasTicket: boolean): number {
-  if (sidebarCollapsed) return hasTicket ? 6 : 7;
-  return hasTicket ? 5 : 6;
-}
-
-/**
- * Column count for the wide Register dish grid. Desktop uses the fixed counts above; tablets
- * work it out from the measured grid width so plates stay readable.
- */
-export function posGridColumns(
-  gridWidth: number,
-  desktop: boolean,
-  hasTicket: boolean,
-  sidebarCollapsed = false,
-): number {
-  if (desktop) return posDesktopColumns(sidebarCollapsed, hasTicket);
+export function posGridColumns(gridWidth: number, hasTicket: boolean): number {
   if (gridWidth <= 0) return hasTicket ? 3 : 4;
-  return Math.min(5, Math.max(2, Math.floor((gridWidth + POS_GRID_GAP) / MIN_TILE_SLOT)));
+  return foodCardColumns(gridWidth, POS_GRID_GAP);
 }

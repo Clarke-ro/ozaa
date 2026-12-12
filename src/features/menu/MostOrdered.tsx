@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MenuItem } from '@/lib/api/types';
-import { DishTile } from './DishTile';
 import { MenuStrip } from './MenuStrip';
-import { StoreDishCard } from './StoreDishCard';
+import { DishCard } from './DishCard';
 import { useStoreLayout } from './storeLayout';
 
 /**
@@ -21,7 +20,7 @@ export function MostOrdered({
   onOpen: (menuItemId: string) => void;
   /** Null for a dish that needs choices first; it opens instead. */
   onAdd: (item: MenuItem) => (() => void) | null;
-  /** Square photo cards, as on the online page's storefront grid. */
+  /** The online page's bigger row title. */
   store?: boolean;
 }) {
   const { t } = useTranslation();
@@ -29,26 +28,16 @@ export function MostOrdered({
   if (dishes.length === 0) return null;
   return (
     <MenuStrip title={t('menu.mostOrdered')} big={store}>
-      {dishes.map((item) =>
-        store ? (
-          <StoreDishCard
-            key={item.id}
-            item={item}
-            currency={currency}
-            width={cardWidth}
-            onOpen={() => onOpen(item.id)}
-            onAdd={onAdd(item)}
-          />
-        ) : (
-          <DishTile
-            key={item.id}
-            item={item}
-            currency={currency}
-            onOpen={() => onOpen(item.id)}
-            onAdd={onAdd(item)}
-          />
-        ),
-      )}
+      {dishes.map((item) => (
+        <DishCard
+          key={item.id}
+          item={item}
+          currency={currency}
+          width={cardWidth}
+          onOpen={() => onOpen(item.id)}
+          onAdd={onAdd(item)}
+        />
+      ))}
     </MenuStrip>
   );
 }
