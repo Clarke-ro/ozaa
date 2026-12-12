@@ -14,6 +14,7 @@ export function Stepper({
   onChange,
   unit,
   step = 1,
+  compact = false,
 }: {
   label: string;
   value: number;
@@ -24,6 +25,8 @@ export function Stepper({
   unit?: string;
   /** How far one tap moves, e.g. 5 for minutes. */
   step?: number;
+  /** Tighter 28 px control for compact 5-column Register dish cards (above WCAG 24 px minimum). */
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const set = (n: number) => {
@@ -32,6 +35,7 @@ export function Stepper({
     void hapticSelection();
     onChange(next);
   };
+  const iconSize = compact ? 14 : 18;
   return (
     <View
       accessible
@@ -47,21 +51,21 @@ export function Stepper({
       <Pressable
         onPress={() => set(value - step)}
         disabled={value <= min}
-        style={styles.btn}
+        style={compact ? styles.btnCompact : styles.btn}
         importantForAccessibility="no"
       >
-        <Minus size={18} color={value <= min ? theme.meta : theme.text} />
+        <Minus size={iconSize} color={value <= min ? theme.meta : theme.text} />
       </Pressable>
-      <Text variant="body-strong" style={styles.value}>
+      <Text variant="body-strong" style={compact ? styles.valueCompact : styles.value}>
         {unit ? `${value} ${unit}` : value}
       </Text>
       <Pressable
         onPress={() => set(value + step)}
         disabled={value >= max}
-        style={styles.btn}
+        style={compact ? styles.btnCompact : styles.btn}
         importantForAccessibility="no"
       >
-        <Plus size={18} color={value >= max ? theme.meta : theme.text} />
+        <Plus size={iconSize} color={value >= max ? theme.meta : theme.text} />
       </Pressable>
     </View>
   );
@@ -80,5 +84,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  btnCompact: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   value: { minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  valueCompact: {
+    minWidth: 20,
+    fontSize: 13,
+    lineHeight: 17,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
 });

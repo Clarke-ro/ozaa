@@ -38,6 +38,7 @@ export function OrderLine({
   return (
     <View>
       <PickDishRow
+        compact
         item={line.item}
         line={line}
         currency={currency}
@@ -46,15 +47,17 @@ export function OrderLine({
         onChange={(next) => onChange({ ...next, note: line.note })}
       />
       {open ? (
-        <Field
-          icon={MessageSquareText}
-          label={t('ownerPos.lineNote', { name })}
-          value={line.note ?? ''}
-          onChangeText={onNote}
-          placeholder={t('ownerPos.lineNotePlaceholder')}
-          maxLength={NOTE_MAX}
-          autoFocus={!line.note}
-        />
+        <View style={styles.noteBox}>
+          <Field
+            icon={MessageSquareText}
+            label={t('ownerPos.lineNote', { name })}
+            value={line.note ?? ''}
+            onChangeText={onNote}
+            placeholder={t('ownerPos.lineNotePlaceholder')}
+            maxLength={NOTE_MAX}
+            autoFocus={!line.note}
+          />
+        </View>
       ) : (
         <PressableScale
           accessibilityRole="button"
@@ -63,10 +66,8 @@ export function OrderLine({
           hitSlop={tokens.space[2]}
           style={styles.add}
         >
-          <MessageSquareText size={16} color={theme.muted} />
-          <Text variant="caption" style={{ color: theme.muted }}>
-            {t('ownerPos.addLineNote')}
-          </Text>
+          <MessageSquareText size={12} color={theme.muted} />
+          <Text style={[styles.addText, { color: theme.muted }]}>{t('ownerPos.addLineNote')}</Text>
         </PressableScale>
       )}
     </View>
@@ -74,11 +75,14 @@ export function OrderLine({
 }
 
 const styles = StyleSheet.create({
+  noteBox: { paddingBottom: 6 },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: tokens.space[1],
-    paddingBottom: tokens.space[2],
+    minHeight: 24,
+    gap: 4,
+    paddingBottom: 4,
   },
+  addText: { fontSize: 11.5, lineHeight: 15 },
 });

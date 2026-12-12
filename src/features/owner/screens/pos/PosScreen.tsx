@@ -36,7 +36,14 @@ import {
   type OrderKind,
 } from '../../pos/orderWhere';
 import { pickFeaturedDish } from '../../pos/pinPad';
-import { addDish, lineCount, sectionCounts, setQuantity } from '../../pos/register';
+import {
+  addDish,
+  lineCount,
+  POS_GRID_GAP,
+  posGridColumns,
+  sectionCounts,
+  setQuantity,
+} from '../../pos/register';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
@@ -67,6 +74,7 @@ export function PosScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
   const [filtering, setFiltering] = useState(false);
+  const [gridWidth, setGridWidth] = useState(0);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [note, setNote] = useState('');
   // Unselected by default so staff must explicitly pick Takeaway, Table, or Delivery
@@ -330,7 +338,13 @@ export function PosScreen() {
         error={data.venue.isError || data.menu.isError}
         onRetry={() => void data.menu.refetch()}
       >
-        <View style={styles.dishes}>
+        <View
+          style={styles.dishes}
+          onLayout={(e) => {
+            const nextWidth = Math.round(e.nativeEvent.layout.width);
+            if (nextWidth !== gridWidth) setGridWidth(nextWidth);
+          }}
+        >
           {rail}
           {dishes.length === 0 ? (
             <EmptyCard
@@ -339,7 +353,9 @@ export function PosScreen() {
               description={t('ownerPos.noDishesBody')}
             />
           ) : wide ? (
-            <CardGrid columns={hasTicket ? (desktop ? 3 : 2) : desktop ? 4 : 3}>{tiles}</CardGrid>
+            <CardGrid columns={posGridColumns(gridWidth, desktop, hasTicket)} gap={POS_GRID_GAP}>
+              {tiles}
+            </CardGrid>
           ) : (
             <View style={[cardStyle(theme), styles.list]}>{tiles}</View>
           )}
@@ -416,7 +432,7 @@ export function PosScreen() {
 
 const styles = StyleSheet.create({
   dishes: { flex: 1, minWidth: 0, gap: tokens.space[4] },
-  aside: { width: 368, maxHeight: '100%', overflow: 'hidden' },
+  aside: { width: 316, maxHeight: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
   list: { overflow: 'hidden' },
   sheet: { minHeight: 480 },
   mobileFooter: {

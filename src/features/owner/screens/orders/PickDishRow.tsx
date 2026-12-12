@@ -20,6 +20,7 @@ export function PickDishRow({
   line,
   currency,
   missing,
+  compact = false,
   onChange,
 }: {
   item: MenuItem;
@@ -27,6 +28,8 @@ export function PickDishRow({
   currency: string;
   /** The name of a required group still to pick, when the order was refused for it. */
   missing: string | null;
+  /** Tighter spacing and 28 px stepper inside the slim Register checkout sidebar. */
+  compact?: boolean;
   onChange: (next: DraftLine) => void;
 }) {
   const theme = useTheme();
@@ -36,17 +39,18 @@ export function PickDishRow({
   const set = (changes: Partial<DraftLine>) =>
     onChange({ key: item.id, item, quantity, picks, ...changes });
   return (
-    <View style={[styles.row, { borderTopColor: theme.line }]}>
-      <View style={styles.head}>
+    <View style={[compact ? styles.rowCompact : styles.row, { borderTopColor: theme.line }]}>
+      <View style={compact ? styles.headCompact : styles.head}>
         <View style={styles.copy}>
-          <Text variant="body-strong" numberOfLines={1}>
+          <Text variant="body-strong" style={compact && styles.nameCompact} numberOfLines={1}>
             {item.name.en}
           </Text>
-          <Text variant="caption" style={{ color: theme.muted }}>
+          <Text variant="caption" style={[{ color: theme.muted }, compact && styles.priceCompact]}>
             {formatMoney(pesewas(unitPrice(item)), currency)}
           </Text>
         </View>
         <Stepper
+          compact={compact}
           label={t('ownerOrders.create.howMany', { name: item.name.en })}
           value={quantity}
           min={0}
@@ -82,7 +86,7 @@ export function PickDishRow({
                         })
                       }
                       style={[
-                        styles.chip,
+                        compact ? styles.chipCompact : styles.chip,
                         {
                           borderColor: on ? theme.ink : theme.line,
                           backgroundColor: on ? theme.tint : theme.surface,
@@ -112,14 +116,29 @@ const styles = StyleSheet.create({
     paddingVertical: tokens.space[3],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  rowCompact: {
+    gap: 4,
+    paddingTop: 7,
+    paddingBottom: 4,
+  },
   head: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3] },
-  copy: { flex: 1, gap: 2 },
+  headCompact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  copy: { flex: 1, minWidth: 0, gap: 1 },
+  nameCompact: { fontSize: 13, lineHeight: 17 },
+  priceCompact: { fontSize: 12, lineHeight: 15, fontVariant: ['tabular-nums'] },
   group: { gap: tokens.space[1] },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   chip: {
     minHeight: 36,
     justifyContent: 'center',
     paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.owner.controls.radius,
+    borderWidth: 1,
+  },
+  chipCompact: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
     borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
