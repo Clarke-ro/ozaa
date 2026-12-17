@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { REAL_SERVER, signIn as signInStaff, type DemoStaff } from './signIn';
 import { SERVER } from './tags';
 import { callWaiter, placeOrder } from './sampleData';
+import { watchPageErrors } from './watchErrors';
 
 // BUILD.md 4c.9: walk the redesigned owner app end to end on the mock, the way an owner would.
 // Pages are opened from the sidebar (not by URL) so the in-browser mock keeps its state.
@@ -29,8 +30,7 @@ test(
   'answering a call moves Calls, Floor, Today and the badge together',
   SERVER,
   async ({ page, request }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = watchPageErrors(page);
     await callWaiter(request, 'mamas-kitchen', '4');
     await signIn(page);
     await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
@@ -159,8 +159,7 @@ test(
   'a venue with no history shows honest empty states, not sample numbers',
   SERVER,
   async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = watchPageErrors(page);
     await signIn(page, 'Akosua');
     await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
     await nav(page, 'Promos and coupons');

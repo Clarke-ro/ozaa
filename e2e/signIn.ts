@@ -36,7 +36,7 @@ export async function signIn(page: Page, who: DemoStaff = 'Ama', options: { wide
         transient.waitFor({ state: 'visible', timeout: 20_000 }).then(() => 'retry' as const),
       ]).catch(() => 'retry' as const);
       if (outcome === 'ready') break;
-      if (attempt < 3) await page.waitForTimeout(attempt * 2_000);
+      if (attempt < 3) await page.waitForTimeout(attempt * 3_000);
     }
   } else {
     await page.goto('/owner/login', { waitUntil: 'domcontentloaded' });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './signIn';
 import { SERVER } from './tags';
+import { watchPageErrors } from './watchErrors';
 
 // Setup (Clarke, 30 Nov 2026, as Chowdeck's onboarding): a "Get started" checklist, and each step
 // opens on its own over it, one short question at a time. The menu, Wi-Fi and online payments can
@@ -10,8 +11,7 @@ test(
   'owner setup: the checklist, the menu step in two parts, and payments skipped',
   SERVER,
   async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = watchPageErrors(page);
 
     // Akosua runs Auntie Akos: set up except online payments, so she lands on the checklist.
     const wide = (page.viewportSize()?.width ?? 0) >= 1024;

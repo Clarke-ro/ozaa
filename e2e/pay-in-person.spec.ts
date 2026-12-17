@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn as signInStaff } from './signIn';
 import { SERVER } from './tags';
 import { placeOrder } from './sampleData';
+import { watchPageErrors } from './watchErrors';
 
 // A venue without Paystack (Auntie Akos in the samples): guests pay in person and staff mark the
 // bill paid. Nothing a guest or
@@ -12,14 +13,7 @@ async function noPayWords(page: Page) {
   await expect(page.getByText(PAY_WORDS)).toHaveCount(0);
 }
 
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  return errors;
-}
+const watchErrors = (page: Page) => watchPageErrors(page, { console: true });
 
 test(
   'guest at a venue with no Paystack: order, ask for the bill, and never see a payment screen',
