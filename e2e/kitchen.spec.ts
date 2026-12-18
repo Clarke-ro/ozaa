@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './signIn';
 import { SERVER } from './tags';
 import { placeOrder } from './sampleData';
+import { watchPageErrors } from './watchErrors';
 
 // BUILD.md 9.8: the kitchen display as a grid of ticket cards, on the mock. The page is opened from
 // Orders (not by URL) so the in-browser mock keeps its state.
@@ -24,8 +25,7 @@ test(
   'the kitchen shows counts, filters by chip and finds orders by search',
   SERVER,
   async ({ page, request }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = watchPageErrors(page);
     await placeOrder(request, 'mamas-kitchen', '7');
     await openKitchen(page);
 
