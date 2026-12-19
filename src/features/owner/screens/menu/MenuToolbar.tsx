@@ -5,15 +5,17 @@ import { CircleCheck, CircleOff, Layers, ListOrdered, Percent } from 'lucide-rea
 import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
 import EyeOff from 'lucide-react-native/icons/eye-off';
 import MenuIcon from 'lucide-react-native/icons/menu';
+import Upload from 'lucide-react-native/icons/upload';
 import { RowMenu } from '../../kit';
 
 /**
- * The Menu page's ☰ menu for the rarer jobs (manage sections, reorder dishes, add-on groups,
- * change prices, mark everything shown sold out or back on, and unpublish the menu while it is
- * published). It is the last thing on the header row (Clarke, 9 Dec 2026).
+ * The Menu page's ☰ menu for the rarer jobs (import menu, manage sections, reorder dishes,
+ * add-on groups, change prices, mark everything shown sold out or back on, and unpublish the menu
+ * while it is published). It is the last thing on the header row (Clarke, 9 Dec 2026).
  */
 export function MenuToolbar({
   busy,
+  onImport,
   onSections,
   onReorder,
   onAllOff,
@@ -23,6 +25,7 @@ export function MenuToolbar({
   onUnpublish,
 }: {
   busy: boolean;
+  onImport: () => void;
   onSections: () => void;
   /** Opens the sheet to drag dishes into order (the grid can't be dragged). */
   onReorder: () => void;
@@ -40,6 +43,7 @@ export function MenuToolbar({
       icon={MenuIcon}
       header
       actions={[
+        { label: t('ownerMenu.import.button'), icon: Upload, onPress: onImport },
         { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
         { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
         { label: t('ownerMenu.library.action'), icon: Layers, onPress: onLibrary },

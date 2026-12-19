@@ -24,6 +24,7 @@ import { KindPicker } from './KindPicker';
 import { checklist, dialogFooter, partsOf, showWelcome, type Step } from './setupFlow';
 import { kindOf, withKind } from './venueKinds';
 import { SUGGESTED_SECTIONS, menuPlan, type SetupDish } from './setupMenu';
+import { MenuImportSheet } from '../menu/import/MenuImportSheet';
 
 /**
  * Setup (Clarke, 30 Nov 2026, as Chowdeck's onboarding): a welcome for a new venue, then a "Get
@@ -69,6 +70,7 @@ export function SetupScreen() {
   const [started, setStarted] = useState(false);
   // The step open over the checklist, and which of its parts is showing.
   const [open, setOpen] = useState<{ step: Step; part: number } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
@@ -270,6 +272,10 @@ export function SetupScreen() {
               dishes={newDishes}
               onDishes={setNewDishes}
               currency={v?.currency ?? 'GHS'}
+              onImport={() => {
+                setOpen(null);
+                setImporting(true);
+              }}
             />
           ) : null}
           {part === 'wifi' ? (
@@ -278,6 +284,13 @@ export function SetupScreen() {
           {part === 'payments' ? <PaymentsStep paystack={paystack} /> : null}
         </SetupDialog>
       ) : null}
+      <MenuImportSheet
+        visible={importing}
+        venueId={venueId}
+        slug={slug}
+        currency={v?.currency ?? 'GHS'}
+        onClose={() => setImporting(false)}
+      />
     </SetupFrame>
   );
 }

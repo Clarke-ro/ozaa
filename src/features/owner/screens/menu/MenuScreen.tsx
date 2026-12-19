@@ -20,16 +20,18 @@ import { ReorderSheet } from './ReorderSheet';
 import { SectionEditor } from './SectionEditor';
 import { SectionsSheet } from './SectionsSheet';
 import { useMenuDesk } from './useMenuDesk';
+import { Button, SlimButtons } from '@/ui/Button';
 import { isPublished } from '@/lib/menuStyle';
 import { useSaveVenue } from '../../data/useSaveVenue';
+import { MenuImportSheet } from './import/MenuImportSheet';
 
-type Sheet = 'sections' | 'filter' | 'reorder' | 'library';
+type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import';
 
 /**
  * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the Register's category
  * tiles, then every dish as a card with an on-the-menu switch. Adding or editing a dish opens a
  * drawer over the grid, so the grid keeps its place. The header has search and Filter, Add dish,
- * then Publish menu (View menu once published) and the ☰ menu.
+ * then Import menu, Publish menu (View menu once published) and the ☰ menu.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
@@ -96,10 +98,19 @@ export function MenuScreen() {
       }
       more={
         <View style={styles.tools}>
+          <SlimButtons.Provider value>
+            <Button
+              label={t('ownerMenu.import.button')}
+              tone="secondary"
+              size="md"
+              onPress={() => setSheet('import')}
+            />
+          </SlimButtons.Provider>
           {desk.venue.data ? <PublishButton venue={desk.venue.data} /> : null}
           {sections.length > 0 ? (
             <MenuToolbar
               busy={desk.setAll.isPending || desk.setPrices.isPending}
+              onImport={() => setSheet('import')}
               onSections={() => setSheet('sections')}
               onReorder={() => setSheet('reorder')}
               onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
@@ -210,6 +221,15 @@ export function MenuScreen() {
           slug={desk.venue.data.slug}
           library={desk.menu.data?.modifierGroups ?? []}
           dishes={all}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {desk.venue.data ? (
+        <MenuImportSheet
+          visible={sheet === 'import'}
+          venueId={venueId}
+          slug={desk.venue.data.slug}
+          currency={desk.currency}
           onClose={() => setSheet(null)}
         />
       ) : null}
