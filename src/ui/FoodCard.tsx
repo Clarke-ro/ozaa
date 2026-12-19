@@ -38,7 +38,8 @@ export function FoodCard({
   action,
   width,
 }: {
-  photo: { url: string; alt?: string | null; blurhash?: string } | null | undefined;
+  photo:
+    { url: string; alt?: string | null; blurhash?: string; cutout?: boolean } | null | undefined;
   name: string;
   description?: string | null;
   tag: FoodCardTag | null;
@@ -53,6 +54,7 @@ export function FoodCard({
   width?: number;
 }) {
   const theme = useTheme();
+  const cutout = Boolean(photo?.cutout);
   const tagInk = !tag
     ? theme.meta
     : tag.tone === 'star'
@@ -94,13 +96,20 @@ export function FoodCard({
           ) : null}
         </View>
         <View style={styles.plateRow}>
-          <View style={[styles.plate, { backgroundColor: theme.wash }, dim && styles.dim]}>
+          <View
+            style={[
+              cutout ? styles.cutoutPlate : [styles.plate, { backgroundColor: theme.wash }],
+              dim && styles.dim,
+            ]}
+          >
             {photo ? (
               <VenueImage
                 url={photo.url}
                 alt={photo.alt ?? name}
                 blurhash={photo.blurhash}
-                style={styles.photo}
+                transparent={cutout}
+                fit={cutout ? 'contain' : 'cover'}
+                style={cutout ? styles.cutoutPhoto : styles.photo}
               />
             ) : (
               <UtensilsCrossed size={24} color={theme.meta} />
@@ -153,6 +162,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0 8px 16px rgba(17, 17, 17, 0.16)',
   },
+  cutoutPlate: {
+    width: '100%',
+    maxWidth: PHOTO_MAX,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   photo: {
     position: 'absolute',
     top: 0,
@@ -160,6 +176,11 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     transform: [{ scale: ZOOM }],
+  },
+  cutoutPhoto: {
+    width: '100%',
+    height: '100%',
+    filter: 'drop-shadow(0 8px 14px rgba(17, 17, 17, 0.15))',
   },
   dim: { opacity: 0.45 },
   name: { fontSize: 15, lineHeight: 20 },

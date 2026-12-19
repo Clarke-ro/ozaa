@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { CircleCheck, CircleOff, Layers, ListOrdered, Percent } from 'lucide-react-native';
 // Icons only Menu uses come from their own files, so they load with this screen and not in the
 // icon bundle every guest downloads (e2e/js-budget.spec.ts).
+import Aperture from 'lucide-react-native/icons/aperture';
 import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
 import EyeOff from 'lucide-react-native/icons/eye-off';
 import MenuIcon from 'lucide-react-native/icons/menu';
@@ -9,13 +10,14 @@ import Upload from 'lucide-react-native/icons/upload';
 import { RowMenu } from '../../kit';
 
 /**
- * The Menu page's ☰ menu for the rarer jobs (import menu, manage sections, reorder dishes,
- * add-on groups, change prices, mark everything shown sold out or back on, and unpublish the menu
- * while it is published). It is the last thing on the header row (Clarke, 9 Dec 2026).
+ * The Menu page's ☰ menu for the rarer jobs (import menu, Photo Studio, manage sections, reorder
+ * dishes, add-on groups, change prices, mark everything shown sold out or back on, and unpublish
+ * the menu while it is published). It is the last thing on the header row (Clarke, 9 Dec 2026).
  */
 export function MenuToolbar({
   busy,
   onImport,
+  onPhotoStudio,
   onSections,
   onReorder,
   onAllOff,
@@ -26,6 +28,7 @@ export function MenuToolbar({
 }: {
   busy: boolean;
   onImport: () => void;
+  onPhotoStudio: () => void;
   onSections: () => void;
   /** Opens the sheet to drag dishes into order (the grid can't be dragged). */
   onReorder: () => void;
@@ -44,6 +47,7 @@ export function MenuToolbar({
       header
       actions={[
         { label: t('ownerMenu.import.button'), icon: Upload, onPress: onImport },
+        { label: t('ownerMenu.studio.button'), icon: Aperture, onPress: onPhotoStudio },
         { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
         { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
         { label: t('ownerMenu.library.action'), icon: Layers, onPress: onLibrary },

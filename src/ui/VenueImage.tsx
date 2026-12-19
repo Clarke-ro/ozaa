@@ -19,11 +19,16 @@ export function VenueImage({
   alt,
   blurhash,
   style,
+  transparent = false,
+  fit = 'cover',
 }: {
   url: string;
   alt: string;
   blurhash?: string;
   style?: StyleProp<ImageStyle>;
+  /** True for transparent WebP dish cutouts so no grey wash sits behind the plate. */
+  transparent?: boolean;
+  fit?: 'cover' | 'contain';
 }) {
   const theme = useTheme();
   return (
@@ -31,10 +36,10 @@ export function VenueImage({
       source={resolveMedia(url)}
       alt={alt}
       accessibilityLabel={alt}
-      style={[{ backgroundColor: theme.wash }, style]}
+      style={[!transparent && { backgroundColor: theme.wash }, style]}
       placeholder={blurhash ? { blurhash } : undefined}
       pointerEvents="none"
-      contentFit="cover"
+      contentFit={fit}
       cachePolicy="memory-disk"
       transition={150}
     />

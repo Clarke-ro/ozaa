@@ -49,9 +49,11 @@ export function DishCard({
         ? { label: t('ownerMenu.statusHidden'), tone: 'quiet' }
         : item.stockCount != null && item.stockCount <= LOW_STOCK
           ? { label: t('ownerMenu.left', { count: item.stockCount }), tone: 'warning' }
-          : item.badges.includes('popular')
-            ? { label: t('ownerMenu.filter.popular'), tone: 'star' }
-            : null;
+          : item.photo?.sample
+            ? { label: t('ownerMenu.studio.badge.sample'), tone: 'quiet' }
+            : item.badges.includes('popular')
+              ? { label: t('ownerMenu.filter.popular'), tone: 'star' }
+              : null;
 
   return (
     <FoodCard
