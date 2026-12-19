@@ -10,6 +10,7 @@ export function menuStyleOf(style: MenuStyle | null | undefined): FullMenuStyle 
     itemSort: style?.itemSort ?? 'manual',
     layout: style?.layout ?? 'list',
     colorScheme: style?.colorScheme ?? 'light',
+    preset: style?.preset ?? 'studio_plate',
   };
 }
 

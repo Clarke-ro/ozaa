@@ -20,7 +20,15 @@ function testFiles(dir: string): string[] {
 
 // Frontend first (AGENTS.md rule 1): a product's contract and mock come before its server, which
 // waits for Clarke's yes on the screens. Its operations wait here until then, by name.
-const SERVER_LATER: Record<string, string> = {};
+const SERVER_LATER: Record<string, string> = {
+  ownerCreateMenuSourceUpload: 'contract-first PR; backend route lands after frontend UI review',
+  ownerCreateMenuImport: 'contract-first PR; backend route lands after frontend UI review',
+  ownerGetMenuImport: 'contract-first PR; backend route lands after frontend UI review',
+  ownerApplyMenuImport: 'contract-first PR; backend route lands after frontend UI review',
+  ownerCreatePhotoStudioJob: 'contract-first PR; backend route lands after frontend UI review',
+  ownerGetPhotoStudioJob: 'contract-first PR; backend route lands after frontend UI review',
+  ownerRevertItemPhoto: 'contract-first PR; backend route lands after frontend UI review',
+};
 
 function checkedOperations(): Set<string> {
   const checked = new Set<string>();

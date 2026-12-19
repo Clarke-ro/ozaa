@@ -17,16 +17,18 @@ const dishes = [
 ];
 const ids = (list: readonly { id: string }[]) => list.map((dish) => dish.id);
 
-test('missing style means manual order, list and light', () => {
+test('missing style means manual order, list, light and studio_plate', () => {
   expect(menuStyleOf(undefined)).toEqual({
     itemSort: 'manual',
     layout: 'list',
     colorScheme: 'light',
+    preset: 'studio_plate',
   });
   expect(menuStyleOf({ layout: 'grid' })).toEqual({
     itemSort: 'manual',
     layout: 'grid',
     colorScheme: 'light',
+    preset: 'studio_plate',
   });
 });
 
