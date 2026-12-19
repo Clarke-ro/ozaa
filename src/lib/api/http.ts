@@ -10,6 +10,36 @@ import { httpOwnerChannelCalls } from './httpOwnerChannelCalls';
 import { httpOwnerStockCalls } from './httpOwnerStockCalls';
 import { httpOwnerReservationCalls } from './httpOwnerReservationCalls';
 
+function lazyMenuImportHttp(ctx: ReturnType<typeof createHttpContext>) {
+  type Calls = ReturnType<typeof import('./httpOwnerMenuImportCalls').httpOwnerMenuImportCalls>;
+  let pending: Promise<Calls> | null = null;
+  const load = (): Promise<Calls> => {
+    if (process.env.NODE_ENV === 'test') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod =
+        require('./httpOwnerMenuImportCalls') as typeof import('./httpOwnerMenuImportCalls');
+      return Promise.resolve(mod.httpOwnerMenuImportCalls(ctx));
+    }
+    return (pending ??= import('./httpOwnerMenuImportCalls').then((m) =>
+      m.httpOwnerMenuImportCalls(ctx),
+    ));
+  };
+  const call = <K extends keyof Calls>(key: K): Calls[K] =>
+    ((...args: unknown[]) =>
+      load().then((mod) =>
+        (mod[key] as (...a: unknown[]) => Promise<unknown>)(...args),
+      )) as Calls[K];
+  return {
+    ownerCreateMenuSourceUpload: call('ownerCreateMenuSourceUpload'),
+    ownerCreateMenuImport: call('ownerCreateMenuImport'),
+    ownerGetMenuImport: call('ownerGetMenuImport'),
+    ownerApplyMenuImport: call('ownerApplyMenuImport'),
+    ownerCreatePhotoStudioJob: call('ownerCreatePhotoStudioJob'),
+    ownerGetPhotoStudioJob: call('ownerGetPhotoStudioJob'),
+    ownerRevertItemPhoto: call('ownerRevertItemPhoto'),
+  } satisfies Partial<ApiClient>;
+}
+
 /** The app's client for the real server, one file per area. Every call is typed by api/openapi.yaml. */
 export function createHttpClient(baseUrl: string, tokens: TokenSource): ApiClient {
   const ctx = createHttpContext(baseUrl, tokens);
@@ -23,6 +53,7 @@ export function createHttpClient(baseUrl: string, tokens: TokenSource): ApiClien
     ...httpOwnerChannelCalls(ctx),
     ...httpOwnerStockCalls(ctx),
     ...httpOwnerReservationCalls(ctx),
+    ...lazyMenuImportHttp(ctx),
     ownerWatchVenue: (venueId, handlers) => watchLater(baseUrl, tokens, venueId, handlers),
   };
 }

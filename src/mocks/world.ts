@@ -243,6 +243,9 @@ export function createWorld(now: number): World {
     otpFails: new Map(),
     sessions: new Map(),
     access,
+    menuImports: new Map(),
+    photoStudioJobs: new Map(),
+    photoAllowance: {},
     seq: 100,
   };
   seedOwnerDesk(world, now);

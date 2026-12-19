@@ -25,6 +25,51 @@ import { createMockLive } from './mockLive';
 export type { MockOptions } from './mockContext';
 
 /**
+ * Owner-only Menu Import & Photo Studio mocks load dynamically on first use so the guest
+ * table home bundle never downloads parsers or draft fixtures (e2e/js-budget.spec.ts).
+ */
+function lazyMenuImportMocks(ctx: ReturnType<typeof createMockContext>) {
+  type Bundle = ReturnType<typeof import('./mockOwnerMenuImportCalls').mockOwnerMenuImportCalls> &
+    ReturnType<typeof import('./mockOwnerPhotoStudioCalls').mockOwnerPhotoStudioCalls>;
+  let pending: Promise<Bundle> | null = null;
+  const load = (): Promise<Bundle> => {
+    if (process.env.NODE_ENV === 'test') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const imp =
+        require('./mockOwnerMenuImportCalls') as typeof import('./mockOwnerMenuImportCalls');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const studio =
+        require('./mockOwnerPhotoStudioCalls') as typeof import('./mockOwnerPhotoStudioCalls');
+      return Promise.resolve({
+        ...imp.mockOwnerMenuImportCalls(ctx),
+        ...studio.mockOwnerPhotoStudioCalls(ctx),
+      });
+    }
+    return (pending ??= Promise.all([
+      import('./mockOwnerMenuImportCalls'),
+      import('./mockOwnerPhotoStudioCalls'),
+    ]).then(([imp, studio]) => ({
+      ...imp.mockOwnerMenuImportCalls(ctx),
+      ...studio.mockOwnerPhotoStudioCalls(ctx),
+    })));
+  };
+  const call = <K extends keyof Bundle>(key: K): Bundle[K] =>
+    ((...args: unknown[]) =>
+      load().then((mod) =>
+        (mod[key] as (...a: unknown[]) => Promise<unknown>)(...args),
+      )) as Bundle[K];
+  return {
+    ownerCreateMenuSourceUpload: call('ownerCreateMenuSourceUpload'),
+    ownerCreateMenuImport: call('ownerCreateMenuImport'),
+    ownerGetMenuImport: call('ownerGetMenuImport'),
+    ownerApplyMenuImport: call('ownerApplyMenuImport'),
+    ownerCreatePhotoStudioJob: call('ownerCreatePhotoStudioJob'),
+    ownerGetPhotoStudioJob: call('ownerGetPhotoStudioJob'),
+    ownerRevertItemPhoto: call('ownerRevertItemPhoto'),
+  } satisfies Partial<ApiClient>;
+}
+
+/**
  * Demo builds: after any owner change, save the owner's settings on this device (demoMemory.ts),
  * so a reload keeps what they switched on.
  */
@@ -59,6 +104,9 @@ const MENU_WRITES = [
   'ownerCreateModifierGroup',
   'ownerUpdateModifierGroup',
   'ownerDeleteModifierGroup',
+  'ownerApplyMenuImport',
+  'ownerCreatePhotoStudioJob',
+  'ownerRevertItemPhoto',
 ] as const;
 
 /** After a menu change succeeds, its updatedAt becomes now, so channels can tell they are behind. */
@@ -113,6 +161,7 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
         ...mockOwnerChannelCalls(ctx),
         ...mockOwnerAddOnCalls(ctx),
         ...mockOwnerStockCalls(ctx),
+        ...lazyMenuImportMocks(ctx),
         // Replaced by the live stream in withNudges; here so the object is a whole ApiClient.
         ownerWatchVenue: () => () => undefined,
       },
