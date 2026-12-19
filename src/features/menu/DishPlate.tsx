@@ -35,14 +35,15 @@ export function DishPlate({
   const theme = useTheme();
   const [page, setPage] = useState(0);
   const photo = photos[page] ?? photos[0];
+  const cutout = Boolean(photo?.cutout);
 
   return (
     <View style={styles.wrap}>
       <View
         style={[
-          styles.plate,
-          { width: size, height: size, backgroundColor: theme.wash },
-          ring && [styles.ring, { borderColor: theme.white }],
+          cutout ? styles.cutoutPlate : [styles.plate, { backgroundColor: theme.wash }],
+          { width: size, height: size },
+          !cutout && ring && [styles.ring, { borderColor: theme.white }],
         ]}
       >
         {photo ? (
@@ -50,7 +51,9 @@ export function DishPlate({
             url={photo.url}
             alt={photo.alt ?? name}
             blurhash={photo.blurhash}
-            style={styles.photo}
+            transparent={cutout}
+            fit={cutout ? 'contain' : 'cover'}
+            style={cutout ? styles.cutoutPhoto : styles.photo}
           />
         ) : (
           <UtensilsCrossed size={Math.round(size / 5)} color={theme.meta} />
@@ -72,7 +75,14 @@ export function DishPlate({
                 }}
                 style={[styles.thumb, { borderColor: on ? theme.fill : theme.white }]}
               >
-                <VenueImage url={p.url} blurhash={p.blurhash} alt="" style={styles.thumbPhoto} />
+                <VenueImage
+                  url={p.url}
+                  blurhash={p.blurhash}
+                  alt=""
+                  transparent={Boolean(p.cutout)}
+                  fit={p.cutout ? 'contain' : 'cover'}
+                  style={styles.thumbPhoto}
+                />
               </Pressable>
             );
           })}
@@ -91,6 +101,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0 22px 40px rgba(17, 17, 17, 0.22)',
   },
+  cutoutPlate: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ring: { borderWidth: 5 },
   photo: {
     position: 'absolute',
@@ -99,6 +113,11 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     transform: [{ scale: ZOOM }],
+  },
+  cutoutPhoto: {
+    width: '100%',
+    height: '100%',
+    filter: 'drop-shadow(0 18px 28px rgba(17, 17, 17, 0.2))',
   },
   thumbs: { flexDirection: 'row', gap: tokens.space[2] },
   thumb: {

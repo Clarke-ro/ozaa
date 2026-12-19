@@ -24,14 +24,15 @@ import { Button, SlimButtons } from '@/ui/Button';
 import { isPublished } from '@/lib/menuStyle';
 import { useSaveVenue } from '../../data/useSaveVenue';
 import { MenuImportSheet } from './import/MenuImportSheet';
+import { PhotoStudioSheet } from './studio/PhotoStudioSheet';
 
-type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import';
+type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio';
 
 /**
  * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the Register's category
  * tiles, then every dish as a card with an on-the-menu switch. Adding or editing a dish opens a
  * drawer over the grid, so the grid keeps its place. The header has search and Filter, Add dish,
- * then Import menu, Publish menu (View menu once published) and the ☰ menu.
+ * then Import menu, Photo Studio, Publish menu (View menu once published) and the ☰ menu.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
@@ -105,12 +106,21 @@ export function MenuScreen() {
               size="md"
               onPress={() => setSheet('import')}
             />
+            {wide && all.length > 0 ? (
+              <Button
+                label={t('ownerMenu.studio.button')}
+                tone="secondary"
+                size="md"
+                onPress={() => setSheet('studio')}
+              />
+            ) : null}
           </SlimButtons.Provider>
           {desk.venue.data ? <PublishButton venue={desk.venue.data} /> : null}
           {sections.length > 0 ? (
             <MenuToolbar
               busy={desk.setAll.isPending || desk.setPrices.isPending}
               onImport={() => setSheet('import')}
+              onPhotoStudio={() => setSheet('studio')}
               onSections={() => setSheet('sections')}
               onReorder={() => setSheet('reorder')}
               onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
@@ -225,13 +235,23 @@ export function MenuScreen() {
         />
       ) : null}
       {desk.venue.data ? (
-        <MenuImportSheet
-          visible={sheet === 'import'}
-          venueId={venueId}
-          slug={desk.venue.data.slug}
-          currency={desk.currency}
-          onClose={() => setSheet(null)}
-        />
+        <>
+          <MenuImportSheet
+            visible={sheet === 'import'}
+            venueId={venueId}
+            slug={desk.venue.data.slug}
+            currency={desk.currency}
+            onClose={() => setSheet(null)}
+          />
+          <PhotoStudioSheet
+            visible={sheet === 'studio'}
+            venueId={venueId}
+            slug={desk.venue.data.slug}
+            sections={sections}
+            dishes={all}
+            onClose={() => setSheet(null)}
+          />
+        </>
       ) : null}
       <MenuConfirm
         pending={pending}
