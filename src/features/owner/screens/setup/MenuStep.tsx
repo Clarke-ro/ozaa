@@ -25,6 +25,7 @@ export function MenuStep({
   dishes,
   onDishes,
   currency,
+  onImport,
 }: {
   /** Which half: tick the sections, or add the dishes (design canvas, one question a screen). */
   part: 'sections' | 'dishes';
@@ -37,6 +38,7 @@ export function MenuStep({
   dishes: SetupDish[];
   onDishes: (dishes: SetupDish[]) => void;
   currency: string;
+  onImport?: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -69,6 +71,17 @@ export function MenuStep({
 
   return (
     <View style={styles.stack}>
+      {part === 'sections' && onImport ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onImport}
+          style={[styles.importLink, { borderColor: theme.line, backgroundColor: theme.wash }]}
+        >
+          <Text variant="body-strong" style={{ color: theme.ink }}>
+            {t('ownerMenu.import.setupCta')}
+          </Text>
+        </Pressable>
+      ) : null}
       {part === 'sections' ? (
         <View style={styles.group}>
           <View style={styles.chips}>
@@ -284,5 +297,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: tokens.owner.controls.radius,
     borderWidth: 1.5,
+  },
+  importLink: {
+    paddingVertical: tokens.space[3],
+    paddingHorizontal: tokens.space[4],
+    borderRadius: tokens.owner.controls.radius,
+    borderWidth: 1,
   },
 });
