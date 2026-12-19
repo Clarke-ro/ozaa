@@ -1077,6 +1077,164 @@ paths:
       responses:
         '204': { description: Removed. }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /owner/venues/{venueId}/menu-imports/uploads:
+    post:
+      tags: [owner-menu]
+      operationId: ownerCreateMenuSourceUpload
+      security: [{ ownerAuth: [] }]
+      summary: Upload URL for a menu source file (photo, PDF, CSV, Excel or Word, max 15 MB).
+      description: "Stored in a private bucket and deleted automatically within 24 hours. Never exposed publicly."
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, contentType, sizeBytes]
+              properties:
+                filename: { type: string, minLength: 1, maxLength: 160 }
+                contentType: { $ref: '#/components/schemas/MenuSourceContentType' }
+                sizeBytes: { type: integer, minimum: 1, maximum: 15728640 }
+      responses:
+        '201':
+          description: PUT the file to `uploadUrl`, then pass `mediaId` to POST /menu-imports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mediaId, uploadUrl, expiresAt]
+                properties:
+                  mediaId: { type: string }
+                  uploadUrl: { type: string, format: uri }
+                  expiresAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /owner/venues/{venueId}/menu-imports:
+    post:
+      tags: [owner-menu]
+      operationId: ownerCreateMenuImport
+      security: [{ ownerAuth: [] }]
+      summary: Start reading a menu from uploaded files, a website link, or pasted text.
+      description: "Spreadsheets (CSV/XLSX) are parsed deterministically. Photos, PDFs, Word docs, website links and pasted text are read into a draft for owner review before anything touches the live menu."
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuImportCreateRequest' }
+      responses:
+        '201':
+          description: Import job created. Poll GET /menu-imports/{importId} until status is ready or failed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuImportJob' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /owner/venues/{venueId}/menu-imports/{importId}:
+    get:
+      tags: [owner-menu]
+      operationId: ownerGetMenuImport
+      security: [{ ownerAuth: [] }]
+      summary: Check menu import progress and read the extracted draft dishes for review.
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/MenuImportIdParam' }
+      responses:
+        '200':
+          description: Current state of the import job, including extracted items, shared add-on suggestions and clarifying questions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuImportJob' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /owner/venues/{venueId}/menu-imports/{importId}/apply:
+    post:
+      tags: [owner-menu]
+      operationId: ownerApplyMenuImport
+      security: [{ ownerAuth: [] }]
+      summary: Save the confirmed dishes and shared add-ons from a menu import into the venue's menu.
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/MenuImportIdParam' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuImportApplyRequest' }
+      responses:
+        '200':
+          description: Applied to the venue's menu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuImportApplyResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /owner/venues/{venueId}/photo-studio:
+    post:
+      tags: [owner-menu]
+      operationId: ownerCreatePhotoStudioJob
+      security: [{ ownerAuth: [] }]
+      summary: Clean dish photos onto transparent backgrounds, relight dim plates, or generate opt-in sample photos.
+      description: "cutout removes the background and auto-centers the real dish on a transparent square WebP. retouch relights and sharpens the real dish while keeping the food unchanged. sample creates an opt-in sample photo marked sample=true and blocked from Chowdeck export by default."
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PhotoStudioCreateRequest' }
+      responses:
+        '201':
+          description: Photo Studio job started. Poll GET /photo-studio/{jobId} for per-dish results.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoStudioJob' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /owner/venues/{venueId}/photo-studio/{jobId}:
+    get:
+      tags: [owner-menu]
+      operationId: ownerGetPhotoStudioJob
+      security: [{ ownerAuth: [] }]
+      summary: Check Photo Studio job progress, before/after results, and remaining monthly allowance.
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/PhotoStudioJobIdParam' }
+      responses:
+        '200':
+          description: Current state of the Photo Studio job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoStudioJob' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /owner/venues/{venueId}/menu/items/{menuItemId}/photo/revert:
+    post:
+      tags: [owner-menu]
+      operationId: ownerRevertItemPhoto
+      security: [{ ownerAuth: [] }]
+      summary: Restore the EXIF-stripped original dish photo after a Photo Studio edit.
+      parameters:
+        - { $ref: '#/components/parameters/VenueId' }
+        - { $ref: '#/components/parameters/MenuItemIdParam' }
+      responses:
+        '200':
+          description: Original photo restored on the dish.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   # ---------------------------------------------------------------- owner stock (Phase 8): ingredients, changes, recipes
   /owner/venues/{venueId}/ingredients:
     get:
@@ -3153,6 +3311,16 @@ components:
       name: groupId
       required: true
       schema: { type: string }
+    MenuImportIdParam:
+      in: path
+      name: importId
+      required: true
+      schema: { type: string, pattern: '^imp_[A-Za-z0-9]+$' }
+    PhotoStudioJobIdParam:
+      in: path
+      name: jobId
+      required: true
+      schema: { type: string, pattern: '^pst_[A-Za-z0-9]+$' }
     ChannelKindParam:
       name: channel
       in: path
@@ -3257,6 +3425,19 @@ components:
         height: { type: integer }
         blurhash: { type: string, description: Shown by expo-image while the photo loads. }
         alt: { type: string }
+        cutout:
+          type: boolean
+          description: True when the background was removed onto a transparent square WebP so dish cards float the plate cleanly without a crop zoom.
+        aiEdited:
+          type: boolean
+          description: True when the photo was cleaned or relit by Photo Studio.
+        sample:
+          type: boolean
+          description: True when the image is an opt-in AI sample photo rather than a photo of the kitchen's own plate. Sample photos are badged and excluded from Chowdeck export by default.
+        originalUrl:
+          type: string
+          format: uri
+          description: URL of the EXIF-stripped original photo, kept for before/after preview and one-tap revert.
     OrderId:
       type: string
       pattern: '^ord_[A-Za-z0-9]+$'
@@ -3486,6 +3667,9 @@ components:
           type: string
           enum: [light, dark, auto]
           description: Guest pages in light (default) or dark, or auto to follow the guest's phone.
+        preset:
+          allOf: [{ $ref: '#/components/schemas/MenuDesignPreset' }]
+          description: Visual menu design preset for the guest menu and print PDF. Missing means studio_plate.
     StoreNotice:
       type: object
       required: [enabled, text]
@@ -5554,3 +5738,288 @@ components:
         email: { type: ['string', 'null'], format: email, description: Only the address Clerk has verified for this person. }
         photoMediaId: { type: ['string', 'null'] }
         prefs: { $ref: '#/components/schemas/StaffPrefs' }
+    MenuDesignPreset:
+      type: string
+      enum: [studio_plate, editorial, showcase, quick_order]
+      description: "Curated guest menu layouts. studio_plate (default): floating plates on clean white cards. editorial: typography-first with optional photos. showcase: large feature cards. quick_order: compact fast-tap rows."
+    MenuSourceContentType:
+      type: string
+      enum:
+        - image/jpeg
+        - image/png
+        - image/webp
+        - application/pdf
+        - text/csv
+        - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    MenuImportMode:
+      type: string
+      enum: [files, url, text]
+      description: "files: camera photos, PDFs, CSV, Excel or Word uploads. url: restaurant website menu link. text: pasted WhatsApp or notes text."
+    MenuImportStatus:
+      type: string
+      enum: [queued, reading, ready, applied, failed]
+    MenuImportSourceFile:
+      type: object
+      required: [mediaId, filename, contentType]
+      properties:
+        mediaId: { type: string }
+        filename: { type: string, minLength: 1, maxLength: 160 }
+        contentType: { $ref: '#/components/schemas/MenuSourceContentType' }
+    MenuImportCreateRequest:
+      type: object
+      required: [mode]
+      description: Send files for mode=files, url for mode=url, or text for mode=text.
+      properties:
+        mode: { $ref: '#/components/schemas/MenuImportMode' }
+        files:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: { $ref: '#/components/schemas/MenuImportSourceFile' }
+        url: { type: string, format: uri, maxLength: 500 }
+        text: { type: string, minLength: 1, maxLength: 40000 }
+    MenuImportFileProgress:
+      type: object
+      required: [mediaId, filename, status, itemsFound]
+      properties:
+        mediaId: { type: string }
+        filename: { type: string }
+        status: { type: string, enum: [queued, reading, done, failed] }
+        itemsFound: { type: integer, minimum: 0 }
+        pageCount: { type: ['integer', 'null'], minimum: 1 }
+        previewUrl: { type: ['string', 'null'], format: uri }
+        error: { type: ['string', 'null'] }
+    MenuImportQuestion:
+      type: object
+      required: [id, prompt, kind, options, answerId]
+      description: One short clarifying question the reader asks before the owner saves (for example currency or whether toppings are a shared add-on group).
+      properties:
+        id: { type: string }
+        prompt: { type: string }
+        kind: { type: string, enum: [currency, modifier_choice, split_items, category] }
+        options:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+        answerId: { type: ['string', 'null'] }
+    MenuImportModifierOption:
+      type: object
+      required: [name, pricePesewas]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        pricePesewas: { $ref: '#/components/schemas/Pesewas' }
+    MenuImportModifierGroup:
+      type: object
+      required: [key, name, min, max, options, existingGroupId, itemKeys]
+      description: A shared add-on group spotted across multiple dishes (for example "Protein choice" or "Spice level").
+      properties:
+        key: { type: string }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        min: { type: integer, minimum: 0, maximum: 80 }
+        max: { type: integer, minimum: 1, maximum: 80 }
+        options:
+          type: array
+          minItems: 1
+          maxItems: 80
+          items: { $ref: '#/components/schemas/MenuImportModifierOption' }
+        existingGroupId: { type: ['string', 'null'], description: Set when it matches an existing group in Menu.modifierGroups. }
+        itemKeys: { type: array, items: { type: string } }
+    MenuImportItem:
+      type: object
+      required:
+        - key
+        - categoryName
+        - name
+        - description
+        - pricePesewas
+        - dietary
+        - modifierGroupKeys
+        - confidence
+        - flagReason
+        - duplicateOfItemId
+        - mergeAction
+        - sourceRef
+        - selected
+      properties:
+        key: { type: string }
+        categoryName: { type: string, minLength: 1, maxLength: 60 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: ['string', 'null'], maxLength: 400 }
+        pricePesewas:
+          oneOf: [{ $ref: '#/components/schemas/Pesewas' }, { type: 'null' }]
+          description: Null when the price was missing or unreadable and needs the owner to type it in.
+        dietary: { type: array, items: { $ref: '#/components/schemas/Dietary' } }
+        modifierGroupKeys: { type: array, items: { type: string } }
+        confidence: { type: string, enum: [high, medium, low] }
+        flagReason: { type: ['string', 'null'], description: Short plain reason when confidence is not high (for example "Price was blurry"). }
+        duplicateOfItemId:
+          oneOf: [{ $ref: '#/components/schemas/MenuItemId' }, { type: 'null' }]
+          description: Existing dish id when a similar dish is already on the menu.
+        mergeAction: { type: string, enum: [create, update, skip] }
+        sourceRef: { type: ['string', 'null'], description: Source file name or page label where this dish was read. }
+        selected: { type: boolean }
+    MenuImportJob:
+      type: object
+      required:
+        - id
+        - venueId
+        - mode
+        - status
+        - progressPercent
+        - statusText
+        - files
+        - questions
+        - modifierGroups
+        - items
+        - summary
+        - error
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, pattern: '^imp_[A-Za-z0-9]+$' }
+        venueId: { type: string }
+        mode: { $ref: '#/components/schemas/MenuImportMode' }
+        status: { $ref: '#/components/schemas/MenuImportStatus' }
+        progressPercent: { type: integer, minimum: 0, maximum: 100 }
+        statusText: { type: string }
+        sourceUrl: { type: ['string', 'null'], format: uri }
+        files: { type: array, items: { $ref: '#/components/schemas/MenuImportFileProgress' } }
+        questions: { type: array, items: { $ref: '#/components/schemas/MenuImportQuestion' } }
+        modifierGroups: { type: array, items: { $ref: '#/components/schemas/MenuImportModifierGroup' } }
+        items: { type: array, items: { $ref: '#/components/schemas/MenuImportItem' } }
+        summary:
+          type: object
+          required: [totalItems, categoriesCount, flaggedCount, duplicatesCount, modifierGroupsCount]
+          properties:
+            totalItems: { type: integer, minimum: 0 }
+            categoriesCount: { type: integer, minimum: 0 }
+            flaggedCount: { type: integer, minimum: 0 }
+            duplicatesCount: { type: integer, minimum: 0 }
+            modifierGroupsCount: { type: integer, minimum: 0 }
+        error: { type: ['string', 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MenuImportApplyItem:
+      type: object
+      required: [key, categoryName, name, pricePesewas, mergeAction]
+      properties:
+        key: { type: string }
+        categoryName: { type: string, minLength: 1, maxLength: 60 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: ['string', 'null'], maxLength: 400 }
+        pricePesewas: { $ref: '#/components/schemas/Pesewas' }
+        dietary: { type: array, items: { $ref: '#/components/schemas/Dietary' } }
+        modifierGroupKeys: { type: array, items: { type: string } }
+        duplicateOfItemId:
+          oneOf: [{ $ref: '#/components/schemas/MenuItemId' }, { type: 'null' }]
+        mergeAction: { type: string, enum: [create, update, skip] }
+    MenuImportApplyModifierGroup:
+      type: object
+      required: [key, name, min, max, options]
+      properties:
+        key: { type: string }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        min: { type: integer, minimum: 0, maximum: 80 }
+        max: { type: integer, minimum: 1, maximum: 80 }
+        options:
+          type: array
+          minItems: 1
+          maxItems: 80
+          items: { $ref: '#/components/schemas/MenuImportModifierOption' }
+        existingGroupId: { type: ['string', 'null'] }
+    MenuImportApplyRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 400
+          items: { $ref: '#/components/schemas/MenuImportApplyItem' }
+        modifierGroups:
+          type: array
+          maxItems: 40
+          items: { $ref: '#/components/schemas/MenuImportApplyModifierGroup' }
+        questionAnswers:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [questionId, optionId]
+            properties:
+              questionId: { type: string }
+              optionId: { type: string }
+    MenuImportApplyResult:
+      type: object
+      required: [importId, createdCount, updatedCount, skippedCount, categoriesCreated, modifierGroupsCreated, createdItemIds]
+      properties:
+        importId: { type: string, pattern: '^imp_[A-Za-z0-9]+$' }
+        createdCount: { type: integer, minimum: 0 }
+        updatedCount: { type: integer, minimum: 0 }
+        skippedCount: { type: integer, minimum: 0 }
+        categoriesCreated: { type: integer, minimum: 0 }
+        modifierGroupsCreated: { type: integer, minimum: 0 }
+        createdItemIds: { type: array, items: { $ref: '#/components/schemas/MenuItemId' } }
+    PhotoStudioAction:
+      type: string
+      enum: [cutout, retouch, sample]
+      description: "cutout: fast transparent background removal + auto-center. retouch: studio relighting + transparent cutout keeping the real dish unchanged. sample: opt-in AI sample dish photo."
+    PhotoStudioStatus:
+      type: string
+      enum: [queued, processing, done, failed]
+    PhotoStudioCreateRequest:
+      type: object
+      required: [action, itemIds]
+      properties:
+        action: { $ref: '#/components/schemas/PhotoStudioAction' }
+        itemIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/MenuItemId' }
+        allowSampleOnChannels:
+          type: boolean
+          description: Defaults to false so sample photos stay off Chowdeck unless the owner opts in.
+    PhotoStudioAllowance:
+      type: object
+      required: [cutoutsRemaining, cutoutsLimit, retouchesRemaining, retouchesLimit, samplesRemaining, samplesLimit]
+      properties:
+        cutoutsRemaining: { type: integer, minimum: 0 }
+        cutoutsLimit: { type: integer, minimum: 0 }
+        retouchesRemaining: { type: integer, minimum: 0 }
+        retouchesLimit: { type: integer, minimum: 0 }
+        samplesRemaining: { type: integer, minimum: 0 }
+        samplesLimit: { type: integer, minimum: 0 }
+    PhotoStudioItemResult:
+      type: object
+      required: [menuItemId, itemName, status, beforeUrl, afterPhoto, error]
+      properties:
+        menuItemId: { $ref: '#/components/schemas/MenuItemId' }
+        itemName: { type: string }
+        status: { $ref: '#/components/schemas/PhotoStudioStatus' }
+        beforeUrl: { type: ['string', 'null'], format: uri }
+        afterPhoto:
+          oneOf: [{ $ref: '#/components/schemas/Image' }, { type: 'null' }]
+        error: { type: ['string', 'null'] }
+    PhotoStudioJob:
+      type: object
+      required: [id, venueId, action, status, completedCount, totalCount, items, allowance, error, createdAt, updatedAt]
+      properties:
+        id: { type: string, pattern: '^pst_[A-Za-z0-9]+$' }
+        venueId: { type: string }
+        action: { $ref: '#/components/schemas/PhotoStudioAction' }
+        status: { $ref: '#/components/schemas/PhotoStudioStatus' }
+        completedCount: { type: integer, minimum: 0 }
+        totalCount: { type: integer, minimum: 1 }
+        items: { type: array, items: { $ref: '#/components/schemas/PhotoStudioItemResult' } }
+        allowance: { $ref: '#/components/schemas/PhotoStudioAllowance' }
+        error: { type: ['string', 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

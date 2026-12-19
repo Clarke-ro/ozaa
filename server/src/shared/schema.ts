@@ -741,6 +741,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/owner/venues/{venueId}/menu-imports/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload URL for a menu source file (photo, PDF, CSV, Excel or Word, max 15 MB).
+         * @description Stored in a private bucket and deleted automatically within 24 hours. Never exposed publicly.
+         */
+        post: operations["ownerCreateMenuSourceUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/menu-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start reading a menu from uploaded files, a website link, or pasted text.
+         * @description Spreadsheets (CSV/XLSX) are parsed deterministically. Photos, PDFs, Word docs, website links and pasted text are read into a draft for owner review before anything touches the live menu.
+         */
+        post: operations["ownerCreateMenuImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/menu-imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check menu import progress and read the extracted draft dishes for review. */
+        get: operations["ownerGetMenuImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/menu-imports/{importId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save the confirmed dishes and shared add-ons from a menu import into the venue's menu. */
+        post: operations["ownerApplyMenuImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/photo-studio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clean dish photos onto transparent backgrounds, relight dim plates, or generate opt-in sample photos.
+         * @description cutout removes the background and auto-centers the real dish on a transparent square WebP. retouch relights and sharpens the real dish while keeping the food unchanged. sample creates an opt-in sample photo marked sample=true and blocked from Chowdeck export by default.
+         */
+        post: operations["ownerCreatePhotoStudioJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/photo-studio/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Photo Studio job progress, before/after results, and remaining monthly allowance. */
+        get: operations["ownerGetPhotoStudioJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/owner/venues/{venueId}/menu/items/{menuItemId}/photo/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore the EXIF-stripped original dish photo after a Photo Studio edit. */
+        post: operations["ownerRevertItemPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/owner/venues/{venueId}/ingredients": {
         parameters: {
             query?: never;
@@ -2196,6 +2324,17 @@ export interface components {
             /** @description Shown by expo-image while the photo loads. */
             blurhash?: string;
             alt?: string;
+            /** @description True when the background was removed onto a transparent square WebP so dish cards float the plate cleanly without a crop zoom. */
+            cutout?: boolean;
+            /** @description True when the photo was cleaned or relit by Photo Studio. */
+            aiEdited?: boolean;
+            /** @description True when the image is an opt-in AI sample photo rather than a photo of the kitchen's own plate. Sample photos are badged and excluded from Chowdeck export by default. */
+            sample?: boolean;
+            /**
+             * Format: uri
+             * @description URL of the EXIF-stripped original photo, kept for before/after preview and one-tap revert.
+             */
+            originalUrl?: string;
         };
         OrderId: string;
         MenuItemId: string;
@@ -2395,6 +2534,8 @@ export interface components {
              * @enum {string}
              */
             colorScheme?: "light" | "dark" | "auto";
+            /** @description Visual menu design preset for the guest menu and print PDF. Missing means studio_plate. */
+            preset?: components["schemas"]["MenuDesignPreset"];
         };
         /** @description A message the venue shows on its guest pages, such as "Kitchen closes at 9 tonight". */
         StoreNotice: {
@@ -4185,6 +4326,200 @@ export interface components {
             photoMediaId?: string | null;
             prefs?: components["schemas"]["StaffPrefs"];
         };
+        /**
+         * @description Curated guest menu layouts. studio_plate (default): floating plates on clean white cards. editorial: typography-first with optional photos. showcase: large feature cards. quick_order: compact fast-tap rows.
+         * @enum {string}
+         */
+        MenuDesignPreset: "studio_plate" | "editorial" | "showcase" | "quick_order";
+        /** @enum {string} */
+        MenuSourceContentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "text/csv" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        /**
+         * @description files: camera photos, PDFs, CSV, Excel or Word uploads. url: restaurant website menu link. text: pasted WhatsApp or notes text.
+         * @enum {string}
+         */
+        MenuImportMode: "files" | "url" | "text";
+        /** @enum {string} */
+        MenuImportStatus: "queued" | "reading" | "ready" | "applied" | "failed";
+        MenuImportSourceFile: {
+            mediaId: string;
+            filename: string;
+            contentType: components["schemas"]["MenuSourceContentType"];
+        };
+        /** @description Send files for mode=files, url for mode=url, or text for mode=text. */
+        MenuImportCreateRequest: {
+            mode: components["schemas"]["MenuImportMode"];
+            files?: components["schemas"]["MenuImportSourceFile"][];
+            /** Format: uri */
+            url?: string;
+            text?: string;
+        };
+        MenuImportFileProgress: {
+            mediaId: string;
+            filename: string;
+            /** @enum {string} */
+            status: "queued" | "reading" | "done" | "failed";
+            itemsFound: number;
+            pageCount?: number | null;
+            /** Format: uri */
+            previewUrl?: string | null;
+            error?: string | null;
+        };
+        /** @description One short clarifying question the reader asks before the owner saves (for example currency or whether toppings are a shared add-on group). */
+        MenuImportQuestion: {
+            id: string;
+            prompt: string;
+            /** @enum {string} */
+            kind: "currency" | "modifier_choice" | "split_items" | "category";
+            options: {
+                id: string;
+                label: string;
+            }[];
+            answerId: string | null;
+        };
+        MenuImportModifierOption: {
+            name: string;
+            pricePesewas: components["schemas"]["Pesewas"];
+        };
+        /** @description A shared add-on group spotted across multiple dishes (for example "Protein choice" or "Spice level"). */
+        MenuImportModifierGroup: {
+            key: string;
+            name: string;
+            min: number;
+            max: number;
+            options: components["schemas"]["MenuImportModifierOption"][];
+            /** @description Set when it matches an existing group in Menu.modifierGroups. */
+            existingGroupId: string | null;
+            itemKeys: string[];
+        };
+        MenuImportItem: {
+            key: string;
+            categoryName: string;
+            name: string;
+            description: string | null;
+            /** @description Null when the price was missing or unreadable and needs the owner to type it in. */
+            pricePesewas: components["schemas"]["Pesewas"] | null;
+            dietary: components["schemas"]["Dietary"][];
+            modifierGroupKeys: string[];
+            /** @enum {string} */
+            confidence: "high" | "medium" | "low";
+            /** @description Short plain reason when confidence is not high (for example "Price was blurry"). */
+            flagReason: string | null;
+            /** @description Existing dish id when a similar dish is already on the menu. */
+            duplicateOfItemId: components["schemas"]["MenuItemId"] | null;
+            /** @enum {string} */
+            mergeAction: "create" | "update" | "skip";
+            /** @description Source file name or page label where this dish was read. */
+            sourceRef: string | null;
+            selected: boolean;
+        };
+        MenuImportJob: {
+            id: string;
+            venueId: string;
+            mode: components["schemas"]["MenuImportMode"];
+            status: components["schemas"]["MenuImportStatus"];
+            progressPercent: number;
+            statusText: string;
+            /** Format: uri */
+            sourceUrl?: string | null;
+            files: components["schemas"]["MenuImportFileProgress"][];
+            questions: components["schemas"]["MenuImportQuestion"][];
+            modifierGroups: components["schemas"]["MenuImportModifierGroup"][];
+            items: components["schemas"]["MenuImportItem"][];
+            summary: {
+                totalItems: number;
+                categoriesCount: number;
+                flaggedCount: number;
+                duplicatesCount: number;
+                modifierGroupsCount: number;
+            };
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MenuImportApplyItem: {
+            key: string;
+            categoryName: string;
+            name: string;
+            description?: string | null;
+            pricePesewas: components["schemas"]["Pesewas"];
+            dietary?: components["schemas"]["Dietary"][];
+            modifierGroupKeys?: string[];
+            duplicateOfItemId?: components["schemas"]["MenuItemId"] | null;
+            /** @enum {string} */
+            mergeAction: "create" | "update" | "skip";
+        };
+        MenuImportApplyModifierGroup: {
+            key: string;
+            name: string;
+            min: number;
+            max: number;
+            options: components["schemas"]["MenuImportModifierOption"][];
+            existingGroupId?: string | null;
+        };
+        MenuImportApplyRequest: {
+            items: components["schemas"]["MenuImportApplyItem"][];
+            modifierGroups?: components["schemas"]["MenuImportApplyModifierGroup"][];
+            questionAnswers?: {
+                questionId: string;
+                optionId: string;
+            }[];
+        };
+        MenuImportApplyResult: {
+            importId: string;
+            createdCount: number;
+            updatedCount: number;
+            skippedCount: number;
+            categoriesCreated: number;
+            modifierGroupsCreated: number;
+            createdItemIds: components["schemas"]["MenuItemId"][];
+        };
+        /**
+         * @description cutout: fast transparent background removal + auto-center. retouch: studio relighting + transparent cutout keeping the real dish unchanged. sample: opt-in AI sample dish photo.
+         * @enum {string}
+         */
+        PhotoStudioAction: "cutout" | "retouch" | "sample";
+        /** @enum {string} */
+        PhotoStudioStatus: "queued" | "processing" | "done" | "failed";
+        PhotoStudioCreateRequest: {
+            action: components["schemas"]["PhotoStudioAction"];
+            itemIds: components["schemas"]["MenuItemId"][];
+            /** @description Defaults to false so sample photos stay off Chowdeck unless the owner opts in. */
+            allowSampleOnChannels?: boolean;
+        };
+        PhotoStudioAllowance: {
+            cutoutsRemaining: number;
+            cutoutsLimit: number;
+            retouchesRemaining: number;
+            retouchesLimit: number;
+            samplesRemaining: number;
+            samplesLimit: number;
+        };
+        PhotoStudioItemResult: {
+            menuItemId: components["schemas"]["MenuItemId"];
+            itemName: string;
+            status: components["schemas"]["PhotoStudioStatus"];
+            /** Format: uri */
+            beforeUrl: string | null;
+            afterPhoto: components["schemas"]["Image"] | null;
+            error: string | null;
+        };
+        PhotoStudioJob: {
+            id: string;
+            venueId: string;
+            action: components["schemas"]["PhotoStudioAction"];
+            status: components["schemas"]["PhotoStudioStatus"];
+            completedCount: number;
+            totalCount: number;
+            items: components["schemas"]["PhotoStudioItemResult"][];
+            allowance: components["schemas"]["PhotoStudioAllowance"];
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
     };
     responses: {
         /** @description The request was malformed or failed validation. */
@@ -4282,6 +4617,8 @@ export interface components {
         MenuItemIdParam: components["schemas"]["MenuItemId"];
         IngredientIdParam: string;
         ModifierGroupIdParam: string;
+        MenuImportIdParam: string;
+        PhotoStudioJobIdParam: string;
         ChannelKindParam: components["schemas"]["ChannelKind"];
         ReservationId: components["schemas"]["ReservationIdValue"];
         TableId: string;
@@ -5736,6 +6073,218 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerCreateMenuSourceUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filename: string;
+                    contentType: components["schemas"]["MenuSourceContentType"];
+                    sizeBytes: number;
+                };
+            };
+        };
+        responses: {
+            /** @description PUT the file to `uploadUrl`, then pass `mediaId` to POST /menu-imports. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mediaId: string;
+                        /** Format: uri */
+                        uploadUrl: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerCreateMenuImport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuImportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Import job created. Poll GET /menu-imports/{importId} until status is ready or failed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImportJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerGetMenuImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                importId: components["parameters"]["MenuImportIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state of the import job, including extracted items, shared add-on suggestions and clarifying questions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImportJob"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerApplyMenuImport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                importId: components["parameters"]["MenuImportIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuImportApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Applied to the venue's menu. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuImportApplyResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    ownerCreatePhotoStudioJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID per user action. Reuse it when retrying the same action. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoStudioCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Photo Studio job started. Poll GET /photo-studio/{jobId} for per-dish results. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoStudioJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    ownerGetPhotoStudioJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                jobId: components["parameters"]["PhotoStudioJobIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state of the Photo Studio job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoStudioJob"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    ownerRevertItemPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                menuItemId: components["parameters"]["MenuItemIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Original photo restored on the dish. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     ownerListIngredients: {

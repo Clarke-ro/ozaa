@@ -33,6 +33,7 @@ export const menuStyleInput = z.object({
   itemSort: z.enum(['manual', 'name', 'price_low', 'price_high', 'popular_first']).optional(),
   layout: z.enum(['list', 'grid']).optional(),
   colorScheme: z.enum(['light', 'dark', 'auto']).optional(),
+  preset: z.enum(['studio_plate', 'editorial', 'showcase', 'quick_order']).optional(),
 });
 
 // Handles ("mamaskitchen"), phones and links. The guest page turns them into safe URLs.
