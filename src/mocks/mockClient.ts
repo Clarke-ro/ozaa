@@ -20,6 +20,8 @@ import { mockOwnerNotificationCalls } from './mockOwnerNotificationCalls';
 import { mockOwnerChannelCalls } from './mockOwnerChannelCalls';
 import { mockOwnerAddOnCalls } from './mockOwnerAddOnCalls';
 import { mockOwnerStockCalls } from './mockOwnerStockCalls';
+import { mockOwnerMenuImportCalls } from './mockOwnerMenuImportCalls';
+import { mockOwnerPhotoStudioCalls } from './mockOwnerPhotoStudioCalls';
 import { createMockLive } from './mockLive';
 
 export type { MockOptions } from './mockContext';
@@ -59,6 +61,9 @@ const MENU_WRITES = [
   'ownerCreateModifierGroup',
   'ownerUpdateModifierGroup',
   'ownerDeleteModifierGroup',
+  'ownerApplyMenuImport',
+  'ownerCreatePhotoStudioJob',
+  'ownerRevertItemPhoto',
 ] as const;
 
 /** After a menu change succeeds, its updatedAt becomes now, so channels can tell they are behind. */
@@ -113,6 +118,8 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
         ...mockOwnerChannelCalls(ctx),
         ...mockOwnerAddOnCalls(ctx),
         ...mockOwnerStockCalls(ctx),
+        ...mockOwnerMenuImportCalls(ctx),
+        ...mockOwnerPhotoStudioCalls(ctx),
         // Replaced by the live stream in withNudges; here so the object is a whole ApiClient.
         ownerWatchVenue: () => () => undefined,
       },

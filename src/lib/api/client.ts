@@ -90,6 +90,13 @@ import type {
   PromoPatch,
   StaffProfilePatch,
   VenueEvent,
+  MenuSourceContentType,
+  MenuImportCreateRequest,
+  MenuImportJob,
+  MenuImportApplyRequest,
+  MenuImportApplyResult,
+  PhotoStudioCreateRequest,
+  PhotoStudioJob,
 } from './types';
 import type { LiveState } from '../live/pollMs';
 
@@ -234,6 +241,37 @@ export type ApiClient = {
   ): Promise<ModifierGroup>;
   /** Also takes the group off every dish that used it. */
   ownerDeleteModifierGroup(venueId: string, groupId: string): Promise<void>;
+  /** Private 24h auto-swept upload slot for a menu source file (photo, PDF, CSV, Excel, Word). */
+  ownerCreateMenuSourceUpload(
+    venueId: string,
+    body: { filename: string; contentType: MenuSourceContentType; sizeBytes: number },
+    call?: Call,
+  ): Promise<{ mediaId: string; uploadUrl: string; expiresAt: string }>;
+  /** Starts reading a menu from uploaded files, a website link, or pasted text. */
+  ownerCreateMenuImport(
+    venueId: string,
+    body: MenuImportCreateRequest,
+    call?: Call,
+  ): Promise<MenuImportJob>;
+  /** Polls reading progress and extracted draft dishes for an import job. */
+  ownerGetMenuImport(venueId: string, importId: string): Promise<MenuImportJob>;
+  /** Applies the owner's confirmed dishes and shared add-on groups into the venue menu. */
+  ownerApplyMenuImport(
+    venueId: string,
+    importId: string,
+    body: MenuImportApplyRequest,
+    call?: Call,
+  ): Promise<MenuImportApplyResult>;
+  /** Starts a Photo Studio job: cutout, retouch, or opt-in sample dish photos. */
+  ownerCreatePhotoStudioJob(
+    venueId: string,
+    body: PhotoStudioCreateRequest,
+    call?: Call,
+  ): Promise<PhotoStudioJob>;
+  /** Polls per-dish Photo Studio progress, before/after results, and monthly allowance. */
+  ownerGetPhotoStudioJob(venueId: string, jobId: string): Promise<PhotoStudioJob>;
+  /** Restores the EXIF-stripped original photo for a dish after a Photo Studio edit. */
+  ownerRevertItemPhoto(venueId: string, itemId: string): Promise<MenuItem>;
   /** Stock (Phase 8): ingredients, their changes, and each dish's recipe. */
   ownerListIngredients(venueId: string): Promise<{ items: Ingredient[] }>;
   ownerCreateIngredient(venueId: string, body: IngredientInput): Promise<Ingredient>;

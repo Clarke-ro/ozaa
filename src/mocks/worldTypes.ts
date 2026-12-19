@@ -131,5 +131,8 @@ export type World = {
     }
   >;
   access: Map<string, { phone: string; purpose: 'owner_login' | 'guest_loyalty' }>;
+  menuImports: Map<string, { job: import('@/lib/api/types').MenuImportJob; polls: number }>;
+  photoStudioJobs: Map<string, { job: import('@/lib/api/types').PhotoStudioJob; polls: number }>;
+  photoAllowance: Record<string, import('@/lib/api/types').PhotoStudioAllowance>;
   seq: number;
 };
