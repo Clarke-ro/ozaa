@@ -4,17 +4,23 @@ import type { Measurable } from './headingPositions';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { DishCard } from './DishCard';
+import { DishFeature } from './DishFeature';
+import { DishLine } from './DishLine';
+import { DishQuick } from './DishQuick';
 import { DishRow } from './DishRow';
+import type { DishLook } from './menuPreset';
 import type { MenuRow } from './menuRows';
 import { useStoreLayout } from './storeLayout';
 
 /**
  * One row of the guest menu: a section heading, a dish in the list, or a row of white dish cards.
- * The online page (`store`) has bigger headings and more space between cards.
+ * The online page (`store`) has bigger headings and more space between cards. `look` is how each
+ * dish is drawn, from the owner's menu design (menuPreset).
  */
 export function MenuRowView({
   row,
   store,
+  look = 'plate',
   columns,
   currency,
   onOpen,
@@ -28,6 +34,7 @@ export function MenuRowView({
   onHeadingNode?: (sectionId: string, node: Measurable | null) => void;
   row: MenuRow<MenuItem>;
   store: boolean;
+  look?: DishLook;
   columns: number;
   currency: string;
   onOpen: (id: string) => void;
@@ -54,15 +61,24 @@ export function MenuRowView({
     );
   }
   if (row.type === 'dish') {
+    const dish = {
+      item: row.item,
+      currency,
+      onOpen: () => onOpen(row.item.id),
+      onAdd: addFor(row.item),
+      back: backFor(row.item),
+    };
+    // Editorial and Quick order rows draw their own hairline, so they sit flush.
+    if (look === 'line' || look === 'quick') {
+      return (
+        <View style={[styles.flush, style]}>
+          {look === 'line' ? <DishLine {...dish} /> : <DishQuick {...dish} />}
+        </View>
+      );
+    }
     return (
       <View style={[styles.pad, style]}>
-        <DishRow
-          item={row.item}
-          currency={currency}
-          onOpen={() => onOpen(row.item.id)}
-          onAdd={addFor(row.item)}
-          back={backFor(row.item)}
-        />
+        <DishRow {...dish} />
       </View>
     );
   }
@@ -76,7 +92,11 @@ export function MenuRowView({
           onAdd: addFor(item),
           back: backFor(item),
         };
-        return <DishCard key={item.id} {...card} />;
+        return look === 'feature' ? (
+          <DishFeature key={item.id} {...card} />
+        ) : (
+          <DishCard key={item.id} {...card} />
+        );
       })}
       {/* Keep the last row's cards the same width as the rows above. */}
       {Array.from({ length: columns - row.items.length }, (_, i) => (
@@ -88,6 +108,7 @@ export function MenuRowView({
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: tokens.space[4], marginBottom: tokens.space[3] },
+  flush: { paddingHorizontal: tokens.grid.mobile.margin },
   heading: {
     paddingHorizontal: tokens.grid.mobile.margin,
     paddingTop: tokens.space[2],

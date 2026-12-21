@@ -4,6 +4,7 @@ import type { FullMenuStyle } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Segmented, TitledSection } from '../../kit';
 import { FieldLabel } from './FieldLabel';
+import { PresetPicker } from './PresetPicker';
 
 type Sort = FullMenuStyle['itemSort'];
 type Layout = FullMenuStyle['layout'];
@@ -11,7 +12,10 @@ type Layout = FullMenuStyle['layout'];
 // already uses one keeps it until the owner picks another here.
 const SORTS: Sort[] = ['manual', 'popular_first', 'name'];
 
-/** Dish order in each section, and whether the menu opens as a list or a grid. */
+/**
+ * The menu design, dish order in each section, and (for Studio plate) whether the menu opens as a
+ * list or a grid. The other designs set list or grid themselves, so that choice is hidden.
+ */
 export function MenuSection({
   style,
   onChange,
@@ -23,6 +27,10 @@ export function MenuSection({
   return (
     <TitledSection title={t('ownerBranding.menuTitle')} cardStyle={styles.card}>
       <View style={styles.block}>
+        <FieldLabel>{t('ownerBranding.design.title')}</FieldLabel>
+        <PresetPicker value={style.preset} onChange={(preset) => onChange({ ...style, preset })} />
+      </View>
+      <View style={styles.block}>
         <FieldLabel>{t('ownerBranding.dishOrder')}</FieldLabel>
         <Segmented<Sort>
           equal
@@ -32,19 +40,21 @@ export function MenuSection({
           options={SORTS.map((id) => ({ id, label: t(`ownerBranding.sortShort.${id}`) }))}
         />
       </View>
-      <View style={styles.block}>
-        <FieldLabel>{t('ownerBranding.layout')}</FieldLabel>
-        <Segmented<Layout>
-          equal
-          label={t('ownerBranding.layout')}
-          value={style.layout}
-          onChange={(layout) => onChange({ ...style, layout })}
-          options={[
-            { id: 'list', label: t('ownerBranding.menuStyle.list') },
-            { id: 'grid', label: t('ownerBranding.menuStyle.grid') },
-          ]}
-        />
-      </View>
+      {style.preset === 'studio_plate' ? (
+        <View style={styles.block}>
+          <FieldLabel>{t('ownerBranding.layout')}</FieldLabel>
+          <Segmented<Layout>
+            equal
+            label={t('ownerBranding.layout')}
+            value={style.layout}
+            onChange={(layout) => onChange({ ...style, layout })}
+            options={[
+              { id: 'list', label: t('ownerBranding.menuStyle.list') },
+              { id: 'grid', label: t('ownerBranding.menuStyle.grid') },
+            ]}
+          />
+        </View>
+      ) : null}
     </TitledSection>
   );
 }
