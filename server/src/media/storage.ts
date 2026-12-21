@@ -9,6 +9,11 @@ export type MediaStorage = {
   publicUrl(path: string): string;
   /** The uploaded file, or null when nothing (or something far too big) is there. */
   download(path: string): Promise<Uint8Array | null>;
+  /**
+   * Authenticated download for private menu source uploads (up to 16 MB).
+   * Falls back to `download` in test fakes that don't separate private buckets.
+   */
+  downloadPrivate?(path: string, maxBytes?: number): Promise<Uint8Array | null>;
   /** Saves a file the server made (the resized copy) with the secret key. */
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /**
@@ -22,6 +27,7 @@ export type MediaStorage = {
 // Uploads ask for 5 MB at most, but the signed URL can't enforce it. Refuse to read anything far
 // bigger rather than hold it in memory.
 const MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024;
+const MAX_PRIVATE_BYTES = 16 * 1024 * 1024;
 // Each saved copy has its own name and never changes, so phones and CDNs may keep it for a year.
 const ONE_YEAR = 'max-age=31536000';
 
@@ -74,6 +80,13 @@ export function supabaseStorage(options: {
       if (Number(res.headers.get('content-length') ?? 0) > MAX_DOWNLOAD_BYTES) return null;
       const bytes = new Uint8Array(await res.arrayBuffer());
       return bytes.byteLength > MAX_DOWNLOAD_BYTES ? null : bytes;
+    },
+    async downloadPrivate(path, maxBytes = MAX_PRIVATE_BYTES) {
+      const res = await call(`${base}/object/${options.bucket}/${path}`, { headers: auth });
+      if (!res.ok) return null;
+      if (Number(res.headers.get('content-length') ?? 0) > maxBytes) return null;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      return bytes.byteLength > maxBytes ? null : bytes;
     },
     async put(path, bytes, contentType) {
       const res = await call(`${base}/object/${options.bucket}/${path}`, {

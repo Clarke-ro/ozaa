@@ -22,6 +22,7 @@ import { chowdeckConnector } from './connectors/chowdeck/connector.ts';
 import { runDueJobs } from './connectors/outbox.ts';
 import { createConnectorRegistry } from './connectors/registry.ts';
 import { pruneRetention } from './privacy/retention.ts';
+import { createMenuAiReader } from './menuImport/aiReader.ts';
 
 const config = readConfig();
 const log = createLog();
@@ -100,6 +101,13 @@ const app = createApp({
     await db.execute(sql`select 1`);
   },
   connectorsEnabled: config.CONNECTORS_ENABLED,
+  menuImport: {
+    aiReader: createMenuAiReader({
+      geminiApiKey: config.GEMINI_API_KEY,
+      anthropicApiKey: config.ANTHROPIC_API_KEY,
+    }),
+    menuImportDailyLimit: config.MENU_IMPORTS_DAILY_LIMIT,
+  },
 });
 
 // Every minute, ask Paystack about payments still open after 5 minutes (BUILD.md 5.4), in case

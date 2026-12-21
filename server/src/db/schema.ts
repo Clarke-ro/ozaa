@@ -10,6 +10,7 @@ export * from './tables/orders.ts';
 export * from './tables/guests.ts';
 export * from './tables/owner.ts';
 export * from './tables/media.ts';
+export * from './tables/menuImports.ts';
 export * from './tables/connectors.ts';
 export * from './tables/stock.ts';
 export * from './tables/reservations.ts';

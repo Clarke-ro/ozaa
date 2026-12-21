@@ -25,7 +25,7 @@ export async function imageFor(
     .select()
     .from(media)
     .where(and(eq(media.id, mediaId), eq(media.venueId, venueId)));
-  if (!row || !storage) throw notArrived();
+  if (!row || !storage || row.kind === 'menu_source') throw notArrived();
   if (row.width && row.height)
     return { url: storage.publicUrl(row.path), width: row.width, height: row.height };
 

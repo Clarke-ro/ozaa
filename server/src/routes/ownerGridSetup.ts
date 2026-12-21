@@ -115,6 +115,14 @@ export async function gridSetup() {
   const ingredient = (
     await call('POST', `/owner/venues/${mamas}/ingredients`, { name: 'Rice', unit: 'kg' }, owner)
   ).json;
+  const menuImport = (
+    await call(
+      'POST',
+      `/owner/venues/${mamas}/menu-imports`,
+      { mode: 'text', text: 'MAINS\nGrilled Tilapia - GHS 85' },
+      owner,
+    )
+  ).json;
   await db.insert(payments).values({
     reference: 'pay_grid_1',
     idempotencyKey: 'grid-pay-1',
@@ -147,6 +155,7 @@ export async function gridSetup() {
     staffId: 'mem_usr_spare',
     locationId: business.locations?.[0]?.id,
     ingredientId: ingredient.id,
+    importId: menuImport.id,
   };
   const pathFor = (path: string) =>
     path.replace(/\{(\w+)\}/g, (_, name: string) => ids[name] ?? `${name}_none`);

@@ -33,6 +33,7 @@ import { ownerLinkRoutes } from './routes/ownerLinks.ts';
 import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
+import { ownerMenuImportRoutes, type OwnerMenuImportDeps } from './routes/ownerMenuImport.ts';
 import { ownerStockRoutes } from './routes/ownerStock.ts';
 import { ownerReservationRoutes } from './routes/ownerReservations.ts';
 import { ownerEventsRoutes } from './routes/ownerEvents.ts';
@@ -80,6 +81,11 @@ export function createApp(deps: {
   connectorsEnabled?: boolean;
   /** Sends unexpected errors to monitoring (Sentry). Missing in tests and without a DSN. */
   report?: (error: Error) => void;
+  /** Optional overrides for menu import AI reading, daily cap and URL fetching. */
+  menuImport?: Pick<
+    OwnerMenuImportDeps,
+    'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
+  >;
 }) {
   const app = new Hono().basePath('/v1');
   // Any Problem thrown in a route becomes the contract's error shape; anything else is logged
@@ -300,6 +306,15 @@ export function createApp(deps: {
   if (owner) app.route('/', ownerRoutes({ ...owner, log: deps.log }));
   if (owner) app.route('/', ownerEventsRoutes({ ...owner, events }));
   if (owner) app.route('/', ownerMenuRoutes(owner));
+  if (owner)
+    app.route(
+      '/',
+      ownerMenuImportRoutes({
+        ...owner,
+        connectorsEnabled: deps.connectorsEnabled,
+        ...deps.menuImport,
+      }),
+    );
   if (owner) app.route('/', ownerAddOnRoutes(owner));
   if (owner) app.route('/', mediaRoutes(owner));
   if (owner) app.route('/', ownerTablesRoutes(owner));
