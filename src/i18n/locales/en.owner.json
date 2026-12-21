@@ -1007,6 +1007,19 @@
       "name": "A to Z"
     },
     "layout": "Menu layout",
+    "design": {
+      "title": "Menu design",
+      "studio_plate": "Studio plate",
+      "editorial": "Editorial",
+      "showcase": "Showcase",
+      "quick_order": "Quick order",
+      "hints": {
+        "studio_plate": "Dishes on round plates in white cards.",
+        "editorial": "Words first, like a printed menu.",
+        "showcase": "Big photos. Best when every dish has one.",
+        "quick_order": "Short rows for fast ordering."
+      }
+    },
     "about": "About us",
     "homeOrder": "Guest home order",
     "saveBranding": "Save branding",

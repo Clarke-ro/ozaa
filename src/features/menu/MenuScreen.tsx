@@ -36,16 +36,11 @@ import { MenuRowView } from './MenuRowView';
 import { measureHeadings, type Measurable } from './headingPositions';
 import { CategoryCircles } from './CategoryCircles';
 import { canQuickAdd, searchItems } from '@/lib/dishLogic';
-import {
-  activeSection,
-  menuColumns,
-  mostOrderedRow,
-  sectionsOnNow,
-  soldOutLast,
-} from './guestMenu';
+import { activeSection, mostOrderedRow, sectionsOnNow, soldOutLast } from './guestMenu';
 import { MenuCartBar } from './MenuCartBar';
-import { MenuControls, type MenuView } from './MenuControls';
+import { MenuControls } from './MenuControls';
 import { menuRows } from './menuRows';
+import { presetColumns, presetLook } from './menuPreset';
 import { guestKeys } from '@/lib/queryKeys';
 import { StoreNoticeBanner, useLiveNotices } from '@/features/notices';
 import { canOrderHere, useAtTable } from '@/features/session';
@@ -127,9 +122,10 @@ export function MenuScreen({
   const style = menuStyleOf(venue.data?.menuStyle);
   // Every guest menu has the storefront panels and banners (Clarke, 30 Nov 2026).
   const store = true;
-  // The online page shows photo cards; the table menu keeps the venue's own list or grid
-  // (Customise > menu style).
-  const view: MenuView = hero ? 'grid' : style.layout;
+  // The owner's menu design (Branding > Menu) picks list or grid and how each dish looks. With
+  // Studio plate, the online page shows photo cards and the table menu keeps the venue's list or
+  // grid.
+  const { view, look } = presetLook(style.preset, style.layout, Boolean(hero));
   // One page of the sections that are on now (a Brunch section only during brunch), food first.
   const sections = sectionsOnNow(menu.data.categories, new Date(now));
   const active =
@@ -146,7 +142,7 @@ export function MenuScreen({
   // Offers are banners at the top of both guest menus (Clarke, 30 Nov 2026).
   const banners = store && !searching ? promoBanners(visible, offers.data?.items ?? [], now) : [];
   const popular = searching ? [] : mostOrderedRow(menu.data.mostOrderedIds, visible);
-  const columns = menuColumns(width, store);
+  const columns = presetColumns(style.preset, width, store);
   const rows = menuRows(shown, sections, { grouped: !searching, view, columns });
   const timeZone = venue.data?.hours?.timezone ?? 'Africa/Accra';
   // "Back at 17:00" for a dish that is sold out for a while and comes back by itself.
@@ -252,6 +248,7 @@ export function MenuScreen({
             key={row.key}
             row={row}
             store={store}
+            look={look}
             columns={columns}
             currency={currency}
             onOpen={open}
