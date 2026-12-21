@@ -28,6 +28,7 @@ export function PresetPicker({
               key={id}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={t(`ownerBranding.design.${id}`)}
               onPress={() => onChange(id)}
               style={({ pressed }) => [
