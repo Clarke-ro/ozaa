@@ -1,0 +1,289 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { eq } from 'drizzle-orm';
+import { media } from '../db/schema.ts';
+import { expectContract } from '../contract/contract.ts';
+import type { MenuImportJob } from '../shared/types.ts';
+import { as, OWNER, ownerSetup } from './ownerTestSetup.ts';
+
+const owner = as('user_owner', OWNER);
+
+test('CSV upload -> deterministic read -> immediate cleanup -> GET -> apply to live menu', async () => {
+  const { call, db, mamas, upload, stored } = await ownerSetup();
+
+  const beforeMenu = await call('GET', '/venues/mamas-kitchen/menu');
+  const existingItem = beforeMenu.json.items[0];
+  assert.ok(existingItem);
+
+  // 1. Request a private upload URL for a CSV file.
+  const csv = [
+    'Category,Name,Description,Price (GHS)',
+    `Mains,"${existingItem.name.en}","Updated description",75`,
+    'Grill,Suya Skewers,"Spiced beef skewers with onions",45',
+    'Drinks,Fresh Ginger Beer,"Cold pressed ginger",18',
+  ].join('\n');
+  const csvBytes = new TextEncoder().encode(csv);
+
+  const up = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/uploads`,
+    { filename: 'dinner.csv', contentType: 'text/csv', sizeBytes: csvBytes.byteLength },
+    owner,
+  );
+  assert.equal(up.status, 201);
+  expectContract('ownerCreateMenuSourceUpload', 201, up.json);
+  assert.ok(up.json.uploadUrl.includes('private/menu-sources/'));
+
+  // Simulate the browser PUTting the CSV directly to storage.
+  upload(up.json.uploadUrl, csvBytes);
+  assert.equal(stored.size, 1);
+
+  // 2. Start reading the uploaded CSV.
+  const created = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    {
+      mode: 'files',
+      files: [{ mediaId: up.json.mediaId, filename: 'dinner.csv', contentType: 'text/csv' }],
+    },
+    { ...owner, 'Idempotency-Key': 'imp-csv-1' },
+  );
+  assert.equal(created.status, 201);
+  expectContract('ownerCreateMenuImport', 201, created.json);
+  const job = created.json as MenuImportJob;
+  assert.equal(job.status, 'ready');
+  assert.equal(job.summary.totalItems, 3);
+  assert.equal(job.summary.duplicatesCount, 1);
+  // Source file was deleted right after reading (privacy guardrail).
+  assert.equal(stored.size, 0);
+  const mediaRows = await db.select().from(media).where(eq(media.id, up.json.mediaId));
+  assert.equal(mediaRows.length, 0);
+
+  // Idempotency replay returns the exact same job without re-reading.
+  const replay = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    {
+      mode: 'files',
+      files: [{ mediaId: up.json.mediaId, filename: 'dinner.csv', contentType: 'text/csv' }],
+    },
+    { ...owner, 'Idempotency-Key': 'imp-csv-1' },
+  );
+  assert.equal(replay.status, 201);
+  assert.equal(replay.json.id, job.id);
+
+  // 3. Poll GET /menu-imports/{importId}.
+  const polled = await call(
+    'GET',
+    `/owner/venues/${mamas}/menu-imports/${job.id}`,
+    undefined,
+    owner,
+  );
+  assert.equal(polled.status, 200);
+  expectContract('ownerGetMenuImport', 200, polled.json);
+  assert.equal(polled.json.items.length, 3);
+
+  // 4. Confirm and apply (update existing dish, create Suya + Ginger Beer, add a shared group).
+  const applyBody = {
+    modifierGroups: [
+      {
+        key: 'grp_heat',
+        name: 'Heat level',
+        min: 0,
+        max: 1,
+        options: [
+          { name: 'Mild', pricePesewas: 0 },
+          { name: 'Extra spicy', pricePesewas: 500 },
+        ],
+      },
+    ],
+    items: [
+      {
+        key: job.items[0]!.key,
+        categoryName: 'Mains',
+        name: existingItem.name.en,
+        description: 'Updated description',
+        pricePesewas: 7500,
+        duplicateOfItemId: existingItem.id,
+        mergeAction: 'update',
+      },
+      {
+        key: job.items[1]!.key,
+        categoryName: 'Grill',
+        name: 'Suya Skewers',
+        description: 'Spiced beef skewers with onions',
+        pricePesewas: 4500,
+        modifierGroupKeys: ['grp_heat'],
+        mergeAction: 'create',
+      },
+      {
+        key: job.items[2]!.key,
+        categoryName: 'Drinks',
+        name: 'Fresh Ginger Beer',
+        description: 'Cold pressed ginger',
+        pricePesewas: 1800,
+        mergeAction: 'create',
+      },
+    ],
+  };
+
+  const applied = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/${job.id}/apply`,
+    applyBody,
+    { ...owner, 'Idempotency-Key': 'apply-1' },
+  );
+  assert.equal(applied.status, 200);
+  expectContract('ownerApplyMenuImport', 200, applied.json);
+  assert.equal(applied.json.createdCount, 2);
+  assert.equal(applied.json.updatedCount, 1);
+  assert.equal(applied.json.skippedCount, 0);
+  assert.equal(applied.json.categoriesCreated, 1); // Grill is new; Mains & Drinks existed.
+  assert.equal(applied.json.modifierGroupsCreated, 1);
+
+  // Double-apply with a new key is refused with 409; same key replays cleanly.
+  const dupApply = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/${job.id}/apply`,
+    applyBody,
+    { ...owner, 'Idempotency-Key': 'apply-2' },
+  );
+  assert.equal(dupApply.status, 409);
+  const idemApply = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/${job.id}/apply`,
+    applyBody,
+    { ...owner, 'Idempotency-Key': 'apply-1' },
+  );
+  assert.equal(idemApply.status, 200);
+  assert.deepEqual(idemApply.json, applied.json);
+
+  // Guest menu now serves the newly created dishes and updated price.
+  const afterMenu = await call('GET', '/venues/mamas-kitchen/menu');
+  assert.ok(
+    afterMenu.json.items.some((i: { name: { en: string } }) => i.name.en === 'Suya Skewers'),
+  );
+  const updated = afterMenu.json.items.find((i: { id: string }) => i.id === existingItem.id);
+  assert.equal(updated.pricePesewas, 7500);
+});
+
+test('website link import blocks SSRF targets and reads safe public pages', async () => {
+  const { call, mamas } = await ownerSetup({
+    menuImport: {
+      resolveHost: async (host) =>
+        host === 'bad.example.com'
+          ? [{ address: '169.254.169.254', family: 4 }]
+          : [{ address: '93.184.216.34', family: 4 }],
+      fetchWebsite: async () =>
+        new Response(
+          '<html><body><h2>STARTERS</h2><p>Kelewele Platter - GHS 30</p></body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        ),
+    },
+  });
+
+  const blocked = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://bad.example.com/menu' },
+    owner,
+  );
+  assert.equal(blocked.status, 400);
+
+  const ok = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://good.example.com/menu' },
+    owner,
+  );
+  assert.equal(ok.status, 201);
+  expectContract('ownerCreateMenuImport', 201, ok.json);
+  assert.equal(ok.json.items[0]?.name, 'Kelewele Platter');
+  assert.equal(ok.json.items[0]?.pricePesewas, 3000);
+});
+
+test('AI photo reader extracts dishes + modifier groups, and daily quota enforces the cap', async () => {
+  const { call, mamas, upload, tick } = await ownerSetup({
+    menuImport: {
+      menuImportDailyLimit: 2,
+      aiReader: {
+        async readFile(file) {
+          return {
+            items: [
+              {
+                categoryName: 'Grill',
+                name: 'Charcoal Chicken',
+                description: 'Quarter chicken with shito',
+                pricePesewas: 5500,
+                confidence: 'high',
+                flagReason: null,
+                sourceRef: file.filename,
+              },
+            ],
+            modifierGroups: [
+              {
+                key: 'g1',
+                name: 'Side choice',
+                min: 1,
+                max: 1,
+                options: [
+                  { name: 'Jollof', pricePesewas: 0 },
+                  { name: 'Fried yam', pricePesewas: 0 },
+                ],
+                itemIndexes: [0],
+              },
+            ],
+          };
+        },
+      },
+    },
+  });
+
+  const up = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/uploads`,
+    { filename: 'board.jpg', contentType: 'image/jpeg', sizeBytes: 12000 },
+    owner,
+  );
+  upload(up.json.uploadUrl);
+
+  const first = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    {
+      mode: 'files',
+      files: [{ mediaId: up.json.mediaId, filename: 'board.jpg', contentType: 'image/jpeg' }],
+    },
+    owner,
+  );
+  assert.equal(first.status, 201);
+  assert.equal(first.json.items[0]?.name, 'Charcoal Chicken');
+  assert.equal(first.json.modifierGroups.length, 1);
+
+  const second = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: 'SIDES\nYam Chips - GHS 25' },
+    owner,
+  );
+  assert.equal(second.status, 201);
+
+  // 3rd import in the same 24h window hits the daily cap.
+  const capped = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: 'SIDES\nPlantain - GHS 20' },
+    owner,
+  );
+  assert.equal(capped.status, 429);
+
+  // Advancing 24h resets the rolling window.
+  tick(24 * 60 * 60_000 + 1000);
+  const nextDay = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: 'SIDES\nPlantain - GHS 20' },
+    owner,
+  );
+  assert.equal(nextDay.status, 201);
+});

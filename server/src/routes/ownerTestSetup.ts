@@ -11,6 +11,7 @@ import { venueChowdeck } from '../venues/venueChowdeck.ts';
 import type { MediaStorage } from '../media/storage.ts';
 import type { ClerkAdmin } from '../owner/clerkAdmin.ts';
 import { TEST_KEY } from './testHelpers.ts';
+import type { OwnerMenuImportDeps } from './ownerMenuImport.ts';
 import sharp from 'sharp';
 
 /** What a phone camera uploads: a 2400×1800 JPEG. Made once for every test. */
@@ -45,6 +46,10 @@ export async function ownerSetup(
     verify?: VerifyOwner | null;
     connectors?: boolean;
     paystack?: Partial<Paystack>;
+    menuImport?: Pick<
+      OwnerMenuImportDeps,
+      'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
+    >;
   } = {},
 ) {
   let clock = NOW;
@@ -153,6 +158,7 @@ export async function ownerSetup(
     report: (error) => reported.push(error),
     ping: async () => undefined,
     connectorsEnabled: options.connectors ?? false,
+    menuImport: options.menuImport,
   });
   const call = async (
     method: string,

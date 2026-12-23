@@ -62,6 +62,11 @@ const schema = z.object({
   ARKESEL_SENDER_ID: z.string().min(3).max(11).default('Cravins'),
   SMS_DAILY_LIMIT: z.coerce.number().int().positive().default(300),
   SMS_GLOBAL_DAILY_LIMIT: z.coerce.number().int().positive().default(1_000),
+  // Optional AI menu-reading keys (Gemini 2.5 Flash primary, Claude Sonnet fallback).
+  // Without them, CSV/Excel/Word/text/link imports still work deterministically.
+  GEMINI_API_KEY: z.string().min(10).optional(),
+  ANTHROPIC_API_KEY: z.string().min(10).optional(),
+  MENU_IMPORTS_DAILY_LIMIT: z.coerce.number().int().positive().default(5),
   PORT: z.coerce.number().int().positive().default(4000),
   // Where Paystack sends a card payer back: {SITE_URL}/{venueSlug}/pay (api/openapi.yaml).
   SITE_URL: z.url().default('http://localhost:8081'),
