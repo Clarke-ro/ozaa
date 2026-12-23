@@ -21,7 +21,7 @@ async function openOwnerMenu(page: Page) {
 test(
   'menu import: 3 options, paste text with a missing price, fix in review and save',
   SERVER,
-  async ({ page }) => {
+  async ({ page, browser, baseURL }) => {
     await openOwnerMenu(page);
 
     await page.getByRole('button', { name: 'Import menu', exact: true }).click();
@@ -56,11 +56,22 @@ test(
     });
     await expect(page.getByRole('button', { name: `Edit ${dishB}` })).toBeVisible();
 
-    // On the real server, verify Postgres persisted the imported dishes straight to the guest menu.
+    // On the real server, verify a fresh guest phone sees the newly imported dishes from Postgres.
     if (REAL_SERVER) {
-      await page.goto('/mamas-kitchen/menu', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByText(dishA, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByText(dishB, { exact: true }).first()).toBeVisible();
+      const guestContext = await browser.newContext({
+        baseURL,
+        viewport: { width: 390, height: 844 },
+      });
+      try {
+        const guestPage = await guestContext.newPage();
+        await guestPage.goto('/mamas-kitchen/menu', { waitUntil: 'domcontentloaded' });
+        await expect(guestPage.getByText(dishA, { exact: true }).first()).toBeVisible({
+          timeout: 20_000,
+        });
+        await expect(guestPage.getByText(dishB, { exact: true }).first()).toBeVisible();
+      } finally {
+        await guestContext.close();
+      }
     }
   },
 );
