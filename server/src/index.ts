@@ -23,6 +23,7 @@ import { runDueJobs } from './connectors/outbox.ts';
 import { createConnectorRegistry } from './connectors/registry.ts';
 import { pruneRetention } from './privacy/retention.ts';
 import { createMenuAiReader } from './menuImport/aiReader.ts';
+import { createPhotoStudioEngine } from './photoStudio/engine.ts';
 
 const config = readConfig();
 const log = createLog();
@@ -107,6 +108,17 @@ const app = createApp({
       anthropicApiKey: config.ANTHROPIC_API_KEY,
     }),
     menuImportDailyLimit: config.MENU_IMPORTS_DAILY_LIMIT,
+  },
+  photoStudio: {
+    studioEngine: createPhotoStudioEngine({
+      falApiKey: config.FAL_API_KEY,
+      geminiApiKey: config.GEMINI_API_KEY,
+    }),
+    studioLimits: {
+      cutouts: config.PHOTO_STUDIO_CUTOUTS_MONTHLY,
+      retouches: config.PHOTO_STUDIO_RETOUCHES_MONTHLY,
+      samples: config.PHOTO_STUDIO_SAMPLES_MONTHLY,
+    },
   },
 });
 

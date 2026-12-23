@@ -1,5 +1,8 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
+import { menuItems } from '../../db/schema.ts';
 import { channelMenu } from '../../shared/channelMenu.ts';
+import type { StudioPhotoMeta } from '../../photoStudio/runJob.ts';
 import { menuOf } from '../../venues/venueData.ts';
 import type { VenueChowdeckStore } from '../../venues/venueChowdeck.ts';
 import type { ConnectorJob } from '../jobs.ts';
@@ -34,6 +37,23 @@ export function chowdeckConnector(deps: {
     const menu = await menuOf(db, venueId, now());
     const state = await store.read(venueId, '');
     const sent = channelMenu(menu, state, now());
+    // Delivery apps can turn transparent cutouts black, so send the flattened white-background
+    // JPEG instead, and only send sample photos when the owner explicitly opted in.
+    const itemRows = await db
+      .select({ id: menuItems.id, details: menuItems.details })
+      .from(menuItems)
+      .where(and(eq(menuItems.venueId, venueId), isNull(menuItems.deletedAt)));
+    const metaById = new Map(itemRows.map((r) => [r.id, (r.details ?? {}) as StudioPhotoMeta]));
+    const itemById = new Map(menu.items.map((i) => [i.id, i]));
+    for (const dish of sent.dishes) {
+      const item = itemById.get(dish.itemId);
+      const meta = metaById.get(dish.itemId);
+      if (item?.photo?.cutout && meta?.channelPhotoUrl) {
+        dish.photoUrl = meta.channelPhotoUrl;
+      } else if (item?.photo?.sample && meta?.allowSampleOnChannels) {
+        dish.photoUrl = item.photo.url;
+      }
+    }
     const settings = {
       enabled: state.enabled,
       priceRule: state.priceRule,
