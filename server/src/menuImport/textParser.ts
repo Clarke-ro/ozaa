@@ -42,10 +42,11 @@ export function parseCediPrice(raw: string | null | undefined): number | null {
 
 const PRICE_TAIL =
   /(?:[-–—:|•\t]+|\.{2,}|\s{2,}|\s)\s*((?:ghs|gh₵|gh¢|₵|¢|ghc)?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:ghs|cedis?|ghc)?)\s*$/i;
+const MISSING_PRICE_TAIL = /\s*[-–—:|]\s*(?:market\s*price|tbd|ask|n\/a|\?+)\s*$/i;
 const HEADING_ONLY = /^[A-Za-z0-9 &/'’()-]{2,45}:?$/;
 
 function isHeadingLine(line: string): boolean {
-  if (PRICE_TAIL.test(line)) return false;
+  if (PRICE_TAIL.test(line) || MISSING_PRICE_TAIL.test(line)) return false;
   if (!HEADING_ONLY.test(line)) return false;
   if (line.endsWith(':')) return true;
   // ALL CAPS or short 1-3 word title without punctuation looks like a section header.
@@ -78,6 +79,22 @@ export function parsePlainTextMenu(
       continue;
     }
 
+    if (MISSING_PRICE_TAIL.test(line)) {
+      const name = line.replace(MISSING_PRICE_TAIL, '').trim().slice(0, 100);
+      if (name) {
+        items.push({
+          categoryName: section,
+          name,
+          description: null,
+          pricePesewas: null,
+          confidence: 'low',
+          flagReason: 'Price was missing',
+          sourceRef,
+        });
+      }
+      continue;
+    }
+
     const match = line.match(PRICE_TAIL);
     if (match) {
       const priceText = match[1]!;
@@ -100,6 +117,7 @@ export function parsePlainTextMenu(
         next &&
         !isHeadingLine(next) &&
         !PRICE_TAIL.test(next) &&
+        !MISSING_PRICE_TAIL.test(next) &&
         next.length <= 220
       ) {
         description = next.slice(0, 400);
