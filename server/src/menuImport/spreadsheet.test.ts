@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
+import { parsePlainTextMenu } from './textParser.ts';
 
 /** Builds a minimal valid uncompressed/deflated ZIP buffer for testing XLSX and DOCX parsers. */
 function makeZip(entries: { name: string; data: string }[]): Uint8Array {
@@ -117,4 +118,19 @@ test('parseDocxMenu extracts paragraphs from word/document.xml and parses dishes
   assert.equal(items[0]?.pricePesewas, 6500);
   assert.equal(items[1]?.name, 'Sobolo');
   assert.equal(items[1]?.pricePesewas, 1500);
+});
+
+test('parsePlainTextMenu flags TBD and Market Price lines as missing prices without attaching them as descriptions', () => {
+  const items = parsePlainTextMenu(
+    'SPECIALS\nRed Red Special - GH₵ 48\nCrispy Yam Balls - TBD\nLobster Tail - Market Price',
+  );
+  assert.equal(items.length, 3);
+  assert.equal(items[0]?.name, 'Red Red Special');
+  assert.equal(items[0]?.description, null);
+  assert.equal(items[0]?.pricePesewas, 4800);
+  assert.equal(items[1]?.name, 'Crispy Yam Balls');
+  assert.equal(items[1]?.pricePesewas, null);
+  assert.equal(items[1]?.confidence, 'low');
+  assert.equal(items[2]?.name, 'Lobster Tail');
+  assert.equal(items[2]?.pricePesewas, null);
 });
