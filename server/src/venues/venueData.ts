@@ -163,8 +163,18 @@ type ItemRow = typeof menuItems.$inferSelect;
 
 /** A dish row as the contract's MenuItem: the checked fields, then the shown-as-is details. */
 export function itemFromRow(row: ItemRow): MenuItem {
+  const {
+    originalPhoto: _originalPhoto,
+    channelPhotoUrl: _channelPhotoUrl,
+    allowSampleOnChannels: _allowSampleOnChannels,
+    ...publicDetails
+  } = (row.details ?? {}) as Partial<MenuItem> & {
+    originalPhoto?: unknown;
+    channelPhotoUrl?: unknown;
+    allowSampleOnChannels?: unknown;
+  };
   return {
-    ...(row.details as Partial<MenuItem>),
+    ...publicDetails,
     id: row.id,
     categoryId: row.categoryId,
     name: row.name as MenuItem['name'],
@@ -178,9 +188,9 @@ export function itemFromRow(row: ItemRow): MenuItem {
     maxQuantity: row.maxQuantity,
     ...(row.position === null ? {} : { position: row.position }),
     snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
-    dietary: (row.details as Partial<MenuItem>).dietary ?? [],
-    badges: (row.details as Partial<MenuItem>).badges ?? [],
-    modifierGroups: (row.details as Partial<MenuItem>).modifierGroups ?? [],
+    dietary: publicDetails.dietary ?? [],
+    badges: publicDetails.badges ?? [],
+    modifierGroups: publicDetails.modifierGroups ?? [],
   };
 }
 

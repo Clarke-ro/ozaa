@@ -105,7 +105,8 @@ export function channelMenu(
         description: dish.description.en ?? '',
         inStock: open && !isSoldOut(dish, now),
         rank: rank++,
-        photoUrl: dish.photo?.url ?? null,
+        // AI sample photos stay off delivery apps by default (food honesty rule).
+        photoUrl: dish.photo?.sample ? null : (dish.photo?.url ?? null),
         droppedAddOns: plan.droppedAddOns,
       };
       const price = unitPrice(dish);

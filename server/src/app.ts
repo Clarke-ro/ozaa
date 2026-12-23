@@ -34,6 +34,7 @@ import { ownerChannelRoutes } from './routes/ownerChannels.ts';
 import { ownerAddOnRoutes } from './routes/ownerAddOns.ts';
 import { ownerMenuRoutes } from './routes/ownerMenu.ts';
 import { ownerMenuImportRoutes, type OwnerMenuImportDeps } from './routes/ownerMenuImport.ts';
+import { ownerPhotoStudioRoutes, type OwnerPhotoStudioDeps } from './routes/ownerPhotoStudio.ts';
 import { ownerStockRoutes } from './routes/ownerStock.ts';
 import { ownerReservationRoutes } from './routes/ownerReservations.ts';
 import { ownerEventsRoutes } from './routes/ownerEvents.ts';
@@ -86,6 +87,8 @@ export function createApp(deps: {
     OwnerMenuImportDeps,
     'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
   >;
+  /** Optional overrides for Photo Studio engine, monthly allowances and photo fetch. */
+  photoStudio?: Pick<OwnerPhotoStudioDeps, 'studioEngine' | 'studioLimits' | 'fetchPhoto'>;
 }) {
   const app = new Hono().basePath('/v1');
   // Any Problem thrown in a route becomes the contract's error shape; anything else is logged
@@ -313,6 +316,15 @@ export function createApp(deps: {
         ...owner,
         connectorsEnabled: deps.connectorsEnabled,
         ...deps.menuImport,
+      }),
+    );
+  if (owner)
+    app.route(
+      '/',
+      ownerPhotoStudioRoutes({
+        ...owner,
+        connectorsEnabled: deps.connectorsEnabled,
+        ...deps.photoStudio,
       }),
     );
   if (owner) app.route('/', ownerAddOnRoutes(owner));

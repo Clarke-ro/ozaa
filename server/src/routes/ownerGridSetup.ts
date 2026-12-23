@@ -123,6 +123,14 @@ export async function gridSetup() {
       owner,
     )
   ).json;
+  const studioJob = (
+    await call(
+      'POST',
+      `/owner/venues/${mamas}/photo-studio`,
+      { action: 'cutout', itemIds: [dish.id] },
+      owner,
+    )
+  ).json;
   await db.insert(payments).values({
     reference: 'pay_grid_1',
     idempotencyKey: 'grid-pay-1',
@@ -156,6 +164,7 @@ export async function gridSetup() {
     locationId: business.locations?.[0]?.id,
     ingredientId: ingredient.id,
     importId: menuImport.id,
+    jobId: studioJob.id,
   };
   const pathFor = (path: string) =>
     path.replace(/\{(\w+)\}/g, (_, name: string) => ids[name] ?? `${name}_none`);

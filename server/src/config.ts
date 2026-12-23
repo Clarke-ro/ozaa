@@ -66,7 +66,11 @@ const schema = z.object({
   // Without them, CSV/Excel/Word/text/link imports still work deterministically.
   GEMINI_API_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().min(10).optional(),
+  FAL_API_KEY: z.string().min(10).optional(),
   MENU_IMPORTS_DAILY_LIMIT: z.coerce.number().int().positive().default(5),
+  PHOTO_STUDIO_CUTOUTS_MONTHLY: z.coerce.number().int().nonnegative().default(50),
+  PHOTO_STUDIO_RETOUCHES_MONTHLY: z.coerce.number().int().nonnegative().default(15),
+  PHOTO_STUDIO_SAMPLES_MONTHLY: z.coerce.number().int().nonnegative().default(10),
   PORT: z.coerce.number().int().positive().default(4000),
   // Where Paystack sends a card payer back: {SITE_URL}/{venueSlug}/pay (api/openapi.yaml).
   SITE_URL: z.url().default('http://localhost:8081'),

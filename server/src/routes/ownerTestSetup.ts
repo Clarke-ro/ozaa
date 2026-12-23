@@ -12,6 +12,7 @@ import type { MediaStorage } from '../media/storage.ts';
 import type { ClerkAdmin } from '../owner/clerkAdmin.ts';
 import { TEST_KEY } from './testHelpers.ts';
 import type { OwnerMenuImportDeps } from './ownerMenuImport.ts';
+import type { OwnerPhotoStudioDeps } from './ownerPhotoStudio.ts';
 import sharp from 'sharp';
 
 /** What a phone camera uploads: a 2400×1800 JPEG. Made once for every test. */
@@ -50,6 +51,7 @@ export async function ownerSetup(
       OwnerMenuImportDeps,
       'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
     >;
+    photoStudio?: Pick<OwnerPhotoStudioDeps, 'studioEngine' | 'studioLimits' | 'fetchPhoto'>;
   } = {},
 ) {
   let clock = NOW;
@@ -159,6 +161,7 @@ export async function ownerSetup(
     ping: async () => undefined,
     connectorsEnabled: options.connectors ?? false,
     menuImport: options.menuImport,
+    photoStudio: options.photoStudio,
   });
   const call = async (
     method: string,

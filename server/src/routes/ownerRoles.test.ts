@@ -57,6 +57,9 @@ const ALLOWED: Record<string, StaffRole[]> = {
   ownerCreateMenuImport: DESK,
   ownerGetMenuImport: DESK,
   ownerApplyMenuImport: DESK,
+  ownerCreatePhotoStudioJob: DESK,
+  ownerGetPhotoStudioJob: DESK,
+  ownerRevertItemPhoto: DESK,
   ownerDeleteItem: DESK,
   ownerCreateModifierGroup: DESK,
   ownerUpdateModifierGroup: DESK,
@@ -154,9 +157,6 @@ const NOT_IN_GRID: Record<string, string> = {
   ownerRefundTransaction: 'always 404: venues refund in their own Paystack dashboard',
   ownerOnboard:
     'for newly signed-in Clerk users with no staff membership yet (ownerOnboarding.test.ts)',
-  ownerCreatePhotoStudioJob: 'contract-first PR; backend route and role matrix land in next PR',
-  ownerGetPhotoStudioJob: 'contract-first PR; backend route and role matrix land in next PR',
-  ownerRevertItemPhoto: 'contract-first PR; backend route and role matrix land in next PR',
 };
 
 // Calls about the caller's own account or business, which another venue's owner may make.
