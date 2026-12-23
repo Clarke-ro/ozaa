@@ -22,6 +22,9 @@ import { isHex, type Tint } from './look';
 import { MenuSection } from './MenuSection';
 import type { FontPair } from '@/ui/theme';
 import { menuStyleOf } from '@/lib/menuStyle';
+import { DEFAULT_CURRENCY } from '@/lib/money';
+import { PrintMenuSheet } from '../menu/print/PrintMenuSheet';
+import { canPrintMenu } from '../menu/print/printWindow';
 
 /**
  * How the guest pages look (canvas): photos, colour, type and theme, words, menu and the order of
@@ -38,6 +41,12 @@ export function BrandingScreen() {
     enabled: Boolean(venueId),
   });
   const v = venue.data;
+  const slug = v?.slug ?? '';
+  const menu = useQuery({
+    queryKey: ownerKeys.menu(slug),
+    queryFn: () => api.getMenu(slug),
+    enabled: Boolean(slug) && canPrintMenu,
+  });
   const draft = useDraft({
     accent: v?.theme.accent ?? tokens.color.primary.hex,
     font: (v?.theme.fontPair ?? 'cravins') as FontPair,
@@ -53,6 +62,7 @@ export function BrandingScreen() {
   const [logo, setLogo] = useState<{ id: string | null; url: string | null } | undefined>(
     undefined,
   );
+  const [printing, setPrinting] = useState(false);
   const f = draft.value;
   // The guest page as it will look after Save: the saved venue with the draft laid over it.
   const previewVenue = v
@@ -126,7 +136,13 @@ export function BrandingScreen() {
         onScheme={(colorScheme) => draft.set('menuStyle', { ...f.menuStyle, colorScheme })}
       />
       <WordsSection value={f} onChange={(key, text) => draft.set(key, text)} />
-      <MenuSection style={f.menuStyle} onChange={(next) => draft.set('menuStyle', next)} />
+      <MenuSection
+        style={f.menuStyle}
+        onChange={(next) => draft.set('menuStyle', next)}
+        onPrint={
+          canPrintMenu && (menu.data?.items.length ?? 0) > 0 ? () => setPrinting(true) : undefined
+        }
+      />
       <HomeOrderSection order={f.order} onOrder={(order) => draft.set('order', order)} />
       <View style={styles.saveRow}>
         <Button label={t('ownerBranding.saveBranding')} loading={save.isPending} onPress={submit} />
@@ -162,6 +178,19 @@ export function BrandingScreen() {
           </View>
         )}
       </DeskWait>
+      {printing && v && menu.data ? (
+        <PrintMenuSheet
+          venueName={f.name.trim() || v.name}
+          tagline={f.tagline.trim() || undefined}
+          slug={v.slug}
+          accentColor={isHex(f.accent) ? f.accent : v.theme.accent}
+          currency={v.currency ?? DEFAULT_CURRENCY}
+          menuStyle={f.menuStyle}
+          categories={menu.data.categories}
+          dishes={menu.data.items}
+          onClose={() => setPrinting(false)}
+        />
+      ) : null}
     </OwnerPage>
   );
 }

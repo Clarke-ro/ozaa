@@ -658,6 +658,23 @@
         "failed": "Could not upload that file. Try again."
       }
     },
+    "print": {
+      "button": "Print PDF menu",
+      "title": "Print PDF menu",
+      "subtitle": "Print table copies or save as a PDF in your chosen menu design.",
+      "paper": "Paper size",
+      "a4": "A4",
+      "a5": "A5",
+      "showPhotos": "Show dish photos",
+      "showPhotosHint": "Turn off for a shorter text menu.",
+      "includeQr": "Include QR code",
+      "includeQrHint": "Guests can scan to order from their phone.",
+      "summary": "{{sections}} sections · {{dishes}} dishes · {{paper}}",
+      "empty": "Unhide at least one dish before printing.",
+      "action": "Print or save PDF",
+      "fromPrice": "From {{price}}",
+      "footer": "Menu by Cravins"
+    },
     "studio": {
       "button": "Photo Studio",
       "title": "Photo Studio",

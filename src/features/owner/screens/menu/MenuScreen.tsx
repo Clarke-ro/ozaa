@@ -21,12 +21,14 @@ import { SectionEditor } from './SectionEditor';
 import { SectionsSheet } from './SectionsSheet';
 import { useMenuDesk } from './useMenuDesk';
 import { Button, SlimButtons } from '@/ui/Button';
-import { isPublished } from '@/lib/menuStyle';
+import { isPublished, menuStyleOf } from '@/lib/menuStyle';
 import { useSaveVenue } from '../../data/useSaveVenue';
 import { MenuImportSheet } from './import/MenuImportSheet';
+import { PrintMenuSheet } from './print/PrintMenuSheet';
+import { canPrintMenu } from './print/printWindow';
 import { PhotoStudioSheet } from './studio/PhotoStudioSheet';
 
-type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio';
+type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio' | 'print';
 
 /**
  * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the Register's category
@@ -121,6 +123,7 @@ export function MenuScreen() {
               busy={desk.setAll.isPending || desk.setPrices.isPending}
               onImport={() => setSheet('import')}
               onPhotoStudio={() => setSheet('studio')}
+              onPrintMenu={canPrintMenu && all.length > 0 ? () => setSheet('print') : undefined}
               onSections={() => setSheet('sections')}
               onReorder={() => setSheet('reorder')}
               onAllOff={() => setPending({ kind: 'soldOut', items: shown })}
@@ -251,6 +254,19 @@ export function MenuScreen() {
             dishes={all}
             onClose={() => setSheet(null)}
           />
+          {sheet === 'print' ? (
+            <PrintMenuSheet
+              venueName={desk.venue.data.name}
+              tagline={desk.venue.data.tagline}
+              slug={desk.venue.data.slug}
+              accentColor={desk.venue.data.theme.accent}
+              currency={desk.currency}
+              menuStyle={menuStyleOf(desk.venue.data.menuStyle)}
+              categories={sections}
+              dishes={all}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
         </>
       ) : null}
       <MenuConfirm
