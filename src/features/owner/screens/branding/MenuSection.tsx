@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FullMenuStyle } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
 import { Segmented, TitledSection } from '../../kit';
 import { FieldLabel } from './FieldLabel';
 import { PresetPicker } from './PresetPicker';
@@ -19,9 +20,12 @@ const SORTS: Sort[] = ['manual', 'popular_first', 'name'];
 export function MenuSection({
   style,
   onChange,
+  onPrint,
 }: {
   style: FullMenuStyle;
   onChange: (next: FullMenuStyle) => void;
+  /** Web only when the venue has dishes: opens the printable PDF menu sheet. */
+  onPrint?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -55,6 +59,11 @@ export function MenuSection({
           />
         </View>
       ) : null}
+      {onPrint ? (
+        <View style={styles.printRow}>
+          <Button label={t('ownerMenu.print.button')} tone="secondary" onPress={onPrint} />
+        </View>
+      ) : null}
     </TitledSection>
   );
 }
@@ -62,4 +71,5 @@ export function MenuSection({
 const styles = StyleSheet.create({
   card: { padding: 20, gap: tokens.space[5] },
   block: { gap: tokens.space[2] },
+  printRow: { alignItems: 'flex-start' },
 });
