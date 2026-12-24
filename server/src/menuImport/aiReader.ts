@@ -61,11 +61,14 @@ const aiOutputSchema = z.object({
     .optional(),
 });
 
-const SYSTEM_PROMPT = `You extract restaurant menus for venues in Ghana (currency GHS / GH₵).
+const SYSTEM_PROMPT = `You extract restaurant menus into structured JSON.
 Return ONLY valid JSON matching:
 {"items":[{"categoryName":"Mains","name":"Jollof & Chicken","description":"... or null","priceCedis":65,"dietary":[],"confidence":"high|medium|low","flagReason":"short reason or null"}],"modifierGroups":[{"name":"Spice level","min":0,"max":1,"options":[{"name":"Mild","priceCedis":0}],"itemIndexes":[0]}]}
 Rules:
 - Never invent dishes or prices. If a price is missing or blurry, set priceCedis to null, confidence to "low", and a short plain flagReason.
+- Ignore website chrome: page titles, navigation bars, buttons, icon names (like arrow_back, location_on, shopping_cart, add_2), loading placeholders, addresses, opening hours, phone numbers, and footers.
+- If the input has no real menu dishes (for example a loading screen or empty app shell), return {"items":[],"modifierGroups":[]}.
+- Read prices cleanly regardless of currency symbol (GH₵, GHS, ₦, $, £, €) and put the numeric amount in priceCedis.
 - Keep descriptions concise (max 2 lines) or null if none is written.
 - Only include dietary tags from: vegetarian, vegan, gluten_free, halal, spicy.`;
 

@@ -166,3 +166,46 @@ test('looksLikeCsvMenu identifies quick-manual CSV text and ignores plain menu l
   assert.equal(looksLikeCsvMenu(manualCsv), true);
   assert.equal(looksLikeCsvMenu('MAINS\nJollof & Chicken - 65\nWaakye - 45'), false);
 });
+
+test('parsePlainTextMenu in strict website mode ignores UI chrome, icons, years, phone numbers and cart badges', () => {
+  const junk = [
+    'PLATO Menu | Shawarma, Burgers, Pizza & More',
+    'location_on  Loading..  keyboard_arrow_down',
+    'arrow_back',
+    'search  shopping_cart  person',
+    'Cart',
+    '0',
+    'Working hours',
+    '11:00 AM - 05:00 AM',
+    'Phone Number',
+    '+2348039999391',
+    'Copyright PLATO 2026',
+  ].join('\n');
+
+  const items = parsePlainTextMenu(junk, 'https://orderplato.example.com/menu', { strict: true });
+  assert.equal(items.length, 0);
+});
+
+test('parsePlainTextMenu reads multi-currency prices and strips glued Material icon ligatures', () => {
+  const pasted = [
+    'DRINKS',
+    'Gatorade Zero.  ₦ 6,500add_2',
+    'Salty Matcha  ₦ 7,500add_2',
+    'BURGER BAR',
+    'Classic Smash Burger - $12.50',
+    'Jollof & Chicken - GH₵ 65',
+    'arrow_back',
+    'location_on Loading.. keyboard_arrow_down',
+  ].join('\n');
+
+  const items = parsePlainTextMenu(pasted, 'Pasted text');
+  assert.equal(items.length, 4);
+  assert.equal(items[0]?.name, 'Gatorade Zero');
+  assert.equal(items[0]?.pricePesewas, 650000);
+  assert.equal(items[1]?.name, 'Salty Matcha');
+  assert.equal(items[1]?.pricePesewas, 750000);
+  assert.equal(items[2]?.name, 'Classic Smash Burger');
+  assert.equal(items[2]?.pricePesewas, 1250);
+  assert.equal(items[3]?.name, 'Jollof & Chicken');
+  assert.equal(items[3]?.pricePesewas, 6500);
+});

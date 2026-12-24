@@ -202,6 +202,31 @@ test('website link import blocks SSRF targets and reads safe public pages', asyn
   assert.equal(ok.json.items[0]?.pricePesewas, 3000);
 });
 
+test('website link import rejects JS-rendered app shells with a clear message instead of fake dishes', async () => {
+  const { call, mamas } = await ownerSetup({
+    menuImport: {
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchWebsite: async () =>
+        new Response(
+          `<!doctype html><html><head><title>PLATO Menu | Burgers &amp; More</title></head>
+          <body><header><span class="material-icons">location_on</span> Loading..</header>
+          <div id="root"></div><script type="module" src="/app.js"></script></body></html>`,
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        ),
+    },
+  });
+
+  const res = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://orderplato.example.com/menu' },
+    owner,
+  );
+  assert.equal(res.status, 400);
+  assert.equal(res.json.code, 'js_rendered_url');
+  assert.match(res.json.detail, /JavaScript/i);
+});
+
 test('AI photo reader extracts dishes + modifier groups, and daily quota enforces the cap', async () => {
   const { call, mamas, upload, tick } = await ownerSetup({
     menuImport: {
