@@ -28,6 +28,9 @@ import { createPhotoStudioEngine } from './photoStudio/engine.ts';
 
 const config = readConfig();
 const log = createLog();
+if (config.ignoredOptionalKeys.length > 0) {
+  log({ event: 'optional_config_ignored', keys: config.ignoredOptionalKeys.join(',') });
+}
 const report = config.SENTRY_DSN
   ? sentryReport(config.SENTRY_DSN, config.SENTRY_ENVIRONMENT)
   : undefined;

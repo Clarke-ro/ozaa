@@ -101,18 +101,91 @@ const schema = z.object({
     ),
 });
 
-export type Config = z.infer<typeof schema>;
+export type Config = z.infer<typeof schema> & {
+  /** Optional add-on env vars that were malformed and safely ignored instead of crashing boot. */
+  ignoredOptionalKeys: string[];
+};
+
+const OPTIONAL_MIN_LENGTH: Record<string, number> = {
+  SUPABASE_SECRET_KEY: 20,
+  MENU_SOURCE_BUCKET: 1,
+  ARKESEL_API_KEY: 8,
+  GEMINI_API_KEY: 10,
+  ANTHROPIC_API_KEY: 10,
+  FAL_API_KEY: 10,
+  BROWSERLESS_TOKEN: 8,
+  CLOUDFLARE_ACCOUNT_ID: 8,
+  CLOUDFLARE_API_TOKEN: 8,
+};
+
+const OPTIONAL_URLS = new Set(['SUPABASE_URL', 'SENTRY_DSN', 'BROWSERLESS_BASE_URL']);
+
+function cleanEnv(raw: Record<string, string | undefined>): {
+  env: Record<string, string | undefined>;
+  ignoredOptionalKeys: string[];
+} {
+  const env: Record<string, string | undefined> = {};
+  const ignoredOptionalKeys: string[] = [];
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue;
+    const trimmed = value.trim();
+    if (!trimmed) continue;
+
+    if (OPTIONAL_URLS.has(key)) {
+      const candidate =
+        key === 'BROWSERLESS_BASE_URL' &&
+        !/^https?:\/\//i.test(trimmed) &&
+        !trimmed.includes(' ') &&
+        trimmed.includes('.')
+          ? `https://${trimmed}`
+          : trimmed;
+      if (z.url().safeParse(candidate).success) {
+        env[key] = candidate;
+      } else {
+        ignoredOptionalKeys.push(key);
+      }
+      continue;
+    }
+
+    const minLen = OPTIONAL_MIN_LENGTH[key];
+    if (minLen !== undefined) {
+      if (trimmed.length >= minLen) {
+        env[key] = trimmed;
+      } else {
+        ignoredOptionalKeys.push(key);
+      }
+      continue;
+    }
+
+    env[key] = trimmed;
+  }
+
+  return { env, ignoredOptionalKeys };
+}
+
+function formatConfigError(error: z.ZodError): string {
+  return error.issues
+    .map((issue) => {
+      const key = issue.path.join('.');
+      if (!key || issue.message.includes(key)) return issue.message;
+      return `${key}: ${issue.message}`;
+    })
+    .join('\n');
+}
 
 /** Reads server/.env. Errors name the setting, never its value, so the key never lands in a log. */
 export function readConfig(env: Record<string, string | undefined> = process.env): Config {
-  const parsed = schema.safeParse(env);
-  if (!parsed.success) throw new Error(parsed.error.issues.map((i) => i.message).join('\n'));
-  return parsed.data;
+  const cleaned = cleanEnv(env);
+  const parsed = schema.safeParse(cleaned.env);
+  if (!parsed.success) throw new Error(formatConfigError(parsed.error));
+  return { ...parsed.data, ignoredOptionalKeys: cleaned.ignoredOptionalKeys };
 }
 
 /** Only the database address, for `npm run db:migrate`, which needs nothing else. */
 export function readDatabaseUrl(env: Record<string, string | undefined> = process.env): string {
-  const parsed = schema.pick({ DATABASE_URL: true }).safeParse(env);
-  if (!parsed.success) throw new Error(parsed.error.issues.map((i) => i.message).join('\n'));
+  const cleaned = cleanEnv(env);
+  const parsed = schema.pick({ DATABASE_URL: true }).safeParse(cleaned.env);
+  if (!parsed.success) throw new Error(formatConfigError(parsed.error));
   return parsed.data.DATABASE_URL;
 }
