@@ -70,6 +70,12 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().min(10).optional(),
   FAL_API_KEY: z.string().min(10).optional(),
+  // Optional headless-browser rendering for JavaScript-rendered restaurant menu websites
+  // (e.g. React/Vite SPAs). Set either Browserless or Cloudflare Browser Rendering.
+  BROWSERLESS_TOKEN: z.string().min(8).optional(),
+  BROWSERLESS_BASE_URL: z.url().optional(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().min(8).optional(),
+  CLOUDFLARE_API_TOKEN: z.string().min(8).optional(),
   MENU_IMPORTS_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
   PHOTO_STUDIO_CUTOUTS_MONTHLY: z.coerce.number().int().nonnegative().default(50),
   PHOTO_STUDIO_RETOUCHES_MONTHLY: z.coerce.number().int().nonnegative().default(15),

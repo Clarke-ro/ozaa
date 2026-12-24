@@ -54,7 +54,7 @@ The backend runs Hono + Drizzle on Postgres: Supabase in production, a local Pos
 - `POST /v1/owner/venues/{id}/media` gives the owner app a one-file upload URL. The app PUTs the photo straight to Supabase, so photos never pass through this server.
 - When a dish (or later the venue) is saved with that `mediaId`, the server checks the file arrived, reads its width and height, and saves the public URL. A `mediaId` from another venue is refused.
 - Bucket `media`: public to read, 5 MB at most, JPEG, PNG or WebP. Only this server, with `SUPABASE_SECRET_KEY`, can sign uploads.
-- **Menu imports & Photo Studio:** temporary PDF/Excel/Word uploads use `MENU_SOURCE_BUCKET` (defaults to `MEDIA_BUCKET`). Create a private `menu-sources` bucket in Supabase (15 MB limit, no MIME restriction) and set `MENU_SOURCE_BUCKET=menu-sources` on Heroku so non-image uploads succeed without changing `media`. Set `GEMINI_API_KEY` (and optional `ANTHROPIC_API_KEY` fallback) for photo/PDF menu reading, and `FAL_API_KEY` for Photo Studio cutouts.
+- **Menu imports & Photo Studio:** temporary PDF/Excel/Word uploads use `MENU_SOURCE_BUCKET` (defaults to `MEDIA_BUCKET`). Create a private `menu-sources` bucket in Supabase (15 MB limit, no MIME restriction) and set `MENU_SOURCE_BUCKET=menu-sources` on Heroku so non-image uploads succeed without changing `media`. Set `GEMINI_API_KEY` (and optional `ANTHROPIC_API_KEY` fallback) for photo/PDF menu reading, and `FAL_API_KEY` for Photo Studio cutouts. For JavaScript-rendered menu websites, set either `BROWSERLESS_TOKEN` (optional `BROWSERLESS_BASE_URL`) or `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`.
 
 ## Run it
 

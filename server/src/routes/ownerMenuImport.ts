@@ -11,6 +11,7 @@ import { touchMenu } from '../venues/menuVersion.ts';
 import { venueRowById } from '../venues/venueData.ts';
 import { queueChannelMenuSync } from '../connectors/autoSync.ts';
 import type { MenuAiReader } from '../menuImport/aiReader.ts';
+import type { BrowserRenderer } from '../menuImport/browserRender.ts';
 import { applyMenuImport } from '../menuImport/applyImport.ts';
 import { buildImportDraft } from '../menuImport/buildDraft.ts';
 import { readMenuSources } from '../menuImport/readSources.ts';
@@ -117,6 +118,8 @@ export type OwnerMenuImportDeps = OwnerDeps & {
   /** Optional dedicated bucket for temporary menu source files (defaults to `storage`). */
   sourceStorage?: MediaStorage | null;
   aiReader?: MenuAiReader | null;
+  /** Optional headless-browser renderer fallback for JavaScript-rendered menu websites. */
+  browserRenderer?: BrowserRenderer | null;
   /** Daily per-venue menu import limit (default 20) to bound AI spend. */
   menuImportDailyLimit?: number;
   connectorsEnabled?: boolean;
