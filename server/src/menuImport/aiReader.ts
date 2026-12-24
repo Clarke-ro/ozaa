@@ -214,5 +214,27 @@ export function createMenuAiReader(options: {
       }
       return { items: [], modifierGroups: [] };
     },
+    async readText(rawText, sourceRef) {
+      const prompt = `Extract every menu dish from this text:\n\n${rawText.slice(0, 40_000)}`;
+      if (geminiApiKey) {
+        try {
+          const text = await callGemini(geminiApiKey, [{ text: prompt }], fetchFn, timeoutMs);
+          const result = parseAiJson(text, sourceRef);
+          if (result.items.length > 0 || !anthropicApiKey) return result;
+        } catch (err) {
+          if (!anthropicApiKey) throw err;
+        }
+      }
+      if (anthropicApiKey) {
+        const text = await callClaude(
+          anthropicApiKey,
+          [{ type: 'text', text: prompt }],
+          fetchFn,
+          timeoutMs,
+        );
+        return parseAiJson(text, sourceRef);
+      }
+      return { items: [], modifierGroups: [] };
+    },
   };
 }

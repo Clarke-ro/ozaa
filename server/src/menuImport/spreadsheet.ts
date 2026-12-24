@@ -110,6 +110,20 @@ function rowsToItems(rows: string[][], sourceRef: string): ParsedDraftItem[] {
   return items;
 }
 
+/** Detects whether pasted/quick-manual text is structured CSV rather than free-form menu lines. */
+export function looksLikeCsvMenu(text: string): boolean {
+  if (!text.includes(',')) return false;
+  const rows = parseCsvRows(text);
+  if (rows.length < 2) return false;
+  if (detectColumns(rows[0]!) !== null) return true;
+  const cols = rows[0]!.length;
+  if (cols < 2 || cols > 5) return false;
+  const sameWidth = rows.every((r) => r.length === cols);
+  if (!sameWidth) return false;
+  const priced = rows.filter((r) => parseCediPrice(r[cols - 1]) !== null).length;
+  return priced >= Math.ceil(rows.length * 0.6);
+}
+
 /** Deterministic CSV menu parser (zero AI cost). */
 export function parseCsvMenu(csv: string, sourceRef: string): ParsedDraftItem[] {
   return rowsToItems(parseCsvRows(csv), sourceRef);

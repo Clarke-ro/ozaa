@@ -67,3 +67,20 @@ export function manualRowsToText(rows: readonly ManualMenuRow[]): string {
   }
   return lines.join('\n');
 }
+
+/** Normalizes owner-typed menu links (adds https:// or upgrades http://) and rejects invalid URLs. */
+export function normalizeWebsiteUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:\/\//i, 'https://')
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== 'https:') return null;
+    if (!parsed.hostname.includes('.') || parsed.hostname.endsWith('.')) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}

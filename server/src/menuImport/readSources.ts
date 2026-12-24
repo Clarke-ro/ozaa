@@ -6,7 +6,7 @@ import type { MediaStorage } from '../media/storage.ts';
 import type { MenuImportFileProgress } from '../shared/types.ts';
 import type { MenuAiReader } from './aiReader.ts';
 import type { RawModifierGroup } from './buildDraft.ts';
-import { parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
+import { looksLikeCsvMenu, parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
 import { fetchSafeWebsiteMenu, type ResolveHost } from './ssrf.ts';
 import { parsePlainTextMenu, type ParsedDraftItem } from './textParser.ts';
 
@@ -47,9 +47,13 @@ export async function readMenuSources(
   const fileProgress: MenuImportFileProgress[] = [];
 
   if (input.mode === 'text') {
-    rawItems.push(...parsePlainTextMenu(input.text ?? '', 'Pasted text'));
+    const bodyText = input.text ?? '';
+    const parsed = looksLikeCsvMenu(bodyText)
+      ? parseCsvMenu(bodyText, 'Pasted text')
+      : parsePlainTextMenu(bodyText, 'Pasted text');
+    rawItems.push(...parsed);
     if (rawItems.length === 0 && deps.aiReader?.readText) {
-      const ai = await deps.aiReader.readText(input.text ?? '', 'Pasted text');
+      const ai = await deps.aiReader.readText(bodyText, 'Pasted text');
       rawItems.push(...ai.items);
       rawGroups.push(...ai.modifierGroups);
     }

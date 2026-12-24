@@ -58,6 +58,18 @@ const storage =
         log,
       })
     : null;
+const menuSourceStorage =
+  config.SUPABASE_URL &&
+  config.SUPABASE_SECRET_KEY &&
+  config.MENU_SOURCE_BUCKET &&
+  config.MENU_SOURCE_BUCKET !== config.MEDIA_BUCKET
+    ? supabaseStorage({
+        url: config.SUPABASE_URL,
+        secretKey: config.SUPABASE_SECRET_KEY,
+        bucket: config.MENU_SOURCE_BUCKET,
+        log,
+      })
+    : storage;
 const app = createApp({
   guest: {
     db,
@@ -103,6 +115,7 @@ const app = createApp({
   },
   connectorsEnabled: config.CONNECTORS_ENABLED,
   menuImport: {
+    sourceStorage: menuSourceStorage,
     aiReader: createMenuAiReader({
       geminiApiKey: config.GEMINI_API_KEY,
       anthropicApiKey: config.ANTHROPIC_API_KEY,

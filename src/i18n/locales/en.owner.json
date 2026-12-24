@@ -648,7 +648,8 @@
       "setupCta": "Have a menu already? Import from file, link or text",
       "errNeedFiles": "Add at least one photo or file first.",
       "errMaxFiles": "You can add up to {{max}} files at once.",
-      "errUrl": "Enter a link starting with https://",
+      "errMixCsv": "Import CSV files on their own, or remove the CSV to import photos and PDFs together.",
+      "errUrl": "Enter a valid website link, e.g. yourrestaurant.com/menu",
       "errText": "Paste your menu text first.",
       "errManual": "Add at least one dish name first.",
       "err": {

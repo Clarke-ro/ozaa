@@ -3,6 +3,7 @@ import {
   cycleMergeAction,
   formatPesewasInput,
   manualRowsToText,
+  normalizeWebsiteUrl,
   parsePesewasInput,
   updateDraftItemPrice,
 } from './importDraftState';
@@ -66,5 +67,13 @@ describe('importDraftState', () => {
     expect(csv).toContain('"Mains","Jollof & Chicken",65');
     expect(csv).toContain('"Drinks","Sobolo",15.50');
     expect(csv).not.toContain('20');
+  });
+
+  it('normalizes bare domains and http links to https while rejecting invalid strings', () => {
+    expect(normalizeWebsiteUrl('bistro.com/menu')).toBe('https://bistro.com/menu');
+    expect(normalizeWebsiteUrl('http://bistro.com/menu')).toBe('https://bistro.com/menu');
+    expect(normalizeWebsiteUrl('https://bistro.com/menu')).toBe('https://bistro.com/menu');
+    expect(normalizeWebsiteUrl('not a url')).toBeNull();
+    expect(normalizeWebsiteUrl('localhost/menu')).toBeNull();
   });
 });
