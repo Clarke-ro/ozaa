@@ -1,4 +1,16 @@
 import type { MenuItem } from '../shared/types.ts';
+import {
+  cleanLine,
+  isHeadingLine,
+  isPlausibleMenuPrice,
+  isStandalonePriceLine,
+  isUiNoiseLine,
+  matchPriceTail,
+  MISSING_PRICE_TAIL,
+  parseCediPrice,
+} from './textFilters.ts';
+
+export { parseCediPrice };
 
 export type DietaryTag = MenuItem['dietary'][number];
 
@@ -13,7 +25,11 @@ export type ParsedDraftItem = {
   sourceRef: string | null;
 };
 
-const MAX_PESEWAS = 100_000_000;
+export type ParsePlainTextOptions = {
+  /** Strict mode (used for website HTML) never invents dishes from unpriced text lines. */
+  strict?: boolean;
+};
+
 const DRINK_WORDS =
   /\b(drink|drinks|beverage|beverages|juice|juices|cocktail|cocktails|wine|beer|bar|tea|coffee|smoothie|mocktail|water|soda|sobolo)\b/i;
 
@@ -23,56 +39,16 @@ export function inferCategoryKind(name: string): 'food' | 'drinks' {
 }
 
 /**
- * Parses a Ghana cedi price string (e.g. "65", "GH₵65.50", "GHS 45", "1,200 cedis") into integer
- * pesewas. Returns null when blank or unreadable so the owner can fill it in during Review.
- */
-export function parseCediPrice(raw: string | null | undefined): number | null {
-  if (!raw) return null;
-  const cleaned = raw
-    .trim()
-    .replace(/^(?:ghs|gh₵|gh¢|₵|¢|cedis?|ghc)\s*/i, '')
-    .replace(/\s*(?:ghs|gh₵|gh¢|₵|¢|cedis?|ghc)$/i, '')
-    .replaceAll(',', '')
-    .trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
-  const amount = Math.round(Number(cleaned) * 100);
-  if (!Number.isFinite(amount) || amount < 0 || amount > MAX_PESEWAS) return null;
-  return amount;
-}
-
-const PRICE_TAIL =
-  /(?:[-–—:|•\t]+|\.{2,}|,\s+|\s{2,}|\s)\s*((?:ghs|gh₵|gh¢|₵|¢|ghc)?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:ghs|cedis?|ghc)?)\s*$/i;
-const MISSING_PRICE_TAIL = /\s*[-–—:|]\s*(?:market\s*price|tbd|ask|n\/a|\?+)\s*$/i;
-const HEADING_ONLY = /^[A-Za-z0-9 &/'’()-]{2,45}:?$/;
-const LEADING_BULLET = /^(?:\d{1,3}[.)]\s+|[•▪▫◦●○◆◇★☆➤➢▸▹→\-*]+\s+)/;
-
-function cleanLine(raw: string): string {
-  return raw.trim().replace(LEADING_BULLET, '').trim();
-}
-
-function isStandalonePriceLine(line: string): boolean {
-  return parseCediPrice(line) !== null;
-}
-
-function isHeadingLine(line: string): boolean {
-  if (isStandalonePriceLine(line)) return false;
-  if (PRICE_TAIL.test(line) || MISSING_PRICE_TAIL.test(line)) return false;
-  if (!HEADING_ONLY.test(line)) return false;
-  if (line.endsWith(':')) return true;
-  // ALL CAPS or short 1-3 word title without punctuation looks like a section header.
-  const letters = line.replace(/[^A-Za-z]/g, '');
-  if (letters.length >= 3 && letters === letters.toUpperCase()) return true;
-  return line.split(/\s+/).length <= 3 && !/[.,!?]/.test(line);
-}
-
-/**
- * Parses pasted menu text (WhatsApp lists, notes, DOCX paragraphs, website text) into draft
- * dishes. Dishes without a readable price are kept with `pricePesewas: null` and flagged.
+ * Parses menu text (WhatsApp lists, notes, DOCX paragraphs, website text) into draft dishes.
+ * In default mode, lines with "- TBD" / "- Market Price" or clear dish text stay flagged for
+ * review. In strict mode (websites), only priced dishes and explicit TBD lines are kept.
  */
 export function parsePlainTextMenu(
   text: string,
   sourceRef: string | null = null,
+  opts?: ParsePlainTextOptions,
 ): ParsedDraftItem[] {
+  const strict = opts?.strict ?? false;
   const lines = text.replace(/\r\n?/g, '\n').split('\n').map(cleanLine).filter(Boolean);
 
   let section = 'Menu';
@@ -80,23 +56,24 @@ export function parsePlainTextMenu(
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]!;
-    if (isStandalonePriceLine(line)) continue;
+    if (isStandalonePriceLine(line) || isUiNoiseLine(line)) continue;
 
     // Many restaurant websites render dish name on one line and price on the next (or after a
     // 1-line description). Check that before classifying short dish names as section headings.
     const next = lines[i + 1];
     const afterNext = lines[i + 2];
-    if (!line.endsWith(':') && !PRICE_TAIL.test(line) && !MISSING_PRICE_TAIL.test(line)) {
-      const nextPrice = next ? parseCediPrice(next) : null;
+    if (!line.endsWith(':') && !matchPriceTail(line, strict) && !MISSING_PRICE_TAIL.test(line)) {
+      const nextPrice = next ? isPlausibleMenuPrice(next) : null;
       if (nextPrice !== null && line.length >= 2 && line.length <= 100) {
         let description: string | null = null;
         i += 1;
         const maybeDesc = lines[i + 1];
         if (
           maybeDesc &&
+          !isUiNoiseLine(maybeDesc) &&
           !isStandalonePriceLine(maybeDesc) &&
           !isHeadingLine(maybeDesc) &&
-          !PRICE_TAIL.test(maybeDesc) &&
+          !matchPriceTail(maybeDesc, strict) &&
           !MISSING_PRICE_TAIL.test(maybeDesc) &&
           !(lines[i + 2] && isStandalonePriceLine(lines[i + 2]!)) &&
           maybeDesc.length <= 220
@@ -106,7 +83,7 @@ export function parsePlainTextMenu(
         }
         items.push({
           categoryName: section,
-          name: line,
+          name: line.replace(/\.+$/, '').trim(),
           description,
           pricePesewas: nextPrice,
           confidence: 'high',
@@ -116,13 +93,14 @@ export function parsePlainTextMenu(
         continue;
       }
 
-      const afterNextPrice = afterNext ? parseCediPrice(afterNext) : null;
+      const afterNextPrice = afterNext ? isPlausibleMenuPrice(afterNext) : null;
       if (
         next &&
         afterNextPrice !== null &&
+        !isUiNoiseLine(next) &&
         !isStandalonePriceLine(next) &&
         !isHeadingLine(next) &&
-        !PRICE_TAIL.test(next) &&
+        !matchPriceTail(next, strict) &&
         !MISSING_PRICE_TAIL.test(next) &&
         line.length >= 2 &&
         line.length <= 100 &&
@@ -130,7 +108,7 @@ export function parsePlainTextMenu(
       ) {
         items.push({
           categoryName: section,
-          name: line,
+          name: line.replace(/\.+$/, '').trim(),
           description: next.slice(0, 400),
           pricePesewas: afterNextPrice,
           confidence: 'high',
@@ -149,7 +127,7 @@ export function parsePlainTextMenu(
 
     if (MISSING_PRICE_TAIL.test(line)) {
       const name = line.replace(MISSING_PRICE_TAIL, '').trim().slice(0, 100);
-      if (name) {
+      if (name && !isUiNoiseLine(name)) {
         items.push({
           categoryName: section,
           name,
@@ -163,28 +141,28 @@ export function parsePlainTextMenu(
       continue;
     }
 
-    const match = line.match(PRICE_TAIL);
+    const match = matchPriceTail(line, strict);
     if (match) {
-      const priceText = match[1]!;
-      const pricePesewas = parseCediPrice(priceText);
       const before = line
         .slice(0, match.index)
         .replace(/[-–—:|•\t.,]+$/, '')
         .trim();
-      if (!before) continue;
+      if (!before || isUiNoiseLine(before)) continue;
 
       // Split optional inline description separated by " - " or " | " if name is still clear.
       const parts = before.split(/\s+[—|]\s+|\s+-\s+/);
-      const name = (parts[0] ?? before).trim().slice(0, 100);
+      const name = (parts[0] ?? before).replace(/\.+$/, '').trim().slice(0, 100);
+      if (!name || isUiNoiseLine(name)) continue;
       let description = parts.length > 1 ? parts.slice(1).join(' — ').trim().slice(0, 400) : null;
 
       // If the very next line looks like a description (not a heading and has no price), attach it.
       if (
         !description &&
         next &&
+        !isUiNoiseLine(next) &&
         !isStandalonePriceLine(next) &&
         !isHeadingLine(next) &&
-        !PRICE_TAIL.test(next) &&
+        !matchPriceTail(next, strict) &&
         !MISSING_PRICE_TAIL.test(next) &&
         !(afterNext && isStandalonePriceLine(afterNext)) &&
         next.length <= 220
@@ -197,12 +175,12 @@ export function parsePlainTextMenu(
         categoryName: section,
         name,
         description,
-        pricePesewas,
-        confidence: pricePesewas === null ? 'low' : 'high',
-        flagReason: pricePesewas === null ? 'Could not read the price' : null,
+        pricePesewas: match.pricePesewas,
+        confidence: 'high',
+        flagReason: null,
         sourceRef,
       });
-    } else if (line.length >= 2 && line.length <= 100 && !/[.!?]$/.test(line)) {
+    } else if (!strict && line.length >= 2 && line.length <= 100 && !/[.!?]$/.test(line)) {
       items.push({
         categoryName: section,
         name: line,

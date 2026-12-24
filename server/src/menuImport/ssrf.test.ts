@@ -138,3 +138,59 @@ test('fetchSafeWebsiteMenu returns a plain message when a website blocks automat
     /blocked|paste/i,
   );
 });
+
+test('fetchSafeWebsiteMenu strips head/nav/header/footer/icons and detects JS-rendered SPA shells', async () => {
+  const spaHtml = `<!doctype html><html>
+    <head><title>PLATO Menu | Shawarma, Burgers, Pizza &amp; More</title></head>
+    <body>
+      <header>
+        <span class="material-icons">location_on</span> Loading.. <span class="material-icons">keyboard_arrow_down</span>
+        <button><span class="material-icons">arrow_back</span></button>
+        <nav><span class="material-icons">search</span> <span class="material-icons">shopping_cart</span> <span>0</span> <span class="material-icons">person</span></nav>
+      </header>
+      <div id="root"></div>
+      <script type="module" src="/assets/index.js"></script>
+      <footer>© 2026 PLATO</footer>
+    </body>
+  </html>`;
+
+  const result = await fetchSafeWebsiteMenu('https://orderplato.example.com/menu', {
+    fetchFn: async () =>
+      new Response(spaHtml, { status: 200, headers: { 'content-type': 'text/html' } }),
+    resolveHost: publicDns,
+  });
+
+  assert.equal(result.looksLikeSpaShell, true);
+  assert.ok(!result.text.includes('PLATO Menu'));
+  assert.ok(!result.text.includes('location_on'));
+  assert.ok(!result.text.includes('arrow_back'));
+  assert.ok(!result.text.includes('shopping_cart'));
+  assert.ok(!result.text.includes('2026'));
+});
+
+test('htmlToMenuText extracts dishes from Next.js __NEXT_DATA__ when present', () => {
+  const nextHtml = `<!doctype html><html><head><title>Bistro</title></head><body>
+    <div id="__next"></div>
+    <script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+      props: {
+        pageProps: {
+          categories: [
+            {
+              name: 'Burgers',
+              items: [
+                { name: 'Classic Beef Burger', description: 'Cheddar and house sauce', price: 85 },
+                { name: 'Crispy Chicken Burger', description: 'Spicy mayo', price: 75 },
+              ],
+            },
+          ],
+        },
+      },
+    })}</script>
+  </body></html>`;
+
+  const text = htmlToMenuText(nextHtml);
+  assert.ok(text.includes('Burgers'));
+  assert.ok(text.includes('Classic Beef Burger'));
+  assert.ok(text.includes('85'));
+  assert.ok(text.includes('Crispy Chicken Burger'));
+});

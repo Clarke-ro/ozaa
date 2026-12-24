@@ -1,9 +1,20 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { Problem } from '../http/problem.ts';
+import { extractWebsiteMenu, htmlToMenuText, type ExtractedWebsite } from './htmlExtract.ts';
+
+export { htmlToMenuText };
+export type { ExtractedWebsite };
 
 export type DnsResult = { address: string; family: number };
 export type ResolveHost = (hostname: string) => Promise<DnsResult[]>;
+
+export type FetchedWebsiteMenu = {
+  finalUrl: string;
+  text: string;
+  sourceKind: ExtractedWebsite['sourceKind'] | 'plain';
+  looksLikeSpaShell: boolean;
+};
 
 const MAX_REDIRECTS = 3;
 const MAX_LINK_BYTES = 2 * 1024 * 1024;
@@ -88,111 +99,6 @@ export async function assertSafePublicUrl(
   return parsed;
 }
 
-function decodeEntities(text: string): string {
-  return text
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&#(\d+);/g, (_, code: string) => {
-      const n = Number(code);
-      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-    });
-}
-
-function asArray(val: unknown): unknown[] {
-  if (Array.isArray(val)) return val;
-  return val == null ? [] : [val];
-}
-
-function readOfferPrice(offers: unknown): string | null {
-  for (const offer of asArray(offers)) {
-    if (!offer || typeof offer !== 'object') continue;
-    const rec = offer as Record<string, unknown>;
-    const raw = rec.price ?? rec.lowPrice;
-    if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
-    if (typeof raw === 'string' && raw.trim()) return raw.trim();
-  }
-  return null;
-}
-
-/** Pulls structured Menu / MenuSection / MenuItem entries from schema.org JSON-LD script tags. */
-function extractJsonLdMenuLines(html: string): string[] {
-  const lines: string[] = [];
-  const visited = new Set<unknown>();
-
-  const collectMenuItem = (item: Record<string, unknown>) => {
-    const name = typeof item.name === 'string' ? item.name.trim() : '';
-    if (!name) return;
-    const desc = typeof item.description === 'string' ? item.description.trim() : '';
-    const price = readOfferPrice(item.offers);
-    const label = desc ? `${name} — ${desc}` : name;
-    lines.push(price ? `${label} - ${price}` : `${label} - TBD`);
-  };
-
-  const walk = (node: unknown) => {
-    if (!node || typeof node !== 'object' || visited.has(node)) return;
-    visited.add(node);
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child);
-      return;
-    }
-    const rec = node as Record<string, unknown>;
-    const types = asArray(rec['@type']).map((t) => String(t).toLowerCase());
-    if (types.some((t) => t.endsWith('menusection'))) {
-      if (typeof rec.name === 'string' && rec.name.trim()) lines.push(`${rec.name.trim()}:`);
-      for (const item of asArray(rec.hasMenuItem)) {
-        if (item && typeof item === 'object') collectMenuItem(item as Record<string, unknown>);
-      }
-      for (const sub of asArray(rec.hasMenuSection)) walk(sub);
-      return;
-    }
-    if (types.some((t) => t.endsWith('menuitem'))) {
-      collectMenuItem(rec);
-      return;
-    }
-    for (const key of ['@graph', 'hasMenu', 'hasMenuSection', 'hasMenuItem', 'mainEntity']) {
-      if (rec[key]) walk(rec[key]);
-    }
-  };
-
-  for (const match of html.matchAll(
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  )) {
-    try {
-      walk(JSON.parse(match[1] ?? ''));
-    } catch {
-      // Ignore malformed third-party JSON-LD blocks.
-    }
-  }
-  return lines;
-}
-
-/** Extracts readable menu lines from HTML, checking schema.org JSON-LD before stripping markup. */
-export function htmlToMenuText(html: string): string {
-  const structured = extractJsonLdMenuLines(html);
-  if (structured.length > 0) return structured.join('\n');
-
-  const withoutNoise = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-    .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, '\n')
-    .replace(/<!--[\s\S]*?-->/g, '\n');
-
-  const withBreaks = withoutNoise
-    .replace(/<\/?(?:h[1-6]|p|div|li|tr|br|section|article|header|footer|dt|dd)[^>]*>/gi, '\n')
-    .replace(/<\/?(?:td|th)[^>]*>/gi, '  ')
-    .replace(/<[^>]+>/g, ' ');
-
-  return decodeEntities(withBreaks)
-    .split('\n')
-    .map((line) => line.replace(/[ \t]{2,}/g, '  ').trim())
-    .filter(Boolean)
-    .join('\n');
-}
-
 async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
   const headerLen = Number(res.headers.get('content-length') ?? 0);
   if (headerLen > maxBytes) {
@@ -217,12 +123,12 @@ async function readBoundedText(res: Response, maxBytes: number): Promise<string>
 
 /**
  * Fetches a restaurant menu web page safely: validates every hop against SSRF, allows at most 3
- * redirects, enforces an 8 s timeout and a 2 MB size cap, and returns plain menu text.
+ * redirects, enforces an 8 s timeout and a 2 MB size cap, and returns clean menu text.
  */
 export async function fetchSafeWebsiteMenu(
   rawUrl: string,
   opts?: { fetchFn?: typeof fetch; resolveHost?: ResolveHost; timeoutMs?: number },
-): Promise<{ finalUrl: string; text: string }> {
+): Promise<FetchedWebsiteMenu> {
   const fetchFn = opts?.fetchFn ?? fetch;
   const resolveHost = opts?.resolveHost;
   let current = await assertSafePublicUrl(rawUrl, resolveHost);
@@ -269,8 +175,16 @@ export async function fetchSafeWebsiteMenu(
     }
     const raw = await readBoundedText(res, MAX_LINK_BYTES);
     const contentType = res.headers.get('content-type') ?? '';
-    const text = contentType.includes('text/plain') ? raw : htmlToMenuText(raw);
-    return { finalUrl: current.href, text };
+    if (contentType.includes('text/plain')) {
+      return { finalUrl: current.href, text: raw, sourceKind: 'plain', looksLikeSpaShell: false };
+    }
+    const extracted = extractWebsiteMenu(raw);
+    return {
+      finalUrl: current.href,
+      text: extracted.text,
+      sourceKind: extracted.sourceKind,
+      looksLikeSpaShell: extracted.looksLikeSpaShell,
+    };
   }
 
   throw new Problem(400, 'too_many_redirects', 'That website redirected too many times.');

@@ -65,12 +65,39 @@ export async function readMenuSources(
       fetchFn: deps.fetchWebsite,
       resolveHost: deps.resolveHost,
     });
-    rawItems.push(...parsePlainTextMenu(fetched.text, fetched.finalUrl));
-    if (rawItems.length === 0 && deps.aiReader?.readText) {
+    const deterministic = parsePlainTextMenu(fetched.text, fetched.finalUrl, { strict: true });
+    rawItems.push(...deterministic);
+
+    const needsAiCleanup =
+      fetched.sourceKind === 'html' &&
+      !fetched.looksLikeSpaShell &&
+      fetched.text.length >= 20 &&
+      (rawItems.length === 0 || (rawItems.length < 3 && fetched.text.length > 600));
+
+    if (needsAiCleanup && deps.aiReader?.readText) {
       const ai = await deps.aiReader.readText(fetched.text.slice(0, 40_000), fetched.finalUrl);
-      rawItems.push(...ai.items);
-      rawGroups.push(...ai.modifierGroups);
+      if (ai.items.length > rawItems.length) {
+        rawItems.length = 0;
+        rawItems.push(...ai.items);
+        rawGroups.push(...ai.modifierGroups);
+      }
     }
+
+    if (rawItems.length === 0) {
+      if (fetched.looksLikeSpaShell) {
+        throw new Problem(
+          400,
+          'js_rendered_url',
+          'That website loads its menu with JavaScript, so we cannot read it automatically. Open the menu in your browser, copy the menu text (or take a screenshot), and import it here.',
+        );
+      }
+      throw new Problem(
+        400,
+        'no_dishes_found',
+        'We could not find dishes and prices on that page. Make sure the link goes straight to the menu page, or copy and paste the menu text instead.',
+      );
+    }
+
     return { rawItems, rawGroups, files: fileProgress, sourceUrl: fetched.finalUrl };
   }
 
