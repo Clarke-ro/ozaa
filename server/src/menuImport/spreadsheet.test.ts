@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
+import { looksLikeCsvMenu, parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
 import { parsePlainTextMenu } from './textParser.ts';
 
 /** Builds a minimal valid uncompressed/deflated ZIP buffer for testing XLSX and DOCX parsers. */
@@ -133,4 +133,36 @@ test('parsePlainTextMenu flags TBD and Market Price lines as missing prices with
   assert.equal(items[1]?.confidence, 'low');
   assert.equal(items[2]?.name, 'Lobster Tail');
   assert.equal(items[2]?.pricePesewas, null);
+});
+
+test('parsePlainTextMenu reads split-line website dishes, bullets and comma prices', () => {
+  const text = [
+    'MAINS',
+    'Jollof & Chicken',
+    'GH₵ 65',
+    'Banku & Tilapia',
+    'Whole grilled tilapia with pepper sauce',
+    'GHS 95.50',
+    '1. Waakye Special, 45',
+    '• Chilled Sobolo - 15',
+  ].join('\n');
+
+  const items = parsePlainTextMenu(text, 'https://bistro.example.com/menu');
+  assert.equal(items.length, 4);
+  assert.equal(items[0]?.categoryName, 'MAINS');
+  assert.equal(items[0]?.name, 'Jollof & Chicken');
+  assert.equal(items[0]?.pricePesewas, 6500);
+  assert.equal(items[1]?.name, 'Banku & Tilapia');
+  assert.equal(items[1]?.description, 'Whole grilled tilapia with pepper sauce');
+  assert.equal(items[1]?.pricePesewas, 9550);
+  assert.equal(items[2]?.name, 'Waakye Special');
+  assert.equal(items[2]?.pricePesewas, 4500);
+  assert.equal(items[3]?.name, 'Chilled Sobolo');
+  assert.equal(items[3]?.pricePesewas, 1500);
+});
+
+test('looksLikeCsvMenu identifies quick-manual CSV text and ignores plain menu lists', () => {
+  const manualCsv = 'Category,Name,Price\n"Mains","Jollof & Chicken",65\n"Drinks","Sobolo",15';
+  assert.equal(looksLikeCsvMenu(manualCsv), true);
+  assert.equal(looksLikeCsvMenu('MAINS\nJollof & Chicken - 65\nWaakye - 45'), false);
 });

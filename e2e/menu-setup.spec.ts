@@ -76,6 +76,34 @@ test(
   },
 );
 
+test(
+  'menu import: quick manual grid parses CSV cleanly and saves to menu',
+  SERVER,
+  async ({ page }) => {
+    await openOwnerMenu(page);
+
+    await page.getByRole('button', { name: 'Import menu', exact: true }).click();
+    await page.getByRole('radio', { name: /Manual or paste text/ }).click();
+    await page.getByRole('radio', { name: 'Quick manual', exact: true }).click();
+
+    await page.getByRole('textbox', { name: 'Dish', exact: true }).first().fill('Grilled Tilapia');
+    await page.getByRole('textbox', { name: 'Price', exact: true }).first().fill('85');
+    await page.getByRole('button', { name: 'Review dishes', exact: true }).click();
+
+    await expect(page.getByText('Review dishes', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+      'Grilled Tilapia',
+    );
+    const saveBtn = page.getByRole('button', { name: 'Save 1 dish', exact: true });
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+
+    await expect(page.getByRole('button', { name: 'Edit Grilled Tilapia' })).toBeVisible({
+      timeout: 20_000,
+    });
+  },
+);
+
 test('photo studio: clean a dish cutout, inspect studio view, then revert to original', async ({
   page,
 }) => {

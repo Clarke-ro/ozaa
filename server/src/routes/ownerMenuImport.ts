@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
-import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { idempotencyKeys, media, menuImports, menuItems, modifierGroups } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
@@ -114,8 +114,10 @@ const applyBody = z.object({
 
 export type OwnerMenuImportDeps = OwnerDeps & {
   storage: MediaStorage | null;
+  /** Optional dedicated bucket for temporary menu source files (defaults to `storage`). */
+  sourceStorage?: MediaStorage | null;
   aiReader?: MenuAiReader | null;
-  /** Daily per-venue menu import limit (default 5) to bound AI spend. */
+  /** Daily per-venue menu import limit (default 20) to bound AI spend. */
   menuImportDailyLimit?: number;
   connectorsEnabled?: boolean;
   /** Optional overrides for deterministic tests (SSRF-safe URL fetching). */
@@ -151,7 +153,8 @@ function jobFromRow(row: typeof menuImports.$inferSelect): MenuImportJob {
 export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
   const app = new Hono();
   const { db } = deps;
-  const dailyLimit = deps.menuImportDailyLimit ?? 5;
+  const dailyLimit = deps.menuImportDailyLimit ?? 20;
+  const sourceStorage = deps.sourceStorage !== undefined ? deps.sourceStorage : deps.storage;
 
   const editorAt = async (c: Context) => {
     const venueId = c.req.param('venueId') ?? '';
@@ -163,7 +166,7 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
   app.post('/owner/venues/:venueId/menu-imports/uploads', async (c) => {
     const venueId = await editorAt(c);
     const input = await body(c, uploadBody);
-    if (!deps.storage) {
+    if (!sourceStorage) {
       throw new Problem(
         503,
         'uploads_not_ready',
@@ -173,7 +176,7 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
     const mediaId = `med_${randomUUID().replaceAll('-', '')}`;
     const ext = SOURCE_EXT[input.contentType] ?? 'bin';
     const path = `private/menu-sources/${venueId}/${mediaId}.${ext}`;
-    const uploadUrl = await deps.storage.signUpload(path);
+    const uploadUrl = await sourceStorage.signUpload(path);
     await db.insert(media).values({
       id: mediaId,
       venueId,
@@ -209,7 +212,13 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
     const [countRow] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(menuImports)
-      .where(and(eq(menuImports.venueId, venueId), gte(menuImports.createdAt, since)));
+      .where(
+        and(
+          eq(menuImports.venueId, venueId),
+          gte(menuImports.createdAt, since),
+          ne(menuImports.status, 'failed'),
+        ),
+      );
     if ((countRow?.n ?? 0) >= dailyLimit) {
       throw new Problem(
         429,
@@ -218,12 +227,10 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
       );
     }
 
-    const { rawItems, rawGroups, files, sourceUrl } = await readMenuSources(
-      db,
-      venueId,
-      input,
-      deps,
-    );
+    const { rawItems, rawGroups, files, sourceUrl } = await readMenuSources(db, venueId, input, {
+      ...deps,
+      storage: sourceStorage,
+    });
     const existingRows = await db
       .select({ id: menuItems.id, name: menuItems.name, pricePesewas: menuItems.pricePesewas })
       .from(menuItems)

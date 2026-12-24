@@ -102,8 +102,79 @@ function decodeEntities(text: string): string {
     });
 }
 
-/** Extracts readable menu lines from HTML, stripping scripts, styles and markup. */
+function asArray(val: unknown): unknown[] {
+  if (Array.isArray(val)) return val;
+  return val == null ? [] : [val];
+}
+
+function readOfferPrice(offers: unknown): string | null {
+  for (const offer of asArray(offers)) {
+    if (!offer || typeof offer !== 'object') continue;
+    const rec = offer as Record<string, unknown>;
+    const raw = rec.price ?? rec.lowPrice;
+    if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+    if (typeof raw === 'string' && raw.trim()) return raw.trim();
+  }
+  return null;
+}
+
+/** Pulls structured Menu / MenuSection / MenuItem entries from schema.org JSON-LD script tags. */
+function extractJsonLdMenuLines(html: string): string[] {
+  const lines: string[] = [];
+  const visited = new Set<unknown>();
+
+  const collectMenuItem = (item: Record<string, unknown>) => {
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (!name) return;
+    const desc = typeof item.description === 'string' ? item.description.trim() : '';
+    const price = readOfferPrice(item.offers);
+    const label = desc ? `${name} — ${desc}` : name;
+    lines.push(price ? `${label} - ${price}` : `${label} - TBD`);
+  };
+
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object' || visited.has(node)) return;
+    visited.add(node);
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    const rec = node as Record<string, unknown>;
+    const types = asArray(rec['@type']).map((t) => String(t).toLowerCase());
+    if (types.some((t) => t.endsWith('menusection'))) {
+      if (typeof rec.name === 'string' && rec.name.trim()) lines.push(`${rec.name.trim()}:`);
+      for (const item of asArray(rec.hasMenuItem)) {
+        if (item && typeof item === 'object') collectMenuItem(item as Record<string, unknown>);
+      }
+      for (const sub of asArray(rec.hasMenuSection)) walk(sub);
+      return;
+    }
+    if (types.some((t) => t.endsWith('menuitem'))) {
+      collectMenuItem(rec);
+      return;
+    }
+    for (const key of ['@graph', 'hasMenu', 'hasMenuSection', 'hasMenuItem', 'mainEntity']) {
+      if (rec[key]) walk(rec[key]);
+    }
+  };
+
+  for (const match of html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  )) {
+    try {
+      walk(JSON.parse(match[1] ?? ''));
+    } catch {
+      // Ignore malformed third-party JSON-LD blocks.
+    }
+  }
+  return lines;
+}
+
+/** Extracts readable menu lines from HTML, checking schema.org JSON-LD before stripping markup. */
 export function htmlToMenuText(html: string): string {
+  const structured = extractJsonLdMenuLines(html);
+  if (structured.length > 0) return structured.join('\n');
+
   const withoutNoise = html
     .replace(/<script[\s\S]*?<\/script>/gi, '\n')
     .replace(/<style[\s\S]*?<\/style>/gi, '\n')
@@ -157,12 +228,25 @@ export async function fetchSafeWebsiteMenu(
   let current = await assertSafePublicUrl(rawUrl, resolveHost);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const res = await fetchFn(current.href, {
-      method: 'GET',
-      redirect: 'manual',
-      headers: { Accept: 'text/html, text/plain;q=0.9', 'User-Agent': 'CravinsMenuReader/1.0' },
-      signal: AbortSignal.timeout(opts?.timeoutMs ?? FETCH_TIMEOUT_MS),
-    });
+    let res: Response;
+    try {
+      res = await fetchFn(current.href, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-GB,en;q=0.9',
+          'User-Agent': 'Mozilla/5.0 (compatible; CravinsMenuReader/1.0; +https://cravins.app)',
+        },
+        signal: AbortSignal.timeout(opts?.timeoutMs ?? FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new Problem(
+        400,
+        'unreachable_url',
+        'Could not reach that website. Check the link or paste the menu text instead.',
+      );
+    }
 
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location');
@@ -173,6 +257,13 @@ export async function fetchSafeWebsiteMenu(
       continue;
     }
 
+    if (res.status === 401 || res.status === 403) {
+      throw new Problem(
+        400,
+        'blocked_url',
+        'That website blocked automated reading. Copy and paste the menu text instead.',
+      );
+    }
     if (!res.ok) {
       throw new Problem(400, 'unreachable_url', `That website returned status ${res.status}.`);
     }

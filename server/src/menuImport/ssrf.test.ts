@@ -96,3 +96,45 @@ test('htmlToMenuText strips scripts/styles and preserves menu lines', () => {
   assert.ok(text.includes('Jollof & Chicken - GHS 65'));
   assert.ok(text.includes('Waakye Special — GH₵45'));
 });
+
+test('htmlToMenuText extracts schema.org JSON-LD Menu sections and dishes before stripping scripts', () => {
+  const html = `<!doctype html><html><head>
+    <script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Restaurant',
+      hasMenu: {
+        '@type': 'Menu',
+        hasMenuSection: [
+          {
+            '@type': 'MenuSection',
+            name: 'Grill',
+            hasMenuItem: [
+              {
+                '@type': 'MenuItem',
+                name: 'Suya Platter',
+                description: 'Spiced beef with onions',
+                offers: { '@type': 'Offer', price: '70', priceCurrency: 'GHS' },
+              },
+            ],
+          },
+        ],
+      },
+    })}</script>
+  </head><body><div id="root"></div></body></html>`;
+
+  const text = htmlToMenuText(html);
+  assert.ok(text.includes('Grill'));
+  assert.ok(text.includes('Suya Platter'));
+  assert.ok(text.includes('70'));
+});
+
+test('fetchSafeWebsiteMenu returns a plain message when a website blocks automated requests', async () => {
+  await assert.rejects(
+    () =>
+      fetchSafeWebsiteMenu('https://blocked.example.com/menu', {
+        fetchFn: async () => new Response('Forbidden', { status: 403 }),
+        resolveHost: publicDns,
+      }),
+    /blocked|paste/i,
+  );
+});

@@ -82,10 +82,10 @@ export function createApp(deps: {
   connectorsEnabled?: boolean;
   /** Sends unexpected errors to monitoring (Sentry). Missing in tests and without a DSN. */
   report?: (error: Error) => void;
-  /** Optional overrides for menu import AI reading, daily cap and URL fetching. */
+  /** Optional overrides for menu import AI reading, daily cap, source storage and URL fetching. */
   menuImport?: Pick<
     OwnerMenuImportDeps,
-    'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
+    'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost' | 'sourceStorage'
   >;
   /** Optional overrides for Photo Studio engine, monthly allowances and photo fetch. */
   photoStudio?: Pick<OwnerPhotoStudioDeps, 'studioEngine' | 'studioLimits' | 'fetchPhoto'>;

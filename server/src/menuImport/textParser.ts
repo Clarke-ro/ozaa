@@ -41,11 +41,21 @@ export function parseCediPrice(raw: string | null | undefined): number | null {
 }
 
 const PRICE_TAIL =
-  /(?:[-–—:|•\t]+|\.{2,}|\s{2,}|\s)\s*((?:ghs|gh₵|gh¢|₵|¢|ghc)?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:ghs|cedis?|ghc)?)\s*$/i;
+  /(?:[-–—:|•\t]+|\.{2,}|,\s+|\s{2,}|\s)\s*((?:ghs|gh₵|gh¢|₵|¢|ghc)?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:ghs|cedis?|ghc)?)\s*$/i;
 const MISSING_PRICE_TAIL = /\s*[-–—:|]\s*(?:market\s*price|tbd|ask|n\/a|\?+)\s*$/i;
 const HEADING_ONLY = /^[A-Za-z0-9 &/'’()-]{2,45}:?$/;
+const LEADING_BULLET = /^(?:\d{1,3}[.)]\s+|[•▪▫◦●○◆◇★☆➤➢▸▹→\-*]+\s+)/;
+
+function cleanLine(raw: string): string {
+  return raw.trim().replace(LEADING_BULLET, '').trim();
+}
+
+function isStandalonePriceLine(line: string): boolean {
+  return parseCediPrice(line) !== null;
+}
 
 function isHeadingLine(line: string): boolean {
+  if (isStandalonePriceLine(line)) return false;
   if (PRICE_TAIL.test(line) || MISSING_PRICE_TAIL.test(line)) return false;
   if (!HEADING_ONLY.test(line)) return false;
   if (line.endsWith(':')) return true;
@@ -63,17 +73,75 @@ export function parsePlainTextMenu(
   text: string,
   sourceRef: string | null = null,
 ): ParsedDraftItem[] {
-  const lines = text
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').map(cleanLine).filter(Boolean);
 
   let section = 'Menu';
   const items: ParsedDraftItem[] = [];
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]!;
+    if (isStandalonePriceLine(line)) continue;
+
+    // Many restaurant websites render dish name on one line and price on the next (or after a
+    // 1-line description). Check that before classifying short dish names as section headings.
+    const next = lines[i + 1];
+    const afterNext = lines[i + 2];
+    if (!line.endsWith(':') && !PRICE_TAIL.test(line) && !MISSING_PRICE_TAIL.test(line)) {
+      const nextPrice = next ? parseCediPrice(next) : null;
+      if (nextPrice !== null && line.length >= 2 && line.length <= 100) {
+        let description: string | null = null;
+        i += 1;
+        const maybeDesc = lines[i + 1];
+        if (
+          maybeDesc &&
+          !isStandalonePriceLine(maybeDesc) &&
+          !isHeadingLine(maybeDesc) &&
+          !PRICE_TAIL.test(maybeDesc) &&
+          !MISSING_PRICE_TAIL.test(maybeDesc) &&
+          !(lines[i + 2] && isStandalonePriceLine(lines[i + 2]!)) &&
+          maybeDesc.length <= 220
+        ) {
+          description = maybeDesc.slice(0, 400);
+          i += 1;
+        }
+        items.push({
+          categoryName: section,
+          name: line,
+          description,
+          pricePesewas: nextPrice,
+          confidence: 'high',
+          flagReason: null,
+          sourceRef,
+        });
+        continue;
+      }
+
+      const afterNextPrice = afterNext ? parseCediPrice(afterNext) : null;
+      if (
+        next &&
+        afterNextPrice !== null &&
+        !isStandalonePriceLine(next) &&
+        !isHeadingLine(next) &&
+        !PRICE_TAIL.test(next) &&
+        !MISSING_PRICE_TAIL.test(next) &&
+        line.length >= 2 &&
+        line.length <= 100 &&
+        next.length <= 220
+      ) {
+        items.push({
+          categoryName: section,
+          name: line,
+          description: next.slice(0, 400),
+          pricePesewas: afterNextPrice,
+          confidence: 'high',
+          flagReason: null,
+          sourceRef,
+        });
+        i += 2;
+        continue;
+      }
+    }
+
     if (isHeadingLine(line)) {
       section = line.replace(/:$/, '').trim().slice(0, 60) || section;
       continue;
@@ -101,7 +169,7 @@ export function parsePlainTextMenu(
       const pricePesewas = parseCediPrice(priceText);
       const before = line
         .slice(0, match.index)
-        .replace(/[-–—:|•\t.]+$/, '')
+        .replace(/[-–—:|•\t.,]+$/, '')
         .trim();
       if (!before) continue;
 
@@ -111,13 +179,14 @@ export function parsePlainTextMenu(
       let description = parts.length > 1 ? parts.slice(1).join(' — ').trim().slice(0, 400) : null;
 
       // If the very next line looks like a description (not a heading and has no price), attach it.
-      const next = lines[i + 1];
       if (
         !description &&
         next &&
+        !isStandalonePriceLine(next) &&
         !isHeadingLine(next) &&
         !PRICE_TAIL.test(next) &&
         !MISSING_PRICE_TAIL.test(next) &&
+        !(afterNext && isStandalonePriceLine(afterNext)) &&
         next.length <= 220
       ) {
         description = next.slice(0, 400);

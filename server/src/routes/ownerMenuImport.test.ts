@@ -287,3 +287,46 @@ test('AI photo reader extracts dishes + modifier groups, and daily quota enforce
   );
   assert.equal(nextDay.status, 201);
 });
+
+test('quick manual CSV text parses cleanly and failed attempts do not burn the daily limit', async () => {
+  const { call, mamas } = await ownerSetup({
+    menuImport: { menuImportDailyLimit: 2 },
+  });
+
+  // A failed import (no dishes found) should not consume the venue's daily quota.
+  const empty = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: '   ...   ' },
+    owner,
+  );
+  assert.equal(empty.status, 201);
+  assert.equal(empty.json.status, 'failed');
+
+  const manualCsv = 'Category,Name,Price\n"Mains","Jollof & Chicken",65\n"Drinks","Sobolo",15.50';
+  const res = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: manualCsv },
+    owner,
+  );
+  assert.equal(res.status, 201);
+  assert.equal(res.json.status, 'ready');
+  assert.equal(res.json.items.length, 2);
+  assert.equal(res.json.items[0]?.categoryName, 'Mains');
+  assert.equal(res.json.items[0]?.name, 'Jollof & Chicken');
+  assert.equal(res.json.items[0]?.pricePesewas, 6500);
+  assert.equal(res.json.items[1]?.categoryName, 'Drinks');
+  assert.equal(res.json.items[1]?.name, 'Sobolo');
+  assert.equal(res.json.items[1]?.pricePesewas, 1550);
+
+  // Second successful import still passes because the earlier failed job did not count.
+  const second = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'text', text: 'SIDES\nKelewele - 25' },
+    owner,
+  );
+  assert.equal(second.status, 201);
+  assert.equal(second.json.status, 'ready');
+});

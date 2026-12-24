@@ -13,7 +13,7 @@ import { fontFamily, useTheme } from '@/ui/theme';
 import { Segmented } from '../../../kit';
 import { ImportFilesPanel } from './ImportFilesPanel';
 import { ManualQuickGrid } from './ManualQuickGrid';
-import { manualRowsToText, type ManualMenuRow } from './importDraftState';
+import { manualRowsToText, normalizeWebsiteUrl, type ManualMenuRow } from './importDraftState';
 import { MAX_SOURCE_FILES, pickAndUploadMenuFiles, type StagedMenuFile } from './uploadMenuSource';
 
 type TextSubMode = 'paste' | 'manual';
@@ -28,11 +28,15 @@ export function ImportMethodStep({
   venueId,
   currencySymbol,
   busy,
+  serverError,
+  onClearError,
   onStart,
 }: {
   venueId: string;
   currencySymbol: string;
   busy: boolean;
+  serverError?: string | null;
+  onClearError?: () => void;
   onStart: (request: MenuImportCreateRequest) => void;
 }) {
   const { t } = useTranslation();
@@ -52,6 +56,7 @@ export function ImportMethodStep({
 
   const pick = async (cameraOnly: boolean) => {
     setError(null);
+    onClearError?.();
     const remaining = MAX_SOURCE_FILES - files.length;
     if (remaining <= 0) {
       setError(t('ownerMenu.import.errMaxFiles', { max: MAX_SOURCE_FILES }));
@@ -61,19 +66,37 @@ export function ImportMethodStep({
     const result = await pickAndUploadMenuFiles(venueId, remaining, cameraOnly);
     setUploading(false);
     if (result.ok) setFiles((prev) => [...prev, ...result.files]);
-    else if (result.reason !== 'cancelled') setError(t(`ownerMenu.import.err.${result.reason}`));
+    else if (result.reason !== 'cancelled') {
+      setError(result.detail ?? t(`ownerMenu.import.err.${result.reason}`));
+    }
   };
 
   const submitFiles = () => {
     setError(null);
+    onClearError?.();
     if (files.length === 0) return setError(t('ownerMenu.import.errNeedFiles'));
-    if (files.length === 1 && files[0]?.localText) {
-      onStart({ mode: 'text', text: files[0].localText });
+    const allLocalCsv = files.every((f) => Boolean(f.localText));
+    if (allLocalCsv) {
+      const combined = files
+        .map((f, idx) => {
+          const text = (f.localText ?? '').trim();
+          if (idx === 0) return text;
+          // Drop duplicate header line when combining multiple CSV files.
+          const lines = text.split(/\r?\n/);
+          return lines.length > 1 ? lines.slice(1).join('\n') : text;
+        })
+        .filter(Boolean)
+        .join('\n');
+      onStart({ mode: 'text', text: combined });
       return;
+    }
+    const uploaded = files.filter((f) => !f.mediaId.startsWith('local_csv_'));
+    if (uploaded.length !== files.length) {
+      return setError(t('ownerMenu.import.errMixCsv'));
     }
     onStart({
       mode: 'files',
-      files: files.map(({ mediaId, filename, contentType }) => ({
+      files: uploaded.map(({ mediaId, filename, contentType }) => ({
         mediaId,
         filename,
         contentType,
@@ -83,13 +106,15 @@ export function ImportMethodStep({
 
   const submitUrl = () => {
     setError(null);
-    const trimmed = url.trim();
-    if (!/^https?:\/\//i.test(trimmed)) return setError(t('ownerMenu.import.errUrl'));
-    onStart({ mode: 'url', url: trimmed });
+    onClearError?.();
+    const normalized = normalizeWebsiteUrl(url);
+    if (!normalized) return setError(t('ownerMenu.import.errUrl'));
+    onStart({ mode: 'url', url: normalized });
   };
 
   const submitText = () => {
     setError(null);
+    onClearError?.();
     const body = textSub === 'paste' ? pastedText.trim() : manualRowsToText(manualRows);
     if (!body) {
       return setError(
@@ -120,6 +145,8 @@ export function ImportMethodStep({
     },
   ];
 
+  const activeError = error ?? serverError ?? null;
+
   return (
     <View style={styles.stack}>
       <View style={styles.options}>
@@ -133,6 +160,7 @@ export function ImportMethodStep({
               onPress={() => {
                 setMode(id);
                 setError(null);
+                onClearError?.();
               }}
               style={[
                 styles.card,
@@ -244,9 +272,9 @@ export function ImportMethodStep({
         ) : null}
       </View>
 
-      {error ? (
+      {activeError ? (
         <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: theme.error }}>
-          {error}
+          {activeError}
         </Text>
       ) : null}
     </View>

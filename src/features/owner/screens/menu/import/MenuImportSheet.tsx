@@ -54,6 +54,7 @@ export function MenuImportSheet({
   const [job, setJob] = useState<MenuImportJob | null>(null);
   const [items, setItems] = useState<MenuImportItem[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const currencySymbol = formatMoney(pesewas(0), currency).replace(/[\d.,\s]/g, '');
 
@@ -62,6 +63,7 @@ export function MenuImportSheet({
     setJob(null);
     setItems([]);
     setAnswers({});
+    setSubmitError(null);
   };
 
   const close = () => {
@@ -70,8 +72,12 @@ export function MenuImportSheet({
   };
 
   const start = useMutation({
-    mutationFn: (request: MenuImportCreateRequest) => api.ownerCreateMenuImport(venueId, request),
+    mutationFn: (request: MenuImportCreateRequest) => {
+      setSubmitError(null);
+      return api.ownerCreateMenuImport(venueId, request);
+    },
     onSuccess: (created, request) => {
+      setSubmitError(null);
       setLastRequest(request);
       setJob(created);
       if (created.status === 'ready') {
@@ -81,7 +87,11 @@ export function MenuImportSheet({
         setStage('reading');
       }
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : t('ownerKit.saveFailed')),
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : t('ownerKit.saveFailed');
+      setSubmitError(msg);
+      toast.error(msg);
+    },
   });
 
   // Poll cleanly every 900 ms while reading until the server/mock transitions to ready or failed.
@@ -115,6 +125,7 @@ export function MenuImportSheet({
 
   const apply = useMutation({
     mutationFn: () => {
+      setSubmitError(null);
       if (!job) throw new Error('No import job');
       const questionAnswers = Object.entries(answers).map(([questionId, optionId]) => ({
         questionId,
@@ -134,7 +145,11 @@ export function MenuImportSheet({
       onImported?.(result);
       close();
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : t('ownerKit.saveFailed')),
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : t('ownerKit.saveFailed');
+      setSubmitError(msg);
+      toast.error(msg);
+    },
   });
 
   const check = canApplyImport(items);
@@ -157,7 +172,11 @@ export function MenuImportSheet({
   const footer =
     stage === 'review' ? (
       <View style={styles.footer}>
-        {!check.ok && check.reason === 'missing_price' ? (
+        {submitError ? (
+          <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: theme.error }}>
+            {submitError}
+          </Text>
+        ) : !check.ok && check.reason === 'missing_price' ? (
           <Text variant="caption" style={{ color: theme.error }}>
             {t('ownerMenu.import.needPrices', { count: check.missingPriceCount })}
           </Text>
@@ -190,6 +209,8 @@ export function MenuImportSheet({
           venueId={venueId}
           currencySymbol={currencySymbol}
           busy={start.isPending}
+          serverError={submitError}
+          onClearError={() => setSubmitError(null)}
           onStart={(req) => start.mutate(req)}
         />
       ) : null}
