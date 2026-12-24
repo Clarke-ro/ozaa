@@ -5,9 +5,11 @@ import { Problem } from '../http/problem.ts';
 import type { MediaStorage } from '../media/storage.ts';
 import type { MenuImportFileProgress } from '../shared/types.ts';
 import type { MenuAiReader } from './aiReader.ts';
+import type { BrowserRenderer } from './browserRender.ts';
 import type { RawModifierGroup } from './buildDraft.ts';
+import { extractWebsiteMenu } from './htmlExtract.ts';
 import { looksLikeCsvMenu, parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
-import { fetchSafeWebsiteMenu, type ResolveHost } from './ssrf.ts';
+import { assertSafePublicUrl, fetchSafeWebsiteMenu, type ResolveHost } from './ssrf.ts';
 import { parsePlainTextMenu, type ParsedDraftItem } from './textParser.ts';
 
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
@@ -26,6 +28,31 @@ export type ReadSourcesResult = {
   sourceUrl: string | null;
 };
 
+async function parseWebsiteText(
+  text: string,
+  finalUrl: string,
+  sourceKind: 'jsonld' | 'embedded_json' | 'html' | 'plain',
+  looksLikeSpaShell: boolean,
+  aiReader?: MenuAiReader | null,
+): Promise<{ items: ParsedDraftItem[]; groups: RawModifierGroup[] }> {
+  const items = parsePlainTextMenu(text, finalUrl, { strict: true });
+  const groups: RawModifierGroup[] = [];
+
+  const needsAiCleanup =
+    sourceKind === 'html' &&
+    !looksLikeSpaShell &&
+    text.length >= 20 &&
+    (items.length === 0 || (items.length < 3 && text.length > 600));
+
+  if (needsAiCleanup && aiReader?.readText) {
+    const ai = await aiReader.readText(text.slice(0, 40_000), finalUrl);
+    if (ai.items.length > items.length) {
+      return { items: ai.items, groups: ai.modifierGroups };
+    }
+  }
+  return { items, groups };
+}
+
 /**
  * Reads dishes from the chosen source (uploaded files, website link, or pasted text).
  * Spreadsheets (CSV/XLSX) and Word docs parse deterministically; photos/PDFs go to `aiReader`.
@@ -38,6 +65,7 @@ export async function readMenuSources(
   deps: {
     storage: MediaStorage | null;
     aiReader?: MenuAiReader | null;
+    browserRenderer?: BrowserRenderer | null;
     fetchWebsite?: typeof fetch;
     resolveHost?: ResolveHost;
   },
@@ -61,30 +89,70 @@ export async function readMenuSources(
   }
 
   if (input.mode === 'url') {
-    const fetched = await fetchSafeWebsiteMenu(input.url!, {
-      fetchFn: deps.fetchWebsite,
-      resolveHost: deps.resolveHost,
-    });
-    const deterministic = parsePlainTextMenu(fetched.text, fetched.finalUrl, { strict: true });
-    rawItems.push(...deterministic);
+    let finalUrl: string;
+    let looksLikeSpaShell = false;
+    let blockedByDirectFetch = false;
 
-    const needsAiCleanup =
-      fetched.sourceKind === 'html' &&
-      !fetched.looksLikeSpaShell &&
-      fetched.text.length >= 20 &&
-      (rawItems.length === 0 || (rawItems.length < 3 && fetched.text.length > 600));
+    try {
+      const fetched = await fetchSafeWebsiteMenu(input.url!, {
+        fetchFn: deps.fetchWebsite,
+        resolveHost: deps.resolveHost,
+      });
+      finalUrl = fetched.finalUrl;
+      looksLikeSpaShell = fetched.looksLikeSpaShell;
+      const parsed = await parseWebsiteText(
+        fetched.text,
+        fetched.finalUrl,
+        fetched.sourceKind,
+        fetched.looksLikeSpaShell,
+        deps.aiReader,
+      );
+      rawItems.push(...parsed.items);
+      rawGroups.push(...parsed.groups);
+    } catch (err) {
+      // If a site returned 401/403 to plain HTTP fetch, retry in a real browser only after SSRF check passes.
+      if (err instanceof Problem && err.code === 'blocked_url' && deps.browserRenderer) {
+        finalUrl = (await assertSafePublicUrl(input.url!, deps.resolveHost)).href;
+        blockedByDirectFetch = true;
+      } else {
+        throw err;
+      }
+    }
 
-    if (needsAiCleanup && deps.aiReader?.readText) {
-      const ai = await deps.aiReader.readText(fetched.text.slice(0, 40_000), fetched.finalUrl);
-      if (ai.items.length > rawItems.length) {
-        rawItems.length = 0;
-        rawItems.push(...ai.items);
-        rawGroups.push(...ai.modifierGroups);
+    let triedBrowser = false;
+    if (rawItems.length === 0 && deps.browserRenderer) {
+      triedBrowser = true;
+      const renderedHtml = await deps.browserRenderer.renderHtml(finalUrl);
+      if (renderedHtml) {
+        const extracted = extractWebsiteMenu(renderedHtml);
+        const parsed = await parseWebsiteText(
+          extracted.text,
+          finalUrl,
+          extracted.sourceKind,
+          false,
+          deps.aiReader,
+        );
+        rawItems.push(...parsed.items);
+        rawGroups.push(...parsed.groups);
       }
     }
 
     if (rawItems.length === 0) {
-      if (fetched.looksLikeSpaShell) {
+      if (blockedByDirectFetch) {
+        throw new Problem(
+          400,
+          'blocked_url',
+          'That website blocked automated reading. Copy and paste the menu text instead.',
+        );
+      }
+      if (triedBrowser) {
+        throw new Problem(
+          400,
+          'no_dishes_found',
+          'We opened that website in a browser, but could not find dishes and prices. Make sure the link goes straight to the menu page, or paste the menu text / upload a screenshot instead.',
+        );
+      }
+      if (looksLikeSpaShell) {
         throw new Problem(
           400,
           'js_rendered_url',
@@ -98,7 +166,7 @@ export async function readMenuSources(
       );
     }
 
-    return { rawItems, rawGroups, files: fileProgress, sourceUrl: fetched.finalUrl };
+    return { rawItems, rawGroups, files: fileProgress, sourceUrl: finalUrl };
   }
 
   const files = input.files ?? [];

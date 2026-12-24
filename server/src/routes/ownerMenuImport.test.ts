@@ -227,6 +227,66 @@ test('website link import rejects JS-rendered app shells with a clear message in
   assert.match(res.json.detail, /JavaScript/i);
 });
 
+test('website link import uses browserRenderer fallback for JS-rendered menus while keeping SSRF guard first', async () => {
+  const renderedUrls: string[] = [];
+  const { call, mamas } = await ownerSetup({
+    menuImport: {
+      resolveHost: async (host) =>
+        host === 'private.example.com'
+          ? [{ address: '10.0.0.5', family: 4 }]
+          : [{ address: '93.184.216.34', family: 4 }],
+      fetchWebsite: async () =>
+        new Response(
+          `<!doctype html><html><head><title>PLATO Menu | Shawarma, Burgers, Pizza &amp; More</title></head>
+          <body><header><span class="material-icons">location_on</span> Loading..</header>
+          <div id="root"></div><script type="module" src="/app.js"></script></body></html>`,
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        ),
+      browserRenderer: {
+        async renderHtml(url) {
+          renderedUrls.push(url);
+          return `<!doctype html><html><head><title>PLATO Menu | Shawarma, Burgers, Pizza &amp; More</title></head>
+            <body>
+              <header><span class="material-icons">location_on</span> Lagos <span class="material-icons">shopping_cart</span> 0</header>
+              <main>
+                <h2>DRINKS</h2>
+                <div><p>Gatorade Zero.</p><p>₦ 6,500<button><span class="material-symbols-outlined">add_2</span></button></p></div>
+                <div><p>Salty Matcha</p><p>₦ 7,500<button><span class="material-symbols-outlined">add_2</span></button></p></div>
+              </main>
+              <footer>© 2026 PLATO</footer>
+            </body></html>`;
+        },
+      },
+    },
+  });
+
+  // Private host must still be blocked before browserRenderer is ever invoked.
+  const ssrf = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://private.example.com/menu' },
+    owner,
+  );
+  assert.equal(ssrf.status, 400);
+  assert.equal(renderedUrls.length, 0);
+
+  // Public JS-rendered SPA falls back to browserRenderer and imports the real dishes cleanly.
+  const ok = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://orderplato.example.com/menu' },
+    owner,
+  );
+  assert.equal(ok.status, 201);
+  assert.equal(ok.json.status, 'ready');
+  assert.deepEqual(renderedUrls, ['https://orderplato.example.com/menu']);
+  assert.equal(ok.json.items.length, 2);
+  assert.equal(ok.json.items[0]?.name, 'Gatorade Zero');
+  assert.equal(ok.json.items[0]?.pricePesewas, 650000);
+  assert.equal(ok.json.items[1]?.name, 'Salty Matcha');
+  assert.equal(ok.json.items[1]?.pricePesewas, 750000);
+});
+
 test('AI photo reader extracts dishes + modifier groups, and daily quota enforces the cap', async () => {
   const { call, mamas, upload, tick } = await ownerSetup({
     menuImport: {

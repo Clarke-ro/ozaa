@@ -23,6 +23,7 @@ import { runDueJobs } from './connectors/outbox.ts';
 import { createConnectorRegistry } from './connectors/registry.ts';
 import { pruneRetention } from './privacy/retention.ts';
 import { createMenuAiReader } from './menuImport/aiReader.ts';
+import { createBrowserRenderer } from './menuImport/browserRender.ts';
 import { createPhotoStudioEngine } from './photoStudio/engine.ts';
 
 const config = readConfig();
@@ -119,6 +120,12 @@ const app = createApp({
     aiReader: createMenuAiReader({
       geminiApiKey: config.GEMINI_API_KEY,
       anthropicApiKey: config.ANTHROPIC_API_KEY,
+    }),
+    browserRenderer: createBrowserRenderer({
+      browserlessToken: config.BROWSERLESS_TOKEN,
+      browserlessBaseUrl: config.BROWSERLESS_BASE_URL,
+      cloudflareAccountId: config.CLOUDFLARE_ACCOUNT_ID,
+      cloudflareApiToken: config.CLOUDFLARE_API_TOKEN,
     }),
     menuImportDailyLimit: config.MENU_IMPORTS_DAILY_LIMIT,
   },

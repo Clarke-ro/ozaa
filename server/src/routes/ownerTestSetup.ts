@@ -49,7 +49,7 @@ export async function ownerSetup(
     paystack?: Partial<Paystack>;
     menuImport?: Pick<
       OwnerMenuImportDeps,
-      'aiReader' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
+      'aiReader' | 'browserRenderer' | 'menuImportDailyLimit' | 'fetchWebsite' | 'resolveHost'
     >;
     photoStudio?: Pick<OwnerPhotoStudioDeps, 'studioEngine' | 'studioLimits' | 'fetchPhoto'>;
   } = {},

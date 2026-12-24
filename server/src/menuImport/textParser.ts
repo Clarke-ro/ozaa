@@ -93,8 +93,14 @@ export function parsePlainTextMenu(
         continue;
       }
 
+      const letters = line.replace(/[^A-Za-z]/g, '');
+      const isAllCaps = letters.length >= 3 && letters === letters.toUpperCase();
+      const singleWordAboveShortTitle =
+        line.split(/\s+/).length === 1 && next !== undefined && next.split(/\s+/).length <= 3;
       const afterNextPrice = afterNext ? isPlausibleMenuPrice(afterNext) : null;
       if (
+        !isAllCaps &&
+        !singleWordAboveShortTitle &&
         next &&
         afterNextPrice !== null &&
         !isUiNoiseLine(next) &&
