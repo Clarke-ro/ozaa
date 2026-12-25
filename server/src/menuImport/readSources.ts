@@ -45,9 +45,13 @@ async function parseWebsiteText(
     (items.length === 0 || (items.length < 3 && text.length > 600));
 
   if (needsAiCleanup && aiReader?.readText) {
-    const ai = await aiReader.readText(text.slice(0, 40_000), finalUrl);
-    if (ai.items.length > items.length) {
-      return { items: ai.items, groups: ai.modifierGroups };
+    try {
+      const ai = await aiReader.readText(text.slice(0, 40_000), finalUrl);
+      if (ai.items.length > items.length) {
+        return { items: ai.items, groups: ai.modifierGroups };
+      }
+    } catch {
+      // Fall back cleanly to deterministic items or browser rendering instead of returning 500.
     }
   }
   return { items, groups };
@@ -81,9 +85,13 @@ export async function readMenuSources(
       : parsePlainTextMenu(bodyText, 'Pasted text');
     rawItems.push(...parsed);
     if (rawItems.length === 0 && deps.aiReader?.readText) {
-      const ai = await deps.aiReader.readText(bodyText, 'Pasted text');
-      rawItems.push(...ai.items);
-      rawGroups.push(...ai.modifierGroups);
+      try {
+        const ai = await deps.aiReader.readText(bodyText, 'Pasted text');
+        rawItems.push(...ai.items);
+        rawGroups.push(...ai.modifierGroups);
+      } catch {
+        // Leave rawItems empty so the job finishes as failed with a plain message instead of 500.
+      }
     }
     return { rawItems, rawGroups, files: fileProgress, sourceUrl: null };
   }

@@ -14,8 +14,7 @@ export type PhotoStudioEngine = {
 };
 
 const FAL_RMBG_URL = 'https://fal.run/fal-ai/bria/background/remove';
-const GEMINI_IMAGE_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent';
+const DEFAULT_GEMINI_IMAGE_MODELS = ['gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'];
 
 async function fetchBytes(
   url: string,
@@ -33,25 +32,34 @@ async function callGeminiImage(
   fetchFn: typeof fetch,
   timeoutMs: number,
 ): Promise<Uint8Array> {
-  const res = await fetchFn(GEMINI_IMAGE_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseModalities: ['IMAGE'] },
-    }),
-    signal: outboundSignal(timeoutMs),
-  });
-  if (!res.ok) throw new Error(`Gemini image error (${res.status})`);
-  const data = (await res.json()) as {
-    candidates?: {
-      content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
-    }[];
-  };
-  const b64 = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData
-    ?.data;
-  if (!b64) throw new Error('Gemini image returned no image data');
-  return new Uint8Array(Buffer.from(b64, 'base64'));
+  let lastStatus = 500;
+  for (const model of DEFAULT_GEMINI_IMAGE_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseModalities: ['IMAGE'] },
+      }),
+      signal: outboundSignal(timeoutMs),
+    });
+    if (res.status === 404) {
+      lastStatus = 404;
+      continue;
+    }
+    if (!res.ok) throw new Error(`Gemini image error (${res.status})`);
+    const data = (await res.json()) as {
+      candidates?: {
+        content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
+      }[];
+    };
+    const b64 = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData
+      ?.data;
+    if (!b64) throw new Error('Gemini image returned no image data');
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  throw new Error(`Gemini image error (${lastStatus})`);
 }
 
 /**
