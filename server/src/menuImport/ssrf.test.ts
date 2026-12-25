@@ -148,6 +148,7 @@ test('fetchSafeWebsiteMenu strips head/nav/header/footer/icons and detects JS-re
         <button><span class="material-icons">arrow_back</span></button>
         <nav><span class="material-icons">search</span> <span class="material-icons">shopping_cart</span> <span>0</span> <span class="material-icons">person</span></nav>
       </header>
+      <mat-icon>watch</mat-icon><span aria-hidden="true">schedule</span>
       <div id="root"></div>
       <script type="module" src="/assets/index.js"></script>
       <footer>© 2026 PLATO</footer>
@@ -165,6 +166,8 @@ test('fetchSafeWebsiteMenu strips head/nav/header/footer/icons and detects JS-re
   assert.ok(!result.text.includes('location_on'));
   assert.ok(!result.text.includes('arrow_back'));
   assert.ok(!result.text.includes('shopping_cart'));
+  assert.ok(!result.text.includes('watch'));
+  assert.ok(!result.text.includes('schedule'));
   assert.ok(!result.text.includes('2026'));
 });
 

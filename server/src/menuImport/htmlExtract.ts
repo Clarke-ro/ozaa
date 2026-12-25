@@ -213,6 +213,8 @@ function htmlFragmentToLines(fragment: string): string {
     .replace(/<button[\s\S]*?<\/button>/gi, '\n')
     .replace(/<select[\s\S]*?<\/select>/gi, '\n')
     .replace(/<dialog[\s\S]*?<\/dialog>/gi, '\n')
+    .replace(/<mat-icon[\s\S]*?<\/mat-icon>/gi, ' ')
+    .replace(/<(?:span|i|em)[^>]*aria-hidden=["']true["'][^>]*>[\s\S]*?<\/(?:span|i|em)>/gi, ' ')
     .replace(
       /<(?:span|i|em)[^>]*class=["'][^"']*(?:material-icons|material-symbols|fa-|bi-|lucide)[^"']*["'][^>]*>[\s\S]*?<\/(?:span|i|em)>/gi,
       ' ',
