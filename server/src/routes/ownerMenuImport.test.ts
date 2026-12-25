@@ -287,6 +287,37 @@ test('website link import uses browserRenderer fallback for JS-rendered menus wh
   assert.equal(ok.json.items[1]?.pricePesewas, 750000);
 });
 
+test('website link import never returns 500 if AI text cleanup throws an upstream error', async () => {
+  const { call, mamas } = await ownerSetup({
+    menuImport: {
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchWebsite: async () =>
+        new Response(
+          `<html><body><main><h2>STARTERS</h2><p>Kelewele Platter - GHS 30</p><p>${'Delicious Ghanaian street food made fresh daily. '.repeat(20)}</p></main></body></html>`,
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        ),
+      aiReader: {
+        async readFile() {
+          throw new Error('Gemini error (404)');
+        },
+        async readText() {
+          throw new Error('Gemini error (404)');
+        },
+      },
+    },
+  });
+
+  const res = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://good.example.com/menu' },
+    owner,
+  );
+  assert.equal(res.status, 201);
+  assert.equal(res.json.items[0]?.name, 'Kelewele Platter');
+  assert.equal(res.json.items[0]?.pricePesewas, 3000);
+});
+
 test('AI photo reader extracts dishes + modifier groups, and daily quota enforces the cap', async () => {
   const { call, mamas, upload, tick } = await ownerSetup({
     menuImport: {

@@ -107,30 +107,41 @@ function parseAiJson(raw: string, sourceRef: string | null): AiReadResult {
   };
 }
 
+const DEFAULT_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+
 async function callGemini(
   apiKey: string,
   parts: Record<string, unknown>[],
   fetchFn: typeof fetch,
   timeoutMs: number,
+  models: readonly string[] = DEFAULT_GEMINI_MODELS,
 ): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
-  const res = await fetchFn(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-    }),
-    signal: outboundSignal(timeoutMs),
-  });
-  if (!res.ok) throw new Error(`Gemini error (${res.status})`);
-  const data = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini returned empty output');
-  return text;
+  let lastStatus = 500;
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+      signal: outboundSignal(timeoutMs),
+    });
+    if (res.status === 404) {
+      lastStatus = 404;
+      continue;
+    }
+    if (!res.ok) throw new Error(`Gemini error (${res.status})`);
+    const data = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Gemini returned empty output');
+    return text;
+  }
+  throw new Error(`Gemini error (${lastStatus})`);
 }
 
 async function callClaude(
