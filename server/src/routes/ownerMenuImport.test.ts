@@ -318,6 +318,67 @@ test('website link import never returns 500 if AI text cleanup throws an upstrea
   assert.equal(res.json.items[0]?.pricePesewas, 3000);
 });
 
+test('website link import prefers AI text reading on raw HTML when aiReader is configured', async () => {
+  let aiCalls = 0;
+  const { call, mamas } = await ownerSetup({
+    menuImport: {
+      resolveHost: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchWebsite: async () =>
+        new Response(
+          `<html><body><main>
+            <div><h3>Naijilla Beef</h3><p>Flame-grilled beef wrap</p><span>₦ 12,000</span></div>
+            <div><h3>Don Shawarma</h3><p>Double chicken shawarma</p><span>₦ 9,500</span></div>
+            <div><h3>Kabab Platter</h3><p>Mixed grill platter</p><span>₦ 18,000</span></div>
+          </main></body></html>`,
+          { status: 200, headers: { 'content-type': 'text/html' } },
+        ),
+      aiReader: {
+        async readFile() {
+          return { items: [], modifierGroups: [] };
+        },
+        async readText(_raw, sourceRef) {
+          aiCalls += 1;
+          return {
+            items: [
+              {
+                categoryName: 'Shawarma & Grill',
+                name: 'Naijilla Beef',
+                description: 'Flame-grilled beef wrap',
+                pricePesewas: 1_200_000,
+                confidence: 'high',
+                flagReason: null,
+                sourceRef,
+              },
+              {
+                categoryName: 'Shawarma & Grill',
+                name: 'Don Shawarma',
+                description: 'Double chicken shawarma',
+                pricePesewas: 950_000,
+                confidence: 'high',
+                flagReason: null,
+                sourceRef,
+              },
+            ],
+            modifierGroups: [],
+          };
+        },
+      },
+    },
+  });
+
+  const res = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    { mode: 'url', url: 'https://orderplato.example.com/menu' },
+    owner,
+  );
+  assert.equal(res.status, 201);
+  assert.equal(aiCalls, 1);
+  assert.equal(res.json.items[0]?.categoryName, 'Shawarma & Grill');
+  assert.equal(res.json.items[0]?.name, 'Naijilla Beef');
+  assert.equal(res.json.items[0]?.pricePesewas, 1_200_000);
+});
+
 test('AI photo reader extracts dishes + modifier groups, and daily quota enforces the cap', async () => {
   const { call, mamas, upload, tick } = await ownerSetup({
     menuImport: {

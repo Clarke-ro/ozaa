@@ -180,6 +180,12 @@ test('parsePlainTextMenu in strict website mode ignores UI chrome, icons, years,
     'Phone Number',
     '+2348039999391',
     'Copyright PLATO 2026',
+    'Naijilla Beef',
+    'watch',
+    '20',
+    'Don Shawarma',
+    'schedule',
+    '15',
   ].join('\n');
 
   const items = parsePlainTextMenu(junk, 'https://orderplato.example.com/menu', { strict: true });

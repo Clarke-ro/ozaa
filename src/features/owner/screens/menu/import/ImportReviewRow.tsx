@@ -152,6 +152,7 @@ const styles = StyleSheet.create({
   topLine: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   nameInput: {
     flex: 1,
+    minWidth: 0,
     minHeight: 36,
     fontSize: 15,
     fontFamily: fontFamily.strong,
@@ -165,10 +166,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
     borderWidth: 1,
-    width: 96,
+    width: 112,
+    overflow: 'hidden',
   },
   priceInput: {
     flex: 1,
+    minWidth: 0,
+    width: '100%',
     textAlign: 'right',
     fontSize: 14,
     fontFamily: fontFamily.strong,

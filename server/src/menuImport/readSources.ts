@@ -35,26 +35,22 @@ async function parseWebsiteText(
   looksLikeSpaShell: boolean,
   aiReader?: MenuAiReader | null,
 ): Promise<{ items: ParsedDraftItem[]; groups: RawModifierGroup[] }> {
-  const items = parsePlainTextMenu(text, finalUrl, { strict: true });
-  const groups: RawModifierGroup[] = [];
-
-  const needsAiCleanup =
-    sourceKind === 'html' &&
-    !looksLikeSpaShell &&
-    text.length >= 20 &&
-    (items.length === 0 || (items.length < 3 && text.length > 600));
-
-  if (needsAiCleanup && aiReader?.readText) {
+  // Raw webpage HTML has complex card layouts (icons, prep times, tags, split prices).
+  // When Gemini/Claude is configured, let AI read the cleaned HTML text first; keep JSON-LD
+  // and __NEXT_DATA__ deterministic and always fall back to regex if AI is absent or fails.
+  if (sourceKind === 'html' && !looksLikeSpaShell && text.length >= 20 && aiReader?.readText) {
     try {
       const ai = await aiReader.readText(text.slice(0, 40_000), finalUrl);
-      if (ai.items.length > items.length) {
+      if (ai.items.length > 0) {
         return { items: ai.items, groups: ai.modifierGroups };
       }
     } catch {
-      // Fall back cleanly to deterministic items or browser rendering instead of returning 500.
+      // Fall back cleanly to deterministic parsing or browser rendering instead of returning 500.
     }
   }
-  return { items, groups };
+
+  const items = parsePlainTextMenu(text, finalUrl, { strict: true });
+  return { items, groups: [] };
 }
 
 /**
