@@ -36,6 +36,8 @@ export function OwnerPage({
   action,
   footer,
   aside,
+  fixed,
+  toolsBelow,
   width = 'form',
   bell,
   back,
@@ -62,8 +64,12 @@ export function OwnerPage({
   switcher?: boolean;
   /** Pinned under the scroll area, e.g. a SaveBar. */
   footer?: ReactNode;
-  /** Optional full-height right rail on wide screens, starting flush at the header height (POS checkout). */
+  /** Optional full-height right rail on wide screens, starting flush at the header height. */
   aside?: ReactNode;
+  /** Wide screens: keep the page header pinned and let children own independent scroll panes. */
+  fixed?: boolean;
+  /** Place tools below the title even on wide tablet widths so multi-tool headers never clip the title. */
+  toolsBelow?: boolean;
   /** Column width from the canvas: form 900 (Today, Floor, Calls, settings), mid 1000 (Menu, Tables, Sales, Insights, Loyalty), wide 1240 (Orders). */
   width?: 'form' | 'mid' | 'wide';
   /** Show the bell in the phone bar. Wide screens use the sidebar's Notifications row instead. */
@@ -86,6 +92,26 @@ export function OwnerPage({
   // Ten settings tabs need the 1000 px column to fit one row.
   const column = inSettings && width === 'form' ? 'mid' : width;
   const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
+  const inlineTools = wide && !toolsBelow;
+
+  const headerBlock = (
+    <View style={styles.top}>
+      <PageHeader
+        title={inSettings ? t('owner.settings') : title}
+        // Phones drop the grey line under the title: the title and the content say enough.
+        subtitle={wide && back ? subtitle : undefined}
+        tools={inlineTools ? tools : undefined}
+        action={action}
+        more={more}
+        switcher={switcher}
+        bell={false}
+        back={back}
+        compact={compactTitle && !wide}
+      />
+      {tabs ?? (inSettings ? <SettingsTabs /> : null)}
+      {!inlineTools && tools ? <View style={styles.tools}>{tools}</View> : null}
+    </View>
+  );
 
   const scroll = (
     <ScrollView
@@ -99,26 +125,19 @@ export function OwnerPage({
       keyboardDismissMode="on-drag"
     >
       {/* The tabs belong to the title, so they sit close under it. */}
-      <View style={styles.top}>
-        <PageHeader
-          title={inSettings ? t('owner.settings') : title}
-          // Phones drop the grey line under the title: the title and the content say enough.
-          subtitle={wide && back ? subtitle : undefined}
-          tools={wide ? tools : undefined}
-          action={action}
-          more={more}
-          switcher={switcher}
-          bell={false}
-          back={back}
-          compact={compactTitle && !wide}
-        />
-        {tabs ?? (inSettings ? <SettingsTabs /> : null)}
-        {!wide && tools ? <View style={styles.tools}>{tools}</View> : null}
-      </View>
+      {headerBlock}
       {/* Offline, numbers on screen may be old and new orders won't arrive: say so on every page. */}
       <OfflineNote />
       <View style={[styles.body, wide && styles.bodyWide]}>{children}</View>
     </ScrollView>
+  );
+
+  const fixedWorkspace = (
+    <View style={[styles.fixedPage, frame]}>
+      {headerBlock}
+      <OfflineNote />
+      <View style={styles.fixedBody}>{children}</View>
+    </View>
   );
 
   return (
@@ -127,7 +146,9 @@ export function OwnerPage({
       style={[styles.fill, { backgroundColor: theme.bg }]}
     >
       {wide ? null : <PhoneBar bell={mayNotify && Boolean(bell)} start={barStart} />}
-      {wide && aside ? (
+      {wide && fixed ? (
+        fixedWorkspace
+      ) : wide && aside ? (
         <View style={styles.splitWorkspace}>
           {scroll}
           <View style={[styles.asideSlot, { paddingRight: gutter }]}>{aside}</View>
@@ -144,6 +165,16 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   splitWorkspace: { flex: 1, flexDirection: 'row', minHeight: 0 },
   mainScroll: { flex: 1, minWidth: 0 },
+  fixedPage: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    alignSelf: 'center',
+    paddingTop: tokens.space[6],
+    paddingBottom: tokens.space[5],
+    gap: tokens.space[4],
+  },
+  fixedBody: { flex: 1, minHeight: 0 },
   asideSlot: {
     paddingTop: tokens.owner.controls.pagePadding,
     paddingBottom: tokens.space[5],

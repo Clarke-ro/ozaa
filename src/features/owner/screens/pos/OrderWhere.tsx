@@ -1,13 +1,11 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Armchair,
   Bike,
-  ChevronDown,
-  ChevronUp,
   MapPin,
+  Package,
   Phone,
   ShoppingBag,
   User,
@@ -19,25 +17,17 @@ import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
-import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { Chips } from '../../kit';
+import { Chips, Field } from '../../kit';
 import { openTabPesewasFor } from '../../pos/counterPromo';
-import {
-  deliverySummary,
-  validateOrderWhere,
-  type DeliveryDraft,
-  type OrderKind,
-} from '../../pos/orderWhere';
+import type { DeliveryDraft, OrderKind, OrderWhereError } from '../../pos/orderWhere';
 
 type KindOption = { id: Exclude<OrderKind, null>; label: string; icon: LucideIcon };
 
 /**
- * Where the Register order goes: Takeaway, At a table, or Delivery.
- * Starts unselected (`kind === null`) so staff can never accidentally skip setting the order type.
- * Both Table selection and Delivery customer details collapse into a single sleek 40 px bar so the
- * checkout panel stays clean and never pushes controls off screen.
+ * Post-Pay Checkout Step 1: where the Register order goes (At a table, Takeaway, Online pickup,
+ * or Delivery). Rendered inside ChargeSheet after staff click Pay, never inside Current Sale.
  */
 export function OrderWhere({
   venueId,
@@ -55,16 +45,13 @@ export function OrderWhere({
   tableCode: string | null;
   delivery: DeliveryDraft;
   currency: string;
-  /** Validation message shown after staff tap Charge or Send without finishing this section. */
-  error: 'pick_type' | 'pick_table' | 'delivery_details' | null;
+  error: OrderWhereError | null;
   onKind: (next: Exclude<OrderKind, null>) => void;
   onTable: (code: string | null) => void;
   onDelivery: (next: DeliveryDraft) => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [tableOpen, setTableOpen] = useState(false);
-  const [deliveryOpen, setDeliveryOpen] = useState(false);
 
   const tables = useQuery({
     queryKey: ownerKeys.tables(venueId),
@@ -79,75 +66,50 @@ export function OrderWhere({
 
   const items = tables.data?.items ?? [];
   const floorItems = floor.data?.items ?? [];
-  const isTableOpen = tableOpen || error === 'pick_table';
-  const isDeliveryOpen = deliveryOpen || error === 'delivery_details';
 
   const options: KindOption[] = [
-    { id: 'takeaway', label: t('ownerPos.takeaway'), icon: ShoppingBag },
-    ...(items.length > 0
+    ...(items.length > 0 || tables.isPending
       ? [{ id: 'table' as const, label: t('ownerPos.atTable'), icon: Armchair }]
       : []),
+    { id: 'takeaway', label: t('ownerPos.takeaway'), icon: ShoppingBag },
+    { id: 'pickup', label: t('ownerPos.pickup'), icon: Package },
     { id: 'delivery', label: t('ownerPos.delivery'), icon: Bike },
   ];
 
   const pickKind = (next: Exclude<OrderKind, null>) => {
     onKind(next);
     if (next === 'table') {
-      setDeliveryOpen(false);
       if (!tableCode && items[0]?.code) onTable(items[0].code);
-      setTableOpen(false);
-    } else if (next === 'delivery') {
-      setTableOpen(false);
-      onTable(null);
-      setDeliveryOpen(!validateOrderWhere('delivery', null, delivery).ok);
     } else {
-      setTableOpen(false);
-      setDeliveryOpen(false);
       onTable(null);
     }
   };
 
-  const labelOf = (code: string) =>
-    items.find((table) => table.code === code)?.label ?? t('ownerOrders.table', { code });
   const openTab = kind === 'table' ? openTabPesewasFor(floorItems, tableCode) : null;
-  const deliveryCheck = validateOrderWhere('delivery', null, delivery);
-  const summary = deliverySummary(delivery);
-  const TableChevron = isTableOpen ? ChevronUp : ChevronDown;
-  const DeliveryChevron = isDeliveryOpen ? ChevronUp : ChevronDown;
+
+  const errorText =
+    error === 'kind'
+      ? t('ownerPos.whereRequired')
+      : error === 'table'
+        ? t('ownerPos.tableRequired')
+        : error === 'pickup'
+          ? t('ownerPos.pickupRequired')
+          : error === 'delivery'
+            ? t('ownerPos.deliveryRequired')
+            : null;
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.headRow}>
-        <Text variant="caption" style={[styles.sectionLabel, { color: theme.muted }]}>
-          {t('ownerPos.where')}
-        </Text>
-        <View style={[styles.statusPill, { backgroundColor: kind ? theme.wash : theme.tint }]}>
-          <Text
-            style={[
-              styles.statusText,
-              { color: kind ? theme.text : theme.badgeInk, fontFamily: theme.fonts.strong },
-            ]}
-          >
-            {kind === null
-              ? t('ownerPos.selectOne')
-              : kind === 'takeaway'
-                ? t('ownerPos.takeaway')
-                : kind === 'table' && tableCode
-                  ? labelOf(tableCode)
-                  : t('ownerPos.delivery')}
-          </Text>
-        </View>
-      </View>
+      <Text variant="body-strong">{t('ownerPos.where')}</Text>
 
       <View
-        style={styles.typeRow}
+        style={styles.grid}
         accessibilityRole="radiogroup"
         accessibilityLabel={t('ownerPos.where')}
       >
         {options.map((option) => {
           const active = kind === option.id;
           const Icon = option.icon;
-          const ink = active ? theme.surface : theme.text;
           return (
             <PressableScale
               key={option.id}
@@ -157,22 +119,30 @@ export function OrderWhere({
               accessibilityLabel={option.label}
               onPress={() => pickKind(option.id)}
               style={({ pressed }) => [
-                styles.typeBtn,
+                styles.tile,
                 {
-                  backgroundColor: active ? theme.text : theme.surface,
                   borderColor: active
-                    ? theme.text
-                    : error === 'pick_type'
+                    ? theme.ink
+                    : error === 'kind'
                       ? theme.error
                       : theme.line,
+                  borderWidth: active ? 2 : 1,
+                  paddingHorizontal: active ? 7 : 8,
+                  paddingVertical: active ? 11 : 12,
+                  backgroundColor: active ? theme.tint : pressed ? theme.wash : theme.surface,
                 },
-                pressed && !active && { backgroundColor: theme.wash },
               ]}
             >
-              <Icon size={14} color={ink} strokeWidth={2} />
+              <Icon size={18} color={active ? theme.badgeInk : theme.muted} strokeWidth={2} />
               <Text
-                style={[styles.typeLabel, { color: ink, fontFamily: theme.fonts.strong }]}
                 numberOfLines={1}
+                style={[
+                  styles.tileLabel,
+                  {
+                    color: active ? theme.badgeInk : theme.text,
+                    fontFamily: active ? theme.fonts.strong : theme.fonts.regular,
+                  },
+                ]}
               >
                 {option.label}
               </Text>
@@ -181,180 +151,69 @@ export function OrderWhere({
         })}
       </View>
 
-      {error ? (
+      {errorText ? (
         <Text variant="caption" style={{ color: theme.error }}>
-          {error === 'pick_type'
-            ? t('ownerPos.whereRequired')
-            : error === 'pick_table'
-              ? t('ownerPos.tableRequired')
-              : t('ownerPos.deliveryRequired')}
+          {errorText}
         </Text>
       ) : null}
 
-      {kind === 'table' && tableCode !== null ? (
-        <View style={styles.subWrap}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerPos.changeTable', { table: labelOf(tableCode) })}
-            aria-expanded={isTableOpen}
-            onPress={() => setTableOpen(!isTableOpen)}
-            style={[styles.select, { borderColor: theme.line, backgroundColor: theme.wash }]}
-          >
-            <Text variant="body-strong" numberOfLines={1}>
-              {labelOf(tableCode)}
-            </Text>
-            <View style={styles.selectRight}>
-              {openTab ? (
-                <View style={styles.tabBadge}>
-                  <View style={[styles.tabDot, { backgroundColor: theme.fill }]} />
-                  <Text variant="caption" style={{ color: theme.text }}>
-                    {t('ownerPos.openTab', { amount: formatMoney(pesewas(openTab), currency) })}
-                  </Text>
-                </View>
-              ) : null}
-              <TableChevron size={16} color={theme.muted} />
-            </View>
-          </PressableScale>
-          {isTableOpen ? (
-            <ScrollView style={styles.list} nestedScrollEnabled>
-              <Chips<string>
-                label={t('ownerPos.whichTable')}
-                single
-                options={items.map((table) => ({
-                  id: table.code,
-                  label: table.label ?? t('ownerOrders.table', { code: table.code }),
-                }))}
-                selected={[tableCode]}
-                onChange={(next) => {
-                  onTable(next[0] ?? tableCode);
-                  setTableOpen(false);
-                }}
-              />
-            </ScrollView>
-          ) : null}
+      {kind === 'table' && items.length > 0 ? (
+        <View style={[styles.detailCard, { borderColor: theme.line, backgroundColor: theme.wash }]}>
+          <View style={styles.detailHead}>
+            <Text variant="body-strong">{t('ownerPos.whichTable')}</Text>
+            {openTab ? (
+              <View style={styles.tabBadge}>
+                <View style={[styles.tabDot, { backgroundColor: theme.fill }]} />
+                <Text variant="caption" style={{ color: theme.text, fontFamily: theme.fonts.strong }}>
+                  {t('ownerPos.openTab', { amount: formatMoney(pesewas(openTab), currency) })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Chips<string>
+            label={t('ownerPos.whichTable')}
+            single
+            options={items.map((table) => ({
+              id: table.code,
+              label: table.label ?? t('ownerOrders.table', { code: table.code }),
+            }))}
+            selected={tableCode ? [tableCode] : []}
+            onChange={(next) => onTable(next[0] ?? tableCode)}
+          />
         </View>
       ) : null}
 
-      {kind === 'delivery' ? (
-        <View style={styles.subWrap}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerPos.deliveryDetails')}
-            aria-expanded={isDeliveryOpen}
-            onPress={() => setDeliveryOpen(!isDeliveryOpen)}
-            style={[
-              styles.select,
-              {
-                borderColor: error === 'delivery_details' ? theme.error : theme.line,
-                backgroundColor: theme.wash,
-              },
-            ]}
-          >
-            <View style={styles.selectLeft}>
-              <MapPin size={14} color={theme.muted} strokeWidth={2} />
-              <Text
-                variant="caption"
-                style={[
-                  styles.summaryText,
-                  {
-                    color: summary ? theme.text : theme.muted,
-                    fontFamily: summary ? theme.fonts.strong : theme.fonts.regular,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {summary ?? t('ownerPos.addDeliveryDetails')}
-              </Text>
-            </View>
-            <View style={styles.selectRight}>
-              {!deliveryCheck.ok ? (
-                <View style={[styles.tabDot, { backgroundColor: theme.fill }]} />
-              ) : null}
-              <DeliveryChevron size={16} color={theme.muted} />
-            </View>
-          </PressableScale>
-
-          {isDeliveryOpen ? (
-            <View
-              style={[
-                styles.deliveryPanel,
-                { borderColor: theme.line, backgroundColor: theme.surface },
-              ]}
-            >
-              <View style={styles.deliveryRow}>
-                <View
-                  style={[
-                    styles.compactInput,
-                    { borderColor: theme.line, backgroundColor: theme.white },
-                  ]}
-                >
-                  <User size={13} color={theme.meta} strokeWidth={2} />
-                  <TextField
-                    accessibilityLabel={t('ownerPos.deliveryName')}
-                    value={delivery.name}
-                    onChangeText={(name) => onDelivery({ ...delivery, name })}
-                    placeholder={t('ownerPos.deliveryNamePlaceholder')}
-                    placeholderTextColor={theme.meta}
-                    maxLength={60}
-                    style={[styles.inputInner, { color: theme.text }]}
-                  />
-                </View>
-                <View
-                  style={[
-                    styles.compactInput,
-                    { borderColor: theme.line, backgroundColor: theme.white },
-                  ]}
-                >
-                  <Phone size={13} color={theme.meta} strokeWidth={2} />
-                  <TextField
-                    accessibilityLabel={t('ownerPos.deliveryPhone')}
-                    value={delivery.phone}
-                    onChangeText={(phone) => onDelivery({ ...delivery, phone })}
-                    placeholder="024 123 4567"
-                    placeholderTextColor={theme.meta}
-                    keyboardType="phone-pad"
-                    maxLength={20}
-                    style={[styles.inputInner, { color: theme.text }]}
-                  />
-                </View>
-              </View>
-              <View
-                style={[
-                  styles.compactInput,
-                  { borderColor: theme.line, backgroundColor: theme.white },
-                ]}
-              >
-                <MapPin size={13} color={theme.meta} strokeWidth={2} />
-                <TextField
-                  accessibilityLabel={t('ownerPos.deliveryAddress')}
-                  value={delivery.address}
-                  onChangeText={(address) => onDelivery({ ...delivery, address })}
-                  placeholder={t('ownerPos.deliveryAddressPlaceholder')}
-                  placeholderTextColor={theme.meta}
-                  maxLength={200}
-                  returnKeyType="done"
-                  onSubmitEditing={() => {
-                    if (deliveryCheck.ok) setDeliveryOpen(false);
-                  }}
-                  style={[styles.inputInner, { color: theme.text }]}
-                />
-              </View>
-              {deliveryCheck.ok ? (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={t('ownerPos.deliveryDone')}
-                  onPress={() => setDeliveryOpen(false)}
-                  style={[styles.doneBtn, { borderColor: theme.line, backgroundColor: theme.wash }]}
-                >
-                  <Text
-                    variant="caption"
-                    style={{ fontFamily: theme.fonts.strong, color: theme.text }}
-                  >
-                    {t('ownerPos.deliveryDone')}
-                  </Text>
-                </PressableScale>
-              ) : null}
-            </View>
+      {kind === 'pickup' || kind === 'delivery' ? (
+        <View style={[styles.detailCard, { borderColor: theme.line, backgroundColor: theme.wash }]}>
+          <Text variant="body-strong">
+            {kind === 'delivery' ? t('ownerPos.deliveryDetails') : t('ownerPos.pickupDetails')}
+          </Text>
+          <Field
+            icon={User}
+            label={t('ownerPos.deliveryName')}
+            value={delivery.name}
+            onChangeText={(name) => onDelivery({ ...delivery, name })}
+            placeholder={t('ownerPos.deliveryNamePlaceholder')}
+            maxLength={60}
+          />
+          <Field
+            icon={Phone}
+            label={t('ownerPos.deliveryPhone')}
+            value={delivery.phone}
+            onChangeText={(phone) => onDelivery({ ...delivery, phone })}
+            placeholder="024 123 4567"
+            keyboardType="phone-pad"
+            maxLength={20}
+          />
+          {kind === 'delivery' ? (
+            <Field
+              icon={MapPin}
+              label={t('ownerPos.deliveryAddress')}
+              value={delivery.address}
+              onChangeText={(address) => onDelivery({ ...delivery, address })}
+              placeholder={t('ownerPos.deliveryAddressPlaceholder')}
+              maxLength={200}
+            />
           ) : null}
         </View>
       ) : null}
@@ -363,79 +222,33 @@ export function OrderWhere({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  headRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  sectionLabel: { fontSize: 11.5, lineHeight: 15, fontWeight: '600' },
-  statusPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 5,
-  },
-  statusText: { fontSize: 10.5, lineHeight: 14 },
-  typeRow: { flexDirection: 'row', gap: 5 },
-  typeBtn: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 32,
-    paddingHorizontal: 6,
+  wrap: { gap: tokens.space[3] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
+  tile: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 120,
+    minHeight: 56,
     borderRadius: tokens.owner.controls.radius,
     borderCurve: 'continuous',
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
   },
-  typeLabel: { fontSize: 11.5, lineHeight: 15 },
-  subWrap: { gap: 6 },
-  select: {
+  tileLabel: { fontSize: 13.5, lineHeight: 18 },
+  detailCard: {
+    padding: tokens.space[3],
+    borderRadius: tokens.owner.controls.radius,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: tokens.space[3],
+  },
+  detailHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 34,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
-    borderCurve: 'continuous',
-    gap: 6,
+    gap: tokens.space[2],
   },
-  selectLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  summaryText: { flex: 1, fontSize: 12, lineHeight: 16 },
-  selectRight: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   tabBadge: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   tabDot: { width: 6, height: 6, borderRadius: 3 },
-  list: { maxHeight: 128 },
-  deliveryPanel: {
-    padding: 8,
-    borderRadius: tokens.owner.controls.radius,
-    borderWidth: 1,
-    gap: 6,
-  },
-  deliveryRow: { flexDirection: 'row', gap: 6 },
-  compactInput: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 32,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  inputInner: { flex: 1, minWidth: 0, fontSize: 12, lineHeight: 16, paddingVertical: 4 },
-  doneBtn: {
-    alignSelf: 'flex-end',
-    minHeight: 28,
-    paddingHorizontal: 10,
-    borderRadius: tokens.owner.controls.radius,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
 });

@@ -1,101 +1,81 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { StickyNote, Tag, X } from 'lucide-react-native';
+import { MoreVertical, ReceiptText, Tag } from 'lucide-react-native';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
-import { Button, SlimButtons } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
-import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
-import type { DraftLine, ManualOrderCheck } from '../../desk/manualOrder';
-import { Field } from '../../kit';
+import type { DraftLine } from '../../desk/manualOrder';
+import { AnchoredMenu, useAnchoredMenu } from '../../kit/AnchoredMenu';
 import { normalizePromoCode, type CounterPromoPreview } from '../../pos/counterPromo';
-import type { DeliveryDraft, OrderKind } from '../../pos/orderWhere';
-import { lineCount, setLineNote, setQuantity } from '../../pos/register';
-import { OrderLine } from './OrderLine';
-import { OrderWhere } from './OrderWhere';
-
-// Cap the items scroll area to ~3 compact lines so the checkout sidebar stays short and anchored.
-const MAX_VISIBLE_LINES = 3;
-const ITEMS_CAP_HEIGHT = 180;
+import { setLineNote, setQuantity } from '../../pos/register';
+import type { SaleTotals } from '../../pos/saleTotals';
+import { CurrentSaleLine } from './CurrentSaleLine';
+import { SaleTotalsBlock } from './SaleTotalsBlock';
+import { TicketPromoSection } from './TicketPromoSection';
 
 /**
- * The counter checkout panel: starts flush with the page header on wide screens and hides when the
- * cart is empty. Order items scroll cleanly inside a 3-row cap so totals, order type, and Charge
- * always remain anchored inside the screen height.
+ * The left-hand "Current Sale" card matching the Register reference layout:
+ * header ("Current Sale" + ⋮ promo menu), clean item rows, "+ Add Note" (+ promo on phones),
+ * Subtotal + optional discount / Ghana E-VAT tax lines + bold Total, and Clear Cart / Pay CTA row.
+ * Zero order-type, table, delivery, or payment selectors live here — those open after clicking Pay.
  */
 export function TicketPanel({
-  venueId,
   lines,
-  check,
+  totals,
+  pricesIncludeTax,
   promoCode,
   promoPreview,
   missing,
-  whereError,
   note,
-  orderKind,
-  tableCode,
-  delivery,
-  deliveryFeePesewas,
   currency,
-  sending,
   onLines,
   onNote,
-  onOrderKind,
-  onTable,
-  onDelivery,
   onPromoCode,
   onClear,
-  onSend,
-  onCharge,
+  onPay,
   titled = true,
+  compact = false,
+  locked = false,
 }: {
-  venueId: string;
-  /** False inside the phone's sheet, which already shows the title. */
+  /** False inside the phone's full-screen sheet, which already renders a title bar & padding. */
   titled?: boolean;
+  /** True on tablets (< 1200px) and phones so line rows stack cleanly without crushing dish names. */
+  compact?: boolean;
+  /** True once an order has been created on the server and is waiting on payment completion. */
+  locked?: boolean;
   lines: DraftLine[];
-  check: ManualOrderCheck;
+  totals: SaleTotals;
+  pricesIncludeTax: boolean;
   promoCode: string | null;
   promoPreview: CounterPromoPreview;
-  /** The required choice staff still have to pick, after Charge found it missing. */
+  /** The required modifier choice staff still have to pick after clicking Pay. */
   missing: { key: string; group: string } | null;
-  whereError: 'pick_type' | 'pick_table' | 'delivery_details' | null;
   note: string;
-  orderKind: OrderKind;
-  tableCode: string | null;
-  delivery: DeliveryDraft;
-  deliveryFeePesewas: number;
   currency: string;
-  /** Send to kitchen is on its way. */
-  sending: boolean;
   onLines: (next: DraftLine[]) => void;
   onNote: (next: string) => void;
-  onOrderKind: (next: Exclude<OrderKind, null>) => void;
-  onTable: (code: string | null) => void;
-  onDelivery: (next: DeliveryDraft) => void;
   onPromoCode: (code: string | null) => void;
   onClear: () => void;
-  onSend: () => void;
-  onCharge: () => void;
+  onPay: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { anchor, at, open, close } = useAnchoredMenu();
   const [noteOpen, setNoteOpen] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const [draftCode, setDraftCode] = useState('');
-  const extraDelivery = orderKind === 'delivery' ? deliveryFeePesewas : 0;
-  const netPesewas = check.ok ? promoPreview.totalPesewas + extraDelivery : null;
-  const total = netPesewas !== null ? formatMoney(pesewas(netPesewas), currency) : null;
-  const discount =
-    promoPreview.discountPesewas > 0
-      ? formatMoney(pesewas(promoPreview.discountPesewas), currency)
-      : null;
-  const count = lineCount(lines);
+
   const empty = lines.length === 0;
-  const showNoteField = noteOpen || note.length > 0;
+  const clearDisabled = empty || locked;
+  const money = (amount: number) => formatMoney(pesewas(amount), currency);
+  const totalFormatted = money(totals.totalPesewas);
+  const discountFormatted =
+    totals.discountPesewas > 0 ? money(totals.discountPesewas) : null;
 
   const applyCode = () => {
     const clean = normalizePromoCode(draftCode);
@@ -106,367 +86,242 @@ export function TicketPanel({
   };
 
   return (
-    <View style={styles.panel}>
-      <View style={[styles.head, { borderBottomColor: theme.line }]}>
-        <View style={styles.titleRow}>
-          {titled ? (
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: theme.text, fontFamily: theme.fonts.strong }]}
-            >
-              {t('ownerPos.order')}
-            </Text>
-          ) : null}
-          <View style={[styles.countPill, { backgroundColor: theme.wash }]}>
-            <Text
-              variant="caption"
-              style={[styles.itemCount, { color: theme.muted, fontFamily: theme.fonts.strong }]}
-            >
-              {t('ownerPos.itemCount', { count })}
-            </Text>
-          </View>
-        </View>
-        {!empty ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerPos.clear')}
-            onPress={() => {
-              onClear();
-              setNoteOpen(false);
-              setPromoOpen(false);
-            }}
-            hitSlop={tokens.space[2]}
-            style={styles.clearBtn}
+    <View style={styles.panel} testID="pos-current-sale">
+      {titled ? (
+        <View style={[styles.head, { borderBottomColor: theme.line }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: theme.text, fontFamily: theme.fonts.strong }]}
           >
-            <Text variant="caption" style={{ color: theme.muted, fontFamily: theme.fonts.strong }}>
-              {t('ownerPos.clear')}
-            </Text>
-          </PressableScale>
-        ) : null}
-      </View>
+            {t('ownerPos.currentSale')}
+          </Text>
+          <Pressable
+            ref={anchor}
+            accessibilityRole="button"
+            accessibilityLabel={t('ownerPos.moreOptions')}
+            aria-expanded={at !== null}
+            disabled={locked}
+            onPress={open}
+            style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: theme.wash }]}
+          >
+            <MoreVertical size={18} color={theme.muted} strokeWidth={2} />
+          </Pressable>
+          <AnchoredMenu at={at} onClose={close} label={t('ownerPos.closeMenu')} width={208}>
+            <Pressable
+              accessibilityRole="menuitem"
+              accessibilityLabel={
+                promoCode
+                  ? t('ownerPos.removePromo', { code: promoCode })
+                  : t('ownerPos.addPromo')
+              }
+              onPress={() => {
+                close();
+                if (promoCode) {
+                  onPromoCode(null);
+                  setPromoOpen(false);
+                } else {
+                  setPromoOpen(true);
+                }
+              }}
+              style={({ pressed }) => [styles.menuItem, pressed && { backgroundColor: theme.wash }]}
+            >
+              <Tag size={16} color={theme.text} strokeWidth={2} />
+              <Text variant="body" style={{ color: theme.text }} numberOfLines={1}>
+                {promoCode
+                  ? t('ownerPos.removePromo', { code: promoCode })
+                  : t('ownerPos.addPromo')}
+              </Text>
+            </Pressable>
+          </AnchoredMenu>
+        </View>
+      ) : null}
 
-      <View style={[styles.whereSection, { borderBottomColor: theme.line }]}>
-        <OrderWhere
-          venueId={venueId}
-          kind={orderKind}
-          tableCode={tableCode}
-          delivery={delivery}
-          currency={currency}
-          error={whereError}
-          onKind={onOrderKind}
-          onTable={onTable}
-          onDelivery={onDelivery}
-        />
-      </View>
-
-      <View style={styles.linesBlock}>
-        {lines.length > MAX_VISIBLE_LINES ? (
-          <View style={styles.scrollHint}>
-            <Text variant="caption" style={{ color: theme.meta }}>
-              {t('ownerPos.scrollMore', { shown: MAX_VISIBLE_LINES, total: lines.length })}
-            </Text>
-          </View>
-        ) : null}
-        <ScrollView
-          style={styles.linesScroll}
-          contentContainerStyle={styles.linesContent}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator
-        >
-          {empty ? (
-            <Text variant="body" style={[styles.empty, { color: theme.muted }]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          titled ? styles.scrollContent : styles.scrollContentSheet,
+          empty && styles.scrollEmpty,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator
+      >
+        {empty ? (
+          <View style={styles.emptyWrap}>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.wash }]}>
+              <ReceiptText size={22} color={theme.meta} strokeWidth={1.8} />
+            </View>
+            <Text variant="body" style={[styles.emptyText, { color: theme.muted }]}>
               {t('ownerPos.empty')}
             </Text>
-          ) : (
-            lines.map((line, idx) => (
+          </View>
+        ) : (
+          <>
+            {lines.map((line, idx) => (
               <View
                 key={line.key}
-                style={[
-                  idx > 0 && {
-                    borderTopColor: theme.line,
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
+                style={
+                  idx > 0
+                    ? { borderTopColor: theme.line, borderTopWidth: StyleSheet.hairlineWidth }
+                    : undefined
+                }
               >
-                <OrderLine
+                <CurrentSaleLine
                   line={line}
                   currency={currency}
                   missing={missing?.key === line.key ? missing.group : null}
+                  compact={compact || !titled}
+                  locked={locked}
                   onChange={(next) =>
                     onLines(
-                      next.quantity === 0
+                      next.quantity <= 0
                         ? setQuantity(lines, line.key, 0)
                         : lines.map((l) => (l.key === line.key ? next : l)),
                     )
                   }
+                  onRemove={() => onLines(setQuantity(lines, line.key, 0))}
                   onNote={(text) => onLines(setLineNote(lines, line.key, text))}
                 />
               </View>
-            ))
-          )}
-        </ScrollView>
-      </View>
+            ))}
 
-      {!empty ? (
-        <View style={[styles.extras, { borderTopColor: theme.line }]}>
-          <View style={styles.triggerRow}>
-            {!showNoteField ? (
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerPos.addNote')}
-                onPress={() => setNoteOpen(true)}
-                style={[
-                  styles.triggerBtn,
-                  { borderColor: theme.line, backgroundColor: theme.surface },
-                ]}
-              >
-                <StickyNote size={13} color={theme.muted} strokeWidth={2} />
-                <Text
-                  variant="caption"
-                  style={{ color: theme.muted, fontFamily: theme.fonts.strong }}
-                >
-                  {t('ownerPos.addNote')}
-                </Text>
-              </PressableScale>
-            ) : null}
-            {!promoCode && !promoOpen ? (
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerPos.addPromo')}
-                onPress={() => setPromoOpen(true)}
-                style={[
-                  styles.triggerBtn,
-                  { borderColor: theme.line, backgroundColor: theme.surface },
-                ]}
-              >
-                <Tag size={13} color={theme.muted} strokeWidth={2} />
-                <Text
-                  variant="caption"
-                  style={{ color: theme.muted, fontFamily: theme.fonts.strong }}
-                >
-                  {t('ownerPos.addPromo')}
-                </Text>
-              </PressableScale>
-            ) : null}
-          </View>
-
-          {showNoteField ? (
-            <Field
-              icon={StickyNote}
-              label={t('ownerPos.note')}
-              value={note}
-              onChangeText={onNote}
-              placeholder={t('ownerPos.notePlaceholder')}
-              maxLength={200}
+            <TicketPromoSection
+              note={note}
+              noteOpen={noteOpen}
+              promoCode={promoCode}
+              promoOpen={promoOpen}
+              draftCode={draftCode}
+              discountFormatted={discountFormatted}
+              invalidCode={promoPreview.invalidCode}
+              showPromoButton={!titled}
+              locked={locked}
+              onOpenNote={() => setNoteOpen(true)}
+              onNote={onNote}
+              onOpenPromo={() => setPromoOpen(true)}
+              onDraftCode={setDraftCode}
+              onApplyCode={applyCode}
+              onRemovePromo={() => onPromoCode(null)}
             />
-          ) : null}
+          </>
+        )}
+      </ScrollView>
 
-          {promoCode ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ownerPos.removePromo', { code: promoCode })}
-              onPress={() => onPromoCode(null)}
-              style={[styles.promoPill, { backgroundColor: theme.wash }]}
-            >
-              <Text variant="caption" style={{ fontFamily: theme.fonts.strong, color: theme.text }}>
-                {discount ? `${promoCode} · −${discount}` : promoCode}
-              </Text>
-              <X size={14} color={theme.muted} strokeWidth={2} />
-            </Pressable>
-          ) : promoOpen ? (
-            <View style={styles.promoRow}>
-              <TextField
-                accessibilityLabel={t('ownerPos.promoCode')}
-                value={draftCode}
-                onChangeText={(text) => setDraftCode(text.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder={t('ownerPos.promoPlaceholder')}
-                placeholderTextColor={theme.meta}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={20}
-                returnKeyType="done"
-                onSubmitEditing={applyCode}
-                style={[
-                  styles.promoInput,
-                  { borderColor: theme.line, backgroundColor: theme.white, color: theme.text },
-                ]}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('ownerPos.applyPromo')}
-                disabled={!normalizePromoCode(draftCode)}
-                onPress={applyCode}
-                style={[
-                  styles.promoApply,
-                  {
-                    borderColor: theme.line,
-                    backgroundColor: theme.surface,
-                    opacity: normalizePromoCode(draftCode) ? 1 : 0.45,
-                  },
-                ]}
-              >
-                <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
-                  {t('ownerPos.applyPromo')}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
+      <View style={[titled ? styles.foot : styles.footSheet, { borderTopColor: theme.line }]}>
+        <SaleTotalsBlock
+          totals={totals}
+          pricesIncludeTax={pricesIncludeTax}
+          currency={currency}
+        />
 
-          {promoPreview.invalidCode ? (
-            <Text variant="caption" style={{ color: theme.error }}>
-              {t('ownerPos.promoInvalid')}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-
-      <View style={[styles.foot, { borderTopColor: theme.line }]}>
-        {extraDelivery > 0 ? (
-          <View style={styles.summaryRow}>
-            <Text variant="caption" style={{ color: theme.muted }}>
-              {t('ownerPos.deliveryFee')}
-            </Text>
-            <Text variant="caption" style={[styles.num, { color: theme.muted }]}>
-              {formatMoney(pesewas(extraDelivery), currency)}
-            </Text>
-          </View>
-        ) : null}
-        {discount ? (
-          <View style={styles.summaryRow}>
-            <Text variant="caption" style={{ color: theme.muted }}>
-              {t('ownerPos.discount')}
-            </Text>
-            <Text variant="caption" style={[styles.num, { color: theme.muted }]}>
-              −{discount}
-            </Text>
-          </View>
-        ) : null}
-        <View style={styles.total}>
-          <Text style={[styles.totalLabel, { color: theme.text, fontFamily: theme.fonts.strong }]}>
-            {t('ownerPos.total')}
-          </Text>
-          <Text
-            style={[
-              styles.totalValue,
-              styles.num,
-              { color: theme.text, fontFamily: theme.fonts.strong },
+        <View style={styles.actions}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('ownerPos.clearCart')}
+            aria-disabled={clearDisabled}
+            disabled={clearDisabled}
+            onPress={() => {
+              onClear();
+              setNoteOpen(false);
+              setPromoOpen(false);
+              setDraftCode('');
+            }}
+            style={({ pressed }) => [
+              styles.clearBtn,
+              {
+                backgroundColor: pressed ? theme.line : theme.wash,
+                borderColor: theme.line,
+              },
             ]}
           >
-            {total ?? formatMoney(pesewas(0), currency)}
-          </Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.clearLabel,
+                {
+                  color: clearDisabled ? theme.meta : theme.text,
+                  fontFamily: theme.fonts.strong,
+                },
+              ]}
+            >
+              {t('ownerPos.clearCart')}
+            </Text>
+          </PressableScale>
+
+          <Button
+            label={empty ? t('ownerPos.payEmpty') : t('ownerPos.pay', { total: totalFormatted })}
+            disabled={empty}
+            onPress={onPay}
+            style={styles.payBtn}
+          />
         </View>
-        <SlimButtons.Provider value>
-          <View style={styles.actions}>
-            <Button
-              tone="secondary"
-              label={t('ownerPos.send')}
-              accessibilityHint={t('ownerPos.sendHint')}
-              disabled={empty}
-              loading={sending}
-              onPress={onSend}
-              style={[styles.flex, styles.actionBtn]}
-            />
-            <Button
-              label={total ? t('ownerPos.charge', { total }) : t('ownerPos.chargeEmpty')}
-              disabled={empty || sending}
-              onPress={onCharge}
-              style={[styles.flex, styles.actionBtn]}
-            />
-          </View>
-        </SlimButtons.Provider>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { flexShrink: 1, minHeight: 0 },
+  panel: { flex: 1, minHeight: 0 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { fontSize: 15, lineHeight: 20 },
-  countPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 5,
+  title: { fontSize: 16, lineHeight: 22 },
+  menuBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: tokens.owner.controls.radius,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  itemCount: { fontSize: 11, lineHeight: 15, fontVariant: ['tabular-nums'] },
-  clearBtn: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 4 },
-  whereSection: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[3],
+    minHeight: tokens.touchTarget,
+    paddingHorizontal: tokens.space[3],
+    borderRadius: tokens.radius.sm,
   },
-  linesBlock: { paddingHorizontal: 14 },
-  scrollHint: {
-    paddingTop: 6,
-    paddingBottom: 2,
+  scroll: { flex: 1, minHeight: 0 },
+  scrollContent: { paddingHorizontal: 18, paddingVertical: 6 },
+  scrollContentSheet: { paddingVertical: 6 },
+  scrollEmpty: { flexGrow: 1, justifyContent: 'center' },
+  emptyWrap: { alignItems: 'center', paddingVertical: tokens.space[10], gap: tokens.space[3] },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  linesScroll: { maxHeight: ITEMS_CAP_HEIGHT },
-  linesContent: { paddingVertical: 2 },
-  empty: { paddingVertical: tokens.space[6], textAlign: 'center' },
-  extras: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 6,
+  emptyText: { textAlign: 'center', fontSize: 14 },
+  foot: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  triggerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  triggerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: 30,
-    paddingHorizontal: 9,
-    borderWidth: 1,
+  footSheet: {
+    paddingTop: 14,
+    paddingBottom: 4,
+    gap: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  clearBtn: {
+    flex: 1,
+    minWidth: 96,
+    minHeight: tokens.owner.controls.height,
     borderRadius: tokens.owner.controls.radius,
     borderCurve: 'continuous',
-  },
-  promoPill: {
-    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
-    gap: 6,
-    minHeight: 30,
-    paddingHorizontal: 10,
-    borderRadius: tokens.owner.controls.radius,
-    alignSelf: 'flex-start',
-  },
-  promoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  promoInput: {
-    flex: 1,
-    minHeight: 34,
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
-    paddingHorizontal: 10,
-    fontSize: 12.5,
-  },
-  promoApply: {
-    minHeight: 34,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderRadius: tokens.owner.controls.radius,
     justifyContent: 'center',
-    alignItems: 'center',
+    paddingHorizontal: 8,
   },
-  foot: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 12,
-    gap: 6,
-    borderTopWidth: 1,
-  },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  totalLabel: { fontSize: 15, lineHeight: 20 },
-  totalValue: { fontSize: 16, lineHeight: 21 },
-  num: { fontVariant: ['tabular-nums'] },
-  actions: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  actionBtn: { paddingHorizontal: 10 },
-  flex: { flex: 1 },
+  clearLabel: { fontSize: 14, lineHeight: 18 },
+  payBtn: { flex: 2 },
 });

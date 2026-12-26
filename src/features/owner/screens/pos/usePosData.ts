@@ -27,6 +27,11 @@ export function usePosData(venueId: string) {
     queryFn: () => api.ownerListPromos(venueId),
     enabled: Boolean(venueId),
   });
+  useQuery({
+    queryKey: ownerKeys.tables(venueId),
+    queryFn: () => api.ownerListTables(venueId),
+    enabled: Boolean(venueId),
+  });
   return {
     venue,
     menu,
