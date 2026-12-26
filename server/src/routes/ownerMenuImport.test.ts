@@ -507,3 +507,171 @@ test('quick manual CSV text parses cleanly and failed attempts do not burn the d
   assert.equal(second.status, 201);
   assert.equal(second.json.status, 'ready');
 });
+
+test('PDF import extracts allergens and embedded dish photo, and apply saves both on the live dish', async () => {
+  const { default: sharp } = await import('sharp');
+  const dishJpg = new Uint8Array(
+    await sharp({
+      create: { width: 360, height: 360, channels: 3, background: '#E25822' },
+    })
+      .jpeg({ quality: 85 })
+      .toBuffer(),
+  );
+  const fakePdf = new Uint8Array(
+    Buffer.concat([
+      Buffer.from(
+        `%PDF-1.4\n1 0 obj\n<< /Type /XObject /Subtype /Image /Filter /DCTDecode /Length ${dishJpg.length} >>\nstream\n`,
+        'latin1',
+      ),
+      dishJpg,
+      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+    ]),
+  );
+
+  const { call, mamas, upload } = await ownerSetup({
+    menuImport: {
+      aiReader: {
+        async readFile(file) {
+          return {
+            items: [
+              {
+                categoryName: 'Soups',
+                name: 'Peanut Soup & Fufu',
+                description: 'Slow-cooked groundnut soup with pounded fufu',
+                pricePesewas: 8500,
+                dietary: ['spicy'],
+                allergens: ['peanuts'],
+                confidence: 'high',
+                flagReason: null,
+                sourceRef: file.filename,
+              },
+            ],
+            modifierGroups: [],
+          };
+        },
+        async matchPhotos(dishes, photos) {
+          assert.equal(dishes.length, 1);
+          assert.equal(photos.length, 1);
+          return new Map([[0, 0]]);
+        },
+      },
+    },
+  });
+
+  const up = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/uploads`,
+    { filename: 'house-menu.pdf', contentType: 'application/pdf', sizeBytes: fakePdf.length },
+    owner,
+  );
+  assert.equal(up.status, 201);
+  upload(up.json.uploadUrl, fakePdf);
+
+  const created = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    {
+      mode: 'files',
+      files: [
+        { mediaId: up.json.mediaId, filename: 'house-menu.pdf', contentType: 'application/pdf' },
+      ],
+    },
+    owner,
+  );
+  assert.equal(created.status, 201);
+  expectContract('ownerCreateMenuImport', 201, created.json);
+  const draft = created.json.items[0];
+  assert.equal(draft?.name, 'Peanut Soup & Fufu');
+  assert.deepEqual(draft?.allergens, ['peanuts']);
+  assert.ok(draft?.photoMediaId, 'expected extracted PDF dish photoMediaId');
+  assert.ok(draft?.photoUrl, 'expected extracted PDF dish photoUrl');
+
+  const applied = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/${created.json.id}/apply`,
+    {
+      items: [
+        {
+          key: draft.key,
+          categoryName: draft.categoryName,
+          name: draft.name,
+          description: draft.description,
+          pricePesewas: draft.pricePesewas,
+          dietary: draft.dietary,
+          allergens: draft.allergens,
+          photoMediaId: draft.photoMediaId,
+          mergeAction: 'create',
+        },
+      ],
+    },
+    owner,
+  );
+  assert.equal(applied.status, 200);
+  expectContract('ownerApplyMenuImport', 200, applied.json);
+
+  const liveMenu = await call('GET', '/venues/mamas-kitchen/menu');
+  const savedDish = liveMenu.json.items.find(
+    (i: { name: { en: string } }) => i.name.en === 'Peanut Soup & Fufu',
+  );
+  assert.ok(savedDish);
+  assert.deepEqual(savedDish.allergens, ['peanuts']);
+  assert.ok(savedDish.photo?.url, 'expected extracted PDF photo to be saved on live dish');
+});
+
+test('messy uploaded CSV without standard headers falls back to AI reader for descriptions and allergens', async () => {
+  let aiTextCalls = 0;
+  const { call, mamas, upload } = await ownerSetup({
+    menuImport: {
+      aiReader: {
+        async readFile() {
+          return { items: [], modifierGroups: [] };
+        },
+        async readText(_text, sourceRef) {
+          aiTextCalls += 1;
+          return {
+            items: [
+              {
+                categoryName: 'Mains',
+                name: 'Waakye Royale',
+                description: 'Rice and beans with gari, shito and fish',
+                pricePesewas: 6000,
+                dietary: ['spicy'],
+                allergens: ['fish', 'eggs'],
+                confidence: 'high',
+                flagReason: null,
+                sourceRef,
+              },
+            ],
+            modifierGroups: [],
+          };
+        },
+      },
+    },
+  });
+
+  // Odd CSV layout with no recognized Price/Name headers so deterministic rows lack prices.
+  const oddCsv = new TextEncoder().encode(
+    'Notes,Info\n"Waakye Royale (GHS 60)","Contains fish and egg"',
+  );
+  const up = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports/uploads`,
+    { filename: 'notes.csv', contentType: 'text/csv', sizeBytes: oddCsv.length },
+    owner,
+  );
+  upload(up.json.uploadUrl, oddCsv);
+
+  const created = await call(
+    'POST',
+    `/owner/venues/${mamas}/menu-imports`,
+    {
+      mode: 'files',
+      files: [{ mediaId: up.json.mediaId, filename: 'notes.csv', contentType: 'text/csv' }],
+    },
+    owner,
+  );
+  assert.equal(created.status, 201);
+  assert.equal(aiTextCalls, 1);
+  assert.equal(created.json.items[0]?.name, 'Waakye Royale');
+  assert.deepEqual(created.json.items[0]?.allergens, ['fish', 'eggs']);
+});

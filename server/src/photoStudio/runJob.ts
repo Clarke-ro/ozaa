@@ -93,7 +93,9 @@ export async function processPhotoStudioItems(input: {
           });
           continue;
         }
-        if (action === 'cutout' && !engine?.removeBackground) {
+        const canCutout = Boolean(engine?.removeBackground);
+        const canRelight = Boolean(engine?.relight);
+        if (action === 'cutout' && !canCutout && !canRelight) {
           results.push({
             menuItemId: item.id,
             itemName,
@@ -104,7 +106,7 @@ export async function processPhotoStudioItems(input: {
           });
           continue;
         }
-        if (action === 'retouch' && (!engine?.relight || !engine?.removeBackground)) {
+        if (action === 'retouch' && !canRelight) {
           results.push({
             menuItemId: item.id,
             itemName,
@@ -129,26 +131,27 @@ export async function processPhotoStudioItems(input: {
           continue;
         }
 
-        const workingBytes =
-          action === 'retouch'
-            ? await engine!.relight!(sourceBytes, 'image/webp', itemName)
-            : sourceBytes;
-        const removed = await engine!.removeBackground!(workingBytes, 'image/png');
-        const centered = await centerCutoutOnSquare(removed);
-        const flat = await flattenForChannel(centered.bytes);
+        const useRelight = action === 'retouch' || !canCutout;
+        const workingBytes = useRelight
+          ? await engine!.relight!(sourceBytes, 'image/webp', itemName)
+          : sourceBytes;
+        const processed = canCutout
+          ? await centerCutoutOnSquare(await engine!.removeBackground!(workingBytes, 'image/png'))
+          : await normalizeSamplePhoto(workingBytes);
+        const flat = await flattenForChannel(processed.bytes);
 
         const studioPath = `${venueId}/studio-${jobId}-${item.id}.webp`;
         const flatPath = `${venueId}/studio-${jobId}-${item.id}-flat.jpg`;
-        await storage.put(studioPath, centered.bytes, 'image/webp');
+        await storage.put(studioPath, processed.bytes, 'image/webp');
         await storage.put(flatPath, flat.bytes, 'image/jpeg');
 
         const afterPhoto: Image = {
           url: storage.publicUrl(studioPath),
-          width: centered.width,
-          height: centered.height,
+          width: processed.width,
+          height: processed.height,
           ...(currentPhoto?.alt ? { alt: currentPhoto.alt } : {}),
-          cutout: true,
-          aiEdited: action === 'retouch',
+          cutout: canCutout,
+          aiEdited: useRelight,
           sample: false,
           originalUrl: beforeUrl,
         };

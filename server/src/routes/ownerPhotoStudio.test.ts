@@ -260,3 +260,60 @@ test('sample photos stay off Chowdeck by default, honor monthly allowance and re
   );
   assert.equal(nextMonth.status, 201);
 });
+
+test('retouch and cutout work with Gemini relight alone when fal.ai background removal is not configured', async () => {
+  const cleanedPng = await fakeSamplePng();
+  let relightCalls = 0;
+  const { call, mamas, upload } = await ownerSetup({
+    photoStudio: {
+      studioEngine: {
+        // Only Gemini relight configured (no removeBackground / FAL_API_KEY).
+        async relight() {
+          relightCalls += 1;
+          return cleanedPng;
+        },
+      },
+    },
+  });
+
+  const menuBefore = await call('GET', '/venues/mamas-kitchen/menu');
+  const dish = menuBefore.json.items[0];
+  assert.ok(dish);
+
+  const up = await call(
+    'POST',
+    `/owner/venues/${mamas}/media`,
+    { kind: 'dish_photo', contentType: 'image/jpeg', sizeBytes: 40_000 },
+    owner,
+  );
+  upload(up.json.uploadUrl);
+  await call(
+    'PATCH',
+    `/owner/venues/${mamas}/menu/items/${dish.id}`,
+    { photoMediaId: up.json.mediaId },
+    owner,
+  );
+
+  const retouched = await call(
+    'POST',
+    `/owner/venues/${mamas}/photo-studio`,
+    { action: 'retouch', itemIds: [dish.id] },
+    owner,
+  );
+  assert.equal(retouched.status, 201);
+  expectContract('ownerCreatePhotoStudioJob', 201, retouched.json);
+  assert.equal(retouched.json.status, 'done');
+  assert.equal(retouched.json.completedCount, 1);
+  assert.equal(retouched.json.items[0]?.afterPhoto?.aiEdited, true);
+  assert.equal(relightCalls, 1);
+
+  const cutoutFallback = await call(
+    'POST',
+    `/owner/venues/${mamas}/photo-studio`,
+    { action: 'cutout', itemIds: [dish.id] },
+    owner,
+  );
+  assert.equal(cutoutFallback.status, 201);
+  assert.equal(cutoutFallback.json.status, 'done');
+  assert.equal(relightCalls, 2);
+});

@@ -4,7 +4,14 @@ import type { Db } from '../db/client.ts';
 import { menuCategories, menuImports, menuItems, modifierGroups } from '../db/schema.ts';
 import { itemRow } from '../db/seedSamples.ts';
 import { Problem } from '../http/problem.ts';
-import type { MenuImportApplyRequest, MenuImportApplyResult, MenuItem } from '../shared/types.ts';
+import { imageFor } from '../media/images.ts';
+import type { MediaStorage } from '../media/storage.ts';
+import type {
+  Image,
+  MenuImportApplyRequest,
+  MenuImportApplyResult,
+  MenuItem,
+} from '../shared/types.ts';
 import { itemFromRow } from '../venues/venueData.ts';
 import { normalizeMenuName } from './buildDraft.ts';
 import { inferCategoryKind } from './textParser.ts';
@@ -12,7 +19,7 @@ import { inferCategoryKind } from './textParser.ts';
 /**
  * Applies a confirmed menu import draft into a venue's live menu inside one Postgres transaction.
  * Creates missing categories and shared add-on groups, inserts new dishes, updates matched dishes,
- * and marks the import job as `applied`.
+ * attaches any extracted dish photos and allergens, and marks the import job as `applied`.
  */
 export async function applyMenuImport(
   db: Db,
@@ -20,7 +27,24 @@ export async function applyMenuImport(
   importId: string,
   input: MenuImportApplyRequest,
   now: number,
+  storage: MediaStorage | null = null,
 ): Promise<MenuImportApplyResult> {
+  // Pre-resolve any extracted dish photo media IDs before opening the transaction.
+  const photoByMediaId = new Map<string, Image>();
+  if (storage) {
+    const mediaIds = Array.from(
+      new Set(
+        input.items
+          .filter((d) => d.mergeAction !== 'skip' && d.photoMediaId)
+          .map((d) => d.photoMediaId!),
+      ),
+    );
+    for (const mediaId of mediaIds) {
+      const img = await imageFor(db, storage, venueId, mediaId).catch(() => null);
+      if (img) photoByMediaId.set(mediaId, img);
+    }
+  }
+
   return db.transaction(async (tx) => {
     const [job] = await tx
       .select()
@@ -122,6 +146,9 @@ export async function applyMenuImport(
       const linkedGroupIds = (draft.modifierGroupKeys ?? [])
         .map((k) => groupKeyToId.get(k))
         .filter((id): id is string => Boolean(id));
+      const resolvedPhoto = draft.photoMediaId
+        ? (photoByMediaId.get(draft.photoMediaId) ?? null)
+        : null;
 
       if (draft.mergeAction === 'update' && draft.duplicateOfItemId) {
         const currentRow = existingById.get(draft.duplicateOfItemId);
@@ -145,7 +172,10 @@ export async function applyMenuImport(
                 : current.description,
             pricePesewas: draft.pricePesewas,
             salePricePesewas,
+            photo: current.photo ?? resolvedPhoto,
             dietary: draft.dietary ?? current.dietary,
+            allergens:
+              draft.allergens && draft.allergens.length > 0 ? draft.allergens : current.allergens,
             modifierGroupIds: mergedGroupIds,
           };
           const { id: _id, venueId: _v, ...values } = itemRow(venueId, updated);
@@ -167,11 +197,11 @@ export async function applyMenuImport(
         name: { en: draft.name.trim().slice(0, 100) },
         description: { en: (draft.description ?? '').trim().slice(0, 400) },
         pricePesewas: draft.pricePesewas,
-        photo: null,
+        photo: resolvedPhoto,
         available: true,
         dietary: draft.dietary ?? [],
         badges: [],
-        allergens: [],
+        allergens: draft.allergens ?? [],
         modifierGroups: [],
         modifierGroupIds: linkedGroupIds,
         position: pos,

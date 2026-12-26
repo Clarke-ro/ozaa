@@ -9,6 +9,7 @@ import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { FilterButton, HeaderAdd, SearchBox } from '../../kit';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
 import { DishDrawer } from './DishDrawer';
+import type { UploadedDishPhoto } from './dishPhotoQueue';
 import { filterDishes, type DishFilter } from './deskFilter';
 import { MenuConfirm, type MenuPending } from './MenuConfirm';
 import { MenuFilterSheet } from './MenuFilterSheet';
@@ -44,6 +45,7 @@ export function MenuScreen() {
   const save = useSaveVenue(venueId);
   // The dish open in the drawer: "new" to add one, else its id.
   const [dish, setDish] = useState<string | null>(null);
+  const [photoQueue, setPhotoQueue] = useState<UploadedDishPhoto[]>([]);
   const [section, setSection] = useState('all');
   const [status, setStatus] = useState<DishFilter>('all');
   const [query, setQuery] = useState('');
@@ -63,7 +65,10 @@ export function MenuScreen() {
     sections.map((s) => s.id),
     { status, section, query },
   );
-  const addDish = () => setDish('new');
+  const addDish = () => {
+    setPhotoQueue([]);
+    setDish('new');
+  };
   const published = desk.venue.data ? isPublished(desk.venue.data) : false;
   const showAll = () => {
     setSection('all');
@@ -164,7 +169,18 @@ export function MenuScreen() {
         />
       </DeskWait>
 
-      {dish ? <DishDrawer venueId={venueId} dishId={dish} onClose={() => setDish(null)} /> : null}
+      {dish ? (
+        <DishDrawer
+          venueId={venueId}
+          dishId={dish}
+          photoQueue={photoQueue}
+          onPhotoQueueChange={setPhotoQueue}
+          onClose={() => {
+            setDish(null);
+            setPhotoQueue([]);
+          }}
+        />
+      ) : null}
 
       <SectionsSheet
         visible={sheet === 'sections'}
@@ -245,6 +261,15 @@ export function MenuScreen() {
             slug={desk.venue.data.slug}
             currency={desk.currency}
             onClose={() => setSheet(null)}
+            onAddSingleDish={sections.length > 0 ? addDish : undefined}
+            onDishPhotos={
+              sections.length > 0
+                ? (photos) => {
+                    setPhotoQueue(photos);
+                    setDish('new');
+                  }
+                : undefined
+            }
           />
           <PhotoStudioSheet
             visible={sheet === 'studio'}

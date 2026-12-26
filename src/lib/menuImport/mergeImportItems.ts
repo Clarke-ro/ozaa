@@ -98,6 +98,8 @@ export function buildApplyPayload(
       description: item.description?.trim() ? item.description.trim() : null,
       pricePesewas: item.pricePesewas!,
       dietary: item.dietary,
+      ...(item.allergens && item.allergens.length > 0 ? { allergens: item.allergens } : {}),
+      ...(item.photoMediaId ? { photoMediaId: item.photoMediaId } : {}),
       modifierGroupKeys: item.modifierGroupKeys,
       duplicateOfItemId: item.duplicateOfItemId,
       mergeAction: item.mergeAction,
