@@ -2,6 +2,7 @@ import type { MenuItem } from '@/lib/api/types';
 import { pesewas, type Pesewas } from '@/lib/brand';
 import { addOnTotal } from '@/lib/dishLogic';
 import { unitPrice } from '@/lib/dishRules';
+import { foodCardColumns } from '@/ui/foodCardColumns';
 import type { DraftLine } from '../desk/manualOrder';
 
 /**
@@ -86,7 +87,5 @@ export const POS_PHONE_COLUMNS = 2;
  * measured width so cards never shrink below POS_CARD_MIN and desktop (1440 px) renders 4 across.
  */
 export function posGridColumns(gridWidth: number): number {
-  if (!Number.isFinite(gridWidth) || gridWidth <= 0) return POS_MAX_COLUMNS;
-  const fit = Math.floor((gridWidth + POS_GRID_GAP) / (POS_CARD_MIN + POS_GRID_GAP));
-  return Math.max(1, Math.min(POS_MAX_COLUMNS, fit));
+  return foodCardColumns(gridWidth, POS_GRID_GAP, POS_MAX_COLUMNS, POS_CARD_MIN, 1);
 }

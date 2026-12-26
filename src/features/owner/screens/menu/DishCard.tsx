@@ -59,7 +59,6 @@ export function DishCard({
     <FoodCard
       photo={item.photo}
       name={item.name.en}
-      description={item.description?.en}
       tag={tag}
       dim={off}
       onOpen={onEdit}
@@ -74,7 +73,7 @@ export function DishCard({
             // Plain React Native text, so it keeps this line's font but takes its own size.
             <Span
               style={[styles.was, { color: theme.meta }]}
-            >{`  ${money(item.pricePesewas)}`}</Span>
+            >{` ${money(item.pricePesewas)}`}</Span>
           ) : null}
         </Text>
       }
@@ -90,6 +89,6 @@ export function DishCard({
 }
 
 const styles = StyleSheet.create({
-  price: { fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
-  was: { fontSize: 12, textDecorationLine: 'line-through' },
+  price: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  was: { fontSize: 11.5, textDecorationLine: 'line-through' },
 });

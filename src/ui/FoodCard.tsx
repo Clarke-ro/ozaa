@@ -6,30 +6,25 @@ import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
 import { useTheme } from '@/ui/theme';
 
-/** The note in a card's top corner: Popular with a star, or the dish's state. */
+/** The floating pill in a card's top-left corner: Popular with a star, or the dish's state. */
 export type FoodCardTag = {
   label: string;
   /** `accent` is the venue's own badge colour, for an offer's name. */
   tone: 'star' | 'accent' | 'error' | 'warning' | 'quiet';
 };
 
-// Largest photo on a wide card. Narrow cards (phones) shrink it to fit.
-const PHOTO_MAX = 116;
-// Dish photos are mostly a plate shot from above. A slight zoom inside the circle trims the
-// table edge so the dish reads as a round plate.
-const ZOOM = 1.13;
-
 /**
- * One dish as a white card (Clarke's inspiration, 12 Dec 2026). The register, the Menu page, the
- * guest menu and online ordering all use it: a note in the top corner, the photo as a round
- * plate, a bold name, two lines of description, then the price on the left and the screen's
- * own button on the right (Add, − 2 +, or the on-the-menu switch).
+ * Shared dish card used everywhere menus are shown (Register, Owner Menu, Guest Menu, and Online
+ * Ordering): a full-width rectangular top food photo (no circular crop, cutout-safe), optional
+ * top-left status/popular pill and top-right badge, bold dish name, optional description, and a
+ * bottom row with price on the left and the screen's action on the right (+, switch, or + Add).
  */
 export function FoodCard({
   photo,
   name,
   description,
   tag,
+  badge,
   dim,
   onOpen,
   openLabel,
@@ -37,24 +32,32 @@ export function FoodCard({
   price,
   action,
   width,
+  cardTestID,
+  imageTestID,
 }: {
   photo:
     { url: string; alt?: string | null; blurhash?: string; cutout?: boolean } | null | undefined;
   name: string;
+  /** Optional short description; omitted on compact counter/builder grids. */
   description?: string | null;
   tag: FoodCardTag | null;
-  /** Sold out, paused or hidden: the photo and name fade. */
+  /** Optional top-right corner overlay on the photo (e.g. Register's in-cart count badge). */
+  badge?: ReactNode;
+  /** Sold out, paused, or hidden: dims the card. */
   dim: boolean;
   onOpen: () => void;
   openLabel: string;
   disabled?: boolean;
   price: ReactNode;
   action: ReactNode;
-  /** A fixed width in a sideways row; missing shares the row's width. */
+  /** A fixed width in a horizontal row; omitted shares the grid column width. */
   width?: number;
+  cardTestID?: string;
+  imageTestID?: string;
 }) {
   const theme = useTheme();
   const cutout = Boolean(photo?.cutout);
+  const shownDescription = description?.trim() ?? '';
   const tagInk = !tag
     ? theme.meta
     : tag.tone === 'star'
@@ -69,10 +72,12 @@ export function FoodCard({
 
   return (
     <View
+      testID={cardTestID}
       style={[
         styles.card,
         { backgroundColor: theme.surface, borderColor: theme.line },
         width ? { width } : styles.fill,
+        dim && styles.dimCard,
       ]}
     >
       <Pressable
@@ -80,55 +85,60 @@ export function FoodCard({
         accessibilityLabel={openLabel}
         disabled={disabled}
         onPress={onOpen}
-        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.topTap, pressed && styles.pressed]}
       >
-        <View style={styles.tagRow}>
+        <View testID={imageTestID} style={[styles.photoWrap, { backgroundColor: theme.wash }]}>
+          {photo ? (
+            <VenueImage
+              url={photo.url}
+              alt={photo.alt ?? name}
+              blurhash={photo.blurhash}
+              transparent={cutout}
+              fit={cutout ? 'contain' : 'cover'}
+              style={cutout ? styles.cutoutPhoto : styles.photo}
+            />
+          ) : (
+            <UtensilsCrossed size={24} color={theme.meta} strokeWidth={1.8} />
+          )}
+
           {tag ? (
-            <>
-              {tag.tone === 'star' ? <Star size={13} color={STAR_GOLD} fill={STAR_GOLD} /> : null}
+            <View
+              style={[
+                styles.statusPill,
+                { backgroundColor: theme.surface, borderColor: theme.line },
+              ]}
+            >
+              {tag.tone === 'star' ? <Star size={11} color={STAR_GOLD} fill={STAR_GOLD} /> : null}
               <Text
                 numberOfLines={1}
-                style={[styles.tag, { color: tagInk, fontFamily: theme.fonts.strong }]}
+                style={[styles.statusText, { color: tagInk, fontFamily: theme.fonts.strong }]}
               >
                 {tag.label}
               </Text>
-            </>
+            </View>
           ) : null}
+
+          {badge ? <View style={styles.badgeSlot}>{badge}</View> : null}
         </View>
-        <View style={styles.plateRow}>
-          <View
+
+        <View style={styles.body}>
+          <Text
+            numberOfLines={1}
             style={[
-              cutout ? styles.cutoutPlate : [styles.plate, { backgroundColor: theme.wash }],
-              dim && styles.dim,
+              styles.name,
+              { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
             ]}
           >
-            {photo ? (
-              <VenueImage
-                url={photo.url}
-                alt={photo.alt ?? name}
-                blurhash={photo.blurhash}
-                transparent={cutout}
-                fit={cutout ? 'contain' : 'cover'}
-                style={cutout ? styles.cutoutPhoto : styles.photo}
-              />
-            ) : (
-              <UtensilsCrossed size={24} color={theme.meta} />
-            )}
-          </View>
+            {name}
+          </Text>
+          {shownDescription ? (
+            <Text numberOfLines={2} style={[styles.description, { color: theme.meta }]}>
+              {shownDescription}
+            </Text>
+          ) : null}
         </View>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.name,
-            { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
-          ]}
-        >
-          {name}
-        </Text>
-        <Text numberOfLines={2} style={[styles.description, { color: theme.meta }]}>
-          {description ?? ''}
-        </Text>
       </Pressable>
+
       <View style={styles.foot}>
         <View style={styles.price}>{price}</View>
         {action}
@@ -139,55 +149,56 @@ export function FoodCard({
 
 const styles = StyleSheet.create({
   card: {
-    padding: 12,
-    gap: 8,
-    borderRadius: 20,
+    borderRadius: 12,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    boxShadow: '0 4px 14px rgba(17, 17, 17, 0.06)',
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   fill: { flex: 1, minWidth: 0 },
-  open: { gap: 6 },
-  pressed: { opacity: 0.85 },
-  tagRow: { height: 18, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  tag: { fontSize: 12, lineHeight: 16, flexShrink: 1 },
-  plateRow: { alignItems: 'center', paddingBottom: 4 },
-  plate: {
+  dimCard: { opacity: 0.6 },
+  topTap: { width: '100%' },
+  pressed: { opacity: 0.88 },
+  photoWrap: {
     width: '100%',
-    maxWidth: PHOTO_MAX,
-    aspectRatio: 1,
-    borderRadius: 999,
+    aspectRatio: 1.18,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 8px 16px rgba(17, 17, 17, 0.16)',
   },
-  cutoutPlate: {
-    width: '100%',
-    maxWidth: PHOTO_MAX,
-    aspectRatio: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photo: {
+  photo: { width: '100%', height: '100%' },
+  cutoutPhoto: { width: '86%', height: '86%' },
+  statusPill: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    transform: [{ scale: ZOOM }],
+    top: 8,
+    left: 8,
+    maxWidth: '78%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  cutoutPhoto: {
-    width: '100%',
-    height: '100%',
-    filter: 'drop-shadow(0 8px 14px rgba(17, 17, 17, 0.15))',
+  statusText: { fontSize: 11, lineHeight: 14, flexShrink: 1 },
+  badgeSlot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
   },
-  dim: { opacity: 0.45 },
-  name: { fontSize: 15, lineHeight: 20 },
-  // Two lines are always kept, so cards in a row line up even when a dish has no description.
-  description: { fontSize: 12, lineHeight: 16, minHeight: 32 },
+  body: {
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    paddingBottom: 4,
+    gap: 2,
+  },
+  name: { fontSize: 13.5, lineHeight: 18 },
+  description: { fontSize: 12, lineHeight: 16 },
   foot: {
-    minHeight: 30,
+    paddingHorizontal: 10,
+    paddingBottom: 10,
+    paddingTop: 4,
+    minHeight: 40,
     marginTop: 'auto',
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,7 +6,7 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { FilterButton, HeaderAdd, SearchBox } from '../../kit';
+import { HeaderAdd, SearchBox } from '../../kit';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
 import { DishDrawer } from './DishDrawer';
 import type { UploadedDishPhoto } from './dishPhotoQueue';
@@ -32,10 +32,9 @@ import { PhotoStudioSheet } from './studio/PhotoStudioSheet';
 type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio' | 'print';
 
 /**
- * The menu builder (Clarke, 9 Dec 2026: the guest previews are gone): the Register's category
- * tiles, then every dish as a card with an on-the-menu switch. Adding or editing a dish opens a
- * drawer over the grid, so the grid keeps its place. The header has search and Filter, Add dish,
- * then Import menu, Photo Studio, Publish menu (View menu once published) and the ☰ menu.
+ * The menu builder: the shared Register catalog card (category bar + filter button + full-top
+ * dish cards with on-the-menu switches). Adding or editing a dish opens a drawer over the grid,
+ * so the grid keeps its place.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
@@ -88,19 +87,15 @@ export function MenuScreen() {
     <OwnerPage
       width="wide"
       title={t('owner.menu')}
-      // Search and Filter sit in the header before Add dish, as on the Register; Publish (or View
-      // menu) and the ☰ menu go last (Clarke, 9 Dec 2026).
       tools={
         sections.length > 0 ? (
           <View style={styles.tools}>
-            {/* 300 px on wide screens; on a phone it shrinks so Filter fits beside it. */}
             <SearchBox
               value={query}
               onChange={setQuery}
               label={t('ownerMenu.search')}
               fixed={wide}
             />
-            <FilterButton count={status === 'all' ? 0 : 1} onPress={() => setSheet('filter')} />
           </View>
         ) : undefined
       }
@@ -159,6 +154,8 @@ export function MenuScreen() {
           shown={shown}
           section={section}
           onSection={setSection}
+          filterCount={status === 'all' ? 0 : 1}
+          onOpenFilter={() => setSheet('filter')}
           filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
           onShowAll={showAll}
           onNewSection={() => setEditingSection(null)}

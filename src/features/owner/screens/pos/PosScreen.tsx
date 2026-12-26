@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder, type DraftLine } from '../../desk/manualOrder';
-import { CardGrid, EmptyCard, ModalSheet, cardStyle, toast } from '../../kit';
+import { EmptyCard, MenuCatalogCard, ModalSheet, cardStyle, toast } from '../../kit';
 import { previewCounterPromo } from '../../pos/counterPromo';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
 import { EMPTY_DELIVERY, type DeliveryDraft, type OrderKind } from '../../pos/orderWhere';
@@ -35,7 +35,6 @@ import { computeSaleTotals } from '../../pos/saleTotals';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
-import { PosCategoryBar } from './PosCategoryBar';
 import { PosHeaderTools } from './PosHeaderTools';
 import { PosWelcomeModal } from './PosWelcomeModal';
 import { ReceiptSheet } from './ReceiptSheet';
@@ -113,8 +112,22 @@ export function PosScreen() {
 
   const check = manualOrder(lines);
   const checkoutChannel = orderKind === 'pickup' || orderKind === 'delivery' ? 'online' : 'table';
-  const tablePromoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone, 'table');
-  const onlinePromoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone, 'online');
+  const tablePromoPreview = previewCounterPromo(
+    data.promos,
+    lines,
+    promoCode,
+    now,
+    data.timeZone,
+    'table',
+  );
+  const onlinePromoPreview = previewCounterPromo(
+    data.promos,
+    lines,
+    promoCode,
+    now,
+    data.timeZone,
+    'online',
+  );
   // Before destination is picked, allow an online-only promo code to stay valid until Checkout.
   const salePromoPreview =
     orderKind === null && tablePromoPreview.invalidCode && !onlinePromoPreview.invalidCode
@@ -122,7 +135,8 @@ export function PosScreen() {
       : checkoutChannel === 'online'
         ? onlinePromoPreview
         : tablePromoPreview;
-  const checkoutPromoPreview = checkoutChannel === 'online' ? onlinePromoPreview : tablePromoPreview;
+  const checkoutPromoPreview =
+    checkoutChannel === 'online' ? onlinePromoPreview : tablePromoPreview;
   const effectivePromo = checkoutPromoPreview.invalidCode ? null : promoCode;
 
   const taxSetup = data.venue.data?.tax ?? null;
@@ -240,58 +254,31 @@ export function PosScreen() {
     />
   );
 
-  const menuGrid =
-    dishes.length === 0 ? (
-      <EmptyCard
-        icon={Store}
-        title={t('ownerPos.noDishes')}
-        description={t('ownerPos.noDishesBody')}
-      />
-    ) : (
-      <CardGrid
-        columns={wide ? posGridColumns(gridWidth) : POS_PHONE_COLUMNS}
-        gap={wide ? POS_GRID_GAP : tokens.space[3]}
-      >
-        {tiles}
-      </CardGrid>
-    );
-
-  const menuContent = (
-    <View
-      style={styles.menuInner}
+  const menuCatalog = (
+    <MenuCatalogCard
       testID="pos-menu-panel"
-      onLayout={
-        !splitPane && wide
-          ? (e) => {
-              const w = Math.round(e.nativeEvent.layout.width);
-              if (w !== gridWidth) setGridWidth(w);
-            }
-          : undefined
+      categories={categoryItems}
+      section={section}
+      onSection={setSection}
+      filterCount={activeFilterCount(filter)}
+      onOpenFilter={() => setFiltering(true)}
+      columns={wide ? posGridColumns(gridWidth) : POS_PHONE_COLUMNS}
+      gap={wide ? POS_GRID_GAP : tokens.space[3]}
+      scrollable={splitPane}
+      compactPad={!wide}
+      onGridWidth={(w) => {
+        if (w !== gridWidth) setGridWidth(w);
+      }}
+      empty={
+        <EmptyCard
+          icon={Store}
+          title={t('ownerPos.noDishes')}
+          description={t('ownerPos.noDishesBody')}
+        />
       }
     >
-      <PosCategoryBar
-        items={categoryItems}
-        value={section}
-        filterCount={activeFilterCount(filter)}
-        onChange={setSection}
-        onOpenFilter={() => setFiltering(true)}
-      />
-      {splitPane ? (
-        <ScrollView
-          style={styles.menuScroll}
-          contentContainerStyle={styles.menuGridContent}
-          showsVerticalScrollIndicator
-          onLayout={(e) => {
-            const w = Math.round(e.nativeEvent.layout.width);
-            if (w !== gridWidth) setGridWidth(w);
-          }}
-        >
-          {menuGrid}
-        </ScrollView>
-      ) : (
-        menuGrid
-      )}
-    </View>
+      {tiles}
+    </MenuCatalogCard>
   );
 
   const mobileFooter =
@@ -341,12 +328,10 @@ export function PosScreen() {
         {splitPane ? (
           <View style={styles.workspace}>
             <View style={[cardStyle(theme), styles.salePane]}>{ticket}</View>
-            <View style={[cardStyle(theme), styles.menuPane]}>{menuContent}</View>
+            {menuCatalog}
           </View>
         ) : (
-          <View style={[cardStyle(theme), wide ? styles.tabletMenuCard : styles.phoneMenuCard]}>
-            {menuContent}
-          </View>
+          menuCatalog
         )}
       </DeskWait>
 
@@ -453,18 +438,6 @@ const styles = StyleSheet.create({
     height: '100%',
     overflow: 'hidden',
   },
-  menuPane: {
-    flex: 1,
-    minWidth: 0,
-    height: '100%',
-    padding: tokens.space[4],
-    overflow: 'hidden',
-  },
-  tabletMenuCard: { padding: tokens.space[4] },
-  phoneMenuCard: { padding: tokens.space[3] },
-  menuInner: { flex: 1, minHeight: 0, gap: tokens.space[4] },
-  menuScroll: { flex: 1, minHeight: 0 },
-  menuGridContent: { paddingBottom: tokens.space[4] },
   sheet: { minHeight: 460 },
   mobileFooter: { paddingVertical: tokens.space[3], borderTopWidth: 1 },
 });
