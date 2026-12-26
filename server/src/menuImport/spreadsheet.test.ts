@@ -215,3 +215,18 @@ test('parsePlainTextMenu reads multi-currency prices and strips glued Material i
   assert.equal(items[3]?.name, 'Jollof & Chicken');
   assert.equal(items[3]?.pricePesewas, 6500);
 });
+
+test('parseCsvMenu extracts dietary tags and normalizes allergen columns', () => {
+  const csv = [
+    'Category,Dish,Description,Price,Dietary,Allergens',
+    'Mains,Groundnut Soup,"Rich peanut stew with chicken",75,"spicy, halal","Peanuts, Tree Nuts, Milk"',
+    'Mains,Banku & Tilapia,"Grilled tilapia with pepper",95,gluten-free,"Fish; Coconut"',
+  ].join('\n');
+
+  const items = parseCsvMenu(csv, 'menu.csv');
+  assert.equal(items.length, 2);
+  assert.deepEqual(items[0]?.dietary, ['spicy', 'halal']);
+  assert.deepEqual(items[0]?.allergens, ['peanuts', 'tree_nuts', 'milk']);
+  assert.deepEqual(items[1]?.dietary, ['gluten_free']);
+  assert.deepEqual(items[1]?.allergens, ['fish', 'Coconut']);
+});

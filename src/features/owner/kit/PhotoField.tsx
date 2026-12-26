@@ -16,22 +16,24 @@ export function PhotoField({
   onChange,
   kind = 'dish_photo',
   label,
+  allowCamera = kind === 'dish_photo',
 }: {
   venueId: string;
   url: string | null;
   onChange: (mediaId: string | null, url: string | null) => void;
   kind?: MediaKind;
   label?: string;
+  allowCamera?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const choose = async () => {
+  const choose = async (cameraOnly = false) => {
     setError(null);
     setBusy(true);
-    const result = await pickAndUploadImage(venueId, kind);
+    const result = await pickAndUploadImage(venueId, kind, { cameraOnly });
     setBusy(false);
     if (result.ok) onChange(result.mediaId, result.previewUrl);
     else if (result.reason !== 'cancelled') setError(t(`ownerKit.upload.${result.reason}`));
@@ -62,8 +64,17 @@ export function PhotoField({
                 tone="secondary"
                 size="md"
                 loading={busy}
-                onPress={() => void choose()}
+                onPress={() => void choose(false)}
               />
+              {allowCamera ? (
+                <Button
+                  label={t('ownerMenu.import.takePhoto')}
+                  tone="secondary"
+                  size="md"
+                  disabled={busy}
+                  onPress={() => void choose(true)}
+                />
+              ) : null}
               {url ? (
                 <Button
                   label={t('ownerKit.upload.remove')}

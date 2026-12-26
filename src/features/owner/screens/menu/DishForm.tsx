@@ -23,6 +23,7 @@ type Form = ReturnType<typeof useDishForm>;
  */
 export function DishForm({
   item,
+  initialPhoto,
   sections,
   defaultSectionId,
   venueId,
@@ -33,6 +34,7 @@ export function DishForm({
   children,
 }: {
   item: MenuItem | null;
+  initialPhoto?: { mediaId: string; url: string; suggestedName?: string } | null;
   sections: MenuCategory[];
   defaultSectionId: string;
   venueId: string;
@@ -44,7 +46,15 @@ export function DishForm({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const form = useDishForm({ item, venueId, defaultSectionId, library, timeZone, onSaved: onDone });
+  const form = useDishForm({
+    item,
+    initialPhoto,
+    venueId,
+    defaultSectionId,
+    library,
+    timeZone,
+    onSaved: onDone,
+  });
   const { fields: f, set, error } = form;
   const sectionError = error('section');
   return (
@@ -56,6 +66,16 @@ export function DishForm({
           label={t('ownerMenu.photo')}
           onChange={set.photo}
         />
+        {f.photoUrl ? (
+          <View style={cardStyle(theme)}>
+            <SwitchRow
+              label={t('ownerMenu.cleanPhotoToggle')}
+              hint={t('ownerMenu.cleanPhotoHint')}
+              value={f.cleanWithAi}
+              onChange={set.cleanWithAi}
+            />
+          </View>
+        ) : null}
       </TitledSection>
 
       <TitledSection plain title={t('ownerMenu.details')}>

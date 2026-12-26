@@ -7,13 +7,15 @@ import { STATUS_TONES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { VenueImage } from '@/ui/VenueImage';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { ToneTag } from '../../../kit';
 import { cycleMergeAction, formatPesewasInput, updateDraftItemPrice } from './importDraftState';
 
 /**
- * One editable row on the Review & Smart Merge list: include checkbox, inline dish name and
- * section, inline GH₵ price (amber highlight when flagged/missing), and clickable merge tag.
+ * One editable row on the Review & Smart Merge list: include checkbox, optional extracted dish
+ * thumbnail, inline dish name and section, inline GH₵ price (amber highlight when flagged/missing),
+ * extracted description and allergens, and clickable merge tag.
  */
 export function ImportReviewRow({
   item,
@@ -67,6 +69,12 @@ export function ImportReviewRow({
         {item.selected ? <Check size={13} color={theme.white} strokeWidth={3} /> : null}
       </Pressable>
 
+      {item.photoUrl ? (
+        <View style={[styles.thumb, { borderColor: theme.line, backgroundColor: theme.wash }]}>
+          <VenueImage url={item.photoUrl} alt={item.name} style={StyleSheet.absoluteFill} />
+        </View>
+      ) : null}
+
       <View style={styles.main}>
         <View style={styles.topLine}>
           <TextField
@@ -100,9 +108,18 @@ export function ImportReviewRow({
           </View>
         </View>
 
+        {item.description ? (
+          <Text variant="caption" numberOfLines={2} style={{ color: theme.muted }}>
+            {item.description}
+          </Text>
+        ) : null}
+
         <View style={styles.metaRow}>
           <Text variant="caption" style={{ color: theme.muted }}>
             {item.categoryName}
+            {item.allergens && item.allergens.length > 0
+              ? ` · ${t('ownerMenu.contains', { list: item.allergens.join(', ') })}`
+              : ''}
             {item.sourceRef ? ` · ${item.sourceRef}` : ''}
           </Text>
           <Pressable
@@ -147,6 +164,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
+  },
+  thumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginTop: 2,
   },
   main: { flex: 1, gap: tokens.space[2] },
   topLine: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },

@@ -19,7 +19,7 @@ export function ImportFilesPanel({
   files: StagedMenuFile[];
   uploading: boolean;
   busy: boolean;
-  onPick: (cameraOnly: boolean) => void;
+  onPick: () => void;
   onRemove: (mediaId: string) => void;
   onSubmit: () => void;
 }) {
@@ -35,14 +35,7 @@ export function ImportFilesPanel({
           size="md"
           loading={uploading}
           disabled={!canPickMenuFiles || uploading}
-          onPress={() => onPick(false)}
-        />
-        <Button
-          label={t('ownerMenu.import.takePhoto')}
-          tone="secondary"
-          size="md"
-          disabled={!canPickMenuFiles || uploading}
-          onPress={() => onPick(true)}
+          onPress={onPick}
         />
       </View>
 

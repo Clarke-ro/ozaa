@@ -236,6 +236,8 @@ export function mockOwnerMenuImportCalls(ctx: MockContext) {
                 ? { ...current.description, en: item.description }
                 : current.description,
               pricePesewas: item.pricePesewas,
+              allergens:
+                item.allergens && item.allergens.length > 0 ? item.allergens : current.allergens,
               modifierGroupIds: modifierGroupIds.length
                 ? modifierGroupIds
                 : current.modifierGroupIds,
@@ -255,6 +257,7 @@ export function mockOwnerMenuImportCalls(ctx: MockContext) {
           photo: null,
           available: true,
           dietary: item.dietary ?? [],
+          allergens: item.allergens ?? [],
           badges: [],
           modifierGroupIds,
           modifierGroups: resolvedGroups,

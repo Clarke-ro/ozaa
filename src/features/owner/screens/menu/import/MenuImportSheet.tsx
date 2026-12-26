@@ -18,6 +18,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../../data/keys';
 import { ModalSheet, toast } from '../../../kit';
+import type { UploadedDishPhoto } from '../dishPhotoQueue';
 import { ImportMethodStep } from './ImportMethodStep';
 import { ImportReadingStep } from './ImportReadingStep';
 import { ImportReviewStep } from './ImportReviewStep';
@@ -26,7 +27,7 @@ type Stage = 'choose' | 'reading' | 'review';
 
 /**
  * End-to-end Menu Import drawer:
- * 1. Choose from 3 clean methods (Capture/upload file, Website link, Manual/paste text)
+ * 1. Choose from direct food photo routes (camera / gallery into DishDrawer) or menu file / text import
  * 2. Ultra-clean Reading progress screen (auto-polls until ready)
  * 3. Review & Smart Merge into the venue's live menu
  */
@@ -36,6 +37,8 @@ export function MenuImportSheet({
   slug,
   currency,
   onClose,
+  onDishPhotos,
+  onAddSingleDish,
   onImported,
 }: {
   visible: boolean;
@@ -43,6 +46,8 @@ export function MenuImportSheet({
   slug: string;
   currency: string;
   onClose: () => void;
+  onDishPhotos?: (photos: UploadedDishPhoto[]) => void;
+  onAddSingleDish?: () => void;
   onImported?: (result: MenuImportApplyResult) => void;
 }) {
   const { t } = useTranslation();
@@ -211,6 +216,22 @@ export function MenuImportSheet({
           busy={start.isPending}
           serverError={submitError}
           onClearError={() => setSubmitError(null)}
+          onDishPhotos={
+            onDishPhotos
+              ? (photos) => {
+                  close();
+                  onDishPhotos(photos);
+                }
+              : undefined
+          }
+          onAddSingleDish={
+            onAddSingleDish
+              ? () => {
+                  close();
+                  onAddSingleDish();
+                }
+              : undefined
+          }
           onStart={(req) => start.mutate(req)}
         />
       ) : null}

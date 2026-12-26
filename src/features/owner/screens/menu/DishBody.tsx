@@ -14,11 +14,13 @@ export function DishBody({
   onCancel,
   onDelete,
   recipe,
+  saveLabel,
   ...props
 }: {
   /** The Stock recipe, shown above Save once the dish exists. */
   recipe: ReactNode;
   item: MenuItem | null;
+  initialPhoto?: { mediaId: string; url: string; suggestedName?: string } | null;
   sections: MenuCategory[];
   defaultSectionId: string;
   venueId: string;
@@ -28,6 +30,7 @@ export function DishBody({
   onDone: () => void;
   onCancel: () => void;
   onDelete?: () => void;
+  saveLabel?: string;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -54,7 +57,7 @@ export function DishBody({
               style={styles.short}
             />
             <Button
-              label={props.item ? t('ownerMenu.saveDish') : t('ownerMenu.addDish')}
+              label={saveLabel ?? (props.item ? t('ownerMenu.saveDish') : t('ownerMenu.addDish'))}
               loading={form.saving}
               onPress={form.submit}
               style={styles.short}

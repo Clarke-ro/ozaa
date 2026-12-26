@@ -79,6 +79,8 @@ const applyBody = z.object({
         description: z.string().max(400).nullable().optional(),
         pricePesewas: z.number().int().min(0).max(100_000_000),
         dietary: z.array(DIETARY).optional(),
+        allergens: z.array(z.string().min(1).max(40)).max(20).optional(),
+        photoMediaId: z.string().nullable().optional(),
         modifierGroupKeys: z.array(z.string()).optional(),
         duplicateOfItemId: z.string().nullable().optional(),
         mergeAction: z.enum(['create', 'update', 'skip']),
@@ -233,6 +235,7 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
     const { rawItems, rawGroups, files, sourceUrl } = await readMenuSources(db, venueId, input, {
       ...deps,
       storage: sourceStorage,
+      dishStorage: deps.storage,
     });
     const existingRows = await db
       .select({ id: menuItems.id, name: menuItems.name, pricePesewas: menuItems.pricePesewas })
@@ -336,7 +339,7 @@ export function ownerMenuImportRoutes(deps: OwnerMenuImportDeps) {
       if (seen) return c.json(seen.body, seen.status as 200);
     }
 
-    const result = await applyMenuImport(db, venueId, importId, input, deps.now());
+    const result = await applyMenuImport(db, venueId, importId, input, deps.now(), deps.storage);
 
     if (idemKey) {
       await db

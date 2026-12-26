@@ -1,13 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { media } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
+import { shrink } from '../media/shrink.ts';
 import type { MediaStorage } from '../media/storage.ts';
 import type { MenuImportFileProgress } from '../shared/types.ts';
 import type { MenuAiReader } from './aiReader.ts';
 import type { BrowserRenderer } from './browserRender.ts';
 import type { RawModifierGroup } from './buildDraft.ts';
 import { extractWebsiteMenu } from './htmlExtract.ts';
+import { extractPdfJpegs } from './pdfImages.ts';
 import { looksLikeCsvMenu, parseCsvMenu, parseDocxMenu, parseXlsxMenu } from './spreadsheet.ts';
 import { assertSafePublicUrl, fetchSafeWebsiteMenu, type ResolveHost } from './ssrf.ts';
 import { parsePlainTextMenu, type ParsedDraftItem } from './textParser.ts';
@@ -27,6 +30,60 @@ export type ReadSourcesResult = {
   files: MenuImportFileProgress[];
   sourceUrl: string | null;
 };
+
+function looksIncompleteTable(items: readonly ParsedDraftItem[]): boolean {
+  if (items.length === 0) return true;
+  const priced = items.filter((item) => item.pricePesewas !== null).length;
+  return priced < Math.ceil(items.length * 0.5);
+}
+
+async function attachPdfDishPhotos(input: {
+  db: Db;
+  venueId: string;
+  dishStorage: MediaStorage | null;
+  aiReader: MenuAiReader;
+  pdfBytes: Uint8Array;
+  items: ParsedDraftItem[];
+}): Promise<void> {
+  if (!input.dishStorage || !input.aiReader.matchPhotos || input.items.length === 0) return;
+  const extracted = await extractPdfJpegs(input.pdfBytes);
+  if (extracted.length === 0) return;
+
+  const matches = await input.aiReader.matchPhotos(
+    input.items.map((item, index) => ({
+      index,
+      name: item.name,
+      categoryName: item.categoryName,
+    })),
+    extracted,
+  );
+  if (matches.size === 0) return;
+
+  for (const [dishIdx, photoIdx] of matches.entries()) {
+    const item = input.items[dishIdx];
+    const photo = extracted[photoIdx];
+    if (!item || !photo) continue;
+    try {
+      const made = await shrink(photo.bytes, 'dish_photo');
+      const mediaId = `med_${randomUUID().replaceAll('-', '')}`;
+      const path = `${input.venueId}/${mediaId}-${made.width}.webp`;
+      await input.dishStorage.put(path, made.bytes, 'image/webp');
+      await input.db.insert(media).values({
+        id: mediaId,
+        venueId: input.venueId,
+        kind: 'dish_photo',
+        contentType: 'image/webp',
+        path,
+        width: made.width,
+        height: made.height,
+      });
+      item.photoMediaId = mediaId;
+      item.photoUrl = input.dishStorage.publicUrl(path);
+    } catch {
+      // Skip any photo that fails to shrink or store; the dish still imports cleanly.
+    }
+  }
+}
 
 async function parseWebsiteText(
   text: string,
@@ -55,7 +112,8 @@ async function parseWebsiteText(
 
 /**
  * Reads dishes from the chosen source (uploaded files, website link, or pasted text).
- * Spreadsheets (CSV/XLSX) and Word docs parse deterministically; photos/PDFs go to `aiReader`.
+ * Spreadsheets (CSV/XLSX) and Word docs parse deterministically with AI fallback for messy
+ * layouts; PDFs/images go to `aiReader` and extract embedded dish photos from PDFs.
  * Uploaded temporary files are deleted from storage right after reading.
  */
 export async function readMenuSources(
@@ -64,6 +122,8 @@ export async function readMenuSources(
   input: SourceInput,
   deps: {
     storage: MediaStorage | null;
+    /** Public media bucket used to store extracted PDF dish photos (defaults to `storage`). */
+    dishStorage?: MediaStorage | null;
     aiReader?: MenuAiReader | null;
     browserRenderer?: BrowserRenderer | null;
     fetchWebsite?: typeof fetch;
@@ -73,22 +133,30 @@ export async function readMenuSources(
   const rawItems: ParsedDraftItem[] = [];
   const rawGroups: RawModifierGroup[] = [];
   const fileProgress: MenuImportFileProgress[] = [];
+  const dishStorage = deps.dishStorage !== undefined ? deps.dishStorage : deps.storage;
 
   if (input.mode === 'text') {
     const bodyText = input.text ?? '';
-    const parsed = looksLikeCsvMenu(bodyText)
+    const isCsv = looksLikeCsvMenu(bodyText);
+    const parsed = isCsv
       ? parseCsvMenu(bodyText, 'Pasted text')
       : parsePlainTextMenu(bodyText, 'Pasted text');
-    rawItems.push(...parsed);
-    if (rawItems.length === 0 && deps.aiReader?.readText) {
+    if (
+      (parsed.length === 0 || (isCsv && looksIncompleteTable(parsed))) &&
+      deps.aiReader?.readText
+    ) {
       try {
         const ai = await deps.aiReader.readText(bodyText, 'Pasted text');
-        rawItems.push(...ai.items);
-        rawGroups.push(...ai.modifierGroups);
+        if (ai.items.length > 0) {
+          rawItems.push(...ai.items);
+          rawGroups.push(...ai.modifierGroups);
+          return { rawItems, rawGroups, files: fileProgress, sourceUrl: null };
+        }
       } catch {
-        // Leave rawItems empty so the job finishes as failed with a plain message instead of 500.
+        // Fall back to deterministic rows (or empty) instead of returning 500.
       }
     }
+    rawItems.push(...parsed);
     return { rawItems, rawGroups, files: fileProgress, sourceUrl: null };
   }
 
@@ -211,8 +279,27 @@ export async function readMenuSources(
 
     try {
       let found: ParsedDraftItem[] = [];
+      const offset = rawItems.length;
       if (file.contentType === 'text/csv') {
-        found = parseCsvMenu(new TextDecoder('utf-8').decode(bytes), file.filename);
+        const csvText = new TextDecoder('utf-8').decode(bytes);
+        found = parseCsvMenu(csvText, file.filename);
+        if (looksIncompleteTable(found) && deps.aiReader?.readText) {
+          try {
+            const ai = await deps.aiReader.readText(csvText, file.filename);
+            if (ai.items.length > 0) {
+              found = ai.items;
+              for (const g of ai.modifierGroups) {
+                rawGroups.push({
+                  ...g,
+                  key: `grp_${rawGroups.length + 1}`,
+                  itemIndexes: g.itemIndexes.map((idx) => idx + offset),
+                });
+              }
+            }
+          } catch {
+            // Keep deterministic CSV rows if AI fails.
+          }
+        }
       } else if (
         file.contentType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       ) {
@@ -223,7 +310,6 @@ export async function readMenuSources(
       ) {
         found = parseDocxMenu(bytes, file.filename);
       } else if (deps.aiReader) {
-        const offset = rawItems.length;
         const ai = await deps.aiReader.readFile({
           filename: file.filename,
           contentType: file.contentType,
@@ -235,6 +321,16 @@ export async function readMenuSources(
             ...g,
             key: `grp_${rawGroups.length + 1}`,
             itemIndexes: g.itemIndexes.map((idx) => idx + offset),
+          });
+        }
+        if (file.contentType === 'application/pdf') {
+          await attachPdfDishPhotos({
+            db,
+            venueId,
+            dishStorage,
+            aiReader: deps.aiReader,
+            pdfBytes: bytes,
+            items: found,
           });
         }
       } else {

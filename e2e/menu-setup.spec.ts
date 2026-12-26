@@ -27,9 +27,13 @@ test(
     await page.getByRole('button', { name: 'Import menu', exact: true }).click();
     await expect(page.getByText('Add your menu', { exact: true })).toBeVisible();
 
-    // Exactly the 3 approved entry options.
-    await expect(page.getByRole('radio', { name: /Capture or upload file/ })).toBeVisible();
-    await expect(page.getByRole('radio', { name: /Website link/ })).toBeVisible();
+    // Approved entry routes: food photos -> DishDrawer, file OCR, manual/paste; Website link hidden.
+    await expect(page.getByRole('button', { name: /Take a photo of food/ })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /Upload food photos from gallery/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Import menu file/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Website link/ })).toHaveCount(0);
     const manualOption = page.getByRole('radio', { name: /Manual or paste text/ });
     await expect(manualOption).toBeVisible();
     await manualOption.click();
@@ -103,6 +107,54 @@ test(
     });
   },
 );
+
+test('food photos from gallery open DishDrawer queue directly without OCR and keep AI cleanup off by default', async ({
+  page,
+}) => {
+  // Minimal 1x1 valid PNG bytes for two food photos.
+  const tinyPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await openOwnerMenu(page);
+
+  await page.getByRole('button', { name: 'Import menu', exact: true }).click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: /Upload food photos from gallery/ }).click(),
+  ]);
+  await chooser.setFiles([
+    { name: 'banku-tilapia.png', mimeType: 'image/png', buffer: tinyPng },
+    { name: 'IMG_4821.png', mimeType: 'image/png', buffer: tinyPng },
+  ]);
+
+  // Opens DishDrawer straight away (never "Reading your menu"), pre-fills meaningful filename,
+  // shows Photo 1 of 2 queue, and keeps Clean photo with AI OFF by default.
+  await expect(page.getByText('Photo 1 of 2', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Reading your menu')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+    'Banku Tilapia',
+  );
+  const aiSwitch = page.getByRole('switch', { name: /Clean photo with AI/ });
+  await expect(aiSwitch).toBeVisible();
+  await expect(aiSwitch).toHaveAttribute('aria-checked', 'false');
+
+  await page.getByRole('textbox', { name: /Price/ }).first().fill('90');
+  await page.getByRole('button', { name: 'Save & next', exact: true }).click();
+
+  // Advances automatically to photo 2 (camera filename IMG_4821 stays blank, not junk text).
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('', {
+    timeout: 15_000,
+  });
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pepper Snail');
+  await page.getByRole('textbox', { name: /Price/ }).first().fill('70');
+  await page.getByRole('button', { name: 'Add dish', exact: true }).last().click();
+
+  await expect(page.getByRole('button', { name: 'Edit Banku Tilapia' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByRole('button', { name: 'Edit Pepper Snail' })).toBeVisible();
+});
 
 test('photo studio: clean a dish cutout, inspect studio view, then revert to original', async ({
   page,

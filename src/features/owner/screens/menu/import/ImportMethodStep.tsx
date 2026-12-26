@@ -1,28 +1,34 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Camera from 'lucide-react-native/icons/camera';
 import FileText from 'lucide-react-native/icons/file-text';
 import FileUp from 'lucide-react-native/icons/file-up';
-import Globe from 'lucide-react-native/icons/globe';
-import type { MenuImportCreateRequest, MenuImportMode } from '@/lib/api/types';
+import Images from 'lucide-react-native/icons/images';
+import type { MenuImportCreateRequest } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { fontFamily, useTheme } from '@/ui/theme';
+import { canPickImages, pickAndUploadImage, pickAndUploadImages } from '../../../data/uploadImage';
 import { Segmented } from '../../../kit';
+import { guessDishNameFromFilename, type UploadedDishPhoto } from '../dishPhotoQueue';
 import { ImportFilesPanel } from './ImportFilesPanel';
 import { ManualQuickGrid } from './ManualQuickGrid';
-import { manualRowsToText, normalizeWebsiteUrl, type ManualMenuRow } from './importDraftState';
+import { manualRowsToText, type ManualMenuRow } from './importDraftState';
 import { MAX_SOURCE_FILES, pickAndUploadMenuFiles, type StagedMenuFile } from './uploadMenuSource';
 
+type ImportPanelMode = 'files' | 'text';
 type TextSubMode = 'paste' | 'manual';
 
 /**
- * Add Menu entry step with exactly 3 clean methods (Clarke, 19 Dec 2026):
- * 1. Capture or upload file (photos, PDF, CSV, Excel, Word — up to 12 files)
- * 2. Website link
- * 3. Manual or paste text
+ * Add Menu entry step (Clarke, 26 Dec 2026):
+ * - Food photos (Take a food photo / Pick food photos from gallery, single or bulk) go straight
+ *   into the existing DishDrawer side panel without OCR.
+ * - Menu files (PDF, CSV, Excel, Word) go into AI/document reading.
+ * - Manual or paste text (plus direct single dish entry).
+ * - Website link stays supported on the backend and is hidden from this UI for now.
  */
 export function ImportMethodStep({
   venueId,
@@ -30,6 +36,8 @@ export function ImportMethodStep({
   busy,
   serverError,
   onClearError,
+  onDishPhotos,
+  onAddSingleDish,
   onStart,
 }: {
   venueId: string;
@@ -37,14 +45,18 @@ export function ImportMethodStep({
   busy: boolean;
   serverError?: string | null;
   onClearError?: () => void;
+  /** Opens DishDrawer directly with 1 or many uploaded food photos. */
+  onDishPhotos?: (photos: UploadedDishPhoto[]) => void;
+  /** Opens DishDrawer empty to configure one dish from scratch. */
+  onAddSingleDish?: () => void;
   onStart: (request: MenuImportCreateRequest) => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [mode, setMode] = useState<MenuImportMode>('files');
+  const [mode, setMode] = useState<ImportPanelMode>('files');
   const [files, setFiles] = useState<StagedMenuFile[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [url, setUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState<'camera' | 'gallery' | null>(null);
   const [textSub, setTextSub] = useState<TextSubMode>('paste');
   const [pastedText, setPastedText] = useState('');
   const [manualRows, setManualRows] = useState<ManualMenuRow[]>([
@@ -54,7 +66,45 @@ export function ImportMethodStep({
   ]);
   const [error, setError] = useState<string | null>(null);
 
-  const pick = async (cameraOnly: boolean) => {
+  const snapFoodPhoto = async () => {
+    setError(null);
+    onClearError?.();
+    setUploadingPhoto('camera');
+    const res = await pickAndUploadImage(venueId, 'dish_photo', { cameraOnly: true });
+    setUploadingPhoto(null);
+    if (res.ok) {
+      onDishPhotos?.([
+        {
+          mediaId: res.mediaId,
+          previewUrl: res.previewUrl,
+          suggestedName: guessDishNameFromFilename(res.filename),
+        },
+      ]);
+    } else if (res.reason !== 'cancelled') {
+      setError(t(`ownerKit.upload.${res.reason}`));
+    }
+  };
+
+  const pickGalleryPhotos = async () => {
+    setError(null);
+    onClearError?.();
+    setUploadingPhoto('gallery');
+    const res = await pickAndUploadImages(venueId, 'dish_photo', MAX_SOURCE_FILES);
+    setUploadingPhoto(null);
+    if (res.ok) {
+      onDishPhotos?.(
+        res.photos.map((p) => ({
+          mediaId: p.mediaId,
+          previewUrl: p.previewUrl,
+          suggestedName: guessDishNameFromFilename(p.filename),
+        })),
+      );
+    } else if (res.reason !== 'cancelled') {
+      setError(t(`ownerKit.upload.${res.reason}`));
+    }
+  };
+
+  const pickMenuFiles = async () => {
     setError(null);
     onClearError?.();
     const remaining = MAX_SOURCE_FILES - files.length;
@@ -63,7 +113,7 @@ export function ImportMethodStep({
       return;
     }
     setUploading(true);
-    const result = await pickAndUploadMenuFiles(venueId, remaining, cameraOnly);
+    const result = await pickAndUploadMenuFiles(venueId, remaining, false);
     setUploading(false);
     if (result.ok) setFiles((prev) => [...prev, ...result.files]);
     else if (result.reason !== 'cancelled') {
@@ -104,14 +154,6 @@ export function ImportMethodStep({
     });
   };
 
-  const submitUrl = () => {
-    setError(null);
-    onClearError?.();
-    const normalized = normalizeWebsiteUrl(url);
-    if (!normalized) return setError(t('ownerMenu.import.errUrl'));
-    onStart({ mode: 'url', url: normalized });
-  };
-
   const submitText = () => {
     setError(null);
     onClearError?.();
@@ -124,18 +166,17 @@ export function ImportMethodStep({
     onStart({ mode: 'text', text: body });
   };
 
-  const cards: { id: MenuImportMode; icon: typeof FileUp; title: string; subtitle: string }[] = [
+  const importCards: {
+    id: ImportPanelMode;
+    icon: typeof FileUp;
+    title: string;
+    subtitle: string;
+  }[] = [
     {
       id: 'files',
       icon: FileUp,
       title: t('ownerMenu.import.optFiles'),
       subtitle: t('ownerMenu.import.optFilesSub'),
-    },
-    {
-      id: 'url',
-      icon: Globe,
-      title: t('ownerMenu.import.optUrl'),
-      subtitle: t('ownerMenu.import.optUrlSub'),
     },
     {
       id: 'text',
@@ -146,11 +187,76 @@ export function ImportMethodStep({
   ];
 
   const activeError = error ?? serverError ?? null;
+  const photoBusy = uploadingPhoto !== null;
 
   return (
     <View style={styles.stack}>
+      {onDishPhotos ? (
+        <View style={styles.options}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={!canPickImages || photoBusy}
+            onPress={() => void snapFoodPhoto()}
+            style={[
+              styles.card,
+              {
+                borderColor: theme.line,
+                backgroundColor: theme.white,
+                opacity: !canPickImages || photoBusy ? 0.6 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[styles.iconBox, { backgroundColor: theme.wash, borderColor: theme.line }]}
+            >
+              <Camera size={18} color={theme.text} strokeWidth={2} />
+            </View>
+            <View style={styles.cardBody}>
+              <Text variant="body-strong" style={{ color: theme.text }}>
+                {uploadingPhoto === 'camera'
+                  ? t('ownerKit.upload.uploading')
+                  : t('ownerMenu.import.optFoodCamera')}
+              </Text>
+              <Text variant="caption" style={{ color: theme.muted }}>
+                {t('ownerMenu.import.optFoodCameraSub')}
+              </Text>
+            </View>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={!canPickImages || photoBusy}
+            onPress={() => void pickGalleryPhotos()}
+            style={[
+              styles.card,
+              {
+                borderColor: theme.line,
+                backgroundColor: theme.white,
+                opacity: !canPickImages || photoBusy ? 0.6 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[styles.iconBox, { backgroundColor: theme.wash, borderColor: theme.line }]}
+            >
+              <Images size={18} color={theme.text} strokeWidth={2} />
+            </View>
+            <View style={styles.cardBody}>
+              <Text variant="body-strong" style={{ color: theme.text }}>
+                {uploadingPhoto === 'gallery'
+                  ? t('ownerKit.upload.uploading')
+                  : t('ownerMenu.import.optFoodGallery')}
+              </Text>
+              <Text variant="caption" style={{ color: theme.muted }}>
+                {t('ownerMenu.import.optFoodGallerySub')}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+
       <View style={styles.options}>
-        {cards.map(({ id, icon: Icon, title, subtitle }) => {
+        {importCards.map(({ id, icon: Icon, title, subtitle }) => {
           const active = mode === id;
           return (
             <Pressable
@@ -197,35 +303,10 @@ export function ImportMethodStep({
             files={files}
             uploading={uploading}
             busy={busy}
-            onPick={(cameraOnly) => void pick(cameraOnly)}
+            onPick={() => void pickMenuFiles()}
             onRemove={(mediaId) => setFiles((prev) => prev.filter((f) => f.mediaId !== mediaId))}
             onSubmit={submitFiles}
           />
-        ) : null}
-
-        {mode === 'url' ? (
-          <View style={styles.panelStack}>
-            <TextField
-              value={url}
-              onChangeText={setUrl}
-              placeholder={t('ownerMenu.import.urlHint')}
-              placeholderTextColor={theme.meta}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              accessibilityLabel={t('ownerMenu.import.optUrl')}
-              style={[
-                styles.input,
-                { color: theme.text, borderColor: theme.line, backgroundColor: theme.white },
-              ]}
-            />
-            <Button
-              label={t('ownerMenu.import.readUrl')}
-              loading={busy}
-              disabled={!url.trim()}
-              onPress={submitUrl}
-            />
-          </View>
         ) : null}
 
         {mode === 'text' ? (
@@ -268,6 +349,14 @@ export function ImportMethodStep({
               loading={busy}
               onPress={submitText}
             />
+            {onAddSingleDish ? (
+              <Button
+                label={t('ownerMenu.import.addOneDish')}
+                tone="ghost"
+                size="md"
+                onPress={onAddSingleDish}
+              />
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -282,7 +371,7 @@ export function ImportMethodStep({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: tokens.space[4] },
+  stack: { gap: tokens.space[3] },
   options: { gap: tokens.space[2] },
   card: {
     flexDirection: 'row',
@@ -307,14 +396,6 @@ const styles = StyleSheet.create({
     padding: tokens.space[4],
   },
   panelStack: { gap: tokens.space[3] },
-  input: {
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    fontFamily: fontFamily.regular,
-  },
   textarea: {
     minHeight: 140,
     borderWidth: 1,

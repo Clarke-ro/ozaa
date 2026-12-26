@@ -53,7 +53,103 @@ function parseCsvRows(csv: string): string[][] {
   return rows;
 }
 
-type Columns = { category: number; name: number; description: number; price: number };
+type Columns = {
+  category: number;
+  name: number;
+  description: number;
+  price: number;
+  dietary: number;
+  allergens: number;
+};
+
+const DIETARY_ALIASES: Record<string, 'vegetarian' | 'vegan' | 'gluten_free' | 'halal' | 'spicy'> =
+  {
+    vegetarian: 'vegetarian',
+    veg: 'vegetarian',
+    vegan: 'vegan',
+    'plant based': 'vegan',
+    'gluten free': 'gluten_free',
+    glutenfree: 'gluten_free',
+    gf: 'gluten_free',
+    halal: 'halal',
+    spicy: 'spicy',
+    hot: 'spicy',
+  };
+
+const ALLERGEN_ALIASES: Record<string, string> = {
+  celery: 'celery',
+  gluten: 'gluten',
+  wheat: 'gluten',
+  crustacean: 'crustaceans',
+  crustaceans: 'crustaceans',
+  shellfish: 'crustaceans',
+  shrimp: 'crustaceans',
+  prawn: 'crustaceans',
+  prawns: 'crustaceans',
+  crab: 'crustaceans',
+  egg: 'eggs',
+  eggs: 'eggs',
+  fish: 'fish',
+  lupin: 'lupin',
+  milk: 'milk',
+  dairy: 'milk',
+  lactose: 'milk',
+  mollusc: 'molluscs',
+  molluscs: 'molluscs',
+  mustard: 'mustard',
+  'tree nut': 'tree_nuts',
+  'tree nuts': 'tree_nuts',
+  nuts: 'tree_nuts',
+  almond: 'tree_nuts',
+  cashew: 'tree_nuts',
+  peanut: 'peanuts',
+  peanuts: 'peanuts',
+  groundnut: 'peanuts',
+  groundnuts: 'peanuts',
+  sesame: 'sesame',
+  soy: 'soya',
+  soya: 'soya',
+  soybean: 'soya',
+  sulphite: 'sulphites',
+  sulphites: 'sulphites',
+  sulfite: 'sulphites',
+  sulfites: 'sulphites',
+};
+
+/** Maps raw allergen labels to canonical Cravins allergen IDs while preserving custom allergens. */
+export function normalizeAllergens(raw: readonly string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const cleaned = entry.trim().slice(0, 40);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const mapped = ALLERGEN_ALIASES[key] ?? cleaned;
+    const dedupeKey = mapped.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    out.push(mapped);
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
+function splitTags(cell: string): string[] {
+  return cell
+    .split(/[,;|/]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function parseDietaryCell(cell: string): NonNullable<ParsedDraftItem['dietary']> {
+  const out: NonNullable<ParsedDraftItem['dietary']> = [];
+  for (const entry of splitTags(cell)) {
+    const key = entry.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const tag = DIETARY_ALIASES[key];
+    if (tag && !out.includes(tag)) out.push(tag);
+  }
+  return out;
+}
 
 function detectColumns(header: string[]): Columns | null {
   const norm = header.map((h) =>
@@ -71,6 +167,8 @@ function detectColumns(header: string[]): Columns | null {
     name: name >= 0 ? name : 0,
     description: find(/^(description|desc|details|notes|ingredients)$/),
     price,
+    dietary: find(/^(diet|dietary|dietary tags|tags)$/),
+    allergens: find(/^(allergen|allergens|allergy|allergies|contains)$/),
   };
 }
 
@@ -83,6 +181,8 @@ function rowsToItems(rows: string[][], sourceRef: string): ParsedDraftItem[] {
     name: rows[0]!.length >= 3 ? 1 : 0,
     description: rows[0]!.length >= 4 ? 2 : -1,
     price: rows[0]!.length >= 2 ? rows[0]!.length - 1 : -1,
+    dietary: -1,
+    allergens: -1,
   };
 
   let lastCategory = 'Menu';
@@ -96,12 +196,17 @@ function rowsToItems(rows: string[][], sourceRef: string): ParsedDraftItem[] {
     const desc = cols.description >= 0 ? (r[cols.description] ?? '').trim().slice(0, 400) : '';
     const rawPrice = cols.price >= 0 ? (r[cols.price] ?? '') : '';
     const pricePesewas = parseCediPrice(rawPrice);
+    const dietary = cols.dietary >= 0 ? parseDietaryCell(r[cols.dietary] ?? '') : [];
+    const allergens =
+      cols.allergens >= 0 ? normalizeAllergens(splitTags(r[cols.allergens] ?? '')) : [];
 
     items.push({
       categoryName: lastCategory,
       name,
       description: desc || null,
       pricePesewas,
+      ...(dietary.length > 0 ? { dietary } : {}),
+      ...(allergens.length > 0 ? { allergens } : {}),
       confidence: pricePesewas === null ? 'low' : 'high',
       flagReason: pricePesewas === null ? 'Price was missing' : null,
       sourceRef,

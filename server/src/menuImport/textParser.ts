@@ -20,6 +20,9 @@ export type ParsedDraftItem = {
   description: string | null;
   pricePesewas: number | null;
   dietary?: DietaryTag[];
+  allergens?: string[];
+  photoMediaId?: string | null;
+  photoUrl?: string | null;
   confidence: 'high' | 'medium' | 'low';
   flagReason: string | null;
   sourceRef: string | null;
