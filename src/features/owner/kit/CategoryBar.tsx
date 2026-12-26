@@ -6,29 +6,29 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 
-export type PosCategoryItem = {
+export type CategoryBarItem = {
   id: string;
   label: string;
   count: number;
 };
 
 /**
- * Clean horizontal category bar pinned at the top of the Register's Menu card:
- * scrollable category chips ("All" + visible menu sections) on the left and a compact
- * square Filter/Grid button on the right, matching the Register layout.
+ * Shared horizontal category bar for owner menu grids (Register and Owner Menu):
+ * scrollable category chips ("All" + visible menu sections) on the left and an optional compact
+ * square Filter button on the right with an active count badge.
  */
-export function PosCategoryBar({
+export function CategoryBar({
   items,
   value,
-  filterCount,
+  filterCount = 0,
   onChange,
   onOpenFilter,
 }: {
-  items: PosCategoryItem[];
+  items: CategoryBarItem[];
   value: string;
-  filterCount: number;
+  filterCount?: number;
   onChange: (id: string) => void;
-  onOpenFilter: () => void;
+  onOpenFilter?: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -88,32 +88,36 @@ export function PosCategoryBar({
         })}
       </ScrollView>
 
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={filterLabel}
-        onPress={onOpenFilter}
-        style={({ pressed }) => [
-          styles.filterBtn,
-          {
-            backgroundColor: filterCount > 0 ? theme.tint : pressed ? theme.line : theme.wash,
-            borderColor: filterCount > 0 ? theme.fill : 'transparent',
-            borderWidth: filterCount > 0 ? 1 : 0,
-          },
-        ]}
-      >
-        <LayoutGrid
-          size={18}
-          color={filterCount > 0 ? theme.badgeInk : theme.muted}
-          strokeWidth={2}
-        />
-        {filterCount > 0 ? (
-          <View style={[styles.badge, { backgroundColor: theme.fill }]}>
-            <Text style={[styles.badgeText, { color: theme.onFill, fontFamily: theme.fonts.strong }]}>
-              {filterCount}
-            </Text>
-          </View>
-        ) : null}
-      </PressableScale>
+      {onOpenFilter ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={filterLabel}
+          onPress={onOpenFilter}
+          style={({ pressed }) => [
+            styles.filterBtn,
+            {
+              backgroundColor: filterCount > 0 ? theme.tint : pressed ? theme.line : theme.wash,
+              borderColor: filterCount > 0 ? theme.fill : 'transparent',
+              borderWidth: filterCount > 0 ? 1 : 0,
+            },
+          ]}
+        >
+          <LayoutGrid
+            size={18}
+            color={filterCount > 0 ? theme.badgeInk : theme.muted}
+            strokeWidth={2}
+          />
+          {filterCount > 0 ? (
+            <View style={[styles.badge, { backgroundColor: theme.fill }]}>
+              <Text
+                style={[styles.badgeText, { color: theme.onFill, fontFamily: theme.fonts.strong }]}
+              >
+                {filterCount}
+              </Text>
+            </View>
+          ) : null}
+        </PressableScale>
+      ) : null}
     </View>
   );
 }
