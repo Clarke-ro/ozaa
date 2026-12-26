@@ -30,6 +30,7 @@ export function previewCounterPromo(
   code: string | null,
   now: number,
   timeZone: string,
+  channel: 'table' | 'online' = 'table',
 ): CounterPromoPreview {
   const promoLines = draft
     .filter((line) => line.quantity > 0)
@@ -54,7 +55,7 @@ export function previewCounterPromo(
     };
   }
   try {
-    const applied = bestPromo(promos, { lines: promoLines, channel: 'table', code }, now, timeZone);
+    const applied = bestPromo(promos, { lines: promoLines, channel, code }, now, timeZone);
     const discountPesewas = applied?.pesewas ?? 0;
     return {
       subtotalPesewas,

@@ -62,6 +62,26 @@ describe('previewCounterPromo', () => {
       invalidCode: true,
     });
   });
+
+  it('respects channel-scoped promos for online pickup/delivery vs table orders', () => {
+    const onlineOnly: Promo = { ...LUNCH10, id: 'prm_online', code: 'ONLINE20', percent: 20, channel: 'online' };
+    const tableOnly: Promo = { ...LUNCH10, id: 'prm_table', code: 'TABLE10', percent: 10, channel: 'table' };
+
+    expect(previewCounterPromo([onlineOnly], DRAFT, 'ONLINE20', now, 'Africa/Accra', 'online')).toEqual({
+      subtotalPesewas: 13_000,
+      discountPesewas: 2_600,
+      totalPesewas: 10_400,
+      appliedName: 'Lunch 10% off',
+      invalidCode: false,
+    });
+    expect(previewCounterPromo([tableOnly], DRAFT, 'TABLE10', now, 'Africa/Accra', 'online')).toEqual({
+      subtotalPesewas: 13_000,
+      discountPesewas: 0,
+      totalPesewas: 13_000,
+      appliedName: null,
+      invalidCode: true,
+    });
+  });
 });
 
 describe('openTabPesewasFor', () => {

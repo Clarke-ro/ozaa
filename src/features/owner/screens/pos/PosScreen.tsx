@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ClipboardList, Lock, Store } from 'lucide-react-native';
+import { Store } from 'lucide-react-native';
 import { useOwnerSession } from '@/features/session';
+import type { Order } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { isOnGuestMenu, isSoldOut } from '@/lib/dishRules';
 import { formatMoney } from '@/lib/money';
@@ -12,43 +13,30 @@ import { deliveryQuote, onlineOrderingOf } from '@/lib/onlineOrdering';
 import { useNow } from '@/lib/useNow';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { manualOrder, type DraftLine } from '../../desk/manualOrder';
-import {
-  CardGrid,
-  CategoryRail,
-  EmptyCard,
-  FilterButton,
-  ModalSheet,
-  SearchBox,
-  cardStyle,
-} from '../../kit';
-import { categoryIcon } from '../../pos/categoryIcon';
+import { CardGrid, EmptyCard, ModalSheet, cardStyle, toast } from '../../kit';
 import { previewCounterPromo } from '../../pos/counterPromo';
 import { activeFilterCount, filterDishes, NO_FILTER } from '../../pos/dishFilter';
-import {
-  EMPTY_DELIVERY,
-  validateOrderWhere,
-  type DeliveryDraft,
-  type OrderKind,
-} from '../../pos/orderWhere';
+import { EMPTY_DELIVERY, type DeliveryDraft, type OrderKind } from '../../pos/orderWhere';
 import { pickFeaturedDish } from '../../pos/pinPad';
 import {
   addDish,
   lineCount,
   POS_GRID_GAP,
   POS_PHONE_COLUMNS,
+  POS_SPLIT_FROM,
   posGridColumns,
   sectionCounts,
-  setQuantity,
 } from '../../pos/register';
+import { computeSaleTotals } from '../../pos/saleTotals';
 import { ChargeSheet, type Paid } from './ChargeSheet';
 import { DishFilterSheet } from './DishFilterSheet';
 import { DishTile } from './DishTile';
-import { OpenOrdersButton } from './OpenOrdersButton';
+import { PosCategoryBar } from './PosCategoryBar';
+import { PosHeaderTools } from './PosHeaderTools';
 import { PosWelcomeModal } from './PosWelcomeModal';
 import { ReceiptSheet } from './ReceiptSheet';
 import { ShiftReportSheet } from './ShiftReportSheet';
@@ -57,19 +45,23 @@ import { usePosData } from './usePosData';
 import { useSendToKitchen } from './useSendToKitchen';
 
 /**
- * The register (POS): search, Filter, Open orders, Shift report, and cashier lock in the header,
- * compact category chips above a grid of white dish cards (2 to a row on phones, as many as fit
- * on wider screens), and a header-aligned checkout card on wide screens that stays hidden while the
- * cart is empty so the full dish grid breathes.
+ * The Owner Register (POS):
+ * - Split screens (>= 1000 px): fixed header above two side-by-side white cards:
+ *   LEFT: always-visible Current Sale; RIGHT: Menu (category bar + full-top-image dish grid).
+ * - Narrow tablets & phones (< 1000 px): clean Menu card + pinned bottom bar opening Current Sale.
+ * - Order destination (table/takeaway/pickup/delivery) & payment open AFTER clicking Pay.
  */
 export function PosScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { wide, gutter } = useOwnerLayout();
+  const { wide, desktop, gutter } = useOwnerLayout();
+  const { width } = useWindowDimensions();
+  const splitPane = width >= POS_SPLIT_FROM;
   const params = useLocalSearchParams<{ table?: string }>();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const cashierName = useOwnerSession((state) => state.firstName) ?? t('ownerPos.cashier');
   const data = usePosData(venueId);
+
   const [locked, setLocked] = useState(false);
   const [shiftOpen, setShiftOpen] = useState(false);
   const [section, setSection] = useState('all');
@@ -79,28 +71,35 @@ export function PosScreen() {
   const [gridWidth, setGridWidth] = useState(0);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [note, setNote] = useState('');
-  // Unselected by default so staff must explicitly pick Takeaway, Table, or Delivery
-  // (unless opened from Floor via ?table=).
+  // Pre-selected only when deep-linked from Floor (?table=); configured after clicking Pay.
+  const [lastTableParam, setLastTableParam] = useState(params.table);
   const [orderKind, setOrderKind] = useState<OrderKind>(params.table ? 'table' : null);
   const [tableCode, setTableCode] = useState<string | null>(params.table ?? null);
   const [delivery, setDelivery] = useState<DeliveryDraft>(EMPTY_DELIVERY);
-  const [whereError, setWhereError] = useState<
-    'pick_type' | 'pick_table' | 'delivery_details' | null
-  >(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [missing, setMissing] = useState<{ key: string; group: string } | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [charging, setCharging] = useState(false);
   const [paid, setPaid] = useState<Paid | null>(null);
-  // One id per counter order: retries of the same charge never make a second order.
+  // One id per counter order; savedOrder & momoAttempt stay lifted so close/reopen retries stay safe.
   const [clientOrderId, setClientOrderId] = useState(() => Crypto.randomUUID());
+  const [savedOrder, setSavedOrder] = useState<Order | null>(null);
+  const [momoAttempt, setMomoAttempt] = useState(0);
+
+  // Sync Floor deep-link (?table=3) when navigating back to an already-mounted Register.
+  if (params.table !== lastTableParam) {
+    setLastTableParam(params.table);
+    if (params.table && lines.length === 0 && !savedOrder) {
+      setOrderKind('table');
+      setTableCode(params.table);
+    }
+  }
 
   const menu = data.menu.data;
   const sections = (menu?.categories ?? []).filter((c) => !c.hidden);
   const needle = query.trim().toLowerCase();
   const onMenu = (menu?.items ?? []).filter(isOnGuestMenu);
   const counts = sectionCounts(onMenu);
-  // A dish snoozed until 17:00 comes back on its own.
   const now = useNow(60_000);
   const dishes = filterDishes(
     onMenu.filter(
@@ -111,105 +110,97 @@ export function PosScreen() {
     filter,
     now,
   );
-  const rail = (
-    <CategoryRail
-      value={section}
-      onChange={setSection}
-      items={[
-        {
-          id: 'all',
-          label: t('ownerPos.all'),
-          count: counts.all ?? 0,
-          icon: 'all',
-        },
-        ...sections.map((s) => ({
-          id: s.id,
-          label: s.name.en,
-          count: counts[s.id] ?? 0,
-          icon: categoryIcon(s.name.en, s.kind),
-        })),
-      ]}
-    />
-  );
+
   const check = manualOrder(lines);
-  const promoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone);
-  const effectivePromo = promoPreview.invalidCode ? null : promoCode;
+  const checkoutChannel = orderKind === 'pickup' || orderKind === 'delivery' ? 'online' : 'table';
+  const tablePromoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone, 'table');
+  const onlinePromoPreview = previewCounterPromo(data.promos, lines, promoCode, now, data.timeZone, 'online');
+  // Before destination is picked, allow an online-only promo code to stay valid until Checkout.
+  const salePromoPreview =
+    orderKind === null && tablePromoPreview.invalidCode && !onlinePromoPreview.invalidCode
+      ? { ...tablePromoPreview, invalidCode: false }
+      : checkoutChannel === 'online'
+        ? onlinePromoPreview
+        : tablePromoPreview;
+  const checkoutPromoPreview = checkoutChannel === 'online' ? onlinePromoPreview : tablePromoPreview;
+  const effectivePromo = checkoutPromoPreview.invalidCode ? null : promoCode;
+
+  const taxSetup = data.venue.data?.tax ?? null;
   const ordering = onlineOrderingOf(data.venue.data?.onlineOrdering);
+  // Server priceOrder() evaluates freeOverPesewas against pre-promo subtotal.
   const deliveryFeeQuote = deliveryQuote(
     { ...ordering, enabled: true, delivery: { ...ordering.delivery, enabled: true } },
     0,
-    promoPreview.totalPesewas,
+    checkoutPromoPreview.subtotalPesewas,
   );
   const deliveryFeePesewas = deliveryFeeQuote.ok ? deliveryFeeQuote.feePesewas : 0;
-  const whereCheck = validateOrderWhere(orderKind, tableCode, delivery);
-  const estimatedTotalPesewas =
-    promoPreview.totalPesewas + (orderKind === 'delivery' ? deliveryFeePesewas : 0);
+
+  // Current Sale totals never include delivery fee until Delivery is chosen inside Checkout.
+  const saleTotals = computeSaleTotals({
+    subtotalPesewas: pesewas(salePromoPreview.subtotalPesewas),
+    discountPesewas: pesewas(salePromoPreview.discountPesewas),
+    tax: taxSetup,
+  });
+  const checkoutTotals = computeSaleTotals({
+    subtotalPesewas: pesewas(checkoutPromoPreview.subtotalPesewas),
+    discountPesewas: pesewas(checkoutPromoPreview.discountPesewas),
+    deliveryFeePesewas: pesewas(orderKind === 'delivery' ? deliveryFeePesewas : 0),
+    tax: taxSetup,
+  });
+
   const count = lineCount(lines);
   const hasTicket = count > 0;
+  const orderLocked = savedOrder !== null;
   const countOf = (id: string) => lines.find((l) => l.key === id)?.quantity ?? 0;
 
-  const add = (id: string) => {
-    const item = menu?.items.find((d) => d.id === id);
-    if (item) setLines(addDish(lines, item));
+  const updateLines = (next: DraftLine[]) => {
+    if (orderLocked) return;
+    setLines(next);
+    if (missing) setMissing(null);
   };
-  const next = () => {
+
+  const add = (id: string) => {
+    if (orderLocked) return;
+    const item = menu?.items.find((d) => d.id === id);
+    if (item) updateLines(addDish(lines, item));
+  };
+
+  const nextOrder = () => {
     setPaid(null);
+    setCharging(false);
+    setSavedOrder(null);
+    setMomoAttempt(0);
     setLines([]);
     setNote('');
     setOrderKind(null);
     setTableCode(null);
     setDelivery(EMPTY_DELIVERY);
-    setWhereError(null);
     setPromoCode(null);
     setMissing(null);
     setOrderOpen(false);
     setClientOrderId(Crypto.randomUUID());
   };
-  const charge = () => {
+
+  const openCheckout = () => {
     if (!check.ok) {
       if (check.reason === 'choice') {
         setMissing({ key: check.key, group: check.group });
-        setOrderOpen(true);
+        toast.error(t('ownerOrders.create.errChoice', { group: check.group }));
+        if (!splitPane) setOrderOpen(true);
       }
       return;
     }
-    if (!whereCheck.ok) {
-      setWhereError(whereCheck.reason);
-      setOrderOpen(true);
-      return;
-    }
     setMissing(null);
-    setWhereError(null);
     setOrderOpen(false);
     setCharging(true);
   };
-  const sender = useSendToKitchen(venueId, () => {
-    next();
-  });
-  const send = () => {
-    if (!check.ok) {
-      if (check.reason === 'choice') {
-        setMissing({ key: check.key, group: check.group });
-        setOrderOpen(true);
-      }
-      return;
-    }
-    if (!whereCheck.ok) {
-      setWhereError(whereCheck.reason);
-      setOrderOpen(true);
-      return;
-    }
-    setMissing(null);
-    setWhereError(null);
-    sender.mutate({
-      clientOrderId,
-      lines: check.lines,
-      note,
-      tableCode: whereCheck.tableCode,
-      ...(whereCheck.fulfilment ? { fulfilment: whereCheck.fulfilment } : {}),
-      ...(effectivePromo ? { promoCode: effectivePromo } : {}),
-    });
-  };
+
+  const sender = useSendToKitchen(venueId, nextOrder);
+
+  const categoryItems = [
+    { id: 'all', label: t('ownerPos.all'), count: counts.all ?? 0 },
+    ...sections.map((s) => ({ id: s.id, label: s.name.en, count: counts[s.id] ?? 0 })),
+  ];
 
   const tiles = dishes.map((item) => (
     <DishTile
@@ -218,50 +209,93 @@ export function PosScreen() {
       currency={data.currency}
       count={countOf(item.id)}
       soldOut={!item.available || isSoldOut(item, now)}
+      disabled={orderLocked}
       onAdd={() => add(item.id)}
-      onCount={(n) => setLines(setQuantity(lines, item.id, n))}
     />
   ));
+
   const ticket = (
     <TicketPanel
-      venueId={venueId}
-      titled={wide}
+      key={clientOrderId}
+      titled={splitPane}
+      compact={!desktop}
+      locked={orderLocked}
       lines={lines}
-      check={check}
+      totals={saleTotals}
+      pricesIncludeTax={Boolean(taxSetup?.pricesIncludeTax)}
       promoCode={promoCode}
-      promoPreview={promoPreview}
+      promoPreview={salePromoPreview}
       missing={missing}
-      whereError={whereError}
       note={note}
-      orderKind={orderKind}
-      tableCode={tableCode}
-      delivery={delivery}
-      deliveryFeePesewas={deliveryFeePesewas}
       currency={data.currency}
-      sending={sender.isPending}
-      onLines={setLines}
-      onNote={setNote}
-      onOrderKind={(nextKind) => {
-        setOrderKind(nextKind);
-        setWhereError(null);
+      onLines={updateLines}
+      onNote={(text) => {
+        if (!orderLocked) setNote(text);
       }}
-      onTable={(code) => {
-        setTableCode(code);
-        setWhereError(null);
+      onPromoCode={(code) => {
+        if (!orderLocked) setPromoCode(code);
       }}
-      onDelivery={(nextDelivery) => {
-        setDelivery(nextDelivery);
-        setWhereError(null);
-      }}
-      onPromoCode={setPromoCode}
-      onClear={next}
-      onSend={send}
-      onCharge={charge}
+      onClear={nextOrder}
+      onPay={openCheckout}
     />
   );
 
+  const menuGrid =
+    dishes.length === 0 ? (
+      <EmptyCard
+        icon={Store}
+        title={t('ownerPos.noDishes')}
+        description={t('ownerPos.noDishesBody')}
+      />
+    ) : (
+      <CardGrid
+        columns={wide ? posGridColumns(gridWidth) : POS_PHONE_COLUMNS}
+        gap={wide ? POS_GRID_GAP : tokens.space[3]}
+      >
+        {tiles}
+      </CardGrid>
+    );
+
+  const menuContent = (
+    <View
+      style={styles.menuInner}
+      testID="pos-menu-panel"
+      onLayout={
+        !splitPane && wide
+          ? (e) => {
+              const w = Math.round(e.nativeEvent.layout.width);
+              if (w !== gridWidth) setGridWidth(w);
+            }
+          : undefined
+      }
+    >
+      <PosCategoryBar
+        items={categoryItems}
+        value={section}
+        filterCount={activeFilterCount(filter)}
+        onChange={setSection}
+        onOpenFilter={() => setFiltering(true)}
+      />
+      {splitPane ? (
+        <ScrollView
+          style={styles.menuScroll}
+          contentContainerStyle={styles.menuGridContent}
+          showsVerticalScrollIndicator
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            if (w !== gridWidth) setGridWidth(w);
+          }}
+        >
+          {menuGrid}
+        </ScrollView>
+      ) : (
+        menuGrid
+      )}
+    </View>
+  );
+
   const mobileFooter =
-    !wide && hasTicket ? (
+    !splitPane && hasTicket ? (
       <View
         style={[
           styles.mobileFooter,
@@ -273,9 +307,7 @@ export function PosScreen() {
         ]}
       >
         <Button
-          label={`${t('ownerPos.review', { count })} · ${
-            check.ok ? formatMoney(pesewas(estimatedTotalPesewas), data.currency) : ''
-          }`}
+          label={`${t('ownerPos.review', { count })} · ${formatMoney(saleTotals.totalPesewas, data.currency)}`}
           onPress={() => setOrderOpen(true)}
         />
       </View>
@@ -285,52 +317,20 @@ export function PosScreen() {
     <OwnerPage
       title={t('owner.pos')}
       width="wide"
+      fixed={splitPane}
+      toolsBelow={!desktop}
       footer={mobileFooter}
-      aside={
-        wide && hasTicket ? (
-          <View style={[cardStyle(theme), styles.aside]}>{ticket}</View>
-        ) : undefined
-      }
       tools={
-        <>
-          <SearchBox value={query} onChange={setQuery} label={t('ownerPos.search')} fixed={wide} />
-          <FilterButton count={activeFilterCount(filter)} onPress={() => setFiltering(true)} />
-          <OpenOrdersButton venueId={venueId} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerShiftReport.button')}
-            onPress={() => setShiftOpen(true)}
-            style={({ pressed }) => [
-              styles.lockBtn,
-              {
-                borderColor: theme.line,
-                backgroundColor: pressed ? theme.wash : theme.surface,
-              },
-            ]}
-          >
-            <ClipboardList size={15} color={theme.text} strokeWidth={2} />
-            <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
-              {t('ownerShiftReport.button')}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerPos.lockRegister')}
-            onPress={() => setLocked(true)}
-            style={({ pressed }) => [
-              styles.lockBtn,
-              {
-                borderColor: theme.line,
-                backgroundColor: pressed ? theme.wash : theme.surface,
-              },
-            ]}
-          >
-            <Lock size={15} color={theme.text} strokeWidth={2} />
-            <Text variant="caption" style={{ fontFamily: theme.fonts.strong }}>
-              {cashierName}
-            </Text>
-          </Pressable>
-        </>
+        <PosHeaderTools
+          venueId={venueId}
+          query={query}
+          cashierName={cashierName}
+          wide={wide}
+          desktop={desktop}
+          onQuery={setQuery}
+          onOpenShift={() => setShiftOpen(true)}
+          onLock={() => setLocked(true)}
+        />
       }
     >
       <DeskWait
@@ -338,56 +338,63 @@ export function PosScreen() {
         error={data.venue.isError || data.menu.isError}
         onRetry={() => void data.menu.refetch()}
       >
-        <View
-          style={styles.dishes}
-          onLayout={(e) => {
-            const nextWidth = Math.round(e.nativeEvent.layout.width);
-            if (nextWidth !== gridWidth) setGridWidth(nextWidth);
-          }}
-        >
-          {rail}
-          {dishes.length === 0 ? (
-            <EmptyCard
-              icon={Store}
-              title={t('ownerPos.noDishes')}
-              description={t('ownerPos.noDishesBody')}
-            />
-          ) : (
-            <View style={styles.plates}>
-              <CardGrid
-                columns={wide ? posGridColumns(gridWidth, hasTicket) : POS_PHONE_COLUMNS}
-                gap={wide ? POS_GRID_GAP : tokens.space[3]}
-              >
-                {tiles}
-              </CardGrid>
-            </View>
-          )}
-        </View>
+        {splitPane ? (
+          <View style={styles.workspace}>
+            <View style={[cardStyle(theme), styles.salePane]}>{ticket}</View>
+            <View style={[cardStyle(theme), styles.menuPane]}>{menuContent}</View>
+          </View>
+        ) : (
+          <View style={[cardStyle(theme), wide ? styles.tabletMenuCard : styles.phoneMenuCard]}>
+            {menuContent}
+          </View>
+        )}
       </DeskWait>
-      {!wide && orderOpen ? (
+
+      {!splitPane && orderOpen ? (
         <ModalSheet
           visible
           fullScreen
-          title={t('ownerPos.order')}
+          title={t('ownerPos.currentSale')}
           onClose={() => setOrderOpen(false)}
         >
           <View style={styles.sheet}>{ticket}</View>
         </ModalSheet>
       ) : null}
-      {charging && check.ok && whereCheck.ok ? (
+
+      {charging && check.ok ? (
         <ChargeSheet
           venueId={venueId}
           clientOrderId={clientOrderId}
           lines={check.lines}
           note={note}
-          tableCode={whereCheck.tableCode}
-          fulfilment={whereCheck.fulfilment}
           promoCode={effectivePromo}
           count={count}
-          estimatePesewas={estimatedTotalPesewas}
+          totals={checkoutTotals}
+          pricesIncludeTax={Boolean(taxSetup?.pricesIncludeTax)}
+          orderKind={orderKind}
+          tableCode={tableCode}
+          delivery={delivery}
           methods={data.methods}
           onlineMomo={data.onlineMomo}
           currency={data.currency}
+          sending={sender.isPending}
+          savedOrder={savedOrder}
+          momoAttempt={momoAttempt}
+          onOrderCreated={setSavedOrder}
+          onMomoAttempt={setMomoAttempt}
+          onOrderKind={setOrderKind}
+          onTable={setTableCode}
+          onDelivery={setDelivery}
+          onSendToKitchen={(where) =>
+            sender.mutate({
+              clientOrderId,
+              lines: check.lines,
+              note,
+              tableCode: where.tableCode,
+              ...(where.fulfilment ? { fulfilment: where.fulfilment } : {}),
+              ...(effectivePromo ? { promoCode: effectivePromo } : {}),
+            })
+          }
           onClose={() => setCharging(false)}
           onPaid={(done) => {
             setCharging(false);
@@ -395,6 +402,7 @@ export function PosScreen() {
           }}
         />
       ) : null}
+
       {filtering ? (
         <DishFilterSheet
           value={filter}
@@ -403,6 +411,7 @@ export function PosScreen() {
           onClose={() => setFiltering(false)}
         />
       ) : null}
+
       {paid ? (
         <ReceiptSheet
           paid={paid}
@@ -410,9 +419,10 @@ export function PosScreen() {
           tin={data.tin}
           currency={data.currency}
           timeZone={data.timeZone}
-          onNext={next}
+          onNext={nextOrder}
         />
       ) : null}
+
       {shiftOpen ? (
         <ShiftReportSheet
           venueId={venueId}
@@ -420,6 +430,7 @@ export function PosScreen() {
           onClose={() => setShiftOpen(false)}
         />
       ) : null}
+
       <PosWelcomeModal
         visible={locked}
         venueId={venueId}
@@ -434,21 +445,26 @@ export function PosScreen() {
 }
 
 const styles = StyleSheet.create({
-  dishes: { flex: 1, minWidth: 0, gap: tokens.space[4] },
-  aside: { width: 316, maxHeight: '100%', alignSelf: 'flex-start', overflow: 'hidden' },
-  plates: { paddingTop: tokens.space[2] },
-  sheet: { minHeight: 480 },
-  mobileFooter: {
-    paddingVertical: tokens.space[3],
-    borderTopWidth: 1,
+  workspace: { flex: 1, minHeight: 0, flexDirection: 'row', gap: tokens.space[4] },
+  salePane: {
+    width: '40%',
+    minWidth: 340,
+    maxWidth: 440,
+    height: '100%',
+    overflow: 'hidden',
   },
-  lockBtn: {
-    minHeight: 40,
-    paddingHorizontal: tokens.space[3],
-    borderRadius: tokens.owner.controls.radius,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  menuPane: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    padding: tokens.space[4],
+    overflow: 'hidden',
   },
+  tabletMenuCard: { padding: tokens.space[4] },
+  phoneMenuCard: { padding: tokens.space[3] },
+  menuInner: { flex: 1, minHeight: 0, gap: tokens.space[4] },
+  menuScroll: { flex: 1, minHeight: 0 },
+  menuGridContent: { paddingBottom: tokens.space[4] },
+  sheet: { minHeight: 460 },
+  mobileFooter: { paddingVertical: tokens.space[3], borderTopWidth: 1 },
 });

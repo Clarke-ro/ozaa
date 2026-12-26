@@ -1,67 +1,70 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-  Banknote,
-  CreditCard,
-  Landmark,
-  Smartphone,
-  SmartphoneNfc,
-  type LucideIcon,
-} from 'lucide-react-native';
 import { api } from '@/lib/api';
 import type {
   ManualPaymentMethod,
   OnlineFulfilment,
   Order,
   OrderLineInput,
-  Payment,
 } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney, parseMoneyInput } from '@/lib/money';
 import { parseGhanaPhone, type MomoProvider } from '@/lib/phone';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { Field, ModalSheet, toast } from '../../kit';
-import { changeFor, quickCash } from '../../pos/cash';
-import { pressKey } from '../../pos/keypad';
-import { CounterMomoPanel } from './CounterMomoPanel';
-import { Keypad } from './Keypad';
+import { ModalSheet } from '../../kit';
+import { changeFor } from '../../pos/cash';
+import {
+  orderWhereSummary,
+  validateOrderWhere,
+  type DeliveryDraft,
+  type OrderKind,
+  type OrderWhereCheck,
+  type OrderWhereError,
+} from '../../pos/orderWhere';
+import type { SaleTotals } from '../../pos/saleTotals';
+import { CheckoutPayStep, type ChargeMethod } from './CheckoutPayStep';
+import { OrderWhere } from './OrderWhere';
+import { SaleTotalsBlock } from './SaleTotalsBlock';
+import { useChargeFlow, type Paid } from './useChargeFlow';
 
-export type ChargeMethod = ManualPaymentMethod | 'online_momo';
-
-const METHOD_ICON: Record<ChargeMethod, LucideIcon> = {
-  cash: Banknote,
-  online_momo: SmartphoneNfc,
-  card_machine: CreditCard,
-  bank_transfer: Landmark,
-  momo_merchant: Smartphone,
-};
-
-export type Paid = { order: Order; method: ChargeMethod; tenderedPesewas: number | null };
+export type { ChargeMethod, Paid };
 
 /**
- * Collect payment (Register v2): clean monochrome payment tiles (Cash, MoMo Prompt via Paystack,
- * Card machine, Bank transfer, MoMo merchant). Supports cash change keypad and live Paystack MoMo
- * approval prompts directly from the counter.
+ * 2-step Post-Pay Checkout modal opened when staff click "Pay <Total>":
+ * Step 1: Configure order destination (At a table, Takeaway, Online pickup, or Delivery) + live
+ *         total with delivery fee, or "Send to kitchen" (unpaid).
+ * Step 2: Select payment method (Cash + keypad, Paystack MoMo Prompt, Card, Bank transfer, MoMo
+ *         merchant) and collect payment -> ReceiptSheet.
  */
 export function ChargeSheet({
   venueId,
   clientOrderId,
   lines,
   note,
-  tableCode,
-  fulfilment,
   promoCode,
   count,
-  estimatePesewas,
+  totals,
+  pricesIncludeTax,
+  orderKind,
+  tableCode,
+  delivery,
   methods,
   onlineMomo = false,
   currency,
+  sending,
+  savedOrder = null,
+  momoAttempt = 0,
+  onOrderCreated,
+  onMomoAttempt,
+  onOrderKind,
+  onTable,
+  onDelivery,
+  onSendToKitchen,
   onPaid,
   onClose,
 }: {
@@ -69,44 +72,97 @@ export function ChargeSheet({
   clientOrderId: string;
   lines: OrderLineInput[];
   note: string;
-  /** Null for takeaway or delivery. */
-  tableCode: string | null;
-  fulfilment?: OnlineFulfilment;
   promoCode?: string | null;
   count: number;
-  estimatePesewas: number;
+  totals: SaleTotals;
+  pricesIncludeTax: boolean;
+  orderKind: OrderKind;
+  tableCode: string | null;
+  delivery: DeliveryDraft;
   methods: ManualPaymentMethod[];
-  /** True when the venue has connected Paystack keys and can send MoMo prompts. */
   onlineMomo?: boolean;
   currency: string;
+  sending: boolean;
+  /** Preserved across close/reopen once ownerCreateOrder succeeds so retries never pay a stale order. */
+  savedOrder?: Order | null;
+  /** Preserved across close/reopen so Paystack MoMo retries always use a fresh idempotency key. */
+  momoAttempt?: number;
+  onOrderCreated?: (order: Order) => void;
+  onMomoAttempt?: (attempt: number) => void;
+  onOrderKind: (next: Exclude<OrderKind, null>) => void;
+  onTable: (code: string | null) => void;
+  onDelivery: (next: DeliveryDraft) => void;
+  onSendToKitchen: (where: { tableCode: string | null; fulfilment?: OnlineFulfilment }) => void;
   onPaid: (paid: Paid) => void;
   onClose: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const client = useQueryClient();
   const money = (v: number) => formatMoney(pesewas(v), currency);
+
+  const tables = useQuery({
+    queryKey: ownerKeys.tables(venueId),
+    queryFn: () => api.ownerListTables(venueId),
+    enabled: Boolean(venueId),
+  });
+  const tableItems = tables.data?.items ?? [];
+
   const choices: ChargeMethod[] = onlineMomo
     ? [methods[0] ?? 'cash', 'online_momo', ...methods.slice(1)]
     : methods;
+  const [localSaved, setLocalSaved] = useState<Order | null>(savedOrder);
+  const [localAttempt, setLocalAttempt] = useState(momoAttempt);
+  const activeSaved = savedOrder ?? localSaved;
+  const activeAttempt = onMomoAttempt ? momoAttempt : localAttempt;
+
+  const [step, setStep] = useState<'where' | 'pay'>(activeSaved ? 'pay' : 'where');
+  const [whereError, setWhereError] = useState<OrderWhereError | null>(null);
   const [method, setMethod] = useState<ChargeMethod>(choices[0] ?? 'cash');
   const [cashText, setCashText] = useState('');
   const [momoPhone, setMomoPhone] = useState('');
   const [momoProvider, setMomoProvider] = useState<MomoProvider>('mtn');
-  const [momoPayment, setMomoPayment] = useState<Payment | null>(null);
-  const [momoAttempt, setMomoAttempt] = useState(0);
-  // Kept once the order is saved, so a failed payment retries only the payment step.
-  const [saved, setSaved] = useState<Order | null>(null);
 
-  const total = saved?.totalPesewas ?? estimatePesewas;
+  const rawCheck = validateOrderWhere(orderKind, tableCode, delivery);
+  const noTables = tables.isSuccess && tableItems.length === 0;
+  const whereCheck: OrderWhereCheck =
+    noTables && orderKind === 'table' ? { ok: false, reason: 'kind' } : rawCheck;
+
+  const total = activeSaved?.totalPesewas ?? totals.totalPesewas;
   const tendered = method === 'cash' ? (parseMoneyInput(cashText) ?? pesewas(total)) : null;
   const change = tendered === null ? null : changeFor(pesewas(total), tendered);
   const parsedPhone = parseGhanaPhone(momoPhone);
-  const momoWaiting =
-    momoPayment !== null &&
-    (momoPayment.status === 'pending' ||
-      momoPayment.status === 'pay_offline' ||
-      momoPayment.status === 'open_url');
+
+  const flow = useChargeFlow({
+    venueId,
+    clientOrderId,
+    lines,
+    note,
+    promoCode,
+    whereCheck,
+    method,
+    cashText,
+    parsedPhone,
+    momoProvider,
+    savedOrder: activeSaved,
+    momoAttempt: activeAttempt,
+    onOrderCreated: (order) => {
+      setLocalSaved(order);
+      onOrderCreated?.(order);
+    },
+    onMomoAttempt: (attempt) => {
+      setLocalAttempt(attempt);
+      onMomoAttempt?.(attempt);
+    },
+    onPaid,
+  });
+
+  const whereSummary = orderWhereSummary(orderKind, tableCode, delivery, {
+    takeaway: t('ownerPos.takeaway'),
+    pickup: t('ownerPos.pickup'),
+    delivery: t('ownerPos.delivery'),
+    table: (code) =>
+      tableItems.find((tb) => tb.code === code)?.label ?? t('ownerOrders.table', { code }),
+  });
 
   const handlePhoneChange = (text: string) => {
     setMomoPhone(text);
@@ -114,125 +170,31 @@ export function ChargeSheet({
     if (detected) setMomoProvider(detected);
   };
 
-  const ensureOrder = async (): Promise<Order> => {
-    if (saved) return saved;
-    const order = await api.ownerCreateOrder(
-      venueId,
-      {
-        clientOrderId,
-        lines,
-        tableCode,
-        note: note.trim() || undefined,
-        ...(fulfilment ? { fulfilment } : {}),
-        ...(promoCode ? { promoCode } : {}),
-      },
-      { idempotencyKey: clientOrderId },
-    );
-    setSaved(order);
-    return order;
+  const continueToPay = () => {
+    if (!whereCheck.ok) {
+      setWhereError(whereCheck.reason);
+      return;
+    }
+    setWhereError(null);
+    setStep('pay');
   };
 
-  const payManual = useMutation({
-    mutationFn: async () => {
-      if (method === 'online_momo') throw new Error('use_momo');
-      const order = await ensureOrder();
-      try {
-        return await api.ownerRecordManualPayment(
-          order.id,
-          { method },
-          { idempotencyKey: `${clientOrderId}-paid` },
-        );
-      } catch {
-        throw new PaidFailed(order.number);
-      }
-    },
-    onSuccess: (order) => {
-      void client.invalidateQueries({ queryKey: ownerKeys.orders(venueId) });
-      void client.invalidateQueries({ queryKey: ownerKeys.sales(venueId) });
-      void client.invalidateQueries({ queryKey: ownerKeys.floor(venueId) });
-      onPaid({ order, method, tenderedPesewas: tendered });
-    },
-    onError: (error) =>
-      toast.error(
-        error instanceof PaidFailed
-          ? t('ownerPos.paidFailed', { number: error.number })
-          : t('ownerPos.failed'),
-      ),
-  });
-
-  const startMomo = useMutation({
-    mutationFn: async () => {
-      if (!parsedPhone) throw new Error('bad_phone');
-      const order = await ensureOrder();
-      const attempt = momoAttempt + 1;
-      setMomoAttempt(attempt);
-      const payment = await api.ownerStartCounterMomo(
-        order.id,
-        { phone: parsedPhone.phone, provider: momoProvider },
-        { idempotencyKey: `${clientOrderId}-momo-${attempt}` },
-      );
-      return { order, payment };
-    },
-    onSuccess: ({ order, payment }) => {
-      setMomoPayment(payment);
-      if (payment.status === 'succeeded') {
-        void client.invalidateQueries({ queryKey: ownerKeys.orders(venueId) });
-        void client.invalidateQueries({ queryKey: ownerKeys.sales(venueId) });
-        void client.invalidateQueries({ queryKey: ownerKeys.floor(venueId) });
-        onPaid({
-          order: {
-            ...order,
-            paidPesewas: order.totalPesewas,
-            paymentStatus: 'paid',
-            paymentMethod: 'online_momo',
-          },
-          method: 'online_momo',
-          tenderedPesewas: null,
-        });
-      }
-    },
-    onError: () => toast.error(t('ownerPos.momoFailed')),
-  });
-
-  // Poll live Paystack status while the customer approves the MoMo prompt on their phone.
-  useEffect(() => {
-    if (!momoWaiting || !momoPayment) return;
-    let active = true;
-    const timer = setInterval(() => {
-      void api
-        .ownerGetPayment(momoPayment.reference)
-        .then((next) => {
-          if (!active) return;
-          setMomoPayment(next);
-          if (next.status === 'succeeded' && saved) {
-            void client.invalidateQueries({ queryKey: ownerKeys.orders(venueId) });
-            void client.invalidateQueries({ queryKey: ownerKeys.sales(venueId) });
-            void client.invalidateQueries({ queryKey: ownerKeys.floor(venueId) });
-            onPaid({
-              order: {
-                ...saved,
-                paidPesewas: saved.totalPesewas,
-                paymentStatus: 'paid',
-                paymentMethod: 'online_momo',
-              },
-              method: 'online_momo',
-              tenderedPesewas: null,
-            });
-          }
-        })
-        .catch(() => undefined);
-    }, 2_500);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [momoWaiting, momoPayment, saved, venueId, client, onPaid]);
+  const sendUnpaid = () => {
+    if (!whereCheck.ok) {
+      setWhereError(whereCheck.reason);
+      return;
+    }
+    setWhereError(null);
+    onSendToKitchen({ tableCode: whereCheck.tableCode, fulfilment: whereCheck.fulfilment });
+  };
 
   const isMomo = method === 'online_momo';
-  const busy = isMomo ? startMomo.isPending || momoWaiting : payManual.isPending;
-  const ctaDisabled = isMomo ? !parsedPhone || momoWaiting : change !== null && !change.ok;
+  const busy = isMomo ? flow.startMomo.isPending || flow.momoWaiting : flow.payManual.isPending;
+  const ctaDisabled = isMomo
+    ? !parsedPhone || flow.momoWaiting
+    : change !== null && !change.ok;
   const ctaLabel = isMomo
-    ? momoWaiting
+    ? flow.momoWaiting
       ? t('ownerPos.momoWaiting')
       : t('ownerPos.sendMomo')
     : t('ownerPos.markPaid');
@@ -240,136 +202,118 @@ export function ChargeSheet({
   return (
     <ModalSheet
       visible
-      onClose={onClose}
+      // Keep the sheet open while a payment request or MoMo poll is active so polling never orphans.
+      onClose={busy ? () => undefined : onClose}
       maxWidth={520}
-      title={t('ownerPos.chargeTitle', { total: money(total) })}
+      title={
+        step === 'where'
+          ? t('ownerPos.checkoutTitle')
+          : t('ownerPos.chargeTitle', { total: money(total) })
+      }
       subtitle={t('ownerPos.chargeLead', { count })}
       footer={
-        <Button
-          label={ctaLabel}
-          style={styles.flex}
-          loading={busy}
-          disabled={ctaDisabled}
-          onPress={() => (isMomo ? startMomo.mutate() : payManual.mutate())}
-        />
+        step === 'where' ? (
+          <>
+            <Button
+              tone="secondary"
+              label={t('ownerPos.send')}
+              accessibilityHint={t('ownerPos.sendHint')}
+              loading={sending}
+              onPress={sendUnpaid}
+              style={styles.flex}
+            />
+            <Button
+              label={t('ownerPos.continueToPay')}
+              disabled={sending}
+              onPress={continueToPay}
+              style={styles.primaryWide}
+            />
+          </>
+        ) : (
+          <Button
+            label={ctaLabel}
+            style={styles.flex}
+            loading={busy}
+            disabled={ctaDisabled}
+            onPress={() => (isMomo ? flow.startMomo.mutate() : flow.payManual.mutate())}
+          />
+        )
       }
     >
-      <Text variant="body-strong">{t('ownerPos.how')}</Text>
-      <View style={styles.methods} accessibilityRole="radiogroup">
-        {choices.map((m) => {
-          const on = m === method;
-          const Icon = METHOD_ICON[m];
-          return (
-            <Pressable
-              key={m}
-              accessibilityRole="radio"
-              aria-checked={on}
-              accessibilityLabel={t(`ownerOrders.method.${m}`)}
-              disabled={momoWaiting}
-              onPress={() => {
-                setMethod(m);
-                if (m !== 'online_momo') setMomoPayment(null);
-              }}
-              style={[
-                styles.method,
-                {
-                  borderColor: on ? theme.ink : theme.line,
-                  borderWidth: on ? 2 : 1,
-                  // The thicker edge must not make the picked tile jump.
-                  padding: on ? tokens.space[3] - 1 : tokens.space[3],
-                },
-              ]}
-            >
-              <Icon size={22} color={on ? theme.ink : theme.muted} />
-              <Text variant={on ? 'body-strong' : 'body'} numberOfLines={1}>
-                {t(`ownerOrders.method.${m}`)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {method === 'online_momo' ? (
-        <CounterMomoPanel
-          provider={momoProvider}
-          phoneText={momoPhone}
-          payment={momoPayment}
-          sending={startMomo.isPending}
-          onProvider={setMomoProvider}
-          onPhone={handlePhoneChange}
-        />
-      ) : null}
-      {method === 'cash' ? (
-        <>
-          <Field
-            icon={Banknote}
-            label={t('ownerPos.cashIn')}
-            value={cashText}
-            onChangeText={setCashText}
-            placeholder={money(total)}
-            keyboardType="decimal-pad"
+      {step === 'where' ? (
+        <View style={styles.stepWrap}>
+          <OrderWhere
+            venueId={venueId}
+            kind={orderKind}
+            tableCode={tableCode}
+            delivery={delivery}
+            currency={currency}
+            error={whereError}
+            onKind={(next) => {
+              onOrderKind(next);
+              setWhereError(null);
+            }}
+            onTable={(code) => {
+              onTable(code);
+              setWhereError(null);
+            }}
+            onDelivery={(next) => {
+              onDelivery(next);
+              setWhereError(null);
+            }}
           />
-          <View style={styles.quick}>
-            {quickCash(pesewas(total)).map((amount, i) => (
-              <Pressable
-                key={amount}
-                accessibilityRole="button"
-                onPress={() => setCashText(String(amount / 100))}
-                style={[styles.chip, { borderColor: theme.line }]}
-              >
-                <Text variant="body-strong">{i === 0 ? t('ownerPos.exact') : money(amount)}</Text>
-              </Pressable>
-            ))}
+
+          <View
+            style={[
+              styles.totalsBox,
+              { borderColor: theme.line, backgroundColor: theme.surface },
+            ]}
+          >
+            <SaleTotalsBlock
+              totals={totals}
+              totalPesewas={total}
+              pricesIncludeTax={pricesIncludeTax}
+              currency={currency}
+              borderedTotal
+            />
           </View>
-          <Keypad onKey={(key) => setCashText((text) => pressKey(text, key))} />
-          {change ? (
-            <View style={[styles.change, { backgroundColor: theme.wash }]}>
-              <Text variant="body-strong" style={!change.ok && { color: theme.error }}>
-                {change.ok
-                  ? t('ownerPos.change')
-                  : t('ownerPos.short', { amount: money(change.short) })}
-              </Text>
-              {change.ok ? <Text variant="title">{money(change.change)}</Text> : null}
-            </View>
-          ) : null}
-        </>
-      ) : null}
+        </View>
+      ) : (
+        <CheckoutPayStep
+          whereSummary={whereSummary}
+          canChangeWhere={!activeSaved && !flow.momoWaiting}
+          onChangeWhere={() => setStep('where')}
+          choices={choices}
+          method={method}
+          onMethod={(next) => {
+            setMethod(next);
+            if (next !== 'online_momo') flow.setMomoPayment(null);
+          }}
+          total={total}
+          currency={currency}
+          cashText={cashText}
+          onCashText={setCashText}
+          change={change}
+          momoPhone={momoPhone}
+          momoProvider={momoProvider}
+          momoPayment={flow.momoPayment}
+          momoWaiting={flow.momoWaiting}
+          momoSending={flow.startMomo.isPending}
+          onMomoPhone={handlePhoneChange}
+          onMomoProvider={setMomoProvider}
+        />
+      )}
     </ModalSheet>
   );
 }
 
-class PaidFailed extends Error {
-  constructor(readonly number: number) {
-    super('paid_failed');
-  }
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
-  // Clean 2-column grid matching the v2 ChargeSheet layout.
-  method: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    minWidth: 120,
-    minHeight: 72,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: tokens.space[1],
+  primaryWide: { flex: 1.4 },
+  stepWrap: { gap: tokens.space[4] },
+  totalsBox: {
+    padding: tokens.space[3],
     borderRadius: tokens.owner.controls.radius,
-  },
-  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
-  chip: {
-    minHeight: tokens.touchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: tokens.space[4],
-    borderRadius: tokens.owner.controls.radius,
-    borderWidth: 1,
-  },
-  change: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: tokens.space[4],
-    borderRadius: tokens.owner.controls.radius,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });
