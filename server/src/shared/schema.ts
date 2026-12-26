@@ -4399,6 +4399,14 @@ export interface components {
             /** @description Null when the price was missing or unreadable and needs the owner to type it in. */
             pricePesewas: components["schemas"]["Pesewas"] | null;
             dietary: components["schemas"]["Dietary"][];
+            allergens?: string[];
+            /** @description Uploaded dish photo media id extracted from the source menu (for example a PDF dish image). */
+            photoMediaId?: string | null;
+            /**
+             * Format: uri
+             * @description Preview URL for an extracted dish photo shown on the import review screen.
+             */
+            photoUrl?: string | null;
             modifierGroupKeys: string[];
             /** @enum {string} */
             confidence: "high" | "medium" | "low";
@@ -4445,6 +4453,8 @@ export interface components {
             description?: string | null;
             pricePesewas: components["schemas"]["Pesewas"];
             dietary?: components["schemas"]["Dietary"][];
+            allergens?: string[];
+            photoMediaId?: string | null;
             modifierGroupKeys?: string[];
             duplicateOfItemId?: components["schemas"]["MenuItemId"] | null;
             /** @enum {string} */

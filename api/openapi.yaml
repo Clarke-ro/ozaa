@@ -5856,6 +5856,17 @@ components:
           oneOf: [{ $ref: '#/components/schemas/Pesewas' }, { type: 'null' }]
           description: Null when the price was missing or unreadable and needs the owner to type it in.
         dietary: { type: array, items: { $ref: '#/components/schemas/Dietary' } }
+        allergens:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 40 }
+        photoMediaId:
+          type: ['string', 'null']
+          description: Uploaded dish photo media id extracted from the source menu (for example a PDF dish image).
+        photoUrl:
+          type: ['string', 'null']
+          format: uri
+          description: Preview URL for an extracted dish photo shown on the import review screen.
         modifierGroupKeys: { type: array, items: { type: string } }
         confidence: { type: string, enum: [high, medium, low] }
         flagReason: { type: ['string', 'null'], description: Short plain reason when confidence is not high (for example "Price was blurry"). }
@@ -5916,6 +5927,11 @@ components:
         description: { type: ['string', 'null'], maxLength: 400 }
         pricePesewas: { $ref: '#/components/schemas/Pesewas' }
         dietary: { type: array, items: { $ref: '#/components/schemas/Dietary' } }
+        allergens:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 40 }
+        photoMediaId: { type: ['string', 'null'] }
         modifierGroupKeys: { type: array, items: { type: string } }
         duplicateOfItemId:
           oneOf: [{ $ref: '#/components/schemas/MenuItemId' }, { type: 'null' }]
