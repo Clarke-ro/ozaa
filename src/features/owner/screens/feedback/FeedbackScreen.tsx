@@ -8,10 +8,9 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, SearchBox, toast } from '../../kit';
+import { EmptyCard, FilterChipBar, SearchBox, toast } from '../../kit';
 import { AskCravinsAiScreen } from '../ai/AskCravinsAiScreen';
 import { FeedbackCard } from './FeedbackCard';
 import { useNow } from '@/lib/useNow';
@@ -64,11 +63,11 @@ export function FeedbackScreen() {
         )
       }
       tabs={
-        <PageTabs<Tab>
+        <FilterChipBar<Tab>
           label={t('ownerFeedback.show')}
           value={tab}
           onChange={setTab}
-          tabs={[
+          options={[
             { id: 'new', label: t('ownerFeedback.new') },
             { id: 'archived', label: t('ownerFeedback.archivedTab') },
             { id: 'ai', label: t('ownerFeedback.ask') },

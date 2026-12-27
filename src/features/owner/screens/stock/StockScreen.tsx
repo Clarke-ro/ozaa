@@ -12,9 +12,16 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { PageTabs } from '../../chrome/PageTabs';
 import { ownerKeys } from '../../data/keys';
-import { ConfirmDialog, EmptyCard, HeaderAdd, SearchBox, cardStyle, toast } from '../../kit';
+import {
+  ConfirmDialog,
+  EmptyCard,
+  FilterChipBar,
+  HeaderAdd,
+  SearchBox,
+  cardStyle,
+  toast,
+} from '../../kit';
 import { ChangeStockSheet } from './ChangeStockSheet';
 import { IngredientRow } from './IngredientRow';
 import { IngredientSheet } from './IngredientSheet';
@@ -67,11 +74,11 @@ export function StockScreen() {
         ) : undefined
       }
       tabs={
-        <PageTabs<Tab>
+        <FilterChipBar<Tab>
           label={t('ownerStock.tabs.label')}
           value={tab}
           onChange={setTab}
-          tabs={(['all', 'low', 'out'] as const).map((id) => ({
+          options={(['all', 'low', 'out'] as const).map((id) => ({
             id,
             label: t(`ownerStock.tabs.${id}`),
           }))}

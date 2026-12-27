@@ -38,4 +38,5 @@ export { HeaderAdd } from './HeaderAdd';
 export { CategoryBar, type CategoryBarItem } from './CategoryBar';
 export { CategoryRail, type RailCategory } from './CategoryRail';
 export { FilterButton } from './FilterButton';
+export { FilterChipBar, type FilterChipOption } from './FilterChipBar';
 export { MenuCatalogCard } from './MenuCatalogCard';
