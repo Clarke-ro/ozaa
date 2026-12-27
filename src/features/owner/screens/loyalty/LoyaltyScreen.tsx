@@ -7,7 +7,7 @@ import { useOwnerSession } from '@/features/session';
 import { Button } from '@/ui/Button';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { PageTabs } from '../../chrome/PageTabs';
+import { FilterChipBar } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { GuestPreview } from './GuestPreview';
 import { StyleSheet, View } from 'react-native';
@@ -21,9 +21,9 @@ import { AutomationsTab, useLoyaltyAutomations } from './automations/Automations
 type Tab = 'program' | 'automations' | 'members' | 'results';
 
 /**
- * Loyalty (design canvas): figure cards on top, tabs for the programme, automations, members
- * and results. On a desktop the programme sits beside "What guests see", a phone with the stamp
- * card as it will look.
+ * Loyalty (design canvas): figure cards on top, filter chips for the programme, automations,
+ * members and results. On a desktop the programme sits beside "What guests see", a phone with the
+ * stamp card as it will look.
  */
 export function LoyaltyScreen() {
   const { t } = useTranslation();
@@ -61,11 +61,11 @@ export function LoyaltyScreen() {
       }
       footer={tab === 'program' ? editor.saveBar : null}
       tabs={
-        <PageTabs<Tab>
+        <FilterChipBar<Tab>
           label={t('owner.loyalty')}
           value={tab}
           onChange={setTab}
-          tabs={(['program', 'automations', 'members', 'results'] as const).map((id) => ({
+          options={(['program', 'automations', 'members', 'results'] as const).map((id) => ({
             id,
             label: t(`ownerLoyalty.tabs.${id}`),
           }))}

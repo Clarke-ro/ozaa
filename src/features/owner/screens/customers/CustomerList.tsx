@@ -12,10 +12,9 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, ListCard } from '../../kit';
+import { EmptyCard, FilterChipBar, ListCard } from '../../kit';
 import { Text } from '@/ui/Text';
 import { CustomerCard } from './CustomerCard';
 import { customersCsv } from './customersCsv';
@@ -133,11 +132,11 @@ export function CustomerList({
             </View>
 
             {/* Tags come from what guests did (visits, rewards, time away), never typed in. */}
-            <PageTabs<TagFilter>
+            <FilterChipBar<TagFilter>
               label={t('ownerMembers.filter')}
               value={tag}
               onChange={setTag}
-              tabs={[
+              options={[
                 { id: 'all', label: t('ownerMembers.tags.all') },
                 ...TAGS.map((id) => ({
                   id,

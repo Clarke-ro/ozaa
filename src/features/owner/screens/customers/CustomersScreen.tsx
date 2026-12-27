@@ -5,17 +5,16 @@ import { api } from '@/lib/api';
 import { Button } from '@/ui/Button';
 import { useOwnerLayout } from '../../chrome/layout';
 import { ownerKeys } from '../../data/keys';
-import { downloadCsv, FigureRow, SearchBox } from '../../kit';
-import { PageTabs } from '../../chrome/PageTabs';
+import { downloadCsv, FigureRow, FilterChipBar, SearchBox } from '../../kit';
 import { customersCsv } from './customersCsv';
 import { useOwnerSession } from '@/features/session';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { CustomerList, TAGS, type TagFilter } from './CustomerList';
 
 /**
- * Customers who joined the loyalty card. The header holds the search and Export CSV; the tag tabs
- * sit under the title, then three figures (members, new in the last 30 days, and how many came
- * more than once), then the member list (Clarke, 1 Dec 2026).
+ * Customers who joined the loyalty card. The header holds the search and Export CSV; the tag
+ * filter chips sit under the title, then three figures (members, new in the last 30 days, and
+ * how many came more than once), then the member list.
  */
 export function CustomersScreen() {
   const { t, i18n } = useTranslation();
@@ -47,11 +46,11 @@ export function CustomersScreen() {
       }
       // Tags come from what guests did (visits, rewards, time away), never typed in.
       tabs={
-        <PageTabs<TagFilter>
+        <FilterChipBar<TagFilter>
           label={t('ownerMembers.filter')}
           value={tag}
           onChange={setTag}
-          tabs={[
+          options={[
             { id: 'all', label: t('ownerMembers.tags.all') },
             ...TAGS.map((id) => ({ id, label: t(`ownerMembers.tags.${id}`) })),
           ]}
