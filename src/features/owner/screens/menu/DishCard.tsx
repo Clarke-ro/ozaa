@@ -57,6 +57,8 @@ export function DishCard({
 
   return (
     <FoodCard
+      cardTestID={`menu-dish-card-${item.id}`}
+      imageTestID={`menu-dish-image-${item.id}`}
       photo={item.photo}
       name={item.name.en}
       tag={tag}

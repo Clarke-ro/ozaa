@@ -8,10 +8,10 @@ import { CategoryBar, type CategoryBarItem } from './CategoryBar';
 import { cardStyle } from './cardStyle';
 
 /**
- * Shared white catalog card used by both Register and the Owner Menu page:
- * CategoryBar ("All" + section chips + Filter button) above a responsive grid of FoodCards.
- * `scrollable` lets split-pane workspaces (Register desktop/tablet) scroll their dish grid
- * independently while standard pages (Owner Menu, phones) flow inside OwnerPage's ScrollView.
+ * White catalog card for the Register's menu panel: CategoryBar ("All" + section chips + Filter
+ * button) above a responsive grid of FoodCards. `scrollable` lets split-pane workspaces (Register
+ * desktop/tablet) scroll their dish grid independently while phone layouts flow inside OwnerPage's
+ * ScrollView.
  */
 export function MenuCatalogCard({
   categories,

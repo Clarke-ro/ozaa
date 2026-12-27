@@ -13,9 +13,9 @@ export type CategoryBarItem = {
 };
 
 /**
- * Shared horizontal category bar for owner menu grids (Register and Owner Menu):
- * scrollable category chips ("All" + visible menu sections) on the left and an optional compact
- * square Filter button on the right with an active count badge.
+ * Horizontal category bar for the Register's catalog panel: scrollable category chips ("All" +
+ * visible menu sections) on the left and an optional compact square Filter button on the right
+ * with an active count badge.
  */
 export function CategoryBar({
   items,
