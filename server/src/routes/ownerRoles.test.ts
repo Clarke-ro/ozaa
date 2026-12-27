@@ -90,8 +90,6 @@ const ALLOWED: Record<string, StaffRole[]> = {
   ownerRecordManualPayment: FRONT,
   ownerStartCounterMomo: FRONT,
   ownerGetPayment: FRONT,
-  ownerListWaiterCalls: READ_ROOM,
-  ownerUpdateWaiterCall: FRONT,
   ownerGetDashboard: READ_ROOM,
   ownerGetFloor: READ_ROOM,
   ownerWatchVenue: READ_ROOM,

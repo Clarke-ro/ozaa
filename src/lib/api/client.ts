@@ -74,8 +74,6 @@ import type {
   VenueSettingsPatch,
   VenueTheme,
   VenueTransaction,
-  WaiterCall,
-  WaiterReason,
   Wifi,
   WrittenReview,
   Currency,
@@ -99,13 +97,6 @@ import type {
   PhotoStudioJob,
 } from './types';
 import type { LiveState } from '../live/pollMs';
-
-/** What a waiter-call update sends: a status, a reply the guest sees (it also resolves), or a snooze. */
-export type WaiterCallUpdate = {
-  status?: 'acknowledged' | 'resolved';
-  reply?: string;
-  snoozeMinutes?: number;
-};
 
 export type NotificationPage = {
   items: OwnerNotification[];
@@ -154,8 +145,6 @@ export type ApiClient = {
   initializePayment(body: InitializePaymentRequest, call: Call): Promise<Payment>;
   getPayment(reference: string): Promise<Payment>;
   verifyPayment(reference: string): Promise<Payment>;
-  callWaiter(body: { reason: WaiterReason; note?: string }, call: Call): Promise<WaiterCall>;
-  getWaiterCall(id: string): Promise<WaiterCall>;
   getVenueLoyaltyProgram(slug: string): Promise<LoyaltyProgram>;
   getMyLoyaltyCard(slug: string): Promise<LoyaltyCard>;
   joinLoyalty(
@@ -348,12 +337,6 @@ export type ApiClient = {
     orderId: string,
     body: { status: Order['status']; cancelReason?: string },
   ): Promise<Order>;
-  /** Open calls by default (snoozed ones hidden). open false with since gives the day's history. */
-  ownerListWaiterCalls(
-    venueId: string,
-    query?: { open?: boolean; since?: string },
-  ): Promise<{ items: WaiterCall[] }>;
-  ownerUpdateWaiterCall(id: string, body: WaiterCallUpdate): Promise<WaiterCall>;
   ownerGetLoyalty(venueId: string): Promise<LoyaltyProgram>;
   ownerSetLoyalty(venueId: string, body: LoyaltyProgram): Promise<LoyaltyProgram>;
   ownerListLoyaltyMembers(

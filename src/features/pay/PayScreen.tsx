@@ -12,7 +12,7 @@ import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
 import { canPayOnline } from '@/lib/payments';
 import { useVenue } from '@/features/venue';
 import { pesewas } from '@/lib/brand';
-import { useGuestSession, useMyCalls } from '@/features/session';
+import { useGuestSession } from '@/features/session';
 import { Button } from '@/ui/Button';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
@@ -68,8 +68,6 @@ export function PayScreen({ slug }: { slug: string }) {
   // Whole bill, no tip and MoMo to start (Clarke, 2026-11-23).
   const [tip, setTip] = useState<TipPercent>(0);
   const [pick, setPick] = useState<PayPick>('momo');
-  const [deferring, setDeferring] = useState(false);
-  const rememberCalls = useMyCalls((s) => s.add);
   const [mine, setMine] = useState<string[]>([]);
   const [payState, send] = useReducer(payTransition, payInitial);
   const [started, setStarted] = useState<Payment | null>(null);
@@ -179,19 +177,8 @@ export function PayScreen({ slug }: { slug: string }) {
   });
   const chosen = methods.includes(pick) ? pick : 'momo';
   const later = chosen === 'cash';
-  const defer = async () => {
-    setDeferring(true);
-    try {
-      if (order.data.tableCode) {
-        // Asking for the bill is a waiter call, so staff see it with the table's other calls.
-        const body = { reason: 'bill' as const };
-        const call = await api.callWaiter(body, { idempotencyKey: Crypto.randomUUID() });
-        rememberCalls([call.id]);
-      }
-      router.replace(`/${slug}/status`);
-    } finally {
-      setDeferring(false);
-    }
+  const defer = () => {
+    router.replace(`/${slug}/status`);
   };
   // What is being paid, for the steps after Pay: the server's payment once there is one.
   const charge = {
@@ -274,8 +261,7 @@ export function PayScreen({ slug }: { slug: string }) {
             {later ? (
               <Button
                 label={t(order.data.tableCode ? 'payment.requestBill' : 'payment.confirmDelivery')}
-                loading={deferring}
-                onPress={() => void defer()}
+                onPress={defer}
               />
             ) : (
               <>

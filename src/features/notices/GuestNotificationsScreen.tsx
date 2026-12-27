@@ -9,7 +9,6 @@ import {
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
-  Footprints,
   ThumbsUp,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -28,14 +27,12 @@ const ICON: Record<GuestNoteKind, LucideIcon> = {
   order_cooking: ChefHat,
   order_ready: BellRing,
   order_served: CircleCheck,
-  call_sent: BellRing,
-  call_coming: Footprints,
 };
 
 // "2 minutes ago" only needs to move every half minute.
 const TICK_MS = 30_000;
 
-/** Updates about this visit: the order and waiter calls, newest first. Leaving marks them seen. */
+/** Updates about this visit: the order, newest first. Leaving marks them seen. */
 export function GuestNotificationsScreen({ slug }: { slug: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -82,14 +79,12 @@ function NoteRow({ note, now, onPress }: { note: GuestNote; now: number; onPress
   const { t } = useTranslation();
   const theme = useTheme();
   const Icon = ICON[note.kind];
-  const reason =
-    typeof note.vars.reason === 'string' ? t(`waiter.reasons.${note.vars.reason}`) : '';
   // A pickup or delivery order reads "was picked up" / "was delivered" instead of "was served".
   const how = note.vars.how;
   const title =
     note.kind === 'order_served' && (how === 'pickedUp' || how === 'delivered')
       ? t(`notices.kind.order_served_${how}`, note.vars)
-      : t(`notices.kind.${note.kind}`, { ...note.vars, reason });
+      : t(`notices.kind.${note.kind}`, note.vars);
   return (
     <Pressable
       accessibilityRole="button"

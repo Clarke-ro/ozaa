@@ -23,8 +23,6 @@ const FILES = {
   'src/lib/reservations.ts': 'reservations.ts',
   'src/features/pay/quoteBill.ts': 'quoteBill.ts',
   'src/features/orders/orderMachine.ts': 'orderMachine.ts',
-  'src/features/waiter/waiterCallMachine.ts': 'waiterCallMachine.ts',
-  'src/features/waiter/callUpdate.ts': 'callUpdate.ts',
   'src/lib/tableLink.ts': 'tableLink.ts',
   'src/lib/qrSvg.ts': 'qrSvg.ts',
   'src/features/theming/colour.ts': 'colour.ts',

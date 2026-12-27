@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Bell } from 'lucide-react-native';
 import { nextOrderMove, type StaffRole } from '@/features/orders';
 import type { FloorTable, Order } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
@@ -31,8 +30,8 @@ export function useTableTitle(table: FloorTable): { title: string; subtitle: str
 }
 
 /**
- * One table's details: what is owed, any open waiter call, the dishes on the bill, and the next
- * steps. Drawn in the side panel on a desktop and in a sheet on smaller screens.
+ * One table's details: what is owed, the dishes on the bill, and the next steps.
+ * Drawn in the side panel on a desktop and in a sheet on smaller screens.
  */
 export function TableDetailBody({
   table,
@@ -64,10 +63,6 @@ export function TableDetailBody({
   const steps = detailActions(table, { hasBill: bill != null, step });
   const label = (item: DetailAction): string => {
     switch (item.id) {
-      case 'acknowledge':
-        return t('owner.onTheWay');
-      case 'resolve':
-        return t('owner.doneCall');
       case 'markPaid':
         return t('ownerOrders.markPaid.open');
       case 'move':
@@ -76,19 +71,14 @@ export function TableDetailBody({
   };
 
   const run = (item: DetailAction) => {
-    if (item.id === 'acknowledge' && table.waiterCallId) {
-      actions.answerCall(table.waiterCallId, 'acknowledged');
-    } else if (item.id === 'resolve' && table.waiterCallId) {
-      actions.answerCall(table.waiterCallId, 'resolved');
-    } else if (item.id === 'markPaid' && bill) {
+    if (item.id === 'markPaid' && bill) {
       onMarkPaid(bill);
     } else if (item.id === 'move' && table.orderId) {
       actions.moveOrder(table.orderId, item.next);
     }
   };
 
-  const busy = (item: DetailAction) =>
-    item.id === 'markPaid' ? false : item.id === 'move' ? actions.moving : actions.answering;
+  const busy = (item: DetailAction) => (item.id === 'move' ? actions.moving : false);
 
   const hasShortcuts = Boolean(onAddItems || (table.orderId && onOpenOrder));
   const footer =
@@ -136,16 +126,6 @@ export function TableDetailBody({
         </View>
       ) : null}
 
-      {table.waiterReason ? (
-        <View style={[styles.call, { backgroundColor: theme.errorTint }]}>
-          <View style={[styles.edge, { backgroundColor: theme.error }]} />
-          <Bell size={20} color={theme.error} />
-          <Text variant="body-strong" style={styles.callText}>
-            {t('ownerFloor.callNotice', { reason: t(`waiter.reasons.${table.waiterReason}`) })}
-          </Text>
-        </View>
-      ) : null}
-
       <View style={styles.bill}>
         <Text variant="caption" accessibilityRole="header" style={{ color: theme.muted }}>
           {t('ownerFloor.billHeading')}
@@ -161,21 +141,6 @@ const styles = StyleSheet.create({
   stack: { gap: tokens.space[4] },
   due: { gap: tokens.space[1] },
   money: { fontVariant: ['tabular-nums'] },
-  call: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tokens.space[3],
-    minHeight: tokens.touchTarget,
-    paddingVertical: tokens.space[3],
-    paddingLeft: tokens.space[3] + tokens.owner.statusEdge,
-    paddingRight: tokens.space[3],
-    borderRadius: tokens.radius.md,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
-  // Drawn as its own strip so the rounded corners clip it cleanly on every platform.
-  edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: tokens.owner.statusEdge },
-  callText: { flex: 1 },
   bill: { gap: tokens.space[1] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
 });

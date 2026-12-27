@@ -87,30 +87,6 @@ test('an order that moves by itself nudges orders when its stage changes', async
   stop();
 });
 
-test('a waiter call nudges waiterCalls; kitchen staff never get it', async () => {
-  const owner = await watching();
-  const kitchen = await watching('+233240000003');
-  const session = await owner.api.createGuestSession({
-    venueSlug: 'mamas-kitchen',
-    tableCode: '9',
-    tableKey: DEMO_TABLE_KEY,
-  });
-  owner.setGuest(session.guestToken);
-  await owner.api.callWaiter({ reason: 'water' }, { idempotencyKey: 'live-call' });
-  expect(owner.kinds).toContain('waiterCalls');
-  // Each mock is its own world, so the kitchen check uses the kitchen's own guest.
-  const theirs = await kitchen.api.createGuestSession({
-    venueSlug: 'mamas-kitchen',
-    tableCode: '9',
-    tableKey: DEMO_TABLE_KEY,
-  });
-  kitchen.setGuest(theirs.guestToken);
-  await kitchen.api.callWaiter({ reason: 'water' }, { idempotencyKey: 'live-call-k' });
-  expect(kitchen.kinds).not.toContain('waiterCalls');
-  owner.stop();
-  kitchen.stop();
-});
-
 test('after stop, nothing more arrives', async () => {
   const { api, kinds, stop, setGuest } = await watching();
   stop();

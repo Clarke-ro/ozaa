@@ -27,10 +27,10 @@ test('the counter runs Orders; the kitchen display is for owners, managers and c
   }
 });
 
-test('a waiter sees the floor, tickets and calls, and not payouts', () => {
+test('a waiter sees the floor, tickets and register, and not payouts', () => {
   const ids = navFor('waiter').map((item) => item.id);
   expect(ids).toContain('floor');
-  expect(ids).toContain('calls');
+  expect(ids).toContain('pos');
   expect(ids).not.toContain('payments');
   expect(ids).not.toContain('staff');
 });
@@ -100,12 +100,12 @@ describe('phone tabs', () => {
     ]);
   });
 
-  test('waiters get the floor and calls as tabs', () => {
+  test('waiters get the floor, orders and register as tabs', () => {
     expect(tabsFor('waiter').map((item) => item.id)).toEqual([
       'dashboard',
       'floor',
       'orders',
-      'calls',
+      'pos',
     ]);
   });
 
@@ -182,8 +182,8 @@ describe('sidebar groups', () => {
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
     expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
-    // The kitchen display (Phase 9), then Stock (Phase 8), sit after Calls.
-    expect(byGroup.service).toEqual(['floor', 'calls', 'kitchen', 'stock', 'scan', 'tables']);
+    // The kitchen display (Phase 9), then Stock (Phase 8), sit after Floor.
+    expect(byGroup.service).toEqual(['floor', 'kitchen', 'stock', 'scan', 'tables']);
     // Sales and Insights are one Analytics page with two tabs (Clarke, 8 Dec 2026).
     expect(byGroup.growth).toEqual(['analytics', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);

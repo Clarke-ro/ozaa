@@ -1,7 +1,7 @@
 import { signedInMock } from './testOwner';
 import { DEMO_TABLE_KEY } from './demo';
 
-test('a new call shows as unread, opens the right call and leaves the feed queue once answered', async () => {
+test('a new order shows as unread, opens the right order and clears needsAction once accepted', async () => {
   const { api, setGuest } = await signedInMock();
   const { id } = await api.getVenue('mamas-kitchen');
   const session = await api.createGuestSession({
@@ -10,20 +10,22 @@ test('a new call shows as unread, opens the right call and leaves the feed queue
     tableKey: DEMO_TABLE_KEY,
   });
   setGuest(session.guestToken);
-  const call = await api.callWaiter({ reason: 'water' }, { idempotencyKey: 'call-n1' });
+  const menu = await api.getMenu('mamas-kitchen');
+  const order = await api.createOrder(
+    { clientOrderId: 'ord-n1', lines: [{ menuItemId: menu.items[0]!.id, quantity: 1 }] },
+    { idempotencyKey: 'ord-n1' },
+  );
   const feed = await api.ownerListNotifications(id);
-  const row = feed.items.find((item) => item.target.id === call.id)!;
+  const row = feed.items.find((item) => item.target.id === order.id)!;
   expect(row).toMatchObject({
-    kind: 'call',
+    kind: 'order',
     readAt: null,
     needsAction: true,
-    target: { type: 'call' },
+    target: { type: 'order' },
   });
-  await api.ownerUpdateWaiterCall(call.id, { reply: 'Coming now' });
+  await api.ownerSetOrderStatus(order.id, { status: 'accepted' });
   const after = await api.ownerListNotifications(id);
   expect(after.items.find((item) => item.id === row.id)?.needsAction).toBe(false);
-  const queue = await api.ownerListWaiterCalls(id);
-  expect(queue.items.some((item) => item.id === call.id)).toBe(false);
 });
 
 test('mark all as read is per person; a kitchen account never sees guest notes', async () => {
@@ -46,7 +48,7 @@ test('profile changes come back on getMe; a new phone needs the code first', asy
       language: 'en',
       appearance: 'dark',
       soundForNewOrders: false,
-      notify: { order: true, call: true, bill: true, guest_note: false, review: true },
+      notify: { order: true, bill: true, guest_note: false, review: true },
     },
   });
   const me = await api.getMe();

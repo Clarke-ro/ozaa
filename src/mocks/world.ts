@@ -170,7 +170,6 @@ export function createWorld(now: number): World {
     stock: seedStock(now),
     offers,
     orders,
-    calls: [],
     seatedCodes: {},
     written: [],
     transactions: [],

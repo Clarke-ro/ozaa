@@ -18,8 +18,6 @@ const MAX = 5;
 
 function dotColor(kind: OwnerNotification['kind'], theme: Theme): string {
   switch (kind) {
-    case 'call':
-      return theme.error;
     case 'order':
       return theme.fill;
     case 'bill':

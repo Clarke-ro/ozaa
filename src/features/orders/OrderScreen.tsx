@@ -103,7 +103,6 @@ export function OrderScreen({ slug }: { slug: string }) {
   const { placeOrder, sending, errorKey } = usePlaceOrder({
     slug,
     online,
-    table: !online,
     place,
     currency,
     payNext,

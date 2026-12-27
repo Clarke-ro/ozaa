@@ -1,6 +1,6 @@
-import { and, eq, gte, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { diningTables, menuItems, visits, waiterCalls, writtenReviews } from '../db/schema.ts';
+import { diningTables, menuItems, visits, writtenReviews } from '../db/schema.ts';
 import { calendarDay, type DeskAlert } from '../shared/daySummary.ts';
 import { deriveFloor, type FloorOrder } from '../shared/floorStatus.ts';
 import { tableLink } from '../shared/tableLink.ts';
@@ -142,15 +142,11 @@ export async function latestTableOrders(
   });
 }
 
-/** Tables with a status worked out from orders and calls (the shared deriveFloor). */
+/** Tables with a status worked out from orders (the shared deriveFloor). */
 export async function floorOf(db: Db, venueId: string, slug: string, now: number, siteUrl: string) {
-  const [tables, recent, calls, bookings] = await Promise.all([
+  const [tables, recent, bookings] = await Promise.all([
     db.select().from(diningTables).where(eq(diningTables.venueId, venueId)),
     latestTableOrders(db, venueId, new Date(now - DAY_MS)),
-    db
-      .select()
-      .from(waiterCalls)
-      .where(and(eq(waiterCalls.venueId, venueId), ne(waiterCalls.status, 'resolved'))),
     floorBookings(db, venueId, now),
   ]);
   tables.sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
@@ -164,27 +160,19 @@ export async function floorOf(db: Db, venueId: string, slug: string, now: number
       seats: table.seats,
     })),
     orders: recent,
-    calls: calls.map((call) => ({ ...call, createdAt: call.createdAt.toISOString() })),
     // Guests seated from a booking make their table "seated", like a walk-in with no order yet.
     seatedCodes: tables.filter((table) => bookings.seatedTables.has(table.id)).map((t) => t.code),
   });
   const items = floor.map((table) => {
-    const call = calls.find((item) => item.id === table.waiterCallId);
     const order = recent.find((item) => item.id === table.orderId);
-    const since =
-      table.status === 'needs_waiter'
-        ? (call?.createdAt.toISOString() ?? null)
-        : table.status === 'free'
-          ? null
-          : (order?.updatedAt ?? null);
+    const since = table.status === 'free' ? null : (order?.updatedAt ?? null);
     return {
       ...table,
       since,
-      waiterFirstName: call?.staffFirstName ?? null,
       nextBooking: bookings.bookingFor(table.id),
     };
   });
-  return { items, openCalls: calls.length };
+  return { items };
 }
 
 /** The owner home. Totals come from SQL. The floor is the same query the floor page uses. */
@@ -239,7 +227,6 @@ export async function dashboardOf(
     .filter((item) => !item.deletedAt)
     .map((item) => (item.name as { en?: string }).en ?? '');
   const alerts: DeskAlert[] = [];
-  if (floor.openCalls > 0) alerts.push({ code: 'calls', count: floor.openCalls });
   if (totals.bills > 0) alerts.push({ code: 'bills', count: totals.bills });
   if (soldOutNames.length > 0)
     alerts.push({ code: 'sold_out', count: soldOutNames.length, detail: soldOutNames.join(', ') });
@@ -250,7 +237,6 @@ export async function dashboardOf(
     direction,
     openTables: floor.items.filter((table) => table.status !== 'free').length,
     liveOrders: totals.liveOrders,
-    openCalls: floor.openCalls,
     ratingAverage: ratingCount === 0 ? null : ratingTotal / ratingCount,
     ratingCount,
     alerts,

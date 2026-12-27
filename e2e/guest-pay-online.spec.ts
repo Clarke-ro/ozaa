@@ -11,7 +11,9 @@ test('guest at a venue with Paystack: order, pay by MoMo in test mode, and see i
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Call waiter').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /^Menu/ }).first()).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByText('Pay & split bill').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/pay-online-home.png' });
 

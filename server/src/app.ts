@@ -55,7 +55,6 @@ import { ownerVenueRoutes } from './routes/ownerVenue.ts';
 import { loyaltyRoutes } from './routes/loyalty.ts';
 import { otpRoutes, type OtpDeps } from './routes/otp.ts';
 import { paymentRoutes } from './routes/payments.ts';
-import { waiterRoutes } from './routes/waiter.ts';
 
 export function createApp(deps: {
   /** Guest calls (sessions, venues, menu, orders, bill, payments). Missing in the health-only tests. */
@@ -357,7 +356,6 @@ export function createApp(deps: {
   if (owner) app.route('/', meRoutes(owner));
   if (owner) app.route('/', staffPinRoutes(owner));
   if (owner) app.route('/', ownerVenueRoutes(owner));
-  if (guest && owner) app.route('/', waiterRoutes({ ...guest, ...owner }));
 
   return app;
 }

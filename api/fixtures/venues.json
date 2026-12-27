@@ -104,11 +104,6 @@
         "enabled": true
       },
       {
-        "id": "waiter",
-        "section": "table",
-        "enabled": true
-      },
-      {
         "id": "status",
         "section": "table",
         "enabled": true
@@ -269,11 +264,6 @@
         "enabled": true
       },
       {
-        "id": "waiter",
-        "section": "table",
-        "enabled": true
-      },
-      {
         "id": "status",
         "section": "table",
         "enabled": true
@@ -412,11 +402,6 @@
     "services": [
       {
         "id": "menu",
-        "section": "table",
-        "enabled": true
-      },
-      {
-        "id": "waiter",
         "section": "table",
         "enabled": true
       },

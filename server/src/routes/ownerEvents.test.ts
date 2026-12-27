@@ -58,7 +58,7 @@ async function openStream(
   };
 }
 
-test('SSE stream sends ready at once, nudges on orders and calls, and filters kitchen staff', async () => {
+test('SSE stream sends ready at once, nudges on orders and reviews, and filters kitchen staff', async () => {
   const { app, call, mamas, db } = await ownerSetup();
   const ownerStream = await openStream(app, mamas, owner);
   const kitchenStream = await openStream(app, mamas, kitchen);
@@ -72,30 +72,29 @@ test('SSE stream sends ready at once, nudges on orders and calls, and filters ki
     assert.equal(ready.kind, 'ready');
     assert.equal((await kitchenStream.nextEvent()).kind, 'ready');
 
-    // Guest scans a table and calls the waiter: owner sees waiterCalls + notifications; kitchen sees neither.
+    // Guest scans a table and places an order: owner sees orders + notifications; kitchen sees orders.
     const guestToken = (
       await call('POST', '/guest-sessions', await scanOf(db, 'mamas-kitchen', '4'))
     ).json.guestToken;
     const guest = { Authorization: `Bearer ${guestToken}` };
-    await call('POST', '/waiter-calls', { reason: 'water' }, guest);
-
-    const callEv1 = await ownerStream.nextEvent();
-    const callEv2 = await ownerStream.nextEvent();
-    assert.deepEqual([callEv1.kind, callEv2.kind], ['waiterCalls', 'notifications']);
-
-    // Guest places an order: both owner and kitchen receive the orders nudge.
     const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];
-    await call(
+    const order = await call(
       'POST',
       '/orders',
       { clientOrderId: randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
       guest,
     );
+    assert.equal(order.status, 201);
 
     const ownerOrderEv = await ownerStream.nextEvent();
     const ownerNoteEv = await ownerStream.nextEvent();
     assert.deepEqual([ownerOrderEv.kind, ownerNoteEv.kind], ['orders', 'notifications']);
     assert.equal((await kitchenStream.nextEvent()).kind, 'orders');
+
+    // Guest leaves a review for that order: owner sees notifications; kitchen does not.
+    const review = await call('POST', '/reviews', { stars: 5, orderId: order.json.id }, guest);
+    assert.equal(review.status, 201);
+    assert.equal((await ownerStream.nextEvent()).kind, 'notifications');
   } finally {
     await ownerStream.close();
     await kitchenStream.close();

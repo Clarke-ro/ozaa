@@ -10,7 +10,7 @@ import { LinkRow, Section, Segmented, SwitchRow, Toggle } from '../../kit';
 import { InlineRow } from './InlineRow';
 import { useProfile } from './useProfile';
 
-const KINDS: readonly OwnerNotificationKind[] = ['order', 'call', 'bill', 'guest_note', 'review'];
+const KINDS: readonly OwnerNotificationKind[] = ['order', 'bill', 'guest_note', 'review'];
 
 /**
  * Preferences as one card (design canvas): language, appearance, notifications (which open the

@@ -385,40 +385,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/waiter-calls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Call waiter. */
-        post: operations["callWaiter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/waiter-calls/{waiterCallId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get waiter call. */
-        get: operations["getWaiterCall"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/venues/{venueSlug}/loyalty": {
         parameters: {
             query?: never;
@@ -1451,40 +1417,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/owner/venues/{venueId}/waiter-calls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List waiter calls (owner app). Refetch on a `waiterCalls` nudge from the events stream; poll as a fallback. */
-        get: operations["ownerListWaiterCalls"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/owner/waiter-calls/{waiterCallId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update waiter call (owner app). */
-        patch: operations["ownerUpdateWaiterCall"];
-        trace?: never;
-    };
     "/owner/venues/{venueId}/loyalty": {
         parameters: {
             query?: never;
@@ -1544,7 +1476,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Today's sales, open tables, live orders, waiter calls, rating and alerts. */
+        /** Today's sales, open tables, live orders, rating and alerts. */
         get: operations["ownerGetDashboard"];
         put?: never;
         post?: never;
@@ -2137,7 +2069,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
+         * Newest first. Orders, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
          * @description Read state is kept per staff member. Staff only get kinds their role may see.
          */
         get: operations["ownerListNotifications"];
@@ -2179,7 +2111,7 @@ export interface paths {
          *     data: the app refetches that list (orders with `updatedSince`). The first message is always
          *     `ready`, so the app refetches once to catch up after a reconnect. The server sends a comment
          *     line (`: ping`) every 25 s so idle connections stay open.
-         *     Staff only get kinds their role may see (kitchen staff get no `waiterCalls`).
+         *     Staff only get kinds their role may see.
          *     Send the token in the Authorization header, never in the address. If the stream is not
          *     available or drops, the app falls back to polling every 5 s.
          */
@@ -2348,7 +2280,7 @@ export interface components {
             signInToken: string;
         };
         /**
-         * @description owner does everything incl. payment settings; manager everything except payment settings and staff; waiter orders and waiter calls; kitchen order status only.
+         * @description owner does everything incl. payment settings; manager everything except payment settings and staff; waiter orders, tables and register; kitchen order status only.
          * @enum {string}
          */
         StaffRole: "owner" | "manager" | "waiter" | "kitchen" | "viewer" | "staff_scanner";
@@ -2405,9 +2337,6 @@ export interface components {
             today?: {
                 /** @description Orders they moved to a new status. */
                 ordersHandled: number;
-                callsAnswered: number;
-                /** @description Average time to answer a waiter call. */
-                avgPickupMinutes?: number | null;
                 /** @description Tips on succeeded payments for orders at their tables today. Only succeeded payments count. */
                 tipsPesewas?: components["schemas"]["Pesewas"];
             };
@@ -2420,7 +2349,7 @@ export interface components {
          * @description Video menu is roadmap only and is not in this list.
          * @enum {string}
          */
-        ServiceId: "menu" | "waiter" | "status" | "pay" | "wifi" | "loyalty" | "offers" | "review" | "play" | "reserve" | "events" | "feedback" | "about";
+        ServiceId: "menu" | "status" | "pay" | "wifi" | "loyalty" | "offers" | "review" | "play" | "reserve" | "events" | "feedback" | "about";
         /**
          * @description table "At your table", rewards "Rewards", fun "Fun while you wait", more "More".
          * @enum {string}
@@ -3235,33 +3164,6 @@ export interface components {
             /** @description True when the venue's Paystack keys are test keys. Show a "Test payment" label. */
             testMode: boolean;
         };
-        /** @enum {string} */
-        WaiterReason: "water" | "bill" | "cutlery" | "order_more" | "clean_table" | "other";
-        WaiterCall: {
-            id: string;
-            tableCode: string;
-            reason: components["schemas"]["WaiterReason"];
-            note?: string;
-            /** @enum {string} */
-            status: "open" | "acknowledged" | "resolved";
-            /** @example Kwesi */
-            staffFirstName?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            acknowledgedAt?: string | null;
-            /** Format: date-time */
-            resolvedAt?: string | null;
-            /** @description The staff reply the guest sees on their phone. */
-            reply?: string | null;
-            /** Format: date-time */
-            repliedAt?: string | null;
-            /**
-             * Format: date-time
-             * @description Owner app only. Hidden from the queue until this moment.
-             */
-            snoozedUntil?: string | null;
-        };
         /** @description Act 843. Store what was agreed, when, and the exact text version shown. */
         ConsentInput: {
             /**
@@ -3514,7 +3416,6 @@ export interface components {
             direction: "up" | "down" | "flat" | "none";
             openTables: number;
             liveOrders: number;
-            openCalls: number;
             ratingAverage: number | null;
             ratingCount: number;
             alerts: {
@@ -3522,13 +3423,13 @@ export interface components {
                  * @description payout belongs to the old split model and is no longer sent.
                  * @enum {string}
                  */
-                code: "calls" | "bills" | "payout" | "sold_out";
+                code: "bills" | "payout" | "sold_out";
                 count?: number;
                 detail?: string;
             }[];
         };
         /** @enum {string} */
-        FloorStatus: "free" | "seated" | "ordered" | "waiting_to_pay" | "needs_waiter";
+        FloorStatus: "free" | "seated" | "ordered" | "waiting_to_pay";
         FloorTable: {
             id: string;
             code: string;
@@ -3541,8 +3442,6 @@ export interface components {
             orderStatus?: components["schemas"]["OrderStatus"] | null;
             paymentStatus?: components["schemas"]["PaymentStatusSummary"] | null;
             billPesewas?: components["schemas"]["Pesewas"] | null;
-            waiterCallId?: string | null;
-            waiterReason?: components["schemas"]["WaiterReason"] | null;
             /**
              * Format: date-time
              * @description When the table entered this status. Null for free tables.
@@ -4247,10 +4146,10 @@ export interface components {
         };
         /**
          * @description What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
-         *     moves and payments. `waiterCalls` covers calls and bill requests. `notifications` is the bell.
+         *     moves and payments. `notifications` is the bell.
          * @enum {string}
          */
-        VenueEventKind: "ready" | "orders" | "waiterCalls" | "notifications";
+        VenueEventKind: "ready" | "orders" | "notifications";
         /** @description One live nudge. No order or guest data, only what changed and when. */
         VenueEvent: {
             kind: components["schemas"]["VenueEventKind"];
@@ -4258,23 +4157,23 @@ export interface components {
             at: string;
         };
         /** @enum {string} */
-        OwnerNotificationKind: "order" | "call" | "bill" | "guest_note" | "review";
+        OwnerNotificationKind: "order" | "bill" | "guest_note" | "review";
         OwnerNotification: {
             id: string;
             kind: components["schemas"]["OwnerNotificationKind"];
-            /** @example Table 4 needs a waiter */
+            /** @example New order #24 · Table 4 */
             title: string;
-            /** @example Asked for water */
+            /** @example 2 items */
             detail?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             readAt: string | null;
-            /** @description True while the order, call or bill behind it is still open. Drives "Needs you". */
+            /** @description True while the order or bill behind it is still open. Drives "Needs you". */
             needsAction: boolean;
             target: {
                 /** @enum {string} */
-                type: "order" | "call" | "table" | "feedback" | "review";
+                type: "order" | "table" | "feedback" | "review";
                 id: string;
             };
         };
@@ -4308,7 +4207,6 @@ export interface components {
             /** @description Which kinds show in Notifications and on the badges for this person. */
             notify: {
                 order: boolean;
-                call: boolean;
                 bill: boolean;
                 guest_note: boolean;
                 review: boolean;
@@ -4621,7 +4519,6 @@ export interface components {
         WrittenReviewId: string;
         OrderId: components["schemas"]["OrderId"];
         PaymentReference: string;
-        WaiterCallId: string;
         CategoryId: string;
         MenuItemIdParam: components["schemas"]["MenuItemId"];
         IngredientIdParam: string;
@@ -5260,60 +5157,6 @@ export interface operations {
                 };
                 content?: never;
             };
-        };
-    };
-    callWaiter: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description A new UUID per user action. Reuse it when retrying the same action. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    reason: components["schemas"]["WaiterReason"];
-                    note?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Staff were alerted. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaiterCall"];
-                };
-            };
-            429: components["responses"]["TooManyRequests"];
-        };
-    };
-    getWaiterCall: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                waiterCallId: components["parameters"]["WaiterCallId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK (shows "Kwesi is on the way" once acknowledged). */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaiterCall"];
-                };
-            };
-            404: components["responses"]["NotFound"];
         };
     };
     getVenueLoyaltyProgram: {
@@ -7410,70 +7253,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    ownerListWaiterCalls: {
-        parameters: {
-            query?: {
-                open?: boolean;
-                /** @description With open=false, only calls made at or after this moment (for example since midnight in the venue's time zone). Newest first. */
-                since?: string;
-            };
-            header?: never;
-            path: {
-                venueId: components["parameters"]["VenueId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["WaiterCall"][];
-                    };
-                };
-            };
-        };
-    };
-    ownerUpdateWaiterCall: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                waiterCallId: components["parameters"]["WaiterCallId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * @description acknowledged is "On my way": the guest sees the staff member's first name.
-                     * @enum {string}
-                     */
-                    status?: "acknowledged" | "resolved";
-                    /** @description A short message the guest sees on their phone, such as "Coming in 2 min". Resolves the call. */
-                    reply?: string;
-                    /** @description Hide the call from the queue for this long, then bring it back. The guest still sees it as waiting. */
-                    snoozeMinutes?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Saved. `acknowledged` shows the staff member's first name to the guest. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaiterCall"];
-                };
-            };
-        };
-    };
     ownerGetLoyalty: {
         parameters: {
             query?: never;
@@ -7617,7 +7396,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Status comes from orders and waiter calls. It is not stored on the table. */
+            /** @description Status comes from orders and active table visits. It is not stored on the table. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -26,8 +26,8 @@ async function withOrder() {
   return { ...app, guest, order, dish };
 }
 
-test('the floor shows a table with an order as busy, and one calling a waiter first', async () => {
-  const { call, mamas, guest } = await withOrder();
+test('the floor shows a table with an order as ordered, and waiting to pay once served', async () => {
+  const { call, mamas, order } = await withOrder();
   const floor = await call(
     'GET',
     `/owner/venues/${mamas}/floor`,
@@ -41,12 +41,15 @@ test('the floor shows a table with an order as busy, and one calling a waiter fi
     );
   assert.equal((await four()).status, 'ordered');
   assert.equal(floor.json.items.find((t: { code: string }) => t.code === '5').status, 'free');
-  await call('POST', '/waiter-calls', { reason: 'bill' }, guest);
-  assert.equal((await four()).status, 'needs_waiter');
+  await call('PUT', `/owner/orders/${order.id}/status`, { status: 'accepted' }, owner);
+  await call('PUT', `/owner/orders/${order.id}/status`, { status: 'preparing' }, owner);
+  await call('PUT', `/owner/orders/${order.id}/status`, { status: 'ready' }, owner);
+  await call('PUT', `/owner/orders/${order.id}/status`, { status: 'served' }, owner);
+  assert.equal((await four()).status, 'waiting_to_pay');
 });
 
-test('the dashboard: live orders, visits, open calls, sold-out alerts; sales count money taken', async () => {
-  const { call, mamas, order, dish, tick } = await withOrder();
+test('the dashboard: live orders, visits, sold-out alerts; sales count money taken', async () => {
+  const { call, mamas, order, dish } = await withOrder();
   const board = await call('GET', `/owner/venues/${mamas}/dashboard`, undefined, owner);
   expectContract('ownerGetDashboard', 200, board.json);
   assert.equal(board.json.liveOrders, 1);
@@ -84,20 +87,15 @@ test('phones polling the dashboard share one answer for a few seconds, and new o
   assert.equal((await read()).liveOrders, 2, 'a new order clears the dashboard cache immediately');
 });
 
-test('answering a call or accepting an order lowers the badges at once', async () => {
-  const { call, mamas, guest, order } = await withOrder();
-  await call('POST', '/waiter-calls', { reason: 'water' }, guest);
+test('accepting an order lowers the badges at once', async () => {
+  const { call, mamas, order } = await withOrder();
   const read = async () =>
     (await call('GET', `/owner/venues/${mamas}/dashboard`, undefined, owner)).json;
   // The read after a guest acts may be a few seconds old; this one starts the shared window.
   const before = await read();
   assert.equal(before.pendingOrders, 1);
-  const calls = (await call('GET', `/owner/venues/${mamas}/waiter-calls`, undefined, owner)).json;
-  const open = calls.items.find((item: { status: string }) => item.status !== 'resolved');
-  await call('PATCH', `/owner/waiter-calls/${open.id}`, { status: 'resolved' }, owner);
   await call('PUT', `/owner/orders/${order.id}/status`, { status: 'accepted' }, owner);
   const after = await read();
-  assert.equal(after.openCalls, 0);
   assert.equal(after.pendingOrders, 0);
 });
 

@@ -110,19 +110,8 @@ test('the QR address and QR picture hold the key; a new key ends the old QR and 
   assert.notEqual(newKey, oldKey);
   assert.equal(await tableKeyOf(db, 'mamas-kitchen', '12'), newKey);
 
-  // The old visit ends everywhere: its order, the waiter, the Wi-Fi.
+  // The old visit ends everywhere: its order and the Wi-Fi.
   assert.equal((await call('GET', `/orders/${placed.json.id}`, undefined, guest)).status, 401);
-  assert.equal(
-    (
-      await call(
-        'POST',
-        '/waiter-calls',
-        { reason: 'other' },
-        { ...guest, 'Idempotency-Key': randomUUID() },
-      )
-    ).status,
-    401,
-  );
   assert.equal((await call('GET', '/venues/mamas-kitchen/wifi', undefined, guest)).status, 401);
   // The old QR code no longer starts a visit; the new one does.
   assert.equal(

@@ -1,18 +1,11 @@
 // Generated from src/lib/notificationFeed.ts by scripts/sync-server-shared.mjs. Do not edit here.
-import type {
-  FeedbackItem,
-  Order,
-  OwnerNotification,
-  WaiterCall,
-  WrittenReview,
-} from './types.ts';
+import type { FeedbackItem, Order, OwnerNotification, WrittenReview } from './types.ts';
 
 export type FeedSources = {
   orders: Pick<
     Order,
     'id' | 'number' | 'tableCode' | 'status' | 'paymentStatus' | 'createdAt' | 'source'
   >[];
-  calls: Pick<WaiterCall, 'id' | 'tableCode' | 'reason' | 'status' | 'createdAt' | 'note'>[];
   feedback: Pick<
     FeedbackItem,
     'id' | 'sentiment' | 'text' | 'archived' | 'visibleAfter' | 'createdAt'
@@ -29,7 +22,7 @@ const where = (order: { tableCode: string | null; source?: Order['source'] }) =>
 const short = (text: string) => (text.length > 80 ? `${text.slice(0, 77)}…` : text);
 
 /**
- * One feed for Notifications, the badges and "Needs you", built from the same orders, calls
+ * One feed for Notifications, the badges and "Needs you", built from the same orders
  * and notes the queues use, so they always agree. Newest first. `read` holds the ids this
  * staff member has read. Guest notes wait until their privacy delay is over.
  */
@@ -48,21 +41,6 @@ export function notificationFeed(
       createdAt: order.createdAt,
       needsAction: order.status === 'received' || order.status === 'ready',
       target: { type: 'order', id: order.id },
-    });
-  }
-  for (const call of src.calls) {
-    const bill = call.reason === 'bill';
-    items.push({
-      id: `ntf_${bill ? 'bill' : 'call'}_${call.id}`,
-      kind: bill ? 'bill' : 'call',
-      title: bill
-        ? `Table ${call.tableCode} wants the bill`
-        : `Table ${call.tableCode} needs a waiter`,
-      // The guest's own words, when they wrote any. The reason is already in the title's wording.
-      detail: call.note ? short(call.note) : null,
-      createdAt: call.createdAt,
-      needsAction: call.status !== 'resolved',
-      target: { type: 'call', id: call.id },
     });
   }
   for (const note of src.feedback) {

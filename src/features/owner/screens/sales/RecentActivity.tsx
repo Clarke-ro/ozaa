@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, BellRing, ShoppingBag, Star } from 'lucide-react-native';
+import { ArrowRight, ShoppingBag, Star } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
@@ -15,23 +15,20 @@ import { mergeActivity, type Activity } from './activityModel';
 import { Panel } from '../../kit';
 
 const ROWS = 5;
-const ICONS = { order: ShoppingBag, call: BellRing, review: Star } as const;
+const ICONS = { order: ShoppingBag, review: Star } as const;
 
 /**
- * "Recent activity" (Clarke's picture): the newest orders, waiter calls and reviews in one
+ * "Recent activity" (Clarke's picture): the newest orders and reviews in one
  * list. Orders show their amount in green; View all opens Orders.
  */
 export function RecentActivity({
   venueId,
   currency,
-  since,
   openedAt,
   style,
 }: {
   venueId: string;
   currency: string;
-  /** Waiter calls from this moment on (the API only lists closed calls with a start). */
-  since: string;
   openedAt: number;
   style?: object;
 }) {
@@ -43,31 +40,16 @@ export function RecentActivity({
     queryFn: () => api.ownerListOrders(venueId),
     enabled: Boolean(venueId),
   });
-  const calls = useQuery({
-    queryKey: [...ownerKeys.calls(venueId), 'activity', since],
-    queryFn: () => api.ownerListWaiterCalls(venueId, { open: false, since }),
-    enabled: Boolean(venueId),
-  });
   const reviews = useQuery({
     queryKey: ownerKeys.reviews(venueId),
     queryFn: () => api.ownerListWrittenReviews(venueId),
     enabled: Boolean(venueId),
   });
-  const rows = mergeActivity(
-    orders.data?.items ?? [],
-    calls.data?.items ?? [],
-    reviews.data?.items ?? [],
-    ROWS,
-  );
+  const rows = mergeActivity(orders.data?.items ?? [], reviews.data?.items ?? [], ROWS);
   const title = (a: Activity) =>
     a.kind === 'order'
       ? t('ownerSales.activity.order', { number: a.number })
-      : a.kind === 'call'
-        ? t('ownerSales.activity.call', {
-            table: a.tableCode,
-            reason: t(`waiter.reasons.${a.reason}`),
-          })
-        : t('ownerSales.activity.review', { name: a.firstName, count: a.stars });
+      : t('ownerSales.activity.review', { name: a.firstName, count: a.stars });
 
   return (
     <Panel

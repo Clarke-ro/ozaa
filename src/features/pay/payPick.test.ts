@@ -25,13 +25,10 @@ describe('payMethodsFor', () => {
 
 describe('placeOrderPlan', () => {
   test('MoMo and card go to the payment page', () => {
-    expect(placeOrderPlan('momo', { table: true })).toBe('checkout');
-    expect(placeOrderPlan('card', { table: false })).toBe('checkout');
+    expect(placeOrderPlan('momo')).toBe('checkout');
+    expect(placeOrderPlan('card')).toBe('checkout');
   });
-  test('cash at a table asks the waiter for the bill', () => {
-    expect(placeOrderPlan('cash', { table: true })).toBe('bill');
-  });
-  test('cash on delivery just sends the order', () => {
-    expect(placeOrderPlan('cash', { table: false })).toBe('send');
+  test('cash sends the order directly without starting online payment', () => {
+    expect(placeOrderPlan('cash')).toBe('send');
   });
 });

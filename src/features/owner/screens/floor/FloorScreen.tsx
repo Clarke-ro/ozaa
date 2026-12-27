@@ -23,7 +23,6 @@ import { ownerKeys } from '../../data/keys';
 import { useOwnerPollMs } from '../../data/liveState';
 import { ticketAge } from '../../desk/ops';
 import { EmptyCard, HeaderAdd, Segmented, ToneTag } from '../../kit';
-import { useWaiterCalls } from '../calls/useWaiterCalls';
 import { MarkPaidSheet } from '../orders/MarkPaidSheet';
 import { useVenuePay } from '../orders/useVenuePay';
 import { floorSummary } from './floorSummary';
@@ -68,7 +67,6 @@ export function FloorScreen() {
   const client = useQueryClient();
   const actions = useFloorActions(venueId);
   const { venue, methods } = useVenuePay(venueId);
-  const { calls } = useWaiterCalls(venueId);
 
   const floor = useQuery({
     queryKey: ownerKeys.floor(venueId),
@@ -94,11 +92,9 @@ export function FloorScreen() {
   const clock = new Date(now);
   const summary = floorSummary(items, holdMinutes, clock);
   const name = (item: FloorTable) => item.label ?? t('ownerFloor.tableName', { name: item.code });
-  // How long the table has been like this, from the server: since the call, or the order moved.
+  // How long the table has been like this, from the server: since the order moved.
   const minutesOf = (item: FloorTable) => (item.since ? ticketAge(item.since, now).minutes : null);
   const quickFor = useQuickAction({
-    calls: calls.data?.items ?? [],
-    actions,
     bill,
     mayTakePay: role === 'owner' || role === 'manager' || role === 'waiter',
     onPay: setPaying,

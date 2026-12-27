@@ -20,18 +20,6 @@ async function guestAt(request: APIRequestContext, venueSlug: string, tableCode:
   return { Authorization: `Bearer ${guestToken}` };
 }
 
-/** A guest at this table calls a waiter (the mock's sample: table 4 at Mama's, for water). */
-export async function callWaiter(
-  request: APIRequestContext,
-  venueSlug: string,
-  tableCode: string,
-): Promise<void> {
-  if (!REAL_SERVER) return;
-  const headers = await guestAt(request, venueSlug, tableCode);
-  const res = await request.post(`${API}/waiter-calls`, { headers, data: { reason: 'water' } });
-  expect(res.ok(), 'waiter call').toBeTruthy();
-}
-
 /**
  * A guest at this table orders one of the first dish, so the kitchen has a new ticket. `note` is
  * the guest's instructions for the whole order (the mock's sample: table 5 at Mama's).

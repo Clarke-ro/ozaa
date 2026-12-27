@@ -144,7 +144,7 @@ const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
   appearance: 'system',
   soundForNewOrders: true,
-  notify: { order: true, call: true, bill: true, guest_note: true, review: true },
+  notify: { order: true, bill: true, guest_note: true, review: true },
 };
 
 export function prefsOf(saved: unknown): StaffPrefs {

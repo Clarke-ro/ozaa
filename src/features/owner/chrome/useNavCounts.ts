@@ -25,5 +25,5 @@ export function useNavCounts(): Partial<Record<OwnerNavId, number>> {
   const feed = useOwnerFeed();
   const unread = feed.data?.unreadCount;
   if (!allowed || !desk.data) return unread ? { notifications: unread } : {};
-  return { orders: desk.data.pendingOrders, calls: desk.data.openCalls, notifications: unread };
+  return { orders: desk.data.pendingOrders, notifications: unread };
 }

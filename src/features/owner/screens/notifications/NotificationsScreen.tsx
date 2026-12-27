@@ -15,7 +15,7 @@ import { FeedDetail } from './FeedDetail';
 import { FeedRow } from './FeedRow';
 
 type Filter = 'all' | OwnerNotificationKind;
-const KINDS: readonly OwnerNotificationKind[] = ['order', 'call', 'bill', 'guest_note', 'review'];
+const KINDS: readonly OwnerNotificationKind[] = ['order', 'bill', 'guest_note', 'review'];
 
 /**
  * Everything that happened today, newest first: what still needs someone on top ("Needs you"),

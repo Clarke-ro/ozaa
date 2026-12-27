@@ -17,45 +17,24 @@ const order = (
 
 describe('guest notifications', () => {
   it('tells the story of the order, newest first', () => {
-    const notes = buildGuestNotes({ order: order('ready', { readyAt: at(2) }), calls: [] });
+    const notes = buildGuestNotes({ order: order('ready', { readyAt: at(2) }) });
     expect(notes.map((n) => n.kind)).toEqual(['order_ready', 'order_sent']);
     expect(notes[0]).toMatchObject({ at: at(2), href: 'status', vars: { number: 24 } });
   });
 
   it('adds "being prepared" while the kitchen has it, and served at the end', () => {
-    expect(buildGuestNotes({ order: order('preparing'), calls: [] }).map((n) => n.kind)).toEqual([
+    expect(buildGuestNotes({ order: order('preparing') }).map((n) => n.kind)).toEqual([
       'order_cooking',
       'order_sent',
     ]);
-    expect(buildGuestNotes({ order: order('served'), calls: [] }).map((n) => n.kind)).toEqual([
+    expect(buildGuestNotes({ order: order('served') }).map((n) => n.kind)).toEqual([
       'order_served',
       'order_sent',
     ]);
   });
 
-  it('includes waiter calls: sent, and who is coming once picked up', () => {
-    const notes = buildGuestNotes({
-      order: null,
-      calls: [
-        {
-          id: 'c1',
-          reason: 'water',
-          status: 'acknowledged',
-          createdAt: at(4),
-          acknowledgedAt: at(3),
-          staffFirstName: 'Esi',
-        },
-      ],
-    });
-    expect(notes.map((n) => [n.kind, n.href])).toEqual([
-      ['call_coming', 'waiter'],
-      ['call_sent', 'waiter'],
-    ]);
-    expect(notes[0]?.vars).toMatchObject({ name: 'Esi', reason: 'water' });
-  });
-
   it('counts what came after the last visit', () => {
-    const notes = buildGuestNotes({ order: order('ready', { readyAt: at(2) }), calls: [] });
+    const notes = buildGuestNotes({ order: order('ready', { readyAt: at(2) }) });
     expect(unseenGuestNotes(notes, null)).toBe(2);
     expect(unseenGuestNotes(notes, Date.parse(at(10)))).toBe(1);
   });
@@ -72,7 +51,6 @@ it('puts the later step first when two updates share a time', () => {
       updatedAt: same,
       readyAt: null,
     },
-    calls: [],
   });
   expect(notes.map((n) => n.kind)).toEqual(['order_cooking', 'order_sent']);
 });

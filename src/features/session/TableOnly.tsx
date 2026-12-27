@@ -3,7 +3,7 @@ import { Redirect } from 'expo-router';
 import { useGuestSession } from './sessionStore';
 
 /**
- * Pages for guests at a table they scanned: call the waiter, the game, reviews, Wi-Fi, loyalty,
+ * Pages for guests at a table they scanned: the game, reviews, Wi-Fi, loyalty,
  * offers. Someone who came from the venue's link (online ordering) is sent to its menu instead,
  * so the two kinds of guest never see each other's pages (Clarke, 2026-11-16).
  */

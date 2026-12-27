@@ -12,8 +12,7 @@ import { useOwnerPollMs } from './liveState';
 const CHIME = require('../../../../assets/sounds/new-order.wav');
 
 /**
- * Rings once when new orders or waiter calls arrive, on any owner screen, while the app is open.
- * Kitchen staff hear orders only; waiters, managers and owners hear calls too.
+ * Rings once when new orders arrive, on any owner screen, while the app is open.
  * Browsers only allow sound after someone has tapped the page, which signing in already does.
  */
 export function useArrivalChime() {
@@ -24,7 +23,6 @@ export function useArrivalChime() {
   const on = useOwnerPrefs((state) => state.chime);
   const hearsOrders =
     role === 'owner' || role === 'manager' || role === 'waiter' || role === 'kitchen';
-  const hearsCalls = role === 'owner' || role === 'manager' || role === 'waiter';
   const player = useAudioPlayer(CHIME);
   // After the first answer, each poll asks only for orders changed since the newest one we have.
   // The venue id is stored with it so a location switch does not reuse the previous watermark.
@@ -47,28 +45,17 @@ export function useArrivalChime() {
     enabled: Boolean(venueId) && hearsOrders,
     refetchInterval: pollMs,
   });
-  const calls = useQuery({
-    queryKey: ownerKeys.calls(venueId),
-    queryFn: () => api.ownerListWaiterCalls(venueId),
-    enabled: Boolean(venueId) && hearsCalls,
-    refetchInterval: pollMs,
-  });
 
-  const seen = useRef<ChimeState>({ orders: null, calls: null });
+  const seen = useRef<ChimeState>({ orders: null });
   // A new venue (location switch) starts fresh, so its existing orders don't ring.
   useEffect(() => {
-    seen.current = { orders: null, calls: null };
+    seen.current = { orders: null };
   }, [venueId]);
 
   useEffect(() => {
     const step = chimeStep(seen.current, {
       // A switched-off query can still return cached data, so check the role here too.
       orderIds: hearsOrders && orders.data ? orders.data.items.map((order) => order.id) : null,
-      // Only open calls ring; a call already answered elsewhere is not news.
-      openCallIds:
-        hearsCalls && calls.data
-          ? calls.data.items.filter((call) => call.status === 'open').map((call) => call.id)
-          : null,
       on,
     });
     seen.current = step.state;
@@ -76,5 +63,5 @@ export function useArrivalChime() {
       void player.seekTo(0);
       player.play();
     }
-  }, [orders.data, calls.data, hearsOrders, hearsCalls, on, player]);
+  }, [orders.data, hearsOrders, on, player]);
 }

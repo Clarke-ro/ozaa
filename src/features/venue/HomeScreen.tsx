@@ -108,7 +108,7 @@ export function HomeScreen({ slug }: { slug: string }) {
 
 /**
  * The venue's page, never the table's: a /slug/t/12 link would let anyone who gets it
- * join table 12, order to it and call its waiter from anywhere.
+ * join table 12 and order to it from anywhere.
  */
 function venuePageLink(slug: string): string {
   const path = `/${slug}`;

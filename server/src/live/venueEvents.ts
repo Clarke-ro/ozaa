@@ -4,12 +4,12 @@ export type NudgeKind = Exclude<VenueEventKind, 'ready'>;
 export type Nudge = (venueId: string, kinds: readonly NudgeKind[]) => void;
 
 // Which event kinds each staff role may receive (api/openapi.yaml ownerWatchVenue).
-// Kitchen staff only see orders; front-of-house and desk roles see orders, calls and notifications.
+// Kitchen staff only see orders; front-of-house and desk roles see orders and notifications.
 const ALLOWED_KINDS: Record<StaffRole, ReadonlySet<VenueEventKind>> = {
-  owner: new Set(['ready', 'orders', 'waiterCalls', 'notifications']),
-  manager: new Set(['ready', 'orders', 'waiterCalls', 'notifications']),
-  waiter: new Set(['ready', 'orders', 'waiterCalls', 'notifications']),
-  viewer: new Set(['ready', 'orders', 'waiterCalls', 'notifications']),
+  owner: new Set(['ready', 'orders', 'notifications']),
+  manager: new Set(['ready', 'orders', 'notifications']),
+  waiter: new Set(['ready', 'orders', 'notifications']),
+  viewer: new Set(['ready', 'orders', 'notifications']),
   kitchen: new Set(['ready', 'orders']),
   staff_scanner: new Set(),
 };

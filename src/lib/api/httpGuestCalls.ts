@@ -1,7 +1,7 @@
 import type { ApiClient } from './client';
 import { problem, type HttpContext } from './httpContext';
 
-/** Real-server calls: what a guest does: menu, order, bill, pay, waiter, loyalty card, reviews, game, feedback. */
+/** Real-server calls: what a guest does: menu, order, bill, pay, loyalty card, reviews, game, feedback. */
 export function httpGuestCalls({ client, headers, ok }: HttpContext) {
   return {
     getVenue: (slug, call) =>
@@ -65,21 +65,6 @@ export function httpGuestCalls({ client, headers, ok }: HttpContext) {
       ok(
         client.POST('/payments/{reference}/verify', {
           params: { path: { reference } },
-          headers: headers('guest'),
-        }),
-      ),
-    callWaiter: (body, call) =>
-      ok(
-        client.POST('/waiter-calls', {
-          body,
-          params: { header: { 'Idempotency-Key': call.idempotencyKey ?? '' } },
-          headers: headers('guest', call),
-        }),
-      ),
-    getWaiterCall: (id) =>
-      ok(
-        client.GET('/waiter-calls/{waiterCallId}', {
-          params: { path: { waiterCallId: id } },
           headers: headers('guest'),
         }),
       ),

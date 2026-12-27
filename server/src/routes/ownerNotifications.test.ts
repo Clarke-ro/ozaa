@@ -21,25 +21,19 @@ async function busyVenue() {
     { clientOrderId: randomUUID(), lines: [{ menuItemId: dish.id, quantity: 1 }] },
     guest,
   );
-  await app.call('POST', '/waiter-calls', { reason: 'bill' }, guest);
   await app.call('POST', '/reviews', { stars: 5 }, guest);
   const feed = (who: Record<string, string>, query = '') =>
     app.call('GET', `/owner/venues/${app.mamas}/notifications${query}`, undefined, who);
   return { ...app, feed };
 }
 
-test('each role sees the kinds it needs: the owner everything, waiters orders and bills, the kitchen orders', async () => {
+test('each role sees the kinds it needs: the owner everything, waiters and kitchen orders', async () => {
   const { feed } = await busyVenue();
   const all = await feed(owner);
   expectContract('ownerListNotifications', 200, all.json);
-  assert.deepEqual(all.json.items.map((n: { kind: string }) => n.kind).sort(), [
-    'bill',
-    'order',
-    'review',
-  ]);
-  assert.equal(all.json.unreadCount, 3);
+  assert.deepEqual(all.json.items.map((n: { kind: string }) => n.kind).sort(), ['order', 'review']);
+  assert.equal(all.json.unreadCount, 2);
   assert.deepEqual((await feed(waiter)).json.items.map((n: { kind: string }) => n.kind).sort(), [
-    'bill',
     'order',
   ]);
   assert.deepEqual(
@@ -49,20 +43,20 @@ test('each role sees the kinds it needs: the owner everything, waiters orders an
   assert.equal((await feed(owner, '?kind=review')).json.items.length, 1);
 });
 
-test('reading is per person: the waiter reading a call leaves it unread for the owner', async () => {
+test('reading is per person: the waiter reading an order leaves it unread for the owner', async () => {
   const { call, mamas, feed } = await busyVenue();
-  const bill = (await feed(waiter)).json.items.find((n: { kind: string }) => n.kind === 'bill');
+  const order = (await feed(waiter)).json.items.find((n: { kind: string }) => n.kind === 'order');
   const marked = await call(
     'POST',
     `/owner/venues/${mamas}/notifications/read`,
-    { ids: [bill.id] },
+    { ids: [order.id] },
     waiter,
   );
   expectContract('ownerMarkNotificationsRead', 200, marked.json);
-  assert.equal(marked.json.unreadCount, 1);
-  assert.ok((await feed(waiter)).json.items.find((n: { id: string }) => n.id === bill.id).readAt);
-  assert.equal((await feed(owner)).json.unreadCount, 3);
-  assert.equal((await feed(owner, '?unread=true')).json.items.length, 3);
+  assert.equal(marked.json.unreadCount, 0);
+  assert.ok((await feed(waiter)).json.items.find((n: { id: string }) => n.id === order.id).readAt);
+  assert.equal((await feed(owner)).json.unreadCount, 2);
+  assert.equal((await feed(owner, '?unread=true')).json.items.length, 2);
 
   const everything = await call('POST', `/owner/venues/${mamas}/notifications/read`, {}, owner);
   assert.equal(everything.json.unreadCount, 0);

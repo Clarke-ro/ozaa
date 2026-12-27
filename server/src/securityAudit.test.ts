@@ -354,14 +354,14 @@ test('L1-L6: input validation hardening across /me/profile, waiter-calls, POS ge
   const badPrefs = await call('PATCH', '/me/profile', { prefs: { appearance: 'neon' } }, owner);
   assert.equal(badPrefs.status, 422);
 
-  // L2: invalid `since` on waiter-calls returns 400 (not 500).
-  const badSince = await call(
+  // L2: removed waiter-calls endpoint returns 404.
+  const removedCalls = await call(
     'GET',
     `/owner/venues/${mamas}/waiter-calls?open=false&since=not-a-date`,
     undefined,
     owner,
   );
-  assert.equal(badSince.status, 400);
+  assert.equal(removedCalls.status, 404);
 
   // L3: out-of-range coordinates on POS delivery order return 400/422.
   const dish = (await call('GET', '/venues/mamas-kitchen/menu')).json.items[0];

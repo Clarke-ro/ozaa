@@ -6,7 +6,7 @@
  * them all: the sidebar counts ride on Today's and Orders' requests instead of adding their own.
  */
 export const POLL_MS = {
-  /** Owner desk: new tickets, waiter calls, the floor, sidebar counts. The kitchen moves fast. */
+  /** Owner desk: new tickets, the floor, sidebar counts. The kitchen moves fast. */
   owner: 5_000,
   /** The owner's notification bell. Less urgent than the tickets themselves. */
   ownerNotifications: 15_000,
@@ -14,7 +14,7 @@ export const POLL_MS = {
   guest: 10_000,
   /**
    * While a guest watches something happen: a MoMo approval (Paystack suggests checking every few
-   * seconds), or "on the way" showing soon after they call the waiter.
+   * seconds).
    */
   guestWaiting: 3_000,
 } as const;

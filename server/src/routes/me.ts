@@ -16,7 +16,6 @@ const prefsBody = z
     notify: z
       .object({
         order: z.boolean().optional(),
-        call: z.boolean().optional(),
         bill: z.boolean().optional(),
         guest_note: z.boolean().optional(),
         review: z.boolean().optional(),

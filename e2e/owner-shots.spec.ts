@@ -12,7 +12,6 @@ const PAGES = [
   ['today', '/owner'],
   ['orders', '/owner/orders'],
   ['floor', '/owner/floor'],
-  ['calls', '/owner/calls'],
   ['menu', '/owner/menu'],
   ['categories', '/owner/categories'],
   ['analytics', '/owner/analytics'],

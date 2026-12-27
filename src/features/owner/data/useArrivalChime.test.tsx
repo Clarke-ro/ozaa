@@ -27,7 +27,6 @@ jest.mock('expo-audio', () => ({ useAudioPlayer: () => mockPlayer }));
 jest.mock('@/lib/api', () => ({
   api: {
     ownerListOrders: jest.fn(() => Promise.resolve({ items: [{ id: 'o1' }] })),
-    ownerListWaiterCalls: jest.fn(() => Promise.resolve({ items: [] })),
   },
   // The sessions register their token refresh and guest-session renewal when they load.
   setOnUnauthorized: jest.fn(),
@@ -41,10 +40,9 @@ async function setup(role: 'owner' | 'kitchen') {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const hook = await renderHook(() => useArrivalChime(), { wrapper });
-  // Both first loads must land, and the hook must take them in, before a test adds anything new.
+  // The first load must land, and the hook must take it in, before a test adds anything new.
   await waitFor(() => {
     expect(client.getQueryData(ownerKeys.liveOrders('ven_1'))).toBeTruthy();
-    if (role !== 'kitchen') expect(client.getQueryData(ownerKeys.calls('ven_1'))).toBeTruthy();
   }, WAIT);
   await act(async () => {});
   cleanups.push(() => {

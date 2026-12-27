@@ -8,13 +8,12 @@ import { useRetryKey } from '@/lib/retryKey';
 import { useCart, type CartLine } from '@/features/cart';
 import { pastOrderFrom, useOrderHistory } from '@/features/history';
 import { openCheckout, placeOrderPlan, type PayInput } from '@/features/pay';
-import { useGuestSession, useMyCalls } from '@/features/session';
+import { useGuestSession } from '@/features/session';
 
 /**
  * Place order, in one tap (design canvas, Clarke 2026-11-23):
  *   make the order → MoMo or card: quote the bill, start the payment, open the payment page
- *                  → cash at a table: ask the waiter for the bill → the order's status
- *                  → cash on delivery, or a venue with no payments in the app: the order's status
+ *                  → cash at a table or on delivery, or a venue with no payments in the app: the order's status
  * Paystack's page sends the guest back to /{slug}/pay?reference=…, which checks the payment and
  * shows paid or not. If starting the payment fails, the order is already in, so the guest lands
  * on the Pay page to try again rather than ordering twice.
@@ -22,14 +21,12 @@ import { useGuestSession, useMyCalls } from '@/features/session';
 export function usePlaceOrder({
   slug,
   online,
-  table,
   place,
   currency,
   payNext,
 }: {
   slug: string;
   online: boolean;
-  table: boolean;
   place: string;
   currency: string;
   payNext: boolean;
@@ -41,7 +38,6 @@ export function usePlaceOrder({
   const saveGuest = useGuestSession((state) => state.saveGuest);
   const hasSession = useGuestSession((state) => state.slug === slug && Boolean(state.token));
   const remember = useOrderHistory((state) => state.remember);
-  const rememberCalls = useMyCalls((state) => state.add);
   const [sending, setSending] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
@@ -111,17 +107,9 @@ export function usePlaceOrder({
       setSending(false);
       return;
     }
-    const plan = payNext ? placeOrderPlan(input.pick, { table }) : 'send';
+    const plan = payNext ? placeOrderPlan(input.pick) : 'send';
     try {
       if (plan === 'checkout') return await pay(orderId, input, lineIds);
-      if (plan === 'bill') {
-        // Asking for the bill is a waiter call, so staff see it with the table's other calls.
-        const call = await api.callWaiter(
-          { reason: 'bill' },
-          { idempotencyKey: Crypto.randomUUID() },
-        );
-        rememberCalls([call.id]);
-      }
       go(`/${slug}/status`);
     } catch {
       go(plan === 'checkout' ? `/${slug}/pay` : `/${slug}/status`);

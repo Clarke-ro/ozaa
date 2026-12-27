@@ -7,10 +7,8 @@ import { ownerKeys } from '../../data/keys';
 import { toast } from '../../kit';
 
 /**
- * Two things staff can do from a table's sheet: move the order on and answer the waiter call
- * (marking it paid opens the same sheet as Orders). Each one refreshes the floor, the orders and Today, because a
- * table's status is worked out from orders and calls. A failure says so in a toast, like
- * Orders and Calls do, instead of the button just stopping.
+ * Move an order forward from a table's sheet (marking it paid opens the same sheet as Orders).
+ * Refreshes the floor, the orders, and Today, because a table's status is derived from orders.
  */
 export function useFloorActions(venueId: string) {
   const { t } = useTranslation();
@@ -30,19 +28,9 @@ export function useFloorActions(venueId: string) {
     onError: failed,
   });
 
-  const call = useMutation({
-    mutationFn: (input: { id: string; status: 'acknowledged' | 'resolved' }) =>
-      api.ownerUpdateWaiterCall(input.id, { status: input.status }),
-    onSuccess: refresh,
-    onError: failed,
-  });
-
   return {
     moveOrder: (id: string, next: OrderStatus) => status.mutate({ id, next }),
-    answerCall: (id: string, next: 'acknowledged' | 'resolved') =>
-      call.mutate({ id, status: next }),
     moving: status.isPending,
-    answering: call.isPending,
   };
 }
 

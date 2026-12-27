@@ -171,39 +171,3 @@ export const billQuotes = pgTable(
   },
   (t) => [index('bill_quotes_order').on(t.orderId)],
 ).enableRLS();
-
-/** "Call the waiter" (WaiterCall), with the owner app's reply and snooze. */
-export const waiterCalls = pgTable(
-  'waiter_calls',
-  {
-    id: text('id').primaryKey(),
-    venueId: text('venue_id')
-      .notNull()
-      .references(() => venues.id),
-    tableCode: text('table_code').notNull(),
-    reason: text('reason', {
-      enum: ['water', 'bill', 'cutlery', 'order_more', 'clean_table', 'other'],
-    }).notNull(),
-    note: text('note'),
-    status: text('status', { enum: ['open', 'acknowledged', 'resolved'] })
-      .notNull()
-      .default('open'),
-    staffMembershipId: text('staff_membership_id'),
-    staffFirstName: text('staff_first_name'),
-    reply: text('reply'),
-    guestSessionId: text('guest_session_id'),
-    createdAt: at('created_at').notNull().defaultNow(),
-    acknowledgedAt: at('acknowledged_at'),
-    resolvedAt: at('resolved_at'),
-    repliedAt: at('replied_at'),
-    snoozedUntil: at('snoozed_until'),
-    // The owner's call queue polls a venue's calls every few seconds.
-  },
-  (t) => [
-    index('waiter_calls_venue_created').on(t.venueId, t.createdAt),
-    // Open calls are the ones the floor and the dashboard count every few seconds.
-    index('waiter_calls_venue_open')
-      .on(t.venueId)
-      .where(sql`${t.status} <> 'resolved'`),
-  ],
-).enableRLS();

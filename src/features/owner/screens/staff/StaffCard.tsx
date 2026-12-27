@@ -84,15 +84,6 @@ export function StaffCard({
     today && !invited ? (
       <View style={styles.stats}>
         <Stat label={t('ownerStaff.ordersShort')} value={String(today.ordersHandled)} />
-        <Stat label={t('ownerStaff.callsShort')} value={String(today.callsAnswered)} />
-        <Stat
-          label={t('ownerStaff.pickupShort')}
-          value={
-            today.avgPickupMinutes == null
-              ? '–'
-              : t('ownerCalls.minutes', { count: today.avgPickupMinutes })
-          }
-        />
       </View>
     ) : null;
 

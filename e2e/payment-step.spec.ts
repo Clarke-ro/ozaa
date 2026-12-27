@@ -34,7 +34,7 @@ test('table: the order page has the payment choices, and MoMo opens the payment 
   });
 });
 
-test('table: Cash asks the waiter for the bill', SERVER, async ({ page }) => {
+test('table: Cash places an unpaid order and lands on status', SERVER, async ({ page }) => {
   await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click({ timeout: 15_000 });
   await basket(page);
@@ -74,7 +74,7 @@ test(
   'an online customer typing a table page address is sent to the online menu',
   SERVER,
   async ({ page }) => {
-    await page.goto('/mamas-kitchen/waiter', { waitUntil: 'domcontentloaded' });
+    await page.goto('/mamas-kitchen/wifi', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/mamas-kitchen$/, { timeout: 15_000 });
     await page.goto('/mamas-kitchen/play', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/mamas-kitchen$/, { timeout: 15_000 });

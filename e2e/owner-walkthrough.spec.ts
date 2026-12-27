@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { REAL_SERVER, signIn as signInStaff, type DemoStaff } from './signIn';
+import { signIn as signInStaff, type DemoStaff } from './signIn';
 import { SERVER } from './tags';
-import { callWaiter, placeOrder } from './sampleData';
+import { placeOrder } from './sampleData';
 import { watchPageErrors } from './watchErrors';
 
 // BUILD.md 4c.9: walk the redesigned owner app end to end on the mock, the way an owner would.
@@ -16,7 +16,7 @@ async function signIn(page: Page, who: DemoStaff = 'Ama') {
 const nav = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).first().click();
 
-// The number shown after a sidebar item's name ("Calls 1"); none shown means 0.
+// The number shown after a sidebar item's name ("Orders 2"); none shown means 0.
 // The badges refresh every 5 s (POLL_MS.owner), so a 5 s wait races the refresh. Three cycles.
 const BADGE_WAIT = { timeout: 15_000 };
 
@@ -27,41 +27,14 @@ async function badge(page: Page, name: string): Promise<number> {
 }
 
 test(
-  'answering a call moves Calls, Floor, Today and the badge together',
-  SERVER,
-  async ({ page, request }) => {
-    const errors = watchPageErrors(page);
-    await callWaiter(request, 'mamas-kitchen', '4');
-    await signIn(page);
-    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
-    await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
-    await expect.poll(() => badge(page, 'Calls'), BADGE_WAIT).toBeGreaterThan(0);
-    const callsBefore = await badge(page, 'Calls');
-
-    await nav(page, 'Calls');
-    await page
-      .getByRole('link', { name: /Table 4.*Open the call/ })
-      .first()
-      .click();
-    await page.getByRole('button', { name: 'Coming now', exact: true }).click();
-    // Back on the board, the call has left Waiting and the count dropped by one.
-    await expect.poll(() => badge(page, 'Calls'), BADGE_WAIT).toBe(callsBefore - 1);
-
-    await nav(page, 'Manage tables');
-    await expect(page.getByText('Needs a waiter')).toHaveCount(0);
-    await nav(page, 'Overview');
-    await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
-    expect(errors).toEqual([]);
-  },
-);
-
-test(
   'accepting a new order lowers the Orders badge and sends it to the kitchen display',
   SERVER,
   async ({ page, request }) => {
+    const errors = watchPageErrors(page);
     await placeOrder(request, 'mamas-kitchen', '7');
     await signIn(page);
     await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Calls', exact: true })).toHaveCount(0);
     // The badge appears once the orders have loaded.
     await expect.poll(() => badge(page, 'Orders'), BADGE_WAIT).toBeGreaterThan(0);
     const before = await badge(page, 'Orders');
@@ -88,6 +61,7 @@ test(
     await expect(page).toHaveURL(/\/owner\/orders\/ord_/);
     await expect(page.getByRole('heading', { level: 1, name: /#\d+/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Timeline', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
   },
 );
 
@@ -111,13 +85,9 @@ test(
 test('switching location changes the whole dashboard', SERVER, async ({ page }) => {
   await signIn(page);
   // Pages have no subtitle since 1 Dec 2026, so the location pill shows which venue is open.
-  // "Table 4 needs a waiter" is the mock's sample call; the real server has no such call.
-  if (!REAL_SERVER) await expect(page.getByText('Table 4 needs a waiter')).toBeVisible();
   await page.getByRole('button', { name: /^Location: Mama's Kitchen/ }).click();
   await page.getByRole('radio', { name: /Bean There/ }).click();
   await expect(page.getByRole('button', { name: /^Location: Bean There/ })).toBeVisible();
-  // Mama's sample call is not Bean There's.
-  await expect(page.getByText('Table 4 needs a waiter')).toHaveCount(0);
 });
 
 test(

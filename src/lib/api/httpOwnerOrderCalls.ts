@@ -1,7 +1,7 @@
 import type { ApiClient } from './client';
 import type { HttpContext } from './httpContext';
 
-/** Real-server calls: staff run service: orders, marking paid, payment settings, waiter calls, the floor. */
+/** Real-server calls: staff run service: orders, marking paid, payment settings, the floor. */
 export function httpOwnerOrderCalls({ client, headers, ok }: HttpContext) {
   return {
     ownerListOrders: (venueId, filter) =>
@@ -118,21 +118,6 @@ export function httpOwnerOrderCalls({ client, headers, ok }: HttpContext) {
       ok(
         client.POST('/owner/venues/{venueId}/payment-settings/paystack/test', {
           params: { path: { venueId } },
-          headers: headers('access'),
-        }),
-      ),
-    ownerListWaiterCalls: (venueId, query) =>
-      ok(
-        client.GET('/owner/venues/{venueId}/waiter-calls', {
-          params: { path: { venueId }, query: query ?? {} },
-          headers: headers('access'),
-        }),
-      ),
-    ownerUpdateWaiterCall: (id, body) =>
-      ok(
-        client.PATCH('/owner/waiter-calls/{waiterCallId}', {
-          body,
-          params: { path: { waiterCallId: id } },
           headers: headers('access'),
         }),
       ),

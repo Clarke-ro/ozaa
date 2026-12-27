@@ -197,6 +197,13 @@
       "when": 1798032557705,
       "tag": "0027_photo_studio_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798370000000,
+      "tag": "0028_drop_waiter_calls",
+      "breakpoints": true
     }
   ]
 }

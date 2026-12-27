@@ -18,7 +18,7 @@ const rows = (result: unknown) =>
     unknown
   >[];
 
-test('open orders and open calls have their own indexes', async () => {
+test('open orders have their own indexes and waiter_calls is dropped', async () => {
   const db = await testDb();
   const found = rows(
     await db.execute(sql`
@@ -29,7 +29,6 @@ test('open orders and open calls have their own indexes', async () => {
   assert.deepEqual(found.map((row) => row.indexname).sort(), [
     'orders_venue_open',
     'orders_venue_updated',
-    'waiter_calls_venue_open',
   ]);
 });
 
@@ -39,7 +38,7 @@ test("every table has Row Level Security on, so Supabase's public API reads noth
     await db.execute(sql`select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`),
   );
-  assert.ok(tables.length >= 27, `expected every table, found ${tables.length}`);
+  assert.ok(tables.length >= 26, `expected every table, found ${tables.length}`);
   const open = tables.filter((t) => !t.relrowsecurity).map((t) => t.relname);
   assert.deepEqual(open, []);
 });
@@ -55,22 +54,22 @@ test("Drizzle's own migration record has Row Level Security on too, and migratin
   const { migrate } = await import('drizzle-orm/pglite/migrator');
   const { MIGRATIONS } = await import('./client.ts');
   await migrate(db as never, { migrationsFolder: MIGRATIONS });
-  const [count] = rows(await db.execute(sql`select count(*)::int as n from drizzle.__drizzle_migrations`));
+  const [count] = rows(
+    await db.execute(sql`select count(*)::int as n from drizzle.__drizzle_migrations`),
+  );
   assert.ok(Number(count?.n) >= 24);
 });
 
 async function venueWithDish() {
   const db = await testDb();
   await db.insert(businesses).values({ id: 'bus_1', name: "Mama's" });
-  await db
-    .insert(venues)
-    .values({
-      id: 'ven_1',
-      businessId: 'bus_1',
-      slug: 'mamas-kitchen',
-      name: "Mama's Kitchen",
-      profile: {},
-    });
+  await db.insert(venues).values({
+    id: 'ven_1',
+    businessId: 'bus_1',
+    slug: 'mamas-kitchen',
+    name: "Mama's Kitchen",
+    profile: {},
+  });
   await db
     .insert(menuCategories)
     .values({ id: 'cat_1', venueId: 'ven_1', name: { en: 'Mains' }, kind: 'food', position: 0 });

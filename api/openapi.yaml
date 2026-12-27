@@ -33,7 +33,6 @@ tags:
   - name: menu
   - name: orders
   - name: payments
-  - name: waiter
   - name: loyalty
   - name: reviews
   - name: game
@@ -514,46 +513,6 @@ paths:
       responses:
         '200': { description: Received. }
         '401': { description: Bad signature. Nothing was changed. }
-
-  # ---------------------------------------------------------------- waiter
-  /waiter-calls:
-    post:
-      tags: [waiter]
-      operationId: callWaiter
-      summary: Call waiter.
-      security: [{ guestAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { $ref: '#/components/schemas/WaiterReason' }
-                note: { type: string, maxLength: 140 }
-      responses:
-        '201':
-          description: Staff were alerted.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/WaiterCall' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-  /waiter-calls/{waiterCallId}:
-    get:
-      tags: [waiter]
-      operationId: getWaiterCall
-      summary: Get waiter call.
-      security: [{ guestAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/WaiterCallId' }]
-      responses:
-        '200':
-          description: OK (shows "Kwesi is on the way" once acknowledged).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/WaiterCall' }
-        '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- loyalty (guest, phone proved by OTP)
   /venues/{venueSlug}/loyalty:
@@ -2038,60 +1997,6 @@ paths:
               schema: { $ref: '#/components/schemas/Payment' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /owner/venues/{venueId}/waiter-calls:
-    get:
-      tags: [owner-orders]
-      operationId: ownerListWaiterCalls
-      summary: List waiter calls (owner app). Refetch on a `waiterCalls` nudge from the events stream; poll as a fallback.
-      security: [{ ownerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/VenueId' }
-        - in: query
-          name: open
-          schema: { type: boolean, default: true }
-        - in: query
-          name: since
-          description: With open=false, only calls made at or after this moment (for example since midnight in the venue's time zone). Newest first.
-          schema: { type: string, format: date-time }
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/WaiterCall' } } } }
-  /owner/waiter-calls/{waiterCallId}:
-    patch:
-      tags: [owner-orders]
-      operationId: ownerUpdateWaiterCall
-      summary: Update waiter call (owner app).
-      security: [{ ownerAuth: [] }]
-      parameters: [{ $ref: '#/components/parameters/WaiterCallId' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              minProperties: 1
-              description: "Send one of: a status, a reply, or a snooze. A reply also resolves the call. A snooze leaves the status alone."
-              properties:
-                status: { type: string, enum: [acknowledged, resolved], description: "acknowledged is \"On my way\": the guest sees the staff member's first name." }
-                reply:
-                  type: string
-                  minLength: 1
-                  maxLength: 80
-                  description: A short message the guest sees on their phone, such as "Coming in 2 min". Resolves the call.
-                snoozeMinutes:
-                  type: integer
-                  minimum: 1
-                  maximum: 10
-                  description: Hide the call from the queue for this long, then bring it back. The guest still sees it as waiting.
-      responses:
-        '200':
-          description: Saved. `acknowledged` shows the staff member's first name to the guest.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/WaiterCall' }
 
   /owner/venues/{venueId}/loyalty:
     get:
@@ -2172,7 +2077,7 @@ paths:
     get:
       tags: [owner-orders]
       operationId: ownerGetDashboard
-      summary: Today's sales, open tables, live orders, waiter calls, rating and alerts.
+      summary: Today's sales, open tables, live orders, rating and alerts.
       security: [{ ownerAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/VenueId' }]
       responses:
@@ -2190,7 +2095,7 @@ paths:
       parameters: [{ $ref: '#/components/parameters/VenueId' }]
       responses:
         '200':
-          description: Status comes from orders and waiter calls. It is not stored on the table.
+          description: Status comes from orders and active table visits. It is not stored on the table.
           content:
             application/json:
               schema:
@@ -3043,7 +2948,7 @@ paths:
     get:
       tags: [owner-notifications]
       operationId: ownerListNotifications
-      summary: Newest first. Orders, waiter calls, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
+      summary: Newest first. Orders, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
       description: Read state is kept per staff member. Staff only get kinds their role may see.
       security: [{ ownerAuth: [] }]
       parameters:
@@ -3108,7 +3013,7 @@ paths:
         data: the app refetches that list (orders with `updatedSince`). The first message is always
         `ready`, so the app refetches once to catch up after a reconnect. The server sends a comment
         line (`: ping`) every 25 s so idle connections stay open.
-        Staff only get kinds their role may see (kitchen staff get no `waiterCalls`).
+        Staff only get kinds their role may see.
         Send the token in the Authorization header, never in the address. If the stream is not
         available or drops, the app falls back to polling every 5 s.
       parameters: [{ $ref: '#/components/parameters/VenueId' }]
@@ -3286,11 +3191,6 @@ components:
       name: reference
       required: true
       schema: { type: string, description: Paystack transaction reference made by the Cravins server. }
-    WaiterCallId:
-      in: path
-      name: waiterCallId
-      required: true
-      schema: { type: string, pattern: '^wcl_[A-Za-z0-9]+$' }
     CategoryId:
       in: path
       name: categoryId
@@ -3459,7 +3359,7 @@ components:
     StaffRole:
       type: string
       enum: [owner, manager, waiter, kitchen, viewer, staff_scanner]
-      description: owner does everything incl. payment settings; manager everything except payment settings and staff; waiter orders and waiter calls; kitchen order status only.
+      description: owner does everything incl. payment settings; manager everything except payment settings and staff; waiter orders, tables and register; kitchen order status only.
     StaffUser:
       type: object
       required: [id, firstName, phone, venues]
@@ -3513,11 +3413,9 @@ components:
         today:
           type: object
           description: What they did since the venue opened today.
-          required: [ordersHandled, callsAnswered]
+          required: [ordersHandled]
           properties:
             ordersHandled: { type: integer, description: Orders they moved to a new status. }
-            callsAnswered: { type: integer }
-            avgPickupMinutes: { type: ['integer', 'null'], description: Average time to answer a waiter call. }
             tipsPesewas:
               allOf: [{ $ref: '#/components/schemas/Pesewas' }]
               description: Tips on succeeded payments for orders at their tables today. Only succeeded payments count.
@@ -3529,7 +3427,7 @@ components:
 
     ServiceId:
       type: string
-      enum: [menu, waiter, status, pay, wifi, loyalty, offers, review, play, reserve, events, feedback, about]
+      enum: [menu, status, pay, wifi, loyalty, offers, review, play, reserve, events, feedback, about]
       description: Video menu is roadmap only and is not in this list.
     ServiceSection:
       type: string
@@ -4449,26 +4347,6 @@ components:
         paidAt: { type: ['string', 'null'], format: date-time }
         testMode: { type: boolean, description: True when the venue's Paystack keys are test keys. Show a "Test payment" label. }
 
-    WaiterReason:
-      type: string
-      enum: [water, bill, cutlery, order_more, clean_table, other]
-    WaiterCall:
-      type: object
-      required: [id, tableCode, reason, status, createdAt]
-      properties:
-        id: { type: string }
-        tableCode: { type: string }
-        reason: { $ref: '#/components/schemas/WaiterReason' }
-        note: { type: string }
-        status: { type: string, enum: [open, acknowledged, resolved] }
-        staffFirstName: { type: ['string', 'null'], example: Kwesi }
-        createdAt: { type: string, format: date-time }
-        acknowledgedAt: { type: ['string', 'null'], format: date-time }
-        resolvedAt: { type: ['string', 'null'], format: date-time }
-        reply: { type: ['string', 'null'], maxLength: 80, description: The staff reply the guest sees on their phone. }
-        repliedAt: { type: ['string', 'null'], format: date-time }
-        snoozedUntil: { type: ['string', 'null'], format: date-time, description: Owner app only. Hidden from the queue until this moment. }
-
     ConsentInput:
       type: object
       required: [loyalty, marketing, textVersion]
@@ -4744,7 +4622,7 @@ components:
       description: Sample venues use GHS. Amount fields are minor units (pesewas, kobo, cents) except XOF, which is the whole franc.
     OwnerDashboard:
       type: object
-      required: [salesTodayPesewas, currency, changePercent, direction, openTables, liveOrders, openCalls, ratingAverage, ratingCount, alerts, ordersToday, pendingOrders, visitorsToday]
+      required: [salesTodayPesewas, currency, changePercent, direction, openTables, liveOrders, ratingAverage, ratingCount, alerts, ordersToday, pendingOrders, visitorsToday]
       properties:
         salesTodayPesewas: { $ref: '#/components/schemas/Pesewas' }
         ordersToday: { type: integer, minimum: 0, description: "Orders placed since midnight in the venue's time zone, not counting cancelled ones." }
@@ -4755,7 +4633,6 @@ components:
         direction: { type: string, enum: [up, down, flat, none] }
         openTables: { type: integer }
         liveOrders: { type: integer }
-        openCalls: { type: integer }
         ratingAverage: { type: ['number', 'null'] }
         ratingCount: { type: integer }
         alerts:
@@ -4766,13 +4643,13 @@ components:
             properties:
               code:
                 type: string
-                enum: [calls, bills, payout, sold_out]
+                enum: [bills, payout, sold_out]
                 description: payout belongs to the old split model and is no longer sent.
               count: { type: integer }
               detail: { type: string }
     FloorStatus:
       type: string
-      enum: [free, seated, ordered, waiting_to_pay, needs_waiter]
+      enum: [free, seated, ordered, waiting_to_pay]
     FloorTable:
       type: object
       required: [id, code, status]
@@ -4787,8 +4664,6 @@ components:
         orderStatus: { oneOf: [{ $ref: '#/components/schemas/OrderStatus' }, { type: 'null' }] }
         paymentStatus: { oneOf: [{ $ref: '#/components/schemas/PaymentStatusSummary' }, { type: 'null' }] }
         billPesewas: { oneOf: [{ $ref: '#/components/schemas/Pesewas' }, { type: 'null' }] }
-        waiterCallId: { type: ['string', 'null'] }
-        waiterReason: { oneOf: [{ $ref: '#/components/schemas/WaiterReason' }, { type: 'null' }] }
         since: { type: ['string', 'null'], format: date-time, description: When the table entered this status. Null for free tables. }
         waiterFirstName: { type: ['string', 'null'], description: "The staff member who looks after this table, if one is set." }
         area: { $ref: '#/components/schemas/TableArea' }
@@ -5657,8 +5532,8 @@ components:
       type: string
       description: |
         What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
-        moves and payments. `waiterCalls` covers calls and bill requests. `notifications` is the bell.
-      enum: [ready, orders, waiterCalls, notifications]
+        moves and payments. `notifications` is the bell.
+      enum: [ready, orders, notifications]
     VenueEvent:
       type: object
       description: One live nudge. No order or guest data, only what changed and when.
@@ -5668,23 +5543,23 @@ components:
         at: { type: string, format: date-time }
     OwnerNotificationKind:
       type: string
-      enum: [order, call, bill, guest_note, review]
+      enum: [order, bill, guest_note, review]
     OwnerNotification:
       type: object
       required: [id, kind, title, createdAt, readAt, needsAction, target]
       properties:
         id: { type: string }
         kind: { $ref: '#/components/schemas/OwnerNotificationKind' }
-        title: { type: string, example: Table 4 needs a waiter }
-        detail: { type: ['string', 'null'], example: Asked for water }
+        title: { type: string, example: 'New order #24 · Table 4' }
+        detail: { type: ['string', 'null'], example: 2 items }
         createdAt: { type: string, format: date-time }
         readAt: { type: ['string', 'null'], format: date-time }
-        needsAction: { type: boolean, description: "True while the order, call or bill behind it is still open. Drives \"Needs you\"." }
+        needsAction: { type: boolean, description: "True while the order or bill behind it is still open. Drives \"Needs you\"." }
         target:
           type: object
           required: [type, id]
           properties:
-            type: { type: string, enum: [order, call, table, feedback, review] }
+            type: { type: string, enum: [order, table, feedback, review] }
             id: { type: string }
     BusinessCategory:
       type: string
@@ -5721,11 +5596,10 @@ components:
         soundForNewOrders: { type: boolean }
         notify:
           type: object
-          required: [order, call, bill, guest_note, review]
+          required: [order, bill, guest_note, review]
           description: Which kinds show in Notifications and on the badges for this person.
           properties:
             order: { type: boolean }
-            call: { type: boolean }
             bill: { type: boolean }
             guest_note: { type: boolean }
             review: { type: boolean }
