@@ -6,7 +6,7 @@ import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { HeaderAdd, SearchBox } from '../../kit';
+import { FilterButton, HeaderAdd, SearchBox } from '../../kit';
 import { AddOnLibrarySheet } from './AddOnLibrarySheet';
 import { DishDrawer } from './DishDrawer';
 import type { UploadedDishPhoto } from './dishPhotoQueue';
@@ -32,9 +32,9 @@ import { PhotoStudioSheet } from './studio/PhotoStudioSheet';
 type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio' | 'print';
 
 /**
- * The menu builder: the shared Register catalog card (category bar + filter button + full-top
- * dish cards with on-the-menu switches). Adding or editing a dish opens a drawer over the grid,
- * so the grid keeps its place.
+ * The menu builder: search and Filter in the header, compact category chips and separated full-top
+ * dish cards directly on the page canvas (each with an on-the-menu switch). Adding or editing a
+ * dish opens a drawer over the grid, so the grid keeps its place.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
@@ -96,6 +96,7 @@ export function MenuScreen() {
               label={t('ownerMenu.search')}
               fixed={wide}
             />
+            <FilterButton count={status === 'all' ? 0 : 1} onPress={() => setSheet('filter')} />
           </View>
         ) : undefined
       }
@@ -154,8 +155,6 @@ export function MenuScreen() {
           shown={shown}
           section={section}
           onSection={setSection}
-          filterCount={status === 'all' ? 0 : 1}
-          onOpenFilter={() => setSheet('filter')}
           filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
           onShowAll={showAll}
           onNewSection={() => setEditingSection(null)}

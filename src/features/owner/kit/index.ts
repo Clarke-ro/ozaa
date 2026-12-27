@@ -36,4 +36,6 @@ export { BarList, type BarRow } from './BarList';
 export { ToneTag } from './ToneTag';
 export { HeaderAdd } from './HeaderAdd';
 export { CategoryBar, type CategoryBarItem } from './CategoryBar';
+export { CategoryRail, type RailCategory } from './CategoryRail';
+export { FilterButton } from './FilterButton';
 export { MenuCatalogCard } from './MenuCatalogCard';

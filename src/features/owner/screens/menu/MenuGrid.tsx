@@ -1,17 +1,23 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { UtensilsCrossed } from 'lucide-react-native';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
+import { Text } from '@/ui/Text';
 import { foodCardColumns } from '@/ui/foodCardColumns';
-import { useOwnerLayout } from '../../chrome/layout';
-import { EmptyCard, MenuCatalogCard } from '../../kit';
-import { POS_GRID_GAP, POS_PHONE_COLUMNS, sectionCounts } from '../../pos/register';
+import { useTheme } from '@/ui/theme';
+import { CardGrid, CategoryRail, EmptyCard } from '../../kit';
+import { categoryIcon } from '../../pos/categoryIcon';
+import { sectionCounts } from '../../pos/register';
 import { DishCard } from './DishCard';
 
+const GAP = tokens.space[4];
+
 /**
- * The Menu page's dish listing using the exact same shared MenuCatalogCard + CategoryBar +
- * FoodCard layout as the Register, so menu display is consistent across the app.
+ * The Menu page's dishes: compact category chips directly on the page canvas (icon, name, and
+ * dish count), then standalone white FoodCards in a responsive grid, in the order guests see them.
+ * Search and Filter sit in the page header.
  */
 export function MenuGrid({
   sections,
@@ -19,8 +25,6 @@ export function MenuGrid({
   shown,
   section,
   onSection,
-  filterCount,
-  onOpenFilter,
   filtering,
   onShowAll,
   onNewSection,
@@ -36,9 +40,6 @@ export function MenuGrid({
   shown: MenuItem[];
   section: string;
   onSection: (id: string) => void;
-  /** Number of active status filters (for the CategoryBar filter badge). */
-  filterCount: number;
-  onOpenFilter: () => void;
   /** A category, filter or search is narrowing the grid. */
   filtering: boolean;
   onShowAll: () => void;
@@ -48,11 +49,10 @@ export function MenuGrid({
   onEditDish: (item: MenuItem) => void;
   onToggleDish: (item: MenuItem) => void;
 }) {
+  const theme = useTheme();
   const { t } = useTranslation();
-  const { wide } = useOwnerLayout();
   const [width, setWidth] = useState(0);
-  const gap = wide ? POS_GRID_GAP : tokens.space[3];
-  const columns = wide ? foodCardColumns(width, gap) : POS_PHONE_COLUMNS;
+  const columns = foodCardColumns(width, GAP);
   const counts = sectionCounts(dishes);
 
   if (sections.length === 0) {
@@ -67,28 +67,33 @@ export function MenuGrid({
     );
   }
 
-  const categories = [
-    { id: 'all', label: t('ownerMenu.filter.all'), count: counts.all ?? 0 },
-    ...sections.map((s) => ({
-      id: s.id,
-      label: s.name.en,
-      count: counts[s.id] ?? 0,
-    })),
-  ];
-
   return (
-    <MenuCatalogCard
-      categories={categories}
-      section={section}
-      onSection={onSection}
-      filterCount={filterCount}
-      onOpenFilter={onOpenFilter}
-      statusNote={filtering ? t('ownerMenu.showing', { count: shown.length }) : null}
-      columns={columns}
-      gap={gap}
-      compactPad={!wide}
-      onGridWidth={setWidth}
-      empty={
+    <View
+      testID="owner-menu-grid"
+      style={styles.stack}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      <CategoryRail
+        value={section}
+        onChange={onSection}
+        items={[
+          { id: 'all', label: t('ownerMenu.filter.all'), count: counts.all ?? 0, icon: 'all' },
+          ...sections.map((s) => ({
+            id: s.id,
+            label: s.name.en,
+            count: counts[s.id] ?? 0,
+            icon: categoryIcon(s.name.en, s.kind),
+          })),
+        ]}
+      />
+
+      {filtering ? (
+        <Text variant="caption" style={{ color: theme.muted }}>
+          {t('ownerMenu.showing', { count: shown.length })}
+        </Text>
+      ) : null}
+
+      {shown.length === 0 ? (
         <EmptyCard
           icon={UtensilsCrossed}
           title={t('ownerMenu.noMatch')}
@@ -96,18 +101,24 @@ export function MenuGrid({
           actionLabel={t('ownerMenu.showAll')}
           onAction={onShowAll}
         />
-      }
-    >
-      {shown.map((item) => (
-        <DishCard
-          key={item.id}
-          item={item}
-          currency={currency}
-          timeZone={timeZone}
-          onToggle={() => onToggleDish(item)}
-          onEdit={() => onEditDish(item)}
-        />
-      ))}
-    </MenuCatalogCard>
+      ) : width > 0 ? (
+        <CardGrid columns={columns} gap={GAP}>
+          {shown.map((item) => (
+            <DishCard
+              key={item.id}
+              item={item}
+              currency={currency}
+              timeZone={timeZone}
+              onToggle={() => onToggleDish(item)}
+              onEdit={() => onEditDish(item)}
+            />
+          ))}
+        </CardGrid>
+      ) : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  stack: { gap: tokens.space[4] },
+});
