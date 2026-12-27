@@ -55,7 +55,7 @@ export function PlanTable({
       freeColour={free}
     />
   );
-  const badge = need ? STATUS_TONES[theme.scheme][need === 'calling' ? 'alert' : 'bill'] : null;
+  const badge = need ? STATUS_TONES[theme.scheme].bill : null;
   const label = [
     name,
     t(`ownerFloor.plan.look.${look}`),

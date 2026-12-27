@@ -13,11 +13,7 @@ type Seat = {
 // Calm last: tables that need someone, then people eating, then tables about to be taken.
 const LOOK_ORDER: Record<RoomLook, number> = { onDine: 1, reserved: 2, available: 3 };
 const rank = (table: Seat, hold: number, now: Date) =>
-  needsYou(table.status) === 'calling'
-    ? 0
-    : needsYou(table.status) === 'bill'
-      ? 0.5
-      : LOOK_ORDER[roomLook(table, hold, now)];
+  needsYou(table.status) === 'bill' ? 0 : LOOK_ORDER[roomLook(table, hold, now)];
 
 /** The list beside the plan, most urgent first. Tables keep their room order within a rank. */
 export function seatingList<T extends Seat>(

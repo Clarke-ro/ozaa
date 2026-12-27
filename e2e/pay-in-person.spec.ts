@@ -21,7 +21,9 @@ test(
   async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/auntie-akos/t/7?k=demo', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Call waiter').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: /^Menu/ }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await noPayWords(page);
     await page.screenshot({ path: 'test-results/pay-in-person-guest-home.png' });
 
@@ -42,15 +44,6 @@ test(
     });
     await noPayWords(page);
     await page.screenshot({ path: 'test-results/pay-in-person-guest-status.png' });
-
-    // Asking for the bill is a waiter call, nothing more.
-    await page.getByRole('button', { name: 'Call waiter' }).first().click();
-    await page.getByRole('checkbox', { name: 'The bill' }).click();
-    await page.getByRole('button', { name: 'Call waiter' }).last().click();
-    await expect(page.getByText('Your requests')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/^Waiting, sent/)).toBeVisible();
-    await noPayWords(page);
-    await page.screenshot({ path: 'test-results/pay-in-person-guest-bill.png' });
 
     // An old Pay link goes to the order instead of a 404.
     await page.goto('/auntie-akos/pay', { waitUntil: 'domcontentloaded' });

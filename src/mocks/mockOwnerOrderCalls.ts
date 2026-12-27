@@ -1,5 +1,4 @@
 import { moveFor, orderTransition } from '../features/orders/orderMachine';
-import { applyCallUpdate, isInQueue } from '../features/waiter/callUpdate';
 import type { ApiClient } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { dashboardFor, floorFor, refundFor, transactionsFor } from './ownerDesk';
@@ -246,31 +245,6 @@ export function mockOwnerOrderCalls(ctx: MockContext) {
         paystack: { ...current.paystack, lastCheckedAt: checkedAt },
       };
       return { ok: true, checkedAt };
-    },
-    async ownerListWaiterCalls(venueId, query) {
-      await gate();
-      accessOf(world, tokens);
-      const open = query?.open ?? true;
-      const since = query?.since ? Date.parse(query.since) : -Infinity;
-      const items = world.calls
-        .filter((call) => call.venueId === venueId)
-        .filter((call) => (open ? isInQueue(call, now()) : Date.parse(call.createdAt) >= since))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map(({ venueId: _id, ...call }) => call);
-      return { items };
-    },
-    async ownerUpdateWaiterCall(id, body) {
-      await gate();
-      const index = world.calls.findIndex((item) => item.id === id);
-      const callRow = world.calls[index];
-      if (!callRow) throw new ApiError(404, 'not_found', 'That call has finished');
-      const staff = STAFF.find((person) => person.phone === accessOf(world, tokens).phone);
-      if (!staff) throw new ApiError(403, 'forbidden', 'Sign in as staff');
-      const next = applyCallUpdate(callRow, body, staff.firstName, now());
-      if (!next) throw new ApiError(409, 'illegal_move', 'That call has already finished');
-      world.calls[index] = { ...next, venueId: callRow.venueId };
-      const { venueId: _id, ...saved } = world.calls[index];
-      return saved;
     },
     async ownerGetDashboard(venueId) {
       await gate();

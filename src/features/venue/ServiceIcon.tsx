@@ -1,5 +1,4 @@
 import {
-  Bell,
   Calendar,
   Clock,
   CreditCard,
@@ -16,7 +15,6 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   menu: UtensilsCrossed,
-  waiter: Bell,
   status: Clock,
   pay: CreditCard,
   wifi: Wifi,

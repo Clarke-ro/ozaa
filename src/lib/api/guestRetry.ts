@@ -10,7 +10,6 @@ export type OnGuestUnauthorized = () => Promise<boolean>;
 // order or bill isn't here, because a new session can't see the old visit's order anyway.
 const RENEWABLE = new Set([
   'createOrder',
-  'callWaiter',
   'createReview',
   'submitScore',
   'sendFeedback',

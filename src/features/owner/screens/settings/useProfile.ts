@@ -10,7 +10,7 @@ export const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
   appearance: 'system',
   soundForNewOrders: true,
-  notify: { order: true, call: true, bill: true, guest_note: true, review: true },
+  notify: { order: true, bill: true, guest_note: true, review: true },
 };
 
 /** The signed-in person and a save that refreshes their name everywhere (sidebar, settings). */

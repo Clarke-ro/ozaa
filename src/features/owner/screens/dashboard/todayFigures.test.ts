@@ -11,7 +11,6 @@ const base: OwnerDashboard = {
   direction: 'none',
   openTables: 5,
   liveOrders: 3,
-  openCalls: 1,
   ratingAverage: 4.6,
   ratingCount: 12,
   alerts: [],

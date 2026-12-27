@@ -1,5 +1,5 @@
 // Generated from src/features/owner/floor/floorStatus.ts by scripts/sync-server-shared.mjs. Do not edit here.
-export type FloorStatus = 'free' | 'seated' | 'ordered' | 'waiting_to_pay' | 'needs_waiter';
+export type FloorStatus = 'free' | 'seated' | 'ordered' | 'waiting_to_pay';
 
 export type FloorOrder = {
   id: string;
@@ -10,14 +10,6 @@ export type FloorOrder = {
   totalPesewas: number;
   createdAt: string;
   updatedAt: string;
-};
-
-export type FloorCall = {
-  id: string;
-  tableCode: string;
-  reason: 'water' | 'bill' | 'cutlery' | 'order_more' | 'clean_table' | 'other';
-  status: 'open' | 'acknowledged' | 'resolved';
-  createdAt: string;
 };
 
 export type FloorTableInput = {
@@ -34,8 +26,6 @@ export type FloorTableView = FloorTableInput & {
   orderStatus: FloorOrder['status'] | null;
   paymentStatus: FloorOrder['paymentStatus'] | null;
   billPesewas: number | null;
-  waiterCallId: string | null;
-  waiterReason: FloorCall['reason'] | null;
 };
 
 const OPEN_KITCHEN = new Set<FloorOrder['status']>(['received', 'accepted', 'preparing', 'ready']);
@@ -61,23 +51,19 @@ function fromOrder(order: FloorOrder | null, seated: boolean): FloorStatus {
 }
 
 /**
- * Floor status is derived. Orders and waiter calls stay the source of truth,
+ * Floor status is derived from live orders and seated sessions,
  * so a table cannot be stored as both free and waiting to pay.
  */
 export function deriveFloor(input: {
   tables: FloorTableInput[];
   orders: FloorOrder[];
-  calls: FloorCall[];
   seatedCodes: readonly string[];
 }): FloorTableView[] {
   const seated = new Set(input.seatedCodes);
   return input.tables.map((table) => {
     const order = latestOrder(input.orders, table.code);
-    const tableCalls = input.calls.filter((item) => item.tableCode === table.code);
-    const call = tableCalls.find((item) => item.status !== 'resolved') ?? null;
-    // A served bill frees the table once it's paid, online or marked paid by staff (Clarke,
-    // 2026-11-08). A bill request is a call like any other, so it shows as needing a waiter.
-    const status: FloorStatus = call ? 'needs_waiter' : fromOrder(order, seated.has(table.code));
+    // A served bill frees the table once it's paid, online or marked paid by staff.
+    const status: FloorStatus = fromOrder(order, seated.has(table.code));
     return {
       ...table,
       status,
@@ -90,8 +76,6 @@ export function deriveFloor(input: {
         order && (order.paymentStatus === 'unpaid' || order.paymentStatus === 'part_paid')
           ? order.totalPesewas
           : null,
-      waiterCallId: call?.id ?? null,
-      waiterReason: call?.reason ?? null,
     };
   });
 }

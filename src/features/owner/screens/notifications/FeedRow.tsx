@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  BellRing,
   ChevronRight,
   MessageSquareText,
   Receipt,
@@ -19,7 +18,6 @@ import { agoLabel } from './agoLabel';
 
 const ICONS = {
   order: UtensilsCrossed,
-  call: BellRing,
   bill: Receipt,
   guest_note: MessageSquareText,
   review: Star,

@@ -6,9 +6,8 @@ import { createVenueEventHub, formatSseEvent, roleSeesEvent, SSE_PING } from './
 test('roleSeesEvent limits kitchen staff to orders and ready only', () => {
   assert.equal(roleSeesEvent('kitchen', 'ready'), true);
   assert.equal(roleSeesEvent('kitchen', 'orders'), true);
-  assert.equal(roleSeesEvent('kitchen', 'waiterCalls'), false);
   assert.equal(roleSeesEvent('kitchen', 'notifications'), false);
-  assert.equal(roleSeesEvent('owner', 'waiterCalls'), true);
+  assert.equal(roleSeesEvent('owner', 'notifications'), true);
   assert.equal(roleSeesEvent('waiter', 'notifications'), true);
   assert.equal(roleSeesEvent('staff_scanner', 'orders'), false);
 });
@@ -26,10 +25,9 @@ test('hub delivers deduplicated nudges per venue, filters by role, and cleans up
   assert.equal(hub.listenerCount('ven_1'), 2);
   assert.equal(hub.listenerCount(), 3);
 
-  hub.nudge('ven_1', ['orders', 'waiterCalls', 'orders', 'notifications']);
+  hub.nudge('ven_1', ['orders', 'orders', 'notifications']);
   assert.deepEqual(ownerGot, [
     { kind: 'orders', at: '2026-12-10T10:00:00.000Z' },
-    { kind: 'waiterCalls', at: '2026-12-10T10:00:00.000Z' },
     { kind: 'notifications', at: '2026-12-10T10:00:00.000Z' },
   ]);
   assert.deepEqual(kitchenGot, [{ kind: 'orders', at: '2026-12-10T10:00:00.000Z' }]);

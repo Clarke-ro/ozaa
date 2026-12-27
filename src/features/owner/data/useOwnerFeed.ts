@@ -32,11 +32,10 @@ export function useMarkRead() {
   });
 }
 
-/** Where a notification opens. A call opens its own page; a guest note opens Feedback. */
+/** Where a notification opens. A guest note opens Feedback. */
 export function feedHref(item: OwnerNotification): string {
   const { type, id } = item.target;
   if (type === 'order') return `/owner/orders/${id}`;
-  if (type === 'call') return `/owner/calls/${id}`;
   if (type === 'table') return `/owner/floor?table=${id}`;
   if (type === 'review') return '/owner/reviews';
   return '/owner/feedback';

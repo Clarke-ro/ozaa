@@ -7,7 +7,7 @@ export type DayOrder = {
 };
 
 export type DeskAlert = {
-  code: 'calls' | 'bills' | 'payout' | 'sold_out';
+  code: 'bills' | 'payout' | 'sold_out';
   count?: number;
   detail?: string;
 };
@@ -37,7 +37,6 @@ export function calendarDay(iso: string, timeZone: string): string {
 
 export function summarizeDay(input: {
   orders: DayOrder[];
-  openCalls: number;
   ratings: number[];
   nowIso: string;
   timeZone: string;
@@ -72,7 +71,6 @@ export function summarizeDay(input: {
   const ratingAverage =
     ratingCount === 0 ? null : input.ratings.reduce((sum, stars) => sum + stars, 0) / ratingCount;
   const alerts: DeskAlert[] = [];
-  if (input.openCalls > 0) alerts.push({ code: 'calls', count: input.openCalls });
   // A served order still owing money is a bill to collect. It clears when the guest pays online
   // or staff mark it paid (Clarke, 2026-11-08). The old payout alert went with the split model.
   const bills = input.orders.filter(

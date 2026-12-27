@@ -185,25 +185,12 @@ export function StatusScreen({ slug }: { slug: string }) {
               onPress={() => router.push(`/${slug}/pay`)}
             />
           ) : null}
-          <View style={styles.pair}>
-            {/* Only a guest at a table can call a waiter. */}
-            {fromLink ? null : (
-              <Button
-                label={t('status.call')}
-                tone="secondary"
-                size="md"
-                style={styles.flex}
-                onPress={() => router.push(`/${slug}/waiter`)}
-              />
-            )}
-            <Button
-              label={t('status.orderMore')}
-              tone="secondary"
-              size="md"
-              style={styles.flex}
-              onPress={() => router.push(`/${slug}/menu`)}
-            />
-          </View>
+          <Button
+            label={t('status.orderMore')}
+            tone="secondary"
+            size="md"
+            onPress={() => router.push(`/${slug}/menu`)}
+          />
         </View>
       </ScrollView>
     </SafeScreen>
@@ -241,7 +228,6 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   actions: { gap: tokens.space[2] },
-  pair: { flexDirection: 'row', gap: tokens.space[2] },
   empty: {
     alignItems: 'center',
     gap: tokens.space[3],

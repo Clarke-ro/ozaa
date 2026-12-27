@@ -13,7 +13,7 @@ import type { NeedsYou, RoomLook } from './plan/roomLook';
 
 export type QuickAction = { label: string; busy: boolean; onPress: () => void; tint: StatusTone };
 
-const NEED_TONE: Record<NeedsYou, StatusTone> = { calling: 'alert', bill: 'bill' };
+const NEED_TONE: Record<NeedsYou, StatusTone> = { bill: 'bill' };
 
 /**
  * One table in the list beside the plan: a square in the table's plan colour ("On Dine", "Free",

@@ -14,7 +14,6 @@ const tabs = [
 // The Register preview is off unless PREVIEWS_ENABLED=true; payments are set up in Integrations.
 const moreItems = [
   ['Manage tables', 'owner-floor'],
-  ['Calls', 'owner-calls'],
   ['Scan and stamp', 'owner-scan'],
   ['QR codes and links', 'owner-tables'],
   ['Branding', 'owner-branding'],

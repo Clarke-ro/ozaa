@@ -2,7 +2,7 @@ import type { ApiClient, LiveHandlers } from '@/lib/api/client';
 import type { VenueEventKind } from '@/lib/api/types';
 import { nextRetryMs } from '@/lib/live/retry';
 import type { MockContext } from './mockContext';
-import { autoStatus, staffRole } from './mockRules';
+import { autoStatus } from './mockRules';
 
 type Nudge = Exclude<VenueEventKind, 'ready'>;
 
@@ -14,8 +14,6 @@ const NUDGES: Partial<Record<keyof ApiClient, Nudge[]>> = {
   ownerRecordManualPayment: ['orders'],
   ownerRefundTransaction: ['orders'],
   verifyPayment: ['orders'],
-  callWaiter: ['waiterCalls', 'notifications'],
-  ownerUpdateWaiterCall: ['waiterCalls', 'notifications'],
   sendFeedback: ['notifications'],
   createReview: ['notifications'],
 };
@@ -24,11 +22,11 @@ const NUDGES: Partial<Record<keyof ApiClient, Nudge[]>> = {
 // is enough to nudge each move; the real server nudges at the moment it saves.
 const CHECK_MS = 1_000;
 
-type Watcher = { venueId: string; handlers: LiveHandlers; kitchen: boolean };
+type Watcher = { venueId: string; handlers: LiveHandlers };
 
 /**
  * The mock's live stream (api/MOCKS.md, Live updates): `ready` at once, then a nudge after each
- * call that changes orders, waiter calls or the bell, and when a mock order moves by itself.
+ * call that changes orders or the bell, and when a mock order moves by itself.
  * One device, one world, so a nudge whose venue the mock can't tell goes to every watcher.
  */
 export function createMockLive(ctx: MockContext) {
@@ -40,8 +38,6 @@ export function createMockLive(ctx: MockContext) {
     const at = new Date(ctx.now()).toISOString();
     for (const watcher of watchers) {
       if (venueId && watcher.venueId !== venueId) continue;
-      // Kitchen staff don't see waiter calls (the server's role rule).
-      if (kind === 'waiterCalls' && watcher.kitchen) continue;
       watcher.handlers.onEvent({ kind, at });
     }
   }
@@ -70,19 +66,11 @@ export function createMockLive(ctx: MockContext) {
     ticker = null;
   }
 
-  function isKitchen(): boolean {
-    try {
-      return staffRole(ctx.world, ctx.tokens) === 'kitchen';
-    } catch {
-      return false;
-    }
-  }
-
   function ownerWatchVenue(venueId: string, handlers: LiveHandlers): () => void {
     let stopped = false;
     let attempt = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const watcher: Watcher = { venueId, handlers, kitchen: isKitchen() };
+    const watcher: Watcher = { venueId, handlers };
 
     const connect = () => {
       if (stopped) return;

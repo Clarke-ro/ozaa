@@ -33,7 +33,7 @@ describe('roomLook', () => {
     expect(roomLook(table({ nextBooking: booked(0) }), 0, NOW)).toBe('reserved');
   });
 
-  test.each(['seated', 'ordered', 'waiting_to_pay', 'needs_waiter'] as const)(
+  test.each(['seated', 'ordered', 'waiting_to_pay'] as const)(
     'a table that is %s is on dine, booking or not',
     (status) => {
       expect(roomLook(table({ status }), 60, NOW)).toBe('onDine');
@@ -43,8 +43,7 @@ describe('roomLook', () => {
 });
 
 describe('needsYou', () => {
-  test('a waiter call and a bill need someone; nothing else does', () => {
-    expect(needsYou('needs_waiter')).toBe('calling');
+  test('a bill needs someone; nothing else does', () => {
     expect(needsYou('waiting_to_pay')).toBe('bill');
     expect(needsYou('ordered')).toBeNull();
     expect(needsYou('seated')).toBeNull();

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { useMyCalls } from './myCalls';
 import { ownerSessionStorage } from './ownerStorage';
 import { ownerRefresher } from './ownerRefresh';
 import {
@@ -79,8 +78,6 @@ export const useGuestSession = create<GuestSessionState>()(
       hydrated: false,
       markHydrated: () => set({ hydrated: true }),
       saveGuest: ({ token, slug, tableCode, tableKey = null, orderId = null }) => {
-        // A new guest token is a new visit: the last table's waiter calls belong to that visit.
-        if (get().token !== token) useMyCalls.getState().clear();
         setGuestToken(token);
         set({ token, slug, tableCode, tableKey: tableCode ? tableKey : null, orderId });
       },
@@ -92,7 +89,6 @@ export const useGuestSession = create<GuestSessionState>()(
       startOnlineVisit: (slug) => {
         const state = get();
         if (state.slug !== slug || state.tableCode === null) return;
-        useMyCalls.getState().clear();
         setGuestToken(null);
         set({ token: null, tableCode: null, tableKey: null, orderId: null });
       },
@@ -170,8 +166,8 @@ setOnUnauthorized(
   }),
 );
 
-// A guest's session runs out (or, in the demo, a page reload forgets it). When sending an order or
-// calling the waiter comes back 401, start a new session for the same venue and table and try
+// A guest's session runs out (or, in the demo, a page reload forgets it). When sending an order
+// comes back 401, start a new session for the same venue and table and try
 // once more, so a guest never sees "unauthorized" (src/lib/api/guestRetry.ts). A table visit
 // needs the QR code's key again; if the owner has made a new QR code since, this fails and the
 // guest is asked to scan again.

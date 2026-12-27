@@ -168,32 +168,6 @@
     "halal": "Halal",
     "spicy": "Spicy"
   },
-  "waiter": {
-    "title": "Call waiter",
-    "prompt": "What do you need?",
-    "lead": "Pick one or more. It goes straight to your waiter's phone.",
-    "note": "Anything else? (optional)",
-    "send": "Call waiter",
-    "onTheWay": "{{name}} is on the way",
-    "usually": "Usually under 3 minutes.",
-    "asked": "You asked for",
-    "cancel": "Cancel request",
-    "reasons": {
-      "water": "Water",
-      "bill": "The bill",
-      "cutlery": "Cutlery",
-      "order_more": "Order more",
-      "clean_table": "Clean the table",
-      "other": "Something else"
-    },
-    "yourRequests": "Your requests",
-    "somethingElse": "Need something else?",
-    "waiting": "Waiting, sent {{when}}",
-    "someoneComing": "Someone is on the way",
-    "done": "Done",
-    "failed": "That didn't send. Check your connection and try again.",
-    "also": "Also: {{list}}"
-  },
   "status": {
     "title": "Order #{{number}}",
     "now": "Right now",
@@ -214,7 +188,6 @@
     "total": "Total",
     "pay": "Pay & split bill",
     "payAtCounter": "Pay at the counter, or ask your waiter for the bill.",
-    "call": "Call waiter",
     "noOrderTitle": "Order status",
     "noOrder": "No order yet",
     "noOrderBody": "When you send an order from the menu, you can follow it here.",
@@ -553,7 +526,7 @@
   "notices": {
     "title": "Notifications",
     "empty": "Nothing yet",
-    "emptyBody": "Updates about your order and waiter calls show here.",
+    "emptyBody": "Updates about your order show here.",
     "bellA11y_one": "Notifications, 1 new",
     "bellA11y_other": "Notifications, {{count}} new",
     "kind": {
@@ -563,9 +536,7 @@
       "order_ready": "Order #{{number}} is ready",
       "order_served": "Order #{{number}} was served. Enjoy!",
       "order_served_pickedUp": "Order #{{number}} was picked up. Enjoy!",
-      "order_served_delivered": "Order #{{number}} was delivered. Enjoy!",
-      "call_sent": "You asked for: {{reason}}",
-      "call_coming": "{{name}} is on the way with: {{reason}}"
+      "order_served_delivered": "Order #{{number}} was delivered. Enjoy!"
     },
     "ok": "OK",
     "close": "Close"

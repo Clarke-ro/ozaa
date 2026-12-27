@@ -1,5 +1,4 @@
 import {
-  Bell,
   BellDot,
   Building2,
   CalendarClock,
@@ -43,7 +42,6 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   floor: Grid2x2,
   orders: ClipboardList,
   kitchen: ChefHat,
-  calls: Bell,
   menu: UtensilsCrossed,
   loyalty: Gift,
   feedback: Inbox,

@@ -115,15 +115,6 @@ export function seedOwnerDesk(world: World, now: number): void {
     lastSeen: new Date(now - 10 * 60_000).toISOString(),
     pairingCode: null,
   });
-  world.calls.push({
-    id: 'wcl_mamas4',
-    venueId: mama.id,
-    tableCode: '4',
-    reason: 'water',
-    status: 'open',
-    staffFirstName: null,
-    createdAt: new Date(now - 4 * 60_000).toISOString(),
-  });
   world.orders.push({
     manual: true,
     receivedAt: now,

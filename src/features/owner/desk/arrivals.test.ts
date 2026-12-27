@@ -20,49 +20,29 @@ test('an order that left the list and comes back does not ring again', () => {
 });
 
 describe('chimeStep', () => {
-  const start = { orders: null, calls: null };
+  const start = { orders: null };
 
-  test('first loads of orders and calls never ring', () => {
-    const step = chimeStep(start, { orderIds: ['o1'], openCallIds: ['c1'], on: true });
+  test('first load of orders never rings', () => {
+    const step = chimeStep(start, { orderIds: ['o1'], on: true });
     expect(step.ring).toBe(false);
   });
 
   test('a new order rings', () => {
-    const first = chimeStep(start, { orderIds: ['o1'], openCallIds: [], on: true });
-    expect(chimeStep(first.state, { orderIds: ['o1', 'o2'], openCallIds: [], on: true }).ring).toBe(
-      true,
-    );
-  });
-
-  test('a new open waiter call rings', () => {
-    const first = chimeStep(start, { orderIds: ['o1'], openCallIds: [], on: true });
-    expect(chimeStep(first.state, { orderIds: ['o1'], openCallIds: ['c1'], on: true }).ring).toBe(
-      true,
-    );
-  });
-
-  test('when calls are not heard (kitchen), they never ring and are never tracked', () => {
-    const first = chimeStep(start, { orderIds: ['o1'], openCallIds: null, on: true });
-    const next = chimeStep(first.state, { orderIds: ['o1'], openCallIds: null, on: true });
-    expect(next.ring).toBe(false);
-    expect(next.state.calls).toBeNull();
+    const first = chimeStep(start, { orderIds: ['o1'], on: true });
+    expect(chimeStep(first.state, { orderIds: ['o1', 'o2'], on: true }).ring).toBe(true);
   });
 
   test('with the sound off nothing rings, but new ids are still remembered', () => {
-    const first = chimeStep(start, { orderIds: ['o1'], openCallIds: [], on: true });
-    const quiet = chimeStep(first.state, { orderIds: ['o1', 'o2'], openCallIds: [], on: false });
+    const first = chimeStep(start, { orderIds: ['o1'], on: true });
+    const quiet = chimeStep(first.state, { orderIds: ['o1', 'o2'], on: false });
     expect(quiet.ring).toBe(false);
     // Turning the sound back on doesn't ring for o2 after the fact.
-    expect(chimeStep(quiet.state, { orderIds: ['o1', 'o2'], openCallIds: [], on: true }).ring).toBe(
-      false,
-    );
+    expect(chimeStep(quiet.state, { orderIds: ['o1', 'o2'], on: true }).ring).toBe(false);
   });
 
   test('data that has not loaded yet leaves that list alone', () => {
-    const first = chimeStep(start, { orderIds: null, openCallIds: [], on: true });
+    const first = chimeStep(start, { orderIds: null, on: true });
     expect(first.state.orders).toBeNull();
-    expect(chimeStep(first.state, { orderIds: ['o1'], openCallIds: [], on: true }).ring).toBe(
-      false,
-    );
+    expect(chimeStep(first.state, { orderIds: ['o1'], on: true }).ring).toBe(false);
   });
 });

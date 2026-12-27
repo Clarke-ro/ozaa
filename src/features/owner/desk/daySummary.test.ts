@@ -1,7 +1,6 @@
 import { summarizeDay } from './daySummary';
 
 const base = {
-  openCalls: 0,
   ratings: [5, 4],
   nowIso: '2026-10-31T18:00:00Z',
   timeZone: 'Africa/Accra',
@@ -60,10 +59,9 @@ test('a late evening order in Lagos still counts as the next local day', () => {
   expect(summary.ratingAverage).toBeNull();
 });
 
-test('alerts name calls, unpaid served bills and sold-out dishes', () => {
+test('alerts name unpaid served bills and sold-out dishes', () => {
   const summary = summarizeDay({
     ...base,
-    openCalls: 2,
     soldOut: ['Banku & tilapia'],
     orders: [
       {
@@ -74,7 +72,7 @@ test('alerts name calls, unpaid served bills and sold-out dishes', () => {
       },
     ],
   });
-  expect(summary.alerts.map((alert) => alert.code)).toEqual(['calls', 'bills', 'sold_out']);
+  expect(summary.alerts.map((alert) => alert.code)).toEqual(['bills', 'sold_out']);
 });
 
 test('a bill clears once the order is paid, online or marked paid by staff', () => {

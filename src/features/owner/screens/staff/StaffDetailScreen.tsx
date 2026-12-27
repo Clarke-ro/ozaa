@@ -51,7 +51,6 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
   const joined = m?.joinedAt
     ? new Date(m.joinedAt).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })
     : null;
-  const pickup = m?.today?.avgPickupMinutes;
   const tips = m?.today?.tipsPesewas;
   const actions = useStaffActions(venueId, memberId);
   const money = (v: number) => formatMoney(pesewas(v), venue.data?.currency);
@@ -112,16 +111,6 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
                       label: t('ownerStaff.ordersToday'),
                       short: t('ownerShort.orders'),
                       value: String(m.today.ordersHandled),
-                    },
-                    {
-                      label: t('ownerStaff.callsAnswered'),
-                      short: t('ownerShort.calls'),
-                      value: String(m.today.callsAnswered),
-                    },
-                    {
-                      label: t('ownerStaff.avgReply'),
-                      short: t('ownerShort.reply'),
-                      value: pickup == null ? '–' : t('ownerCalls.minutes', { count: pickup }),
                     },
                     // Tips only show once the server reports them (succeeded payments only).
                     ...(tips != null

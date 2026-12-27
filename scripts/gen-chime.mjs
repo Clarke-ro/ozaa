@@ -1,4 +1,4 @@
-// Writes assets/sounds/new-order.wav: a short two-note chime for new orders and waiter calls.
+// Writes assets/sounds/new-order.wav: a short two-note chime for new orders.
 // We make it here instead of downloading one, so we own it and can tune it.
 // Run: node scripts/gen-chime.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';

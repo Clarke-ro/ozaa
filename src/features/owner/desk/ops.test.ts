@@ -1,4 +1,4 @@
-import { averageResponseMinutes, orderTab, orderTabCounts, ticketAge } from './ops';
+import { orderTab, orderTabCounts, ticketAge } from './ops';
 
 test('orders sort into New, In the kitchen, Ready and Done', () => {
   expect(orderTab('received')).toBe('new');
@@ -8,18 +8,6 @@ test('orders sort into New, In the kitchen, Ready and Done', () => {
   expect(orderTab('ready')).toBe('ready');
   expect(orderTab('served')).toBe('served');
   expect(orderTab('cancelled')).toBe('rejected');
-});
-
-test('average response uses only calls someone picked up, rounded to whole minutes', () => {
-  const at = (m: number) => new Date(Date.UTC(2026, 10, 2, 12, m)).toISOString();
-  expect(
-    averageResponseMinutes([
-      { createdAt: at(0), acknowledgedAt: at(2) },
-      { createdAt: at(10), acknowledgedAt: at(14) },
-      { createdAt: at(20), acknowledgedAt: null },
-    ]),
-  ).toBe(3);
-  expect(averageResponseMinutes([{ createdAt: at(0), acknowledgedAt: null }])).toBeNull();
 });
 
 describe('ticketAge', () => {

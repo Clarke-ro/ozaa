@@ -209,45 +209,5 @@ export function mockGuestCalls(ctx: MockContext) {
       await gate();
       return settle(reference);
     },
-    async callWaiter(body, call) {
-      await gate();
-      return remember(call.idempotencyKey, () => {
-        const session = sessionOf(world, tokens);
-        if (!session.tableCode)
-          throw new ApiError(400, 'bad_request', 'Scan the code on your table first');
-        const open = world.calls.find(
-          (item) => item.tableCode === session.tableCode && item.status !== 'resolved',
-        );
-        if (open) {
-          open.reason = body.reason;
-          open.note = body.note;
-          return open;
-        }
-        const callRow = {
-          id: nextId(world, 'wcl'),
-          venueId: venueBySlug(world, session.slug).id,
-          tableCode: session.tableCode,
-          reason: body.reason,
-          note: body.note,
-          status: 'open' as const,
-          staffFirstName: null,
-          createdAt: new Date(now()).toISOString(),
-          acknowledgedAt: null,
-        };
-        world.calls.push(callRow);
-        return callRow;
-      });
-    },
-    async getWaiterCall(id) {
-      await gate();
-      const callRow = world.calls.find((item) => item.id === id);
-      if (!callRow) throw new ApiError(404, 'order_not_found', 'That call has finished');
-      if (callRow.status === 'open' && now() - Date.parse(callRow.createdAt) >= 8_000) {
-        callRow.status = 'acknowledged';
-        callRow.staffFirstName = 'Kwesi';
-        callRow.acknowledgedAt = new Date(now()).toISOString();
-      }
-      return callRow;
-    },
   } satisfies Partial<ApiClient>;
 }

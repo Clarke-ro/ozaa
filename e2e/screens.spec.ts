@@ -8,7 +8,6 @@ const shots = [
   ['/auntie-akos/t/7?k=demo', 'home-akos'],
   ['/mamas-kitchen/menu', 'menu'],
   ['/mamas-kitchen/wifi', 'wifi'],
-  ['/mamas-kitchen/waiter', 'waiter'],
   ['/mamas-kitchen/loyalty', 'loyalty'],
   ['/mamas-kitchen/review', 'review'],
   ['/mamas-kitchen/play', 'game'],

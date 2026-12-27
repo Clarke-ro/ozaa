@@ -3,7 +3,7 @@ import type { FloorStatus } from '../../../floor/floorStatus';
 /** The three colours on the plan and in its legend (Clarke's picture). */
 export type RoomLook = 'available' | 'reserved' | 'onDine';
 /** What a table needs from staff right now, shown as a badge: never a colour of its own. */
-export type NeedsYou = 'calling' | 'bill';
+export type NeedsYou = 'bill';
 
 type Booking = { startsAt: string; status: 'booked' | 'seated' } | null | undefined;
 
@@ -24,9 +24,8 @@ export function roomLook(
   return minutesToGo <= holdMinutes ? 'reserved' : 'available';
 }
 
-/** A waiter call or a bill: the two things that need someone at the table now. */
+/** A bill waiting to be settled needs someone at the table now. */
 export function needsYou(status: FloorStatus): NeedsYou | null {
-  if (status === 'needs_waiter') return 'calling';
   if (status === 'waiting_to_pay') return 'bill';
   return null;
 }

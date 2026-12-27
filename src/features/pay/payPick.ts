@@ -16,7 +16,7 @@ export type PayInput = {
 };
 
 /** What Place order does after the order is made. */
-export type PlaceOrderPlan = 'checkout' | 'bill' | 'send';
+export type PlaceOrderPlan = 'checkout' | 'send';
 
 /**
  * The boxes to show. Cash means paying in person later: at the table, or to the rider on
@@ -33,10 +33,9 @@ export function payMethodsFor(where: {
 }
 
 /**
- * MoMo and card open the payment page (Paystack's, with MoMo since 2026-11-23). Cash at a
- * table asks the waiter for the bill; cash on delivery just sends the order.
+ * MoMo and card open the payment page (Paystack's, with MoMo since 2026-11-23).
+ * Cash (at a table or on delivery) sends the order directly without starting an online charge.
  */
-export function placeOrderPlan(pick: PayPick, where: { table: boolean }): PlaceOrderPlan {
-  if (pick !== 'cash') return 'checkout';
-  return where.table ? 'bill' : 'send';
+export function placeOrderPlan(pick: PayPick): PlaceOrderPlan {
+  return pick === 'cash' ? 'send' : 'checkout';
 }

@@ -19,14 +19,12 @@ const room = [
   table('1', 'free'),
   table('2', 'ordered'),
   table('3', 'free', { nextBooking: soon }),
-  table('4', 'needs_waiter'),
   table('5', 'seated'),
   table('6', 'waiting_to_pay'),
 ];
 
 test('All lists every table: needing you first, then on dine, reserved and available', () => {
   expect(seatingList(room, 'all', 60, NOW).map((item) => item.code)).toEqual([
-    '4',
     '6',
     '2',
     '5',
@@ -36,14 +34,9 @@ test('All lists every table: needing you first, then on dine, reserved and avail
 });
 
 test('On Dine lists only tables with someone at them, needing you first', () => {
-  expect(seatingList(room, 'onDine', 60, NOW).map((item) => item.code)).toEqual([
-    '4',
-    '6',
-    '2',
-    '5',
-  ]);
+  expect(seatingList(room, 'onDine', 60, NOW).map((item) => item.code)).toEqual(['6', '2', '5']);
 });
 
 test('the tabs count their tables', () => {
-  expect(seatingCounts(room, 60, NOW)).toEqual({ all: 6, onDine: 4 });
+  expect(seatingCounts(room, 60, NOW)).toEqual({ all: 5, onDine: 3 });
 });

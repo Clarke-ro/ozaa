@@ -38,26 +38,17 @@ function asFloorOrder(order: Order): FloorOrder {
 export function floorFor(world: World, venueId: string, now: number = Date.now()) {
   const tables = world.tables[venueId] ?? [];
   const orders = ordersOf(world, venueId);
-  const calls = world.calls.filter((call) => call.venueId === venueId);
   const items = deriveFloor({
     tables,
     orders: orders.map(asFloorOrder),
-    calls,
     seatedCodes: world.seatedCodes[venueId] ?? [],
   }).map((table) => {
-    // How long the table has been like this: since the call, or since the order last moved.
-    const call = calls.find((item) => item.id === table.waiterCallId);
+    // How long the table has been like this: since the order last moved.
     const order = orders.find((item) => item.id === table.orderId);
-    const since =
-      table.status === 'needs_waiter'
-        ? (call?.createdAt ?? null)
-        : table.status === 'free'
-          ? null
-          : (order?.updatedAt ?? null);
+    const since = table.status === 'free' ? null : (order?.updatedAt ?? null);
     return {
       ...table,
       since,
-      waiterFirstName: call?.staffFirstName ?? null,
       nextBooking: nextBookingFor(world, venueId, table.id, now),
     };
   });
@@ -92,9 +83,6 @@ export function dashboardFor(world: World, venueId: string, now: number): OwnerD
   const venue = venueById(world, venueId);
   const orders = ordersOf(world, venueId);
   const floor = floorFor(world, venueId).items;
-  const openCalls = world.calls.filter(
-    (call) => call.venueId === venueId && call.status !== 'resolved',
-  );
   const ratings = world.written
     .filter((review) => review.venueId === venueId)
     .map((review) => review.stars);
@@ -103,7 +91,6 @@ export function dashboardFor(world: World, venueId: string, now: number): OwnerD
     .map((item) => text(item.name));
   const summary = summarizeDay({
     orders,
-    openCalls: openCalls.length,
     ratings,
     nowIso: new Date(now).toISOString(),
     timeZone: venue.hours.timezone,
@@ -124,7 +111,6 @@ export function dashboardFor(world: World, venueId: string, now: number): OwnerD
     direction: summary.direction,
     openTables: floor.filter((table) => table.status !== 'free').length,
     liveOrders,
-    openCalls: openCalls.length,
     ratingAverage: summary.ratingAverage,
     ratingCount: summary.ratingCount,
     alerts: summary.alerts,

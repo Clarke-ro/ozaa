@@ -25,7 +25,6 @@ export const ownerKeys = {
   floor: (venueId: string) => ['owner-floor', venueId] as const,
   /** One venue day of bookings. Saving a booking also refreshes the floor (its next booking). */
   reservations: (venueId: string, date = '') => ['owner-reservations', venueId, date] as const,
-  calls: (venueId: string) => ['owner-calls', venueId] as const,
   tables: (venueId: string) => ['owner-tables', venueId] as const,
   feedback: (venueId: string) => ['owner-feedback', venueId] as const,
   links: (venueId: string) => ['owner-links', venueId] as const,

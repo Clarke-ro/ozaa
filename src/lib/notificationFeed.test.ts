@@ -24,22 +24,6 @@ const src = {
       source: 'pickup' as const,
     },
   ],
-  calls: [
-    {
-      id: 'c1',
-      tableCode: '4',
-      reason: 'water' as const,
-      status: 'open' as const,
-      createdAt: at(1),
-    },
-    {
-      id: 'c2',
-      tableCode: '7',
-      reason: 'bill' as const,
-      status: 'resolved' as const,
-      createdAt: at(30),
-    },
-  ],
   feedback: [
     {
       id: 'f1',
@@ -63,21 +47,21 @@ const src = {
 
 test('newest first, each with where it opens and whether it still needs someone', () => {
   const feed = notificationFeed(src, now, new Set());
-  expect(feed.map((n) => n.id)).toEqual(['ntf_call_c1', 'ntf_order_o1', 'ntf_bill_c2', 'ntf_note_f1', 'ntf_order_o2']);
+  expect(feed.map((n) => n.id)).toEqual(['ntf_order_o1', 'ntf_note_f1', 'ntf_order_o2']);
   expect(feed[0]).toMatchObject({
-    kind: 'call',
-    title: 'Table 4 needs a waiter',
-    needsAction: true,
-    target: { type: 'call', id: 'c1' },
-  });
-  expect(feed[1]).toMatchObject({
     kind: 'order',
     needsAction: true,
     target: { type: 'order', id: 'o1' },
   });
-  expect(feed.find((n) => n.id === 'ntf_bill_c2')).toMatchObject({
-    kind: 'bill',
+  expect(feed[1]).toMatchObject({
+    kind: 'guest_note',
+    needsAction: true,
+    target: { type: 'feedback', id: 'f1' },
+  });
+  expect(feed[2]).toMatchObject({
+    kind: 'order',
     needsAction: false,
+    target: { type: 'order', id: 'o2' },
   });
 });
 
@@ -87,7 +71,7 @@ test('guest notes still inside the privacy delay are held back', () => {
 });
 
 test('read state comes from the set of ids this person read', () => {
-  const feed = notificationFeed(src, now, new Set(['ntf_call_c1']));
+  const feed = notificationFeed(src, now, new Set(['ntf_order_o1']));
   expect(feed[0]?.readAt).not.toBeNull();
   expect(feed[1]?.readAt).toBeNull();
 });

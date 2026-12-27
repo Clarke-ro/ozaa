@@ -19,7 +19,6 @@ import type {
   Table,
   VenuePublic,
   VenueTransaction,
-  WaiterCall,
   Wifi,
   WrittenReview,
 } from '@/lib/api/types';
@@ -47,7 +46,6 @@ export type World = {
   paymentSettings: Record<string, PaymentSettings>;
   offers: Record<string, Offer[]>;
   orders: LiveOrder[];
-  calls: (WaiterCall & { venueId: string })[];
   seatedCodes: Record<string, string[]>;
   written: (WrittenReview & { venueId: string })[];
   transactions: (VenueTransaction & { venueId: string })[];

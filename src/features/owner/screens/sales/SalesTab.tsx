@@ -19,7 +19,6 @@ import { TopDishes } from './TopDishes';
 import { salesQuery } from './salesQuery';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEK_MS = 7 * DAY_MS;
 
 /**
  * The Sales tab of Analytics, in Clarke's layout (8 Dec 2026): four figure cards; Sales overview
@@ -93,7 +92,6 @@ export function SalesTab({
             <RecentActivity
               venueId={venueId}
               currency={r.currency}
-              since={filter.since ?? new Date(openedAt - WEEK_MS).toISOString()}
               openedAt={openedAt}
               style={cell}
             />

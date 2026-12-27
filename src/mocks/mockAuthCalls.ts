@@ -15,7 +15,7 @@ const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
   appearance: 'system',
   soundForNewOrders: true,
-  notify: { order: true, call: true, bill: true, guest_note: true, review: true },
+  notify: { order: true, bill: true, guest_note: true, review: true },
 };
 
 /** The profile extras for a staff member, with defaults until they change something. */

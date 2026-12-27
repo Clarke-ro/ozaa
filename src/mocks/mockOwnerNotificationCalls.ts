@@ -8,11 +8,11 @@ import type { World } from './worldTypes';
 
 const WINDOW_MS = 24 * 3_600_000;
 
-// What each role may see. Kitchen staff only need orders; waiters also get calls and bills.
+// What each role may see. Kitchen staff only need orders; waiters also get bills.
 const ROLE_KINDS: Record<StaffRole, OwnerNotification['kind'][]> = {
-  owner: ['order', 'call', 'bill', 'guest_note', 'review'],
-  manager: ['order', 'call', 'bill', 'guest_note', 'review'],
-  waiter: ['order', 'call', 'bill'],
+  owner: ['order', 'bill', 'guest_note', 'review'],
+  manager: ['order', 'bill', 'guest_note', 'review'],
+  waiter: ['order', 'bill'],
   kitchen: ['order'],
   viewer: ['order', 'guest_note', 'review'],
   staff_scanner: [],
@@ -43,7 +43,6 @@ export function feedFor(world: World, venueId: string, phone: string, now: numbe
       orders: world.orders
         .map((row) => row.order)
         .filter((o) => o.venueId === venueId && recent(o.createdAt)),
-      calls: world.calls.filter((c) => c.venueId === venueId && recent(c.createdAt)),
       feedback: world.feedback.filter((f) => f.venueId === venueId && recent(f.createdAt)),
       reviews: world.written.filter((r) => r.venueId === venueId && recent(r.createdAt)),
     },

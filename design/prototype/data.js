@@ -8,7 +8,6 @@ window.SERVICE_SECTIONS = [
 ];
 window.SERVICES = {
   menu:     { sec: 'table',   icon: 'book',     t: 'Menu',               s: 'Food and drinks, order from your table' },
-  waiter:   { sec: 'table',   icon: 'bell',     t: 'Call waiter',        s: 'Water, the bill or a hand' },
   status:   { sec: 'table',   icon: 'clock',    t: 'Order status',       s: 'See where your food is' },
   pay:      { sec: 'table',   icon: 'card',     t: 'Pay & split bill',   s: 'MoMo or card, split any way' },
   wifi:     { sec: 'table',   icon: 'wifi',     t: 'Wi-Fi',              s: 'Connect in one tap' },
@@ -24,7 +23,7 @@ window.SERVICES = {
 // Per venue: which services are on, plus the details each feature needs.
 const EXTRA = {
   mamas: {
-    services: ['menu','waiter','status','pay','wifi','loyalty','offers','review','play','reserve','events','feedback','about'],
+    services: ['menu','status','pay','wifi','loyalty','offers','review','play','reserve','events','feedback','about'],
     offerNote: '2 deals today', table: '12',
     wifi: { ssid: 'MamasKitchen-Guest', pass: 'jollof2026', sec: 'WPA' },
     loyalty: { have: 5, need: 8, reward: 'Free jollof & chicken', member: 'Since March 2026' },
@@ -38,7 +37,7 @@ const EXTRA = {
     ],
   },
   bean: {
-    services: ['menu','waiter','status','pay','wifi','loyalty','review','play','about'],
+    services: ['menu','status','pay','wifi','loyalty','review','play','about'],
     table: '4',
     wifi: { ssid: 'BeanThere-Work', pass: 'flatwhite88', sec: 'WPA' },
     loyalty: { have: 3, need: 10, reward: 'Free flat white', member: 'Since June 2026' },
@@ -50,7 +49,7 @@ const EXTRA = {
     ],
   },
   akos: {
-    services: ['menu','waiter','status','pay','review','play','about'],
+    services: ['menu','status','pay','review','play','about'],
     table: '7',
     wifi: { ssid: 'AuntieAkos', pass: 'fufu1234', sec: 'WPA' },
     loyalty: { have: 2, need: 6, reward: 'Free fufu & light soup', member: 'Since August 2026' },

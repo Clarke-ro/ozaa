@@ -17,8 +17,6 @@ const STAFF_DETAIL: Record<
     onShift: boolean;
     today: {
       ordersHandled: number;
-      callsAnswered: number;
-      avgPickupMinutes: number | null;
       tipsPesewas?: number;
     };
     tableCodes?: string[];
@@ -30,7 +28,7 @@ const STAFF_DETAIL: Record<
     joinedDaysAgo: 420,
     lastSeenMinutesAgo: 2,
     onShift: true,
-    today: { ordersHandled: 6, callsAnswered: 2, avgPickupMinutes: 3 },
+    today: { ordersHandled: 6 },
     hasPin: true,
   },
   '0002': {
@@ -38,7 +36,7 @@ const STAFF_DETAIL: Record<
     joinedDaysAgo: 210,
     lastSeenMinutesAgo: 1,
     onShift: true,
-    today: { ordersHandled: 18, callsAnswered: 11, avgPickupMinutes: 2, tipsPesewas: 4500 },
+    today: { ordersHandled: 18, tipsPesewas: 4500 },
     tableCodes: ['3', '4', '5', '12'],
     hasPin: true,
   },
@@ -47,7 +45,7 @@ const STAFF_DETAIL: Record<
     joinedDaysAgo: 95,
     lastSeenMinutesAgo: 140,
     onShift: false,
-    today: { ordersHandled: 23, callsAnswered: 0, avgPickupMinutes: null },
+    today: { ordersHandled: 23 },
     hasPin: false,
   },
 };

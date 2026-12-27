@@ -93,7 +93,6 @@ export async function gridSetup() {
       guest,
     )
   ).json;
-  const waiterCall = (await call('POST', '/waiter-calls', { reason: 'bill' }, guest)).json;
   await call('POST', '/feedback', { text: 'Lovely jollof', mood: 'happy' }, guest);
   const review = (await call('POST', '/reviews', { stars: 5, orderId: order.id }, guest)).json;
   const feedback = (await call('GET', `/owner/venues/${mamas}/feedback`, undefined, owner)).json
@@ -155,7 +154,6 @@ export async function gridSetup() {
     tableId: table?.id,
     orderId: order.id,
     reference: 'pay_grid_1',
-    waiterCallId: waiterCall.id,
     writtenReviewId: review.id,
     feedbackId: feedback?.id,
     linkId: link.id,

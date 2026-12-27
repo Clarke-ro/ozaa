@@ -1,4 +1,4 @@
-import type { Order, WaiterCall } from '@/lib/api/types';
+import type { Order } from '@/lib/api/types';
 
 export type OrderTab = 'new' | 'cooking' | 'ready' | 'served' | 'rejected';
 /** A tab on the Orders screen: one stage, or every order. */
@@ -57,15 +57,4 @@ export type TicketAge = { minutes: number; tone: 'ok' | 'late' | 'very_late' };
 export function ticketAge(createdAt: string, now: number): TicketAge {
   const minutes = Math.max(0, Math.floor((now - Date.parse(createdAt)) / 60_000));
   return { minutes, tone: minutes >= 20 ? 'very_late' : minutes >= 10 ? 'late' : 'ok' };
-}
-
-/** Average minutes from a guest calling to someone picking it up. Calls nobody picked up are left out. */
-export function averageResponseMinutes(
-  calls: Pick<WaiterCall, 'createdAt' | 'acknowledgedAt'>[],
-): number | null {
-  const waits = calls.flatMap((c) =>
-    c.acknowledgedAt ? [(Date.parse(c.acknowledgedAt) - Date.parse(c.createdAt)) / 60_000] : [],
-  );
-  if (!waits.length) return null;
-  return Math.round(waits.reduce((sum, w) => sum + w, 0) / waits.length);
 }

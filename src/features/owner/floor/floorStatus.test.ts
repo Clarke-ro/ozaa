@@ -11,7 +11,6 @@ test('a table with no order and no guest is free', () => {
   const [table] = deriveFloor({
     tables: [tables[0]!],
     orders: [],
-    calls: [],
     seatedCodes: [],
   });
   expect(table?.status).toBe('free');
@@ -22,7 +21,6 @@ test('a seated guest with no order is seated', () => {
   const [table] = deriveFloor({
     tables: [tables[2]!],
     orders: [],
-    calls: [],
     seatedCodes: ['7'],
   });
   expect(table?.status).toBe('seated');
@@ -32,7 +30,6 @@ test('an open kitchen ticket is ordered, and a served unpaid bill is waiting to 
   const floor = deriveFloor({
     tables,
     seatedCodes: [],
-    calls: [],
     orders: [
       {
         id: 'ord_12',
@@ -64,7 +61,7 @@ test('an open kitchen ticket is ordered, and a served unpaid bill is waiting to 
   expect(floor.find((table) => table.code === '3')?.status).toBe('waiting_to_pay');
 });
 
-test('a paid served table goes free, and a call beats every other status', () => {
+test('a paid served table goes free while an open ready order stays ordered', () => {
   const floor = deriveFloor({
     tables,
     seatedCodes: [],
@@ -90,25 +87,15 @@ test('a paid served table goes free, and a call beats every other status', () =>
         updatedAt: '2026-10-31T12:50:00Z',
       },
     ],
-    calls: [
-      {
-        id: 'wcl_1',
-        tableCode: '12',
-        reason: 'water',
-        status: 'open',
-        createdAt: '2026-10-31T12:55:00Z',
-      },
-    ],
   });
   expect(floor.find((table) => table.code === '1')?.status).toBe('free');
   expect(floor.find((table) => table.code === '12')).toMatchObject({
-    status: 'needs_waiter',
-    waiterReason: 'water',
+    status: 'ordered',
     orderStatus: 'ready',
   });
 });
 
-test('a resolved call and a cancelled order do not hold the table', () => {
+test('a cancelled order does not hold the table', () => {
   const [table] = deriveFloor({
     tables: [tables[0]!],
     seatedCodes: [],
@@ -122,15 +109,6 @@ test('a resolved call and a cancelled order do not hold the table', () => {
         totalPesewas: 1000,
         createdAt: '2026-10-31T12:00:00Z',
         updatedAt: '2026-10-31T12:00:00Z',
-      },
-    ],
-    calls: [
-      {
-        id: 'wcl_2',
-        tableCode: '1',
-        reason: 'bill',
-        status: 'resolved',
-        createdAt: '2026-10-31T12:55:00Z',
       },
     ],
   });
@@ -149,7 +127,7 @@ test('once the bill is paid the table shows no amount, so a free table never sho
     updatedAt: '2026-10-31T11:00:00Z',
   });
   const bill = (paymentStatus: 'paid' | 'part_paid' | 'unpaid') =>
-    deriveFloor({ tables, seatedCodes: [], calls: [], orders: [order(paymentStatus)] }).find(
+    deriveFloor({ tables, seatedCodes: [], orders: [order(paymentStatus)] }).find(
       (table) => table.code === '3',
     )?.billPesewas;
   expect(bill('paid')).toBeNull();

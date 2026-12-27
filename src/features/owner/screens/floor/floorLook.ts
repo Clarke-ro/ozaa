@@ -6,5 +6,4 @@ export const STATUS_LABEL: Record<FloorStatus, string> = {
   seated: 'owner.seated',
   ordered: 'owner.ordered',
   waiting_to_pay: 'owner.waitingPay',
-  needs_waiter: 'owner.needsWaiter',
 };

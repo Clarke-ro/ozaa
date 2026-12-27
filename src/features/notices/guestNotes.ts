@@ -1,21 +1,15 @@
-import type { Order, WaiterCall } from '@/lib/api/types';
+import type { Order } from '@/lib/api/types';
 import { finishWord } from '@/lib/orderTimeline';
 
 export type GuestNoteKind =
-  | 'order_sent'
-  | 'order_accepted'
-  | 'order_cooking'
-  | 'order_ready'
-  | 'order_served'
-  | 'call_sent'
-  | 'call_coming';
+  'order_sent' | 'order_accepted' | 'order_cooking' | 'order_ready' | 'order_served';
 
 export type GuestNote = {
   id: string;
   kind: GuestNoteKind;
   at: string;
   /** The venue page it opens, relative to /{venue}/. */
-  href: 'status' | 'waiter';
+  href: 'status';
   /** Values for the i18n line `notices.kind.<kind>`. */
   vars: Record<string, string | number>;
 };
@@ -26,23 +20,17 @@ const STEP: Record<GuestNoteKind, number> = {
   order_cooking: 2,
   order_ready: 3,
   order_served: 4,
-  call_sent: 0,
-  call_coming: 1,
 };
 
 /**
- * The guest's in-app notifications, built from their order and waiter calls (no extra API):
- * order sent, accepted, being prepared, ready, served; call sent and who is coming. Newest first.
+ * The guest's in-app notifications, built from their order (no extra API):
+ * order sent, accepted, being prepared, ready, served. Newest first.
  */
 export function buildGuestNotes(src: {
   order: Pick<
     Order,
     'id' | 'number' | 'status' | 'createdAt' | 'updatedAt' | 'readyAt' | 'source'
   > | null;
-  calls: Pick<
-    WaiterCall,
-    'id' | 'reason' | 'status' | 'createdAt' | 'acknowledgedAt' | 'staffFirstName'
-  >[];
 }): GuestNote[] {
   const notes: GuestNote[] = [];
   const o = src.order;
@@ -84,24 +72,6 @@ export function buildGuestNotes(src: {
         href: 'status',
         // Pickup and delivery read "picked up" / "delivered" instead of "served".
         vars: { ...vars, how: finishWord(o.source) },
-      });
-    }
-  }
-  for (const c of src.calls) {
-    notes.push({
-      id: `${c.id}-sent`,
-      kind: 'call_sent',
-      at: c.createdAt,
-      href: 'waiter',
-      vars: { reason: c.reason },
-    });
-    if (c.acknowledgedAt) {
-      notes.push({
-        id: `${c.id}-coming`,
-        kind: 'call_coming',
-        at: c.acknowledgedAt,
-        href: 'waiter',
-        vars: { reason: c.reason, name: c.staffFirstName ?? '' },
       });
     }
   }

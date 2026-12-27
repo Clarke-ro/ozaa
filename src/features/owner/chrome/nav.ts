@@ -6,7 +6,6 @@ export type OwnerNavId =
   | 'notifications'
   | 'floor'
   | 'orders'
-  | 'calls'
   | 'menu'
   | 'loyalty'
   | 'feedback'
@@ -87,7 +86,6 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'pos', href: '/owner/pos', roles: FRONT, group: 'main' },
   { id: 'menu', href: '/owner/menu', roles: DESK, group: 'main' },
   { id: 'floor', href: '/owner/floor', roles: FRONT, group: 'service' },
-  { id: 'calls', href: '/owner/calls', roles: FRONT, group: 'service' },
   // The kitchen display (Phase 9): full screen, for a tablet on the pass.
   {
     id: 'kitchen',
@@ -152,7 +150,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 const TABS: Record<StaffRole, readonly OwnerNavId[]> = {
   owner: ['dashboard', 'orders', 'menu', 'loyalty'],
   manager: ['dashboard', 'orders', 'menu', 'loyalty'],
-  waiter: ['dashboard', 'floor', 'orders', 'calls'],
+  waiter: ['dashboard', 'floor', 'orders', 'pos'],
   kitchen: ['kitchen', 'stock'],
   viewer: ['dashboard'],
   staff_scanner: ['scan'],

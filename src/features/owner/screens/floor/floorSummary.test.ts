@@ -12,7 +12,7 @@ describe('floorSummary', () => {
   test('counts occupied tables and tables needing attention cleanly', () => {
     const now = new Date('2026-12-10T18:00:00Z');
     const items: FloorTable[] = [
-      table('1', 'needs_waiter'),
+      table('1', 'waiting_to_pay'),
       table('2', 'waiting_to_pay'),
       table('3', 'ordered'),
       table('4', 'free'),
