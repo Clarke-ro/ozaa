@@ -205,13 +205,13 @@ test('my profile, and deleting an account: staff can; an owner is sent to suppor
   const me = await call(
     'PATCH',
     '/me/profile',
-    { firstName: 'Ama K', prefs: { notify: { review: false } } },
+    { firstName: 'Ama K', prefs: { soundForNewOrders: false } },
     owner,
   );
   expectContract('updateMyProfile', 200, me.json);
   assert.equal(me.json.firstName, 'Ama K');
-  assert.equal(me.json.prefs.notify.review, false);
-  assert.equal(me.json.prefs.notify.order, true, 'other switches keep their default');
+  assert.equal(me.json.prefs.soundForNewOrders, false);
+  assert.equal(me.json.prefs.appearance, 'system', 'other preferences keep their default');
   assert.equal(
     (await call('PATCH', '/me/profile', { email: 'not-an-email' }, owner)).json.code,
     'email_not_valid',

@@ -85,7 +85,7 @@ export function OwnerPage({
   const theme = useTheme();
   const { wide, gutter } = useOwnerLayout();
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
-  const mayNotify = navFor(role).some((item) => item.id === 'notifications');
+  const mayNotify = navFor(role).some((item) => item.id === 'activity');
   const { t } = useTranslation();
   const path = usePathname();
   const inSettings = wide && isSettingsPage(path);

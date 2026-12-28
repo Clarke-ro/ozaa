@@ -1,9 +1,10 @@
 import { Hono, type Context } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { GUEST_ACTOR, recordActivity } from '../activity/log.ts';
 import { clientIp, type GuestLimits } from '../http/rateLimit.ts';
 import type { Db } from '../db/client.ts';
-import { promos } from '../db/schema.ts';
+import { idempotencyKeys, promos } from '../db/schema.ts';
 import { bearerOf, checkGuest } from '../guest/checkGuest.ts';
 import type { GuestClaims } from '../guest/token.ts';
 import { jsonWithEtag } from '../http/etag.ts';
@@ -195,6 +196,16 @@ export function guestRoutes(deps: GuestDeps) {
       row.id,
       deps.now(),
     );
+    const existing = await db
+      .select({ key: idempotencyKeys.key })
+      .from(idempotencyKeys)
+      .where(
+        and(
+          eq(idempotencyKeys.scope, `order:${guest.sid}`),
+          eq(idempotencyKeys.key, input.clientOrderId),
+        ),
+      )
+      .limit(1);
     const order = await saveOrder(db, {
       venueId: row.id,
       loyaltyMemberId,
@@ -206,7 +217,26 @@ export function guestRoutes(deps: GuestDeps) {
       now: deps.now(),
       tableOrdersToKitchen: row.tableOrdersToKitchen,
     });
-    deps.nudge?.(row.id, ['orders', 'notifications']);
+    if (existing.length === 0) {
+      const place = order.tableCode
+        ? `Table ${order.tableCode}`
+        : order.source === 'delivery'
+          ? 'Delivery'
+          : 'Pickup';
+      await recordActivity(deps, {
+        venueId: row.id,
+        category: 'order',
+        action: 'order.placed',
+        title: `Order #${order.number} placed · ${place}`,
+        detail: `${order.lines.reduce((n, l) => n + l.quantity, 0)} items`,
+        actor: GUEST_ACTOR,
+        target: { type: 'order', id: order.id },
+        amountPesewas: order.totalPesewas,
+        tableCode: order.tableCode,
+        orderNumber: order.number,
+      });
+    }
+    deps.nudge?.(row.id, ['orders']);
     return c.json(order, 201);
   });
 

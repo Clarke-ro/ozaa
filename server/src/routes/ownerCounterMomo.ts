@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { scopedPaymentKey } from '../db/paymentStore.ts';
 import { orders, payments as paymentRows, venues } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
@@ -35,7 +36,7 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
     const orderId = c.req.param('orderId');
     const found = await orderById(db, orderId);
     if (!found) throw new Problem(404, 'order_not_found', 'Order not found.');
-    roleAt(who, found.row.venueId, ROLES.markPaid);
+    const role = roleAt(who, found.row.venueId, ROLES.markPaid);
     const membership = who.memberships.find((m) => m.venueId === found.row.venueId);
 
     const key = c.req.header('Idempotency-Key');
@@ -83,9 +84,29 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
       },
       key,
     );
+    if (!repeat) {
+      await recordActivity(deps, {
+        venueId: found.row.venueId,
+        category: 'payment',
+        action:
+          payment.status === 'succeeded'
+            ? 'payment.counter_momo_paid'
+            : 'payment.counter_momo_sent',
+        title:
+          payment.status === 'succeeded'
+            ? `Order #${found.row.number} paid · Counter MoMo`
+            : `Counter MoMo prompt sent · Order #${found.row.number}`,
+        detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+        actor: staffActor(who, role),
+        target: { type: 'order', id: found.row.id },
+        amountPesewas: payment.amountPesewas,
+        tableCode: found.row.tableCode,
+        orderNumber: found.row.number,
+      });
+    }
     if (payment.status === 'succeeded') {
       await creditCashier(orderId, membership?.id);
-      deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+      deps.nudge?.(found.row.venueId, ['orders']);
     }
     // Privacy (Act 843): never log the customer's phone number.
     deps.log({
@@ -105,14 +126,29 @@ export function ownerCounterMomoRoutes(deps: OwnerDeps & { payments: PaymentServ
       .where(eq(paymentRows.reference, reference));
     const found = row ? await orderById(db, row.orderId) : null;
     if (!found) throw new Problem(404, 'payment_not_found', 'Payment not found.');
-    roleAt(who, found.row.venueId, ROLES.markPaid);
+    const role = roleAt(who, found.row.venueId, ROLES.markPaid);
     const membership = who.memberships.find((m) => m.venueId === found.row.venueId);
+    const wasPaid = found.order.paymentStatus === 'paid';
 
     const payment = await deps.payments.get(reference);
     if (!payment) throw new Problem(404, 'payment_not_found', 'Payment not found.');
     if (payment.status === 'succeeded') {
       await creditCashier(found.order.id, membership?.id);
-      deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+      if (!wasPaid) {
+        await recordActivity(deps, {
+          venueId: found.row.venueId,
+          category: 'payment',
+          action: 'payment.counter_momo_paid',
+          title: `Order #${found.row.number} paid · Counter MoMo`,
+          detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+          actor: staffActor(who, role),
+          target: { type: 'order', id: found.row.id },
+          amountPesewas: payment.amountPesewas,
+          tableCode: found.row.tableCode,
+          orderNumber: found.row.number,
+        });
+      }
+      deps.nudge?.(found.row.venueId, ['orders']);
     }
     return c.json(payment);
   });

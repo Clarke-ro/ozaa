@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { GUEST_ACTOR, recordActivity, SYSTEM_ACTOR } from '../activity/log.ts';
 import { scopedPaymentKey } from '../db/paymentStore.ts';
 import { billQuotes, payments as paymentRows, venues } from '../db/schema.ts';
 import { Problem } from '../http/problem.ts';
@@ -143,11 +144,29 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
   });
 
   app.post('/payments/:reference/verify', async (c) => {
-    const payment = await deps.payments.verify(await visiblePayment(c));
+    const ref = await visiblePayment(c);
+    const before = await deps.payments.get(ref);
+    const payment = await deps.payments.verify(ref);
     if (!payment) throw new Problem(404, 'payment_not_found', 'Payment not found.');
     if (payment.status === 'succeeded') {
       const found = await orderById(db, payment.orderId);
-      if (found) deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+      if (found) {
+        if (before?.status !== 'succeeded') {
+          await recordActivity(deps, {
+            venueId: found.row.venueId,
+            category: 'payment',
+            action: 'payment.online_paid',
+            title: `Order #${found.row.number} paid · ${payment.method === 'momo' ? 'MoMo' : 'Card'}`,
+            detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+            actor: GUEST_ACTOR,
+            target: { type: 'order', id: found.row.id },
+            amountPesewas: payment.amountPesewas,
+            tableCode: found.row.tableCode,
+            orderNumber: found.row.number,
+          });
+        }
+        deps.nudge?.(found.row.venueId, ['orders']);
+      }
     }
     deps.log({ event: 'payment_verified', reference: payment.reference, status: payment.status });
     return c.json(payment);
@@ -180,6 +199,24 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
         return c.body(null, 401);
       }
       const recorded = await deps.payments.fromRefundWebhook(reference, refund.data.data);
+      if (recorded) {
+        const pay = await deps.payments.get(reference);
+        const found = pay ? await orderById(db, pay.orderId) : null;
+        if (found) {
+          await recordActivity(deps, {
+            venueId: found.row.venueId,
+            category: 'payment',
+            action: 'payment.refunded',
+            title: `Refund processed · Order #${found.row.number}`,
+            detail: 'Refunded via Paystack',
+            actor: SYSTEM_ACTOR,
+            target: { type: 'order', id: found.row.id },
+            amountPesewas: refund.data.data.amount,
+            tableCode: found.row.tableCode,
+            orderNumber: found.row.number,
+          });
+        }
+      }
       deps.log({
         event: 'webhook',
         type: refund.data.event,
@@ -200,10 +237,27 @@ export function paymentRoutes(deps: PaymentRouteDeps) {
       deps.log({ event: 'webhook_refused', reference });
       return c.body(null, 401);
     }
+    const before = await deps.payments.get(reference);
     const payment = await deps.payments.fromWebhook(reference, parsed.data.data);
     if (payment?.status === 'succeeded') {
       const found = await orderById(db, payment.orderId);
-      if (found) deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+      if (found) {
+        if (before?.status !== 'succeeded') {
+          await recordActivity(deps, {
+            venueId: found.row.venueId,
+            category: 'payment',
+            action: 'payment.online_paid',
+            title: `Order #${found.row.number} paid · ${payment.method === 'momo' ? 'MoMo' : 'Card'}`,
+            detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+            actor: GUEST_ACTOR,
+            target: { type: 'order', id: found.row.id },
+            amountPesewas: payment.amountPesewas,
+            tableCode: found.row.tableCode,
+            orderNumber: found.row.number,
+          });
+        }
+        deps.nudge?.(found.row.venueId, ['orders']);
+      }
     }
     deps.log({
       event: 'webhook',

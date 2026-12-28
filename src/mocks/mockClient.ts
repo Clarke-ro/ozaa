@@ -16,7 +16,7 @@ import { mockOwnerBusinessCalls } from './mockOwnerBusinessCalls';
 import { mockOwnerPromoCalls } from './mockOwnerPromoCalls';
 import { mockOwnerTableCalls } from './mockOwnerTableCalls';
 import { mockOwnerReservationCalls } from './mockOwnerReservationCalls';
-import { mockOwnerNotificationCalls } from './mockOwnerNotificationCalls';
+import { mockOwnerActivityCalls, withMockActivityRecording } from './mockOwnerActivityCalls';
 import { mockOwnerChannelCalls } from './mockOwnerChannelCalls';
 import { mockOwnerAddOnCalls } from './mockOwnerAddOnCalls';
 import { mockOwnerStockCalls } from './mockOwnerStockCalls';
@@ -34,10 +34,9 @@ function lazyMenuImportMocks(ctx: ReturnType<typeof createMockContext>) {
   let pending: Promise<Bundle> | null = null;
   const load = (): Promise<Bundle> => {
     if (process.env.NODE_ENV === 'test') {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const imp =
         require('./mockOwnerMenuImportCalls') as typeof import('./mockOwnerMenuImportCalls');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+
       const studio =
         require('./mockOwnerPhotoStudioCalls') as typeof import('./mockOwnerPhotoStudioCalls');
       return Promise.resolve({
@@ -144,27 +143,30 @@ export function createMockApi(options: MockOptions & { remember?: boolean } = {}
 
   const live = createMockLive(ctx);
   const api: ApiClient = live.withNudges(
-    stampMenuChanges(
-      {
-        ...mockAuthCalls(ctx),
-        ...mockGuestCalls(ctx),
-        ...mockGuestExtraCalls(ctx),
-        ...mockOwnerVenueCalls(ctx),
-        ...mockOwnerOrderCalls(ctx),
-        ...mockOwnerLoyaltyCalls(ctx),
-        ...mockOwnerDeskCalls(ctx),
-        ...mockOwnerBusinessCalls(ctx),
-        ...mockOwnerPromoCalls(ctx),
-        ...mockOwnerTableCalls(ctx),
-        ...mockOwnerReservationCalls(ctx),
-        ...mockOwnerNotificationCalls(ctx),
-        ...mockOwnerChannelCalls(ctx),
-        ...mockOwnerAddOnCalls(ctx),
-        ...mockOwnerStockCalls(ctx),
-        ...lazyMenuImportMocks(ctx),
-        // Replaced by the live stream in withNudges; here so the object is a whole ApiClient.
-        ownerWatchVenue: () => () => undefined,
-      },
+    withMockActivityRecording(
+      stampMenuChanges(
+        {
+          ...mockAuthCalls(ctx),
+          ...mockGuestCalls(ctx),
+          ...mockGuestExtraCalls(ctx),
+          ...mockOwnerVenueCalls(ctx),
+          ...mockOwnerOrderCalls(ctx),
+          ...mockOwnerLoyaltyCalls(ctx),
+          ...mockOwnerDeskCalls(ctx),
+          ...mockOwnerBusinessCalls(ctx),
+          ...mockOwnerPromoCalls(ctx),
+          ...mockOwnerTableCalls(ctx),
+          ...mockOwnerReservationCalls(ctx),
+          ...mockOwnerActivityCalls(ctx),
+          ...mockOwnerChannelCalls(ctx),
+          ...mockOwnerAddOnCalls(ctx),
+          ...mockOwnerStockCalls(ctx),
+          ...lazyMenuImportMocks(ctx),
+          // Replaced by the live stream in withNudges; here so the object is a whole ApiClient.
+          ownerWatchVenue: () => () => undefined,
+        },
+        ctx,
+      ),
       ctx,
     ),
   );

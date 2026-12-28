@@ -81,8 +81,10 @@ import type {
   CustomerTag,
   LoyaltyCustomerDetail,
   LoyaltyScanLogEntry,
-  OwnerNotification,
-  OwnerNotificationKind,
+  ActivityCategory,
+  ActivityLogEntry,
+  ActivityLogPage,
+  ShiftNoteInput,
   Promo,
   PromoInput,
   PromoPatch,
@@ -98,11 +100,14 @@ import type {
 } from './types';
 import type { LiveState } from '../live/pollMs';
 
-export type NotificationPage = {
-  items: OwnerNotification[];
-  unreadCount: number;
-  countsByKind: Record<string, number>;
-  nextCursor?: string | null;
+export type ActivityLogQuery = {
+  category?: ActivityCategory;
+  since?: string;
+  until?: string;
+  actorId?: string;
+  q?: string;
+  limit?: number;
+  cursor?: string;
 };
 
 /** What the live stream tells its watcher: each nudge, and whether the stream is open. */
@@ -467,12 +472,8 @@ export type ApiClient = {
   ownerCreatePromo(venueId: string, body: PromoInput): Promise<Promo>;
   ownerUpdatePromo(venueId: string, promoId: string, body: PromoPatch): Promise<Promo>;
   ownerDeletePromo(venueId: string, promoId: string): Promise<void>;
-  ownerListNotifications(
-    venueId: string,
-    query?: { kind?: OwnerNotificationKind; unread?: boolean },
-  ): Promise<NotificationPage>;
-  /** Leave ids out to mark everything read. */
-  ownerMarkNotificationsRead(venueId: string, ids?: string[]): Promise<{ unreadCount: number }>;
+  ownerListActivityLog(venueId: string, query?: ActivityLogQuery): Promise<ActivityLogPage>;
+  ownerCreateShiftNote(venueId: string, body: ShiftNoteInput): Promise<ActivityLogEntry>;
   updateMyProfile(body: StaffProfilePatch): Promise<StaffUser>;
   /**
    * Opens the venue's live stream and keeps it open, reconnecting after 1, 2, 4 … 30 s when it

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, desc, eq, lte } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { feedback, writtenReviews } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import { roleAt, ROLES, signedIn, type OwnerDeps } from '../owner/staff.ts';
@@ -37,8 +38,11 @@ const noteOf = (n: NoteRow): FeedbackItem => ({
 export function ownerFeedbackRoutes(deps: OwnerDeps) {
   const app = new Hono();
   const { db } = deps;
-  const managerAt = async (c: Context, venueId: string) =>
-    roleAt(await signedIn(c, deps), venueId, ROLES.menu);
+  const managerAt = async (c: Context, venueId: string) => {
+    const who = await signedIn(c, deps);
+    const role = roleAt(who, venueId, ROLES.menu);
+    return { who, role };
+  };
 
   app.get('/owner/venues/:venueId/written-reviews', async (c) => {
     await managerAt(c, c.req.param('venueId'));
@@ -59,13 +63,22 @@ export function ownerFeedbackRoutes(deps: OwnerDeps) {
       .from(writtenReviews)
       .where(eq(writtenReviews.id, c.req.param('writtenReviewId')));
     if (!row) throw new Problem(404, 'not_found', 'That review is gone.');
-    roleAt(who, row.venueId, ROLES.menu);
+    const role = roleAt(who, row.venueId, ROLES.menu);
     const input = await body(c, z.object({ text: z.string().trim().min(1).max(400) }));
     const [saved] = await db
       .update(writtenReviews)
       .set({ reply: input.text })
       .where(eq(writtenReviews.id, row.id))
       .returning();
+    await recordActivity(deps, {
+      venueId: row.venueId,
+      category: 'guest',
+      action: 'guest.review_replied',
+      title: `Replied to ${row.stars}-star review`,
+      detail: input.text,
+      actor: staffActor(who, role),
+      target: { type: 'review', id: row.id },
+    });
     return c.json(reviewOf(saved!));
   });
 
@@ -94,7 +107,7 @@ export function ownerFeedbackRoutes(deps: OwnerDeps) {
 
   app.patch('/owner/venues/:venueId/feedback/:feedbackId/archive', async (c) => {
     const venueId = c.req.param('venueId');
-    await managerAt(c, venueId);
+    const { who, role } = await managerAt(c, venueId);
     const input = await body(c, z.object({ archived: z.boolean() }));
     const [saved] = await db
       .update(feedback)
@@ -102,6 +115,15 @@ export function ownerFeedbackRoutes(deps: OwnerDeps) {
       .where(and(eq(feedback.id, c.req.param('feedbackId')), eq(feedback.venueId, venueId)))
       .returning();
     if (!saved) throw new Problem(404, 'not_found', 'That note is gone.');
+    await recordActivity(deps, {
+      venueId,
+      category: 'guest',
+      action: input.archived ? 'guest.feedback_archived' : 'guest.feedback_restored',
+      title: input.archived ? 'Archived guest note' : 'Restored guest note',
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'feedback', id: saved.id },
+    });
     return c.json(noteOf(saved));
   });
 

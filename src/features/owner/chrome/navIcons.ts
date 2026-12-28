@@ -1,5 +1,5 @@
 import {
-  BellDot,
+  BookOpen,
   Building2,
   CalendarClock,
   ChartColumn,
@@ -62,7 +62,7 @@ export const NAV_ICONS: Record<OwnerNavId | 'more', LucideIcon> = {
   devices: Smartphone,
   business: Building2,
   settings: Settings,
-  notifications: BellDot,
+  activity: BookOpen,
   categories: Layers,
   notice: Megaphone,
   customers: UserRoundSearch,

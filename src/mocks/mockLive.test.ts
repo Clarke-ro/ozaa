@@ -57,10 +57,10 @@ test('sends ready first and goes live', async () => {
   stop();
 });
 
-test('a new guest order nudges orders and the bell', async () => {
+test('a new guest order nudges orders and activity', async () => {
   const { api, kinds, stop, setGuest } = await watching();
   await guestOrder(api, setGuest);
-  expect(kinds).toEqual(['ready', 'orders', 'notifications']);
+  expect(kinds).toEqual(['ready', 'orders', 'activity']);
   stop();
 });
 

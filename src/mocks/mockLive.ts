@@ -8,14 +8,14 @@ type Nudge = Exclude<VenueEventKind, 'ready'>;
 
 /** The calls that change what staff screens show, and the lists each one changes. */
 const NUDGES: Partial<Record<keyof ApiClient, Nudge[]>> = {
-  createOrder: ['orders', 'notifications'],
-  ownerCreateOrder: ['orders', 'notifications'],
-  ownerSetOrderStatus: ['orders', 'notifications'],
-  ownerRecordManualPayment: ['orders'],
-  ownerRefundTransaction: ['orders'],
-  verifyPayment: ['orders'],
-  sendFeedback: ['notifications'],
-  createReview: ['notifications'],
+  createOrder: ['orders', 'activity'],
+  ownerCreateOrder: ['orders', 'activity'],
+  ownerSetOrderStatus: ['orders', 'activity'],
+  ownerRecordManualPayment: ['orders', 'activity'],
+  ownerRefundTransaction: ['orders', 'activity'],
+  verifyPayment: ['orders', 'activity'],
+  createReview: ['activity'],
+  ownerCreateShiftNote: ['activity'],
 };
 
 // Mock orders move by themselves as time passes (mockRules.ts autoStatus). Looking once a second

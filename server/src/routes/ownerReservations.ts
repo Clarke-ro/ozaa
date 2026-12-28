@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { diningTables, idempotencyKeys, reservations } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import { roleAt, signedIn, type OwnerDeps } from '../owner/staff.ts';
@@ -70,9 +71,9 @@ export function ownerReservationRoutes(deps: OwnerDeps & { siteUrl: string }) {
   const at = async (c: Context, roles: StaffRole[] = FRONT) => {
     const venueId = c.req.param('venueId') ?? '';
     const who = await signedIn(c, deps);
-    roleAt(who, venueId, roles);
+    const role = roleAt(who, venueId, roles);
     const venue = await venueRowById(db, venueId);
-    return { venue, who, timeZone: (venue.profile as VenueProfile).hours?.timezone ?? ACCRA };
+    return { venue, who, role, timeZone: (venue.profile as VenueProfile).hours?.timezone ?? ACCRA };
   };
   const own = async (venueId: string, id: string) => {
     const [row] = await db
@@ -142,7 +143,7 @@ export function ownerReservationRoutes(deps: OwnerDeps & { siteUrl: string }) {
   });
 
   app.post(base, async (c) => {
-    const { venue, who } = await at(c);
+    const { venue, who, role } = await at(c);
     const input = await body(c, createBody);
     // A double tap with the same Idempotency-Key gives back the first booking.
     const key = c.req.header('Idempotency-Key');
@@ -179,47 +180,86 @@ export function ownerReservationRoutes(deps: OwnerDeps & { siteUrl: string }) {
       })
       .returning();
     if (key) await db.insert(idempotencyKeys).values({ scope, key, status: 201, body: { id } });
+    // Act 843: never log guest name or phone from reservations.
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'reservation.created',
+      title: `Booking added for party of ${input.partySize}`,
+      detail: deposit > 0 ? 'Deposit required' : null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id },
+      amountPesewas: deposit > 0 ? deposit : null,
+    });
     return c.json(reservationOf(row!), 201);
   });
 
   app.patch(`${base}/:reservationId`, async (c) => {
-    const { venue } = await at(c);
+    const { venue, who, role } = await at(c);
     const row = await own(venue.id, c.req.param('reservationId'));
     must(row, 'edit');
     const patch = await body(c, patchBody);
     const next = { ...reservationOf(row), ...patch };
     await checkTable(venue.id, next);
-    return c.json(
-      await save(row.id, {
-        ...(patch.startsAt ? { startsAt: new Date(patch.startsAt) } : {}),
-        ...(patch.durationMinutes ? { durationMinutes: patch.durationMinutes } : {}),
-        ...(patch.partySize ? { partySize: patch.partySize } : {}),
-        ...(patch.tableId !== undefined ? { tableId: patch.tableId } : {}),
-        ...(patch.name ? { name: patch.name } : {}),
-        ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
-        ...(patch.note !== undefined ? { note: patch.note || null } : {}),
-      }),
-    );
+    const saved = await save(row.id, {
+      ...(patch.startsAt ? { startsAt: new Date(patch.startsAt) } : {}),
+      ...(patch.durationMinutes ? { durationMinutes: patch.durationMinutes } : {}),
+      ...(patch.partySize ? { partySize: patch.partySize } : {}),
+      ...(patch.tableId !== undefined ? { tableId: patch.tableId } : {}),
+      ...(patch.name ? { name: patch.name } : {}),
+      ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+      ...(patch.note !== undefined ? { note: patch.note || null } : {}),
+    });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'reservation.updated',
+      title: `Updated booking for party of ${saved.partySize}`,
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+    });
+    return c.json(saved);
   });
 
   app.post(`${base}/:reservationId/cancel`, async (c) => {
-    const { venue } = await at(c);
+    const { venue, who, role } = await at(c);
     const row = await own(venue.id, c.req.param('reservationId'));
     must(row, 'cancel');
-    return c.json(await save(row.id, { status: 'cancelled' }));
+    const saved = await save(row.id, { status: 'cancelled' });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'reservation.cancelled',
+      title: `Cancelled booking for party of ${row.partySize}`,
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+    });
+    return c.json(saved);
   });
 
   app.post(`${base}/:reservationId/no-show`, async (c) => {
-    const { venue } = await at(c);
+    const { venue, who, role } = await at(c);
     const row = await own(venue.id, c.req.param('reservationId'));
     must(row, 'no_show');
     if (bookingTiming(row.startsAt.toISOString(), new Date(deps.now())) !== 'late')
       throw new Problem(409, 'too_early', 'Wait until 15 minutes after the time.');
-    return c.json(await save(row.id, { status: 'no_show' }));
+    const saved = await save(row.id, { status: 'no_show' });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'reservation.no_show',
+      title: `Marked booking no-show (party of ${row.partySize})`,
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+    });
+    return c.json(saved);
   });
 
   app.post(`${base}/:reservationId/seat`, async (c) => {
-    const { venue } = await at(c);
+    const { venue, who, role } = await at(c);
     const row = await own(venue.id, c.req.param('reservationId'));
     must(row, 'seat');
     const raw = await c.req.json().catch(() => ({}));
@@ -232,13 +272,22 @@ export function ownerReservationRoutes(deps: OwnerDeps & { siteUrl: string }) {
     if (!table) throw new Problem(404, 'not_found', 'That table is gone.');
     if (table.status !== 'free')
       throw new Problem(409, 'table_busy', 'Someone is at that table now. Pick another one.');
-    return c.json(
-      await save(row.id, { tableId, status: 'seated', seatedAt: new Date(deps.now()) }),
-    );
+    const saved = await save(row.id, { tableId, status: 'seated', seatedAt: new Date(deps.now()) });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'reservation.seated',
+      title: `Seated party of ${row.partySize} at Table ${table.code}`,
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+      tableCode: table.code,
+    });
+    return c.json(saved);
   });
 
   app.post(`${base}/:reservationId/deposit`, async (c) => {
-    const { venue } = await at(c);
+    const { venue, who, role } = await at(c);
     const row = await own(venue.id, c.req.param('reservationId'));
     const { method } = await body(c, depositBody);
     // The same Idempotency-Key again (a retry) changes nothing and answers as the first time did.
@@ -259,15 +308,36 @@ export function ownerReservationRoutes(deps: OwnerDeps & { siteUrl: string }) {
       depositPaidAt: new Date(deps.now()),
     });
     if (key) await db.insert(idempotencyKeys).values({ scope, key, status: 200, body: {} });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'payment',
+      action: 'reservation.deposit_paid',
+      title: `Booking deposit paid · party of ${row.partySize}`,
+      detail: method.replaceAll('_', ' '),
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+      amountPesewas: row.depositPesewas ?? null,
+    });
     return c.json(saved);
   });
 
   app.post(`${base}/:reservationId/deposit/refund`, async (c) => {
-    const { venue } = await at(c, DESK);
+    const { venue, who, role } = await at(c, DESK);
     const row = await own(venue.id, c.req.param('reservationId'));
     if (row.depositStatus !== 'paid')
       throw new Problem(409, 'deposit_not_paid', 'The deposit isn’t paid.');
-    return c.json(await save(row.id, { depositStatus: 'refunded' }));
+    const saved = await save(row.id, { depositStatus: 'refunded' });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'payment',
+      action: 'reservation.deposit_refunded',
+      title: `Booking deposit refunded · party of ${row.partySize}`,
+      detail: null,
+      actor: staffActor(who, role),
+      target: { type: 'reservation', id: row.id },
+      amountPesewas: row.depositPesewas ?? null,
+    });
+    return c.json(saved);
   });
 
   return app;

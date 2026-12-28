@@ -11,8 +11,8 @@ describe('liveKeys', () => {
     ]);
   });
 
-  it('notifications refreshes the bell only', () => {
-    expect(liveKeys('notifications', 'ven_1')).toEqual([ownerKeys.notifications('ven_1')]);
+  it('activity refreshes the log book only', () => {
+    expect(liveKeys('activity', 'ven_1')).toEqual([ownerKeys.activity('ven_1')]);
   });
 
   it('ready refreshes everything once, with no repeats', () => {
@@ -25,7 +25,7 @@ describe('liveKeys', () => {
           ownerKeys.liveOrders('ven_1'),
           ownerKeys.floor('ven_1'),
           ownerKeys.dashboard('ven_1'),
-          ownerKeys.notifications('ven_1'),
+          ownerKeys.activity('ven_1'),
         ].map((key) => JSON.stringify(key)),
       ),
     );

@@ -10,7 +10,7 @@ export const ownerKeys = {
   business: () => ['owner-business'] as const,
   /** The signed-in person: name, photo and app preferences. */
   me: () => ['owner-me'] as const,
-  notifications: (venueId: string) => ['owner-notifications', venueId] as const,
+  activity: (venueId: string) => ['owner-activity', venueId] as const,
   promos: (venueId: string) => ['owner-promos', venueId] as const,
   scans: (venueId: string) => ['owner-scans', venueId] as const,
   venue: (venueId: string) => ['owner-venue', venueId] as const,

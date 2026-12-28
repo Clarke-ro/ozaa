@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { diningTables } from '../db/schema.ts';
 import { newTableKey } from '../guest/tableKey.ts';
 import { body, Problem } from '../http/problem.ts';
@@ -33,8 +34,10 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
 
   const venueFor = async (c: Context, allowed: typeof ROLES.orders) => {
     const venueId = c.req.param('venueId') ?? '';
-    roleAt(await signedIn(c, deps), venueId, allowed);
-    return venueRowById(db, venueId);
+    const who = await signedIn(c, deps);
+    const role = roleAt(who, venueId, allowed);
+    const venue = await venueRowById(db, venueId);
+    return { venue, who, role };
   };
   const tableOf = (slug: string, row: typeof diningTables.$inferSelect): Table => ({
     id: row.id,
@@ -48,7 +51,7 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
 
   // Every staff member sees the tables (the floor and the orders desk name them).
   app.get('/owner/venues/:venueId/tables', async (c) => {
-    const venue = await venueFor(c, ROLES.orders);
+    const { venue } = await venueFor(c, ROLES.orders);
     const rows = await db
       .select()
       .from(diningTables)
@@ -61,9 +64,9 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
 
   /** Adds tables. A code that already exists is kept as it is, so "add 1 to 20" is safe to repeat. */
   app.post('/owner/venues/:venueId/tables', async (c) => {
-    const venue = await venueFor(c, ROLES.menu);
+    const { venue, who, role } = await venueFor(c, ROLES.menu);
     const codes = [...new Set((await body(c, createBody)).codes)];
-    await db
+    const inserted = await db
       .insert(diningTables)
       .values(
         codes.map((tableCode) => ({
@@ -73,7 +76,23 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
           label: `Table ${tableCode}`,
         })),
       )
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: diningTables.id, code: diningTables.code });
+    if (inserted.length > 0) {
+      await recordActivity(deps, {
+        venueId: venue.id,
+        category: 'table',
+        action: 'table.created',
+        title:
+          inserted.length === 1
+            ? `Added Table ${inserted[0]!.code}`
+            : `Added ${inserted.length} tables`,
+        detail: inserted.map((t) => t.code).join(', '),
+        actor: staffActor(who, role),
+        target: inserted.length === 1 ? { type: 'table', id: inserted[0]!.id } : null,
+        tableCode: inserted.length === 1 ? inserted[0]!.code : null,
+      });
+    }
     const rows = await db
       .select()
       .from(diningTables)
@@ -93,7 +112,7 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
 
   /** A table's name, area and seats (BUILD.md 9b.5). Owners and managers, like adding tables. */
   app.patch('/owner/venues/:venueId/tables/:tableId', async (c) => {
-    const venue = await venueFor(c, ROLES.menu);
+    const { venue, who, role } = await venueFor(c, ROLES.menu);
     const patch = await body(c, patchBody);
     const change = {
       ...patch,
@@ -105,6 +124,17 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
       .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)))
       .returning();
     if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'table.updated',
+      title: `Updated ${row.label ?? `Table ${row.code}`}`,
+      detail:
+        [row.area, row.seats ? `${row.seats} seats` : null].filter(Boolean).join(' · ') || null,
+      actor: staffActor(who, role),
+      target: { type: 'table', id: row.id },
+      tableCode: row.code,
+    });
     return c.json(tableOf(venue.slug, row));
   });
 
@@ -113,19 +143,29 @@ export function ownerTablesRoutes(deps: OwnerDeps & { siteUrl: string }) {
    * visit started with it (src/guest/checkGuest.ts), for when a code was copied or misused.
    */
   app.post('/owner/venues/:venueId/tables/:tableId/new-key', async (c) => {
-    const venue = await venueFor(c, ROLES.menu);
+    const { venue, who, role } = await venueFor(c, ROLES.menu);
     const [row] = await db
       .update(diningTables)
       .set({ secret: newTableKey() })
       .where(and(eq(diningTables.id, c.req.param('tableId')), eq(diningTables.venueId, venue.id)))
       .returning();
     if (!row) throw new Problem(404, 'not_found', 'That table is gone.');
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'table',
+      action: 'table.qr_rotated',
+      title: `Rotated QR code for ${row.label ?? `Table ${row.code}`}`,
+      detail: 'Previous table QR and active scans ended',
+      actor: staffActor(who, role),
+      target: { type: 'table', id: row.id },
+      tableCode: row.code,
+    });
     return c.json(tableOf(venue.slug, row));
   });
 
   /** The QR code as SVG, the same drawing the app shows. PNG and PDF come later. */
   app.get('/owner/venues/:venueId/tables/:tableId/qr', async (c) => {
-    const venue = await venueFor(c, ROLES.menu);
+    const { venue } = await venueFor(c, ROLES.menu);
     const format = c.req.query('format') ?? 'svg';
     if (format !== 'svg')
       throw new Problem(

@@ -47,7 +47,8 @@ import { ownerOnboardingRoutes } from './routes/ownerOnboarding.ts';
 import { meRoutes } from './routes/me.ts';
 import { ownerCounterMomoRoutes } from './routes/ownerCounterMomo.ts';
 import { ownerOrderEntryRoutes } from './routes/ownerOrderEntry.ts';
-import { ownerNotificationRoutes } from './routes/ownerNotifications.ts';
+import { ownerActivityRoutes } from './routes/ownerActivity.ts';
+import { activityAuditMiddleware } from './activity/auditMiddleware.ts';
 import { ownerPromoRoutes } from './routes/ownerPromos.ts';
 import { ownerStaffRoutes } from './routes/ownerStaff.ts';
 import { ownerTablesRoutes } from './routes/ownerTables.ts';
@@ -289,6 +290,8 @@ export function createApp(deps: {
   // One rule here instead of a call in each handler, so a new menu route can't forget it.
   const owner = deps.owner ? { ...deps.owner, nudge } : null;
   if (owner) {
+    // Hono wildcard `/owner/venues/:venueId/*` matches both the venue root and nested routes.
+    app.use('/owner/venues/:venueId/*', activityAuditMiddleware(owner));
     app.use('/owner/venues/:venueId/menu/*', async (c, next) => {
       await next();
       if (c.req.method !== 'GET' && c.res.status < 400) {
@@ -341,7 +344,7 @@ export function createApp(deps: {
   if (owner) app.route('/', ownerLoyaltyRoutes(owner));
   if (owner) app.route('/', ownerLoyaltyAutomationsRoutes({ ...owner, log: deps.log }));
   if (owner) app.route('/', ownerPromoRoutes(owner));
-  if (owner) app.route('/', ownerNotificationRoutes(owner));
+  if (owner) app.route('/', ownerActivityRoutes(owner));
   if (owner) app.route('/', ownerLinkRoutes(owner));
   if (owner) app.route('/', ownerChannelRoutes(owner));
   if (owner) app.route('/', ownerStockRoutes(owner));

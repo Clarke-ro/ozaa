@@ -26,7 +26,7 @@ const GUEST = [
 
 const OWNER = [
   '/owner',
-  '/owner/notifications',
+  '/owner/activity',
   '/owner/orders',
   '/owner/floor',
   '/owner/menu',

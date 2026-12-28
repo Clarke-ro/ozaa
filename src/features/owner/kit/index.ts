@@ -40,3 +40,4 @@ export { CategoryRail, type RailCategory } from './CategoryRail';
 export { FilterButton } from './FilterButton';
 export { FilterChipBar, type FilterChipOption } from './FilterChipBar';
 export { MenuCatalogCard } from './MenuCatalogCard';
+export { agoLabel } from './agoLabel';
