@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { promos } from '../db/schema.ts';
+import { recordActivity, staffActor } from '../activity/log.ts';
+import { idempotencyKeys, promos } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import { releaseExpiredHolds } from '../orders/orderInventory.ts';
 import { saveOrder } from '../orders/orderStore.ts';
@@ -59,7 +60,7 @@ export function ownerOrderEntryRoutes(deps: OwnerDeps) {
   app.post('/owner/venues/:venueId/orders', async (c) => {
     const who = await signedIn(c, deps);
     const venueId = c.req.param('venueId');
-    roleAt(who, venueId, ROLES.markPaid);
+    const role = roleAt(who, venueId, ROLES.markPaid);
     const input = await body(c, orderBody);
     const row = await venueRowById(db, venueId);
     const tableCode = input.tableCode ?? null;
@@ -90,17 +91,49 @@ export function ownerOrderEntryRoutes(deps: OwnerDeps) {
       counter: true,
     });
     const membership = who.memberships.find((m) => m.venueId === venueId);
+    const staffStream = `staff:${membership?.id ?? who.user.id}`;
+    const existing = await db
+      .select({ key: idempotencyKeys.key })
+      .from(idempotencyKeys)
+      .where(
+        and(
+          eq(idempotencyKeys.scope, `order:${staffStream}`),
+          eq(idempotencyKeys.key, input.clientOrderId),
+        ),
+      )
+      .limit(1);
     // The Idempotency-Key scope is the staff member, so a double tap saves one order.
     const order = await saveOrder(db, {
       venueId,
-      guestSessionId: `staff:${membership?.id ?? who.user.id}`,
+      guestSessionId: staffStream,
       clientOrderId: input.clientOrderId,
       tableCode,
       note: input.note,
       priced,
       now: deps.now(),
     });
-    deps.nudge?.(venueId, ['orders', 'notifications']);
+    if (existing.length === 0) {
+      const place = order.tableCode
+        ? `Table ${order.tableCode}`
+        : order.source === 'delivery'
+          ? 'Delivery'
+          : order.source === 'pickup'
+            ? 'Pickup'
+            : 'Counter';
+      await recordActivity(deps, {
+        venueId,
+        category: 'order',
+        action: 'order.placed_pos',
+        title: `Register order #${order.number} · ${place}`,
+        detail: `${order.lines.reduce((n, l) => n + l.quantity, 0)} items`,
+        actor: staffActor(who, role),
+        target: { type: 'order', id: order.id },
+        amountPesewas: order.totalPesewas,
+        tableCode: order.tableCode,
+        orderNumber: order.number,
+      });
+    }
+    deps.nudge?.(venueId, ['orders']);
     return c.json(order, 201);
   });
 

@@ -1,6 +1,5 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { at, money } from './columns.ts';
-import { staffUsers } from './staff.ts';
 import { venues } from './venues.ts';
 
 /**
@@ -26,37 +25,61 @@ export const promos = pgTable(
   (t) => [index('promos_venue').on(t.venueId)],
 ).enableRLS();
 
-/** The owner app's feed (OwnerNotification). One row per event, for the whole venue. */
-export const notifications = pgTable(
-  'notifications',
+/**
+ * Persistent, append-only restaurant log book (ActivityLogEntry). Records operational events
+ * across all 9 domains with strictly zero PII (Act 843). Private guest feedback sets `visibleAfter`
+ * to its 2-hour delay so staff cannot trace who sent it while they are still seated.
+ */
+export const activityLog = pgTable(
+  'activity_log',
   {
     id: text('id').primaryKey(),
     venueId: text('venue_id')
       .notNull()
       .references(() => venues.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['order', 'bill', 'guest_note', 'review'] }).notNull(),
+    category: text('category', {
+      enum: ['shift', 'order', 'payment', 'table', 'menu', 'stock', 'loyalty', 'guest', 'settings'],
+    }).notNull(),
+    action: text('action').notNull(),
     title: text('title').notNull(),
     detail: text('detail'),
-    targetType: text('target_type', { enum: ['order', 'table', 'feedback', 'review'] }).notNull(),
-    targetId: text('target_id').notNull(),
-    createdAt: at('created_at').notNull().defaultNow(),
+    actorType: text('actor_type', { enum: ['staff', 'guest', 'system', 'channel'] }).notNull(),
+    actorId: text('actor_id'),
+    actorName: text('actor_name'),
+    actorRole: text('actor_role', {
+      enum: ['owner', 'manager', 'waiter', 'kitchen', 'viewer', 'staff_scanner'],
+    }),
+    targetType: text('target_type', {
+      enum: [
+        'order',
+        'payment',
+        'table',
+        'reservation',
+        'menu_item',
+        'category',
+        'ingredient',
+        'staff',
+        'loyalty',
+        'review',
+        'feedback',
+        'promo',
+        'link',
+        'venue',
+        'channel',
+        'device',
+      ],
+    }),
+    targetId: text('target_id'),
+    amountPesewas: money('amount_pesewas'),
+    tableCode: text('table_code'),
+    orderNumber: integer('order_number'),
+    visibleAfter: at('visible_after'),
+    occurredAt: at('occurred_at').notNull().defaultNow(),
   },
-  (t) => [index('notifications_venue_time').on(t.venueId, t.createdAt)],
-).enableRLS();
-
-/** Read state is per person: the waiter reading a call doesn't mark it read for the owner. */
-export const notificationReads = pgTable(
-  'notification_reads',
-  {
-    notificationId: text('notification_id')
-      .notNull()
-      .references(() => notifications.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => staffUsers.id, { onDelete: 'cascade' }),
-    readAt: at('read_at').notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.notificationId, t.userId] })],
+  (t) => [
+    index('activity_log_venue_time').on(t.venueId, t.occurredAt, t.id),
+    index('activity_log_venue_cat_time').on(t.venueId, t.category, t.occurredAt),
+  ],
 ).enableRLS();
 
 /** The owner's own links on the guest home or menu (CustomLink). */

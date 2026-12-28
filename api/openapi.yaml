@@ -51,7 +51,7 @@ tags:
   - name: owner-business
   - name: owner-devices
   - name: owner-promos
-  - name: owner-notifications
+  - name: owner-activity
   - name: owner-profile
   - name: owner-channels
   - name: owner-stock
@@ -2943,63 +2943,70 @@ paths:
         '204': { description: Deleted. }
         '404': { $ref: '#/components/responses/NotFound' }
 
-  # ---------------------------------------------------------------- owner: notifications
-  /owner/venues/{venueId}/notifications:
+  # ---------------------------------------------------------------- owner: activity log book
+  /owner/venues/{venueId}/activity:
     get:
-      tags: [owner-notifications]
-      operationId: ownerListNotifications
-      summary: Newest first. Orders, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
-      description: Read state is kept per staff member. Staff only get kinds their role may see.
+      tags: [owner-activity]
+      operationId: ownerListActivityLog
+      summary: Persistent restaurant log book, newest first. Refetch on an `activity` nudge from the events stream; poll as a fallback.
+      description: |
+        Returns operational events across shifts, orders, payments, tables, menu, stock, loyalty,
+        guests and settings. Filtered by staff role visibility and Act 843 zero-PII rules; private
+        guest feedback waits until its 2-hour delay (`visibleAfter`) has passed.
       security: [{ ownerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/VenueId' }
         - in: query
-          name: kind
-          schema: { $ref: '#/components/schemas/OwnerNotificationKind' }
+          name: category
+          schema: { $ref: '#/components/schemas/ActivityCategory' }
         - in: query
-          name: unread
-          schema: { type: boolean }
+          name: since
+          schema: { type: string, format: date-time }
+        - in: query
+          name: until
+          schema: { type: string, format: date-time }
+        - in: query
+          name: actorId
+          schema: { type: string, maxLength: 80 }
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 100 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
         - { $ref: '#/components/parameters/Cursor' }
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                type: object
-                required: [items, unreadCount, countsByKind]
-                properties:
-                  items: { type: array, items: { $ref: '#/components/schemas/OwnerNotification' } }
-                  unreadCount: { type: integer, minimum: 0 }
-                  countsByKind:
-                    type: object
-                    description: Unread count per kind, for the filter chips.
-                    additionalProperties: { type: integer, minimum: 0 }
-                  nextCursor: { type: ['string', 'null'] }
-  /owner/venues/{venueId}/notifications/read:
+              schema: { $ref: '#/components/schemas/ActivityLogPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /owner/venues/{venueId}/activity/shift-notes:
     post:
-      tags: [owner-notifications]
-      operationId: ownerMarkNotificationsRead
-      summary: Mark some notifications, or all of them, as read for the signed-in staff member.
+      tags: [owner-activity]
+      operationId: ownerCreateShiftNote
+      summary: Record a shift start, shift end, handover or operational note in the restaurant log book.
       security: [{ ownerAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/VenueId' }]
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                ids:
-                  type: array
-                  items: { type: string }
-                  description: Leave out to mark every notification read.
+            schema: { $ref: '#/components/schemas/ShiftNoteInput' }
       responses:
-        '200':
-          description: The new unread count.
+        '201':
+          description: Created
           content:
             application/json:
-              schema: { type: object, required: [unreadCount], properties: { unreadCount: { type: integer, minimum: 0 } } }
+              schema: { $ref: '#/components/schemas/ActivityLogEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
 
   # ---------------------------------------------------------------- owner: live updates
   /owner/venues/{venueId}/events:
@@ -5532,8 +5539,8 @@ components:
       type: string
       description: |
         What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
-        moves and payments. `notifications` is the bell.
-      enum: [ready, orders, notifications]
+        moves and payments. `activity` covers new entries in the restaurant log book.
+      enum: [ready, orders, activity]
     VenueEvent:
       type: object
       description: One live nudge. No order or guest data, only what changed and when.
@@ -5541,26 +5548,100 @@ components:
       properties:
         kind: { $ref: '#/components/schemas/VenueEventKind' }
         at: { type: string, format: date-time }
-    OwnerNotificationKind:
+    ActivityCategory:
       type: string
-      enum: [order, bill, guest_note, review]
-    OwnerNotification:
+      enum: [shift, order, payment, table, menu, stock, loyalty, guest, settings]
+    ActivityActorType:
+      type: string
+      enum: [staff, guest, system, channel]
+    ActivityTargetType:
+      type: string
+      enum:
+        - order
+        - payment
+        - table
+        - reservation
+        - menu_item
+        - category
+        - ingredient
+        - staff
+        - loyalty
+        - review
+        - feedback
+        - promo
+        - link
+        - venue
+        - channel
+        - device
+    ActivityLogEntry:
       type: object
-      required: [id, kind, title, createdAt, readAt, needsAction, target]
+      description: One immutable entry in the restaurant log book. Strictly zero PII (Act 843).
+      required: [id, category, action, title, detail, actor, target, amountPesewas, tableCode, orderNumber, occurredAt]
       properties:
-        id: { type: string }
-        kind: { $ref: '#/components/schemas/OwnerNotificationKind' }
-        title: { type: string, example: 'New order #24 · Table 4' }
-        detail: { type: ['string', 'null'], example: 2 items }
-        createdAt: { type: string, format: date-time }
-        readAt: { type: ['string', 'null'], format: date-time }
-        needsAction: { type: boolean, description: "True while the order or bill behind it is still open. Drives \"Needs you\"." }
-        target:
+        id:
+          type: string
+          pattern: '^log_[A-Za-z0-9]+$'
+        category: { $ref: '#/components/schemas/ActivityCategory' }
+        action:
+          type: string
+          example: order.placed
+        title:
+          type: string
+          example: 'Order #24 placed · Table 4'
+        detail:
+          type: ['string', 'null']
+          example: '2 items · GHS 95.00'
+        actor:
           type: object
-          required: [type, id]
+          required: [type, id, name, role]
           properties:
-            type: { type: string, enum: [order, table, feedback, review] }
-            id: { type: string }
+            type: { $ref: '#/components/schemas/ActivityActorType' }
+            id: { type: ['string', 'null'] }
+            name:
+              type: ['string', 'null']
+              description: Staff first name only. Always null for guests and system events.
+            role:
+              anyOf:
+                - { $ref: '#/components/schemas/StaffRole' }
+                - { type: 'null' }
+        target:
+          anyOf:
+            - type: object
+              required: [type, id]
+              properties:
+                type: { $ref: '#/components/schemas/ActivityTargetType' }
+                id: { type: string }
+            - { type: 'null' }
+        amountPesewas:
+          anyOf:
+            - { $ref: '#/components/schemas/Pesewas' }
+            - { type: 'null' }
+        tableCode: { type: ['string', 'null'] }
+        orderNumber: { type: ['integer', 'null'] }
+        occurredAt: { type: string, format: date-time }
+    ActivityLogPage:
+      type: object
+      required: [items, countsByCategory, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ActivityLogEntry' }
+        countsByCategory:
+          type: object
+          description: Visible entry counts per category for the current time window and role.
+          additionalProperties: { type: integer, minimum: 0 }
+        nextCursor: { type: ['string', 'null'] }
+    ShiftNoteInput:
+      type: object
+      required: [kind, note]
+      properties:
+        kind:
+          type: string
+          enum: [shift_start, shift_end, handover, note]
+        note:
+          type: string
+          minLength: 1
+          maxLength: 280
     BusinessCategory:
       type: string
       enum: [restaurant, chop_bar, cafe, bar, lounge, fast_food, bakery, catering]
@@ -5589,20 +5670,11 @@ components:
         tin: { type: ['string', 'null'], pattern: '^[A-Z][0-9]{10}$' }
     StaffPrefs:
       type: object
-      required: [language, appearance, soundForNewOrders, notify]
+      required: [language, appearance, soundForNewOrders]
       properties:
         language: { $ref: '#/components/schemas/Language' }
         appearance: { type: string, enum: [light, dark, system] }
         soundForNewOrders: { type: boolean }
-        notify:
-          type: object
-          required: [order, bill, guest_note, review]
-          description: Which kinds show in Notifications and on the badges for this person.
-          properties:
-            order: { type: boolean }
-            bill: { type: boolean }
-            guest_note: { type: boolean }
-            review: { type: boolean }
     StaffProfilePatch:
       type: object
       minProperties: 1

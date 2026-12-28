@@ -13,8 +13,8 @@ export function liveKeys(kind: VenueEventKind, venueId: string): QueryKey[] {
     ownerKeys.floor(venueId),
     ownerKeys.dashboard(venueId),
   ];
-  const bell = [ownerKeys.notifications(venueId)];
+  const activity = [ownerKeys.activity(venueId)];
   if (kind === 'orders') return orders;
-  if (kind === 'notifications') return bell;
-  return [...orders, ...bell];
+  if (kind === 'activity') return activity;
+  return [...orders, ...activity];
 }

@@ -13,15 +13,6 @@ const prefsBody = z
     language: z.enum(['en', 'fr', 'tw', 'ga']).optional(),
     appearance: z.enum(['system', 'light', 'dark']).optional(),
     soundForNewOrders: z.boolean().optional(),
-    notify: z
-      .object({
-        order: z.boolean().optional(),
-        bill: z.boolean().optional(),
-        guest_note: z.boolean().optional(),
-        review: z.boolean().optional(),
-      })
-      .strict()
-      .optional(),
   })
   .strict();
 
@@ -104,7 +95,6 @@ export function meRoutes(
               prefs: prefsOf({
                 ...prefsOf(who.user.prefs),
                 ...fields.prefs,
-                notify: { ...prefsOf(who.user.prefs).notify, ...(fields.prefs.notify ?? {}) },
               }),
             }
           : {}),

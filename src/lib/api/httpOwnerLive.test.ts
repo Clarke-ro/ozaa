@@ -80,9 +80,9 @@ describe('ownerWatchVenue over http', () => {
     const { events, stop } = setup(async () => stream.response);
     await flush();
     stream.push('data: not json\n\ndata: {"kind":"menu","at":"x"}\n\ndata: {"kind":"orders"}\n\n');
-    stream.push('data: {"kind":"notifications","at":"2026-12-08T10:00:00Z"}\n\n');
+    stream.push('data: {"kind":"activity","at":"2026-12-08T10:00:00Z"}\n\n');
     await flush();
-    expect(events.map((event) => event.kind)).toEqual(['notifications']);
+    expect(events.map((event) => event.kind)).toEqual(['activity']);
     stop();
   });
 

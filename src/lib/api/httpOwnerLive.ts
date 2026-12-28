@@ -10,7 +10,7 @@ export type FetchLike = (
   init: { headers: Record<string, string>; signal: AbortSignal },
 ) => Promise<{ ok: boolean; body: ReadableStream<Uint8Array> | null }>;
 
-const KINDS: readonly VenueEventKind[] = ['ready', 'orders', 'notifications'];
+const KINDS: readonly VenueEventKind[] = ['ready', 'orders', 'activity'];
 
 /**
  * Checks one message against the contract's VenueEvent. A plain check, not zod: zod was taken out

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { staffMemberships, staffUsers } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import type { ClerkAdmin } from '../owner/clerkAdmin.ts';
@@ -181,6 +182,15 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
             ...values,
           })
           .returning();
+    await recordActivity(deps, {
+      venueId,
+      category: 'shift',
+      action: 'staff.invited',
+      title: `Invited ${input.firstName} as ${input.role}`,
+      detail: null,
+      actor: staffActor(who, 'owner'),
+      target: { type: 'staff', id: member!.id },
+    });
     return c.json(memberOf(member!, user), 201);
   });
 
@@ -209,7 +219,7 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
   };
 
   app.patch('/owner/venues/:venueId/staff/:staffId', async (c) => {
-    const { venueId } = await ownerAt(c);
+    const { who, venueId } = await ownerAt(c);
     const row = await teammate(c, venueId);
     notOwner(row.staff_memberships, 'owner_role', "The owner's role can't be changed.");
     const input = updateBody.safeParse(await c.req.json().catch(() => null));
@@ -219,6 +229,18 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
       .set(input.data)
       .where(eq(staffMemberships.id, row.staff_memberships.id))
       .returning();
+    const parts: string[] = [];
+    if (input.data.role) parts.push(`Role: ${input.data.role}`);
+    if (input.data.tableCodes) parts.push(`${input.data.tableCodes.length} tables assigned`);
+    await recordActivity(deps, {
+      venueId,
+      category: 'shift',
+      action: 'staff.updated',
+      title: `Updated ${row.staff_users.firstName}`,
+      detail: parts.join(' · ') || null,
+      actor: staffActor(who, 'owner'),
+      target: { type: 'staff', id: member!.id },
+    });
     return c.json(memberOf(member!, row.staff_users));
   });
 
@@ -240,6 +262,15 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
     ) {
       await signOutEverywhere(deps.clerkAdmin, row.staff_users);
     }
+    await recordActivity(deps, {
+      venueId,
+      category: 'shift',
+      action: 'staff.removed',
+      title: `Removed ${row.staff_users.firstName} from team`,
+      detail: null,
+      actor: staffActor(who, 'owner'),
+      target: { type: 'staff', id: row.staff_memberships.id },
+    });
     return c.body(null, 204);
   });
 
@@ -259,6 +290,15 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
       .update(staffUsers)
       .set({ pinHash: null, pinDeviceId: null, pinFails: 0 })
       .where(eq(staffUsers.id, row.staff_users.id));
+    await recordActivity(deps, {
+      venueId,
+      category: 'shift',
+      action: 'shift.pin_reset',
+      title: `Reset PIN for ${row.staff_users.firstName}`,
+      detail: null,
+      actor: staffActor(who, 'owner'),
+      target: { type: 'staff', id: row.staff_memberships.id },
+    });
     return c.body(null, 204);
   });
 
@@ -275,6 +315,15 @@ export function ownerStaffRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | nu
       );
     }
     await signOutEverywhere(deps.clerkAdmin, row.staff_users);
+    await recordActivity(deps, {
+      venueId,
+      category: 'shift',
+      action: 'shift.signed_out',
+      title: `Ended shift for ${row.staff_users.firstName}`,
+      detail: null,
+      actor: staffActor(who, 'owner'),
+      target: { type: 'staff', id: row.staff_memberships.id },
+    });
     return c.body(null, 204);
   });
 

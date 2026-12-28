@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ShoppingBag, Star } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
@@ -10,16 +10,14 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { agoLabel } from '../notifications/agoLabel';
-import { mergeActivity, type Activity } from './activityModel';
-import { Panel } from '../../kit';
+import { agoLabel, Panel } from '../../kit';
+import { CATEGORY_ICON } from '../activity/categoryMeta';
 
 const ROWS = 5;
-const ICONS = { order: ShoppingBag, review: Star } as const;
 
 /**
- * "Recent activity" (Clarke's picture): the newest orders and reviews in one
- * list. Orders show their amount in green; View all opens Orders.
+ * "Recent activity" panel on Analytics/Sales: shows the newest entries from the
+ * Restaurant Log Book, with View all opening `/owner/activity`.
  */
 export function RecentActivity({
   venueId,
@@ -35,21 +33,12 @@ export function RecentActivity({
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const orders = useQuery({
-    queryKey: [...ownerKeys.orders(venueId), 'activity'],
-    queryFn: () => api.ownerListOrders(venueId),
+  const log = useQuery({
+    queryKey: [...ownerKeys.activity(venueId), 'recent'],
+    queryFn: () => api.ownerListActivityLog(venueId, { limit: ROWS }),
     enabled: Boolean(venueId),
   });
-  const reviews = useQuery({
-    queryKey: ownerKeys.reviews(venueId),
-    queryFn: () => api.ownerListWrittenReviews(venueId),
-    enabled: Boolean(venueId),
-  });
-  const rows = mergeActivity(orders.data?.items ?? [], reviews.data?.items ?? [], ROWS);
-  const title = (a: Activity) =>
-    a.kind === 'order'
-      ? t('ownerSales.activity.order', { number: a.number })
-      : t('ownerSales.activity.review', { name: a.firstName, count: a.stars });
+  const rows = log.data?.items ?? [];
 
   return (
     <Panel
@@ -58,7 +47,7 @@ export function RecentActivity({
       right={
         <Pressable
           accessibilityRole="link"
-          onPress={() => router.push('/owner/orders')}
+          onPress={() => router.push('/owner/activity')}
           style={styles.all}
         >
           <Text style={[styles.allText, { color: theme.ink }]}>{t('ownerSales.activity.all')}</Text>
@@ -71,24 +60,24 @@ export function RecentActivity({
           {t('ownerSales.activity.none')}
         </Text>
       ) : (
-        rows.map((a) => {
-          const Icon = ICONS[a.kind];
+        rows.map((entry) => {
+          const Icon = CATEGORY_ICON[entry.category];
           return (
-            <View key={`${a.kind}-${a.id}`} style={styles.row}>
+            <View key={entry.id} style={styles.row}>
               <View style={[styles.icon, { backgroundColor: theme.tint }]}>
                 <Icon size={18} color={theme.ink} />
               </View>
               <View style={styles.text}>
                 <Text numberOfLines={1} style={styles.title}>
-                  {title(a)}
+                  {entry.title}
                 </Text>
                 <Text style={[styles.when, { color: theme.meta }]}>
-                  {agoLabel(t, a.at, openedAt)}
+                  {`${entry.actor.name ?? t('ownerLog.systemActor')} · ${agoLabel(t, entry.occurredAt, openedAt)}`}
                 </Text>
               </View>
-              {a.kind === 'order' ? (
+              {entry.amountPesewas !== null && entry.amountPesewas !== undefined ? (
                 <Text style={[styles.amount, { color: theme.success }]}>
-                  {`+${formatMoney(pesewas(a.pesewas), currency)}`}
+                  {formatMoney(pesewas(entry.amountPesewas), currency)}
                 </Text>
               ) : null}
             </View>

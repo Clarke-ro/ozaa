@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { and, eq, isNotNull, lt, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity } from '../activity/log.ts';
 import { staffMemberships, staffUsers } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import { clientIp, slidingWindow } from '../http/rateLimit.ts';
@@ -78,11 +79,24 @@ export function staffPinRoutes(deps: OwnerDeps & { clerkAdmin: ClerkAdmin | null
     await db.update(staffUsers).set({ pinFails: 0 }).where(eq(staffUsers.id, taken.id));
     // Someone removed from every team keeps nothing a PIN could open.
     const [member] = await db
-      .select({ id: staffMemberships.id })
+      .select({
+        id: staffMemberships.id,
+        venueId: staffMemberships.venueId,
+        role: staffMemberships.role,
+      })
       .from(staffMemberships)
       .where(and(eq(staffMemberships.userId, taken.id), ne(staffMemberships.status, 'removed')))
       .limit(1);
     if (!member) throw refused();
+    await recordActivity(deps, {
+      venueId: member.venueId,
+      category: 'shift',
+      action: 'shift.pin_login',
+      title: `${taken.firstName} signed in with PIN`,
+      detail: null,
+      actor: { type: 'staff', id: taken.id, name: taken.firstName, role: member.role },
+      target: { type: 'staff', id: member.id },
+    });
     return c.json({ signInToken: await deps.clerkAdmin.signInToken(taken.clerkUserId) });
   });
 

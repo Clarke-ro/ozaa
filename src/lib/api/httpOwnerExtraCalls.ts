@@ -36,17 +36,17 @@ export function httpOwnerExtraCalls({ client, headers, ok }: HttpContext) {
         }),
       );
     },
-    ownerListNotifications: (venueId, query) =>
+    ownerListActivityLog: (venueId, query) =>
       ok(
-        client.GET('/owner/venues/{venueId}/notifications', {
+        client.GET('/owner/venues/{venueId}/activity', {
           params: { path: { venueId }, query: query ?? {} },
           headers: access(),
         }),
       ),
-    ownerMarkNotificationsRead: (venueId, ids) =>
+    ownerCreateShiftNote: (venueId, body) =>
       ok(
-        client.POST('/owner/venues/{venueId}/notifications/read', {
-          body: ids ? { ids } : {},
+        client.POST('/owner/venues/{venueId}/activity/shift-notes', {
+          body,
           params: { path: { venueId } },
           headers: access(),
         }),

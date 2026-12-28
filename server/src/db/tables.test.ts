@@ -18,18 +18,35 @@ const rows = (result: unknown) =>
     unknown
   >[];
 
-test('open orders have their own indexes and waiter_calls is dropped', async () => {
+test('open orders and activity_log have their own indexes and removed tables are dropped', async () => {
   const db = await testDb();
   const found = rows(
     await db.execute(sql`
       select indexname from pg_indexes
-      where indexname in ('orders_venue_open', 'orders_venue_updated', 'waiter_calls_venue_open')
+      where indexname in (
+        'orders_venue_open',
+        'orders_venue_updated',
+        'activity_log_venue_time',
+        'activity_log_venue_cat_time',
+        'waiter_calls_venue_open'
+      )
     `),
   );
   assert.deepEqual(found.map((row) => row.indexname).sort(), [
+    'activity_log_venue_cat_time',
+    'activity_log_venue_time',
     'orders_venue_open',
     'orders_venue_updated',
   ]);
+  const dropped = rows(
+    await db.execute(sql`
+      select relname from pg_class
+      where relnamespace = 'public'::regnamespace
+        and relkind = 'r'
+        and relname in ('waiter_calls', 'notifications', 'notification_reads')
+    `),
+  );
+  assert.deepEqual(dropped, []);
 });
 
 test("every table has Row Level Security on, so Supabase's public API reads nothing", async () => {
@@ -38,7 +55,7 @@ test("every table has Row Level Security on, so Supabase's public API reads noth
     await db.execute(sql`select relname, relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relkind = 'r'`),
   );
-  assert.ok(tables.length >= 26, `expected every table, found ${tables.length}`);
+  assert.ok(tables.length >= 25, `expected every table, found ${tables.length}`);
   const open = tables.filter((t) => !t.relrowsecurity).map((t) => t.relname);
   assert.deepEqual(open, []);
 });

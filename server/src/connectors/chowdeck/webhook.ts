@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { channelActor, recordActivity } from '../../activity/log.ts';
 import type { Db } from '../../db/client.ts';
 import { orders } from '../../db/schema.ts';
 import type { Log } from '../../log.ts';
@@ -84,7 +85,28 @@ export function chowdeckWebhookRoutes(deps: Deps) {
       return moved(t, venue.venueId, category, payload.reference, payload.status);
     });
     if (result === 'order_saved' || result === 'served' || result === 'cancelled') {
-      nudge?.(venue.venueId, ['orders', 'notifications']);
+      await recordActivity(
+        { db, now, nudge },
+        {
+          venueId: venue.venueId,
+          category: 'order',
+          action:
+            result === 'order_saved'
+              ? 'order.channel_placed'
+              : result === 'served'
+                ? 'order.channel_completed'
+                : 'order.channel_cancelled',
+          title:
+            result === 'order_saved'
+              ? 'New Chowdeck order received'
+              : result === 'served'
+                ? 'Chowdeck order completed'
+                : 'Chowdeck order cancelled',
+          detail: null,
+          actor: channelActor('Chowdeck'),
+        },
+      );
+      nudge?.(venue.venueId, ['orders']);
     }
     log({ event: 'chowdeck_webhook', category, result });
     return c.body(null, 200);

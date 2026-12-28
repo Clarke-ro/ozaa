@@ -144,12 +144,15 @@ const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
   appearance: 'system',
   soundForNewOrders: true,
-  notify: { order: true, bill: true, guest_note: true, review: true },
 };
 
 export function prefsOf(saved: unknown): StaffPrefs {
   const p = (saved ?? {}) as Partial<StaffPrefs>;
-  return { ...DEFAULT_PREFS, ...p, notify: { ...DEFAULT_PREFS.notify, ...(p.notify ?? {}) } };
+  return {
+    language: p.language ?? DEFAULT_PREFS.language,
+    appearance: p.appearance ?? DEFAULT_PREFS.appearance,
+    soundForNewOrders: p.soundForNewOrders ?? DEFAULT_PREFS.soundForNewOrders,
+  };
 }
 
 /** GET /me: the person and the venues they can manage. */

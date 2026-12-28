@@ -7,7 +7,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { useOwnerLayout } from './layout';
 import { LocationSwitcher } from './LocationSwitcher';
-import { NotificationBell } from './NotificationBell';
+import { LogBookButton } from './LogBookButton';
 
 /**
  * The top of every owner page, sitting on the page itself: the title on the left; on the right
@@ -85,7 +85,7 @@ export function PageHeader({
             <View style={styles.side}>{action}</View>
           </SlimButtons.Provider>
         ) : null}
-        {bell ? <NotificationBell /> : null}
+        {bell ? <LogBookButton /> : null}
         {wide && switcher ? <LocationSwitcher variant="pill" /> : null}
         {more}
       </View>

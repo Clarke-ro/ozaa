@@ -38,7 +38,7 @@ const FILES = {
   'src/features/loyalty/factsWire.ts': 'factsWire.ts',
   'src/features/loyalty/facts.ts': 'loyaltyFacts.ts',
   'src/features/loyalty/customers.ts': 'loyaltyCustomers.ts',
-  'src/lib/notificationFeed.ts': 'notificationFeed.ts',
+  'src/lib/activityLog.ts': 'activityLog.ts',
   'src/lib/insights.ts': 'insights.ts',
   'src/lib/guestServices.ts': 'guestServices.ts',
   'src/lib/channels.ts': 'channels.ts',

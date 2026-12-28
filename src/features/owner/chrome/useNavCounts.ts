@@ -4,11 +4,10 @@ import { useOwnerSession } from '@/features/session';
 import { ownerKeys } from '../data/keys';
 import { navFor, type OwnerNavId } from './nav';
 import { useOwnerPollMs } from '../data/liveState';
-import { useOwnerFeed } from '../data/useOwnerFeed';
 
 /**
- * Small numbers in the sidebar and tab bar: orders waiting for the kitchen, open waiter calls
- * (from the dashboard, the same figures Today shows) and this person's unread notifications.
+ * Small numbers in the sidebar and tab bar: orders waiting for the kitchen
+ * (from the dashboard, the same figures Today shows).
  */
 export function useNavCounts(): Partial<Record<OwnerNavId, number>> {
   // Slower while the live stream is open; see useVenueLive.
@@ -22,8 +21,6 @@ export function useNavCounts(): Partial<Record<OwnerNavId, number>> {
     enabled: Boolean(venueId) && allowed,
     refetchInterval: pollMs,
   });
-  const feed = useOwnerFeed();
-  const unread = feed.data?.unreadCount;
-  if (!allowed || !desk.data) return unread ? { notifications: unread } : {};
-  return { orders: desk.data.pendingOrders, notifications: unread };
+  if (!allowed || !desk.data) return {};
+  return { orders: desk.data.pendingOrders };
 }

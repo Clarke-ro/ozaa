@@ -1,5 +1,6 @@
-import { NotificationsScreen } from '@/features/owner/screens/notifications/NotificationsScreen';
+import { Redirect } from 'expo-router';
 
-export default function Route() {
-  return <NotificationsScreen />;
+/** Legacy /owner/notifications links now open the Restaurant Log Book. */
+export default function OwnerNotificationsRedirect() {
+  return <Redirect href="/owner/activity" />;
 }

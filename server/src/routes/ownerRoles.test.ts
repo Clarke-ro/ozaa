@@ -36,8 +36,8 @@ const ALLOWED: Record<string, StaffRole[]> = {
   updateMyProfile: EVERYONE,
   setStaffPin: EVERYONE,
   deleteAccount: EVERYONE,
-  ownerListNotifications: EVERYONE,
-  ownerMarkNotificationsRead: EVERYONE,
+  ownerListActivityLog: READ_ROOM,
+  ownerCreateShiftNote: MOVE,
   ownerGetBusiness: EVERYONE,
   // The venue and its page.
   ownerGetVenue: READ_ROOM,

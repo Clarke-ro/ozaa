@@ -2061,7 +2061,7 @@ export interface paths {
         patch: operations["ownerUpdatePromo"];
         trace?: never;
     };
-    "/owner/venues/{venueId}/notifications": {
+    "/owner/venues/{venueId}/activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -2069,10 +2069,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Newest first. Orders, bill requests, guest notes and reviews for this venue. Refetch on a `notifications` nudge from the events stream; poll as a fallback.
-         * @description Read state is kept per staff member. Staff only get kinds their role may see.
+         * Persistent restaurant log book, newest first. Refetch on an `activity` nudge from the events stream; poll as a fallback.
+         * @description Returns operational events across shifts, orders, payments, tables, menu, stock, loyalty,
+         *     guests and settings. Filtered by staff role visibility and Act 843 zero-PII rules; private
+         *     guest feedback waits until its 2-hour delay (`visibleAfter`) has passed.
          */
-        get: operations["ownerListNotifications"];
+        get: operations["ownerListActivityLog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2081,7 +2083,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/owner/venues/{venueId}/notifications/read": {
+    "/owner/venues/{venueId}/activity/shift-notes": {
         parameters: {
             query?: never;
             header?: never;
@@ -2090,8 +2092,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark some notifications, or all of them, as read for the signed-in staff member. */
-        post: operations["ownerMarkNotificationsRead"];
+        /** Record a shift start, shift end, handover or operational note in the restaurant log book. */
+        post: operations["ownerCreateShiftNote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4146,10 +4148,10 @@ export interface components {
         };
         /**
          * @description What changed. `ready` is sent once when the stream opens. `orders` covers new orders, status
-         *     moves and payments. `notifications` is the bell.
+         *     moves and payments. `activity` covers new entries in the restaurant log book.
          * @enum {string}
          */
-        VenueEventKind: "ready" | "orders" | "notifications";
+        VenueEventKind: "ready" | "orders" | "activity";
         /** @description One live nudge. No order or guest data, only what changed and when. */
         VenueEvent: {
             kind: components["schemas"]["VenueEventKind"];
@@ -4157,25 +4159,50 @@ export interface components {
             at: string;
         };
         /** @enum {string} */
-        OwnerNotificationKind: "order" | "bill" | "guest_note" | "review";
-        OwnerNotification: {
+        ActivityCategory: "shift" | "order" | "payment" | "table" | "menu" | "stock" | "loyalty" | "guest" | "settings";
+        /** @enum {string} */
+        ActivityActorType: "staff" | "guest" | "system" | "channel";
+        /** @enum {string} */
+        ActivityTargetType: "order" | "payment" | "table" | "reservation" | "menu_item" | "category" | "ingredient" | "staff" | "loyalty" | "review" | "feedback" | "promo" | "link" | "venue" | "channel" | "device";
+        /** @description One immutable entry in the restaurant log book. Strictly zero PII (Act 843). */
+        ActivityLogEntry: {
             id: string;
-            kind: components["schemas"]["OwnerNotificationKind"];
-            /** @example New order #24 · Table 4 */
+            category: components["schemas"]["ActivityCategory"];
+            /** @example order.placed */
+            action: string;
+            /** @example Order #24 placed · Table 4 */
             title: string;
-            /** @example 2 items */
-            detail?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            readAt: string | null;
-            /** @description True while the order or bill behind it is still open. Drives "Needs you". */
-            needsAction: boolean;
-            target: {
-                /** @enum {string} */
-                type: "order" | "table" | "feedback" | "review";
-                id: string;
+            /** @example 2 items · GHS 95.00 */
+            detail: string | null;
+            actor: {
+                type: components["schemas"]["ActivityActorType"];
+                id: string | null;
+                /** @description Staff first name only. Always null for guests and system events. */
+                name: string | null;
+                role: components["schemas"]["StaffRole"] | null;
             };
+            target: {
+                type: components["schemas"]["ActivityTargetType"];
+                id: string;
+            } | null;
+            amountPesewas: components["schemas"]["Pesewas"] | null;
+            tableCode: string | null;
+            orderNumber: number | null;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        ActivityLogPage: {
+            items: components["schemas"]["ActivityLogEntry"][];
+            /** @description Visible entry counts per category for the current time window and role. */
+            countsByCategory: {
+                [key: string]: number;
+            };
+            nextCursor: string | null;
+        };
+        ShiftNoteInput: {
+            /** @enum {string} */
+            kind: "shift_start" | "shift_end" | "handover" | "note";
+            note: string;
         };
         /** @enum {string} */
         BusinessCategory: "restaurant" | "chop_bar" | "cafe" | "bar" | "lounge" | "fast_food" | "bakery" | "catering";
@@ -4204,13 +4231,6 @@ export interface components {
             /** @enum {string} */
             appearance: "light" | "dark" | "system";
             soundForNewOrders: boolean;
-            /** @description Which kinds show in Notifications and on the badges for this person. */
-            notify: {
-                order: boolean;
-                bill: boolean;
-                guest_note: boolean;
-                review: boolean;
-            };
         };
         StaffProfilePatch: {
             firstName?: string;
@@ -8477,11 +8497,15 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
-    ownerListNotifications: {
+    ownerListActivityLog: {
         parameters: {
             query?: {
-                kind?: components["schemas"]["OwnerNotificationKind"];
-                unread?: boolean;
+                category?: components["schemas"]["ActivityCategory"];
+                since?: string;
+                until?: string;
+                actorId?: string;
+                q?: string;
+                limit?: number;
                 cursor?: components["parameters"]["Cursor"];
             };
             header?: never;
@@ -8498,20 +8522,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        items: components["schemas"]["OwnerNotification"][];
-                        unreadCount: number;
-                        /** @description Unread count per kind, for the filter chips. */
-                        countsByKind: {
-                            [key: string]: number;
-                        };
-                        nextCursor?: string | null;
-                    };
+                    "application/json": components["schemas"]["ActivityLogPage"];
                 };
             };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
-    ownerMarkNotificationsRead: {
+    ownerCreateShiftNote: {
         parameters: {
             query?: never;
             header?: never;
@@ -8522,24 +8542,23 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** @description Leave out to mark every notification read. */
-                    ids?: string[];
-                };
+                "application/json": components["schemas"]["ShiftNoteInput"];
             };
         };
         responses: {
-            /** @description The new unread count. */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        unreadCount: number;
-                    };
+                    "application/json": components["schemas"]["ActivityLogEntry"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     ownerWatchVenue: {

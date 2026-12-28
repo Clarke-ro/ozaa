@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { recordActivity, staffActor } from '../activity/log.ts';
 import { idempotencyKeys, orderLines, orders, paymentSettings } from '../db/schema.ts';
 import { body, Problem } from '../http/problem.ts';
 import type { Log } from '../log.ts';
@@ -205,7 +206,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
     if (!found) throw new Problem(404, 'order_not_found', 'We could not find that order.');
     const role = roleAt(who, found.row.venueId, allowed);
     const membershipId = who.memberships.find((m) => m.venueId === found.row.venueId)?.id ?? null;
-    return { found, role, membershipId };
+    return { who, found, role, membershipId };
   };
 
   app.get('/owner/orders/:orderId', async (c) => {
@@ -214,7 +215,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
   });
 
   app.put('/owner/orders/:orderId/status', async (c) => {
-    const { found, role, membershipId } = await staffOrder(c, ROLES.moveOrder);
+    const { who, found, role, membershipId } = await staffOrder(c, ROLES.moveOrder);
     const input = await body(
       c,
       z.object({ status: STATUS, cancelReason: z.string().max(200).optional() }),
@@ -255,7 +256,19 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           'Someone else just changed this order. Refresh and try again.',
         );
       }
-      deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+      await recordActivity(deps, {
+        venueId: found.row.venueId,
+        category: 'order',
+        action: 'order.cancelled',
+        title: `Order #${found.row.number} cancelled`,
+        detail: input.cancelReason?.trim() || null,
+        actor: staffActor(who, role),
+        target: { type: 'order', id: found.row.id },
+        amountPesewas: found.row.totalPesewas,
+        tableCode: found.row.tableCode,
+        orderNumber: found.row.number,
+      });
+      deps.nudge?.(found.row.venueId, ['orders']);
       return c.json(order);
     }
     const at = new Date(deps.now());
@@ -282,12 +295,26 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
         'illegal_move',
         'Someone else just changed this order. Refresh and try again.',
       );
-    deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+    const undone = found.row.status === 'ready' && next === 'preparing';
+    await recordActivity(deps, {
+      venueId: found.row.venueId,
+      category: 'order',
+      action: undone ? 'order.reopened' : `order.${next}`,
+      title: undone
+        ? `Order #${found.row.number} returned to kitchen`
+        : `Order #${found.row.number} marked ${next}`,
+      detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+      actor: staffActor(who, role),
+      target: { type: 'order', id: found.row.id },
+      tableCode: found.row.tableCode,
+      orderNumber: found.row.number,
+    });
+    deps.nudge?.(found.row.venueId, ['orders']);
     return c.json((await orderById(db, moved.id))?.order);
   });
 
   app.post('/owner/orders/:orderId/manual-payment', async (c) => {
-    const { found, membershipId } = await staffOrder(c, ROLES.markPaid);
+    const { who, found, role, membershipId } = await staffOrder(c, ROLES.markPaid);
     if (found.row.status === 'cancelled') {
       throw new Problem(409, 'order_cancelled', 'This order was cancelled.');
     }
@@ -308,7 +335,7 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
     // Already paid: nothing changes, so a double tap is harmless. The whole total is marked paid.
     // The first person to mark it keeps the credit: the update only matches while money is still owed.
     const at = new Date(deps.now());
-    await db.transaction(async (tx) => {
+    const didPay = await db.transaction(async (tx) => {
       const [paid] = await tx
         .update(orders)
         .set({
@@ -336,8 +363,29 @@ export function ownerRoutes(deps: OwnerRouteDeps) {
           .insert(idempotencyKeys)
           .values({ scope: `manual:${found.row.id}`, key, status: 200, body: {} })
           .onConflictDoNothing();
+      return Boolean(paid);
     });
-    deps.nudge?.(found.row.venueId, ['orders', 'notifications']);
+    if (didPay) {
+      const methodLabel: Record<typeof input.method, string> = {
+        cash: 'Cash',
+        card_machine: 'Card machine',
+        bank_transfer: 'Bank transfer',
+        momo_merchant: 'MoMo merchant',
+      };
+      await recordActivity(deps, {
+        venueId: found.row.venueId,
+        category: 'payment',
+        action: 'payment.manual',
+        title: `Order #${found.row.number} paid · ${methodLabel[input.method]}`,
+        detail: found.row.tableCode ? `Table ${found.row.tableCode}` : null,
+        actor: staffActor(who, role),
+        target: { type: 'order', id: found.row.id },
+        amountPesewas: found.row.totalPesewas,
+        tableCode: found.row.tableCode,
+        orderNumber: found.row.number,
+      });
+    }
+    deps.nudge?.(found.row.venueId, ['orders']);
     return c.json((await orderById(db, found.row.id))?.order);
   });
 

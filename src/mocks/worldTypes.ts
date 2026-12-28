@@ -74,8 +74,11 @@ export type World = {
   promos: (Promo & { venueId: string })[];
   /** Venues that switched off the automatic stamp on paid orders. */
   noAutoStamp: Set<string>;
-  /** Notification ids each staff member (by phone) has read. */
-  notificationReads: Map<string, Set<string>>;
+  /** Append-only Restaurant Log Book entries, newest or unsorted (sorted on read). */
+  activityLog: (import('@/lib/api/types').ActivityLogEntry & {
+    venueId: string;
+    visibleAfter?: string | null;
+  })[];
   scanLog: (LoyaltyScanLogEntry & { venueId: string })[];
   /** Profile extras by staff phone: the parts StaffMember doesn't hold. */
   profiles: Map<

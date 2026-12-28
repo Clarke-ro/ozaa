@@ -10,7 +10,6 @@ export const DEFAULT_PREFS: StaffPrefs = {
   language: 'en',
   appearance: 'system',
   soundForNewOrders: true,
-  notify: { order: true, bill: true, guest_note: true, review: true },
 };
 
 /** The signed-in person and a save that refreshes their name everywhere (sidebar, settings). */
@@ -22,8 +21,6 @@ export function useProfile() {
     mutationFn: (body: StaffProfilePatch) => api.updateMyProfile(body),
     onSuccess: (user) => {
       client.setQueryData(ownerKeys.me(), user);
-      // Notification kinds changed what the feed shows this person.
-      void client.invalidateQueries({ queryKey: ['owner-notifications'] });
     },
     onError: () => toast.error(t('ownerKit.saveFailed')),
   });

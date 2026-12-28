@@ -9,6 +9,7 @@ import { cardOf, loadLoyalty, memberCount, step } from '../loyalty/store.ts';
 import { ghanaPhone } from '../shared/brand.ts';
 import { toWire } from '../shared/loyaltyFacts.ts';
 import type { LoyaltyProgram } from '../shared/types.ts';
+import { GUEST_ACTOR, recordActivity } from '../activity/log.ts';
 import { venueRowBySlug } from '../venues/venueData.ts';
 import type { GuestDeps } from './guest.ts';
 
@@ -19,13 +20,24 @@ const random = () => randomInt(0, 2 ** 32) / 2 ** 32;
 
 const joinBody = z.object({
   firstName: z.string().trim().min(1).max(40).optional(),
-  birthdayMonthDay: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/).optional(),
-  consent: z.object({ loyalty: z.boolean(), marketing: z.boolean(), textVersion: z.string().min(1).max(60) }),
+  birthdayMonthDay: z
+    .string()
+    .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)
+    .optional(),
+  consent: z.object({
+    loyalty: z.boolean(),
+    marketing: z.boolean(),
+    textVersion: z.string().min(1).max(60),
+  }),
 });
 
 /** The phone a guest proved with an SMS code (POST /auth/otp/verify), or 401. */
 export function loyaltyPhoneOf(c: Context, deps: LoyaltyDeps): string {
-  const phone = readLoyaltyToken(deps.loyaltyKey, c.req.header('Authorization')?.replace(/^Bearer /, ''), deps.now());
+  const phone = readLoyaltyToken(
+    deps.loyaltyKey,
+    c.req.header('Authorization')?.replace(/^Bearer /, ''),
+    deps.now(),
+  );
   if (!phone) throw new Problem(401, 'unauthorized', 'Confirm your phone number again.');
   return phone;
 }
@@ -45,7 +57,9 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
   app.get('/venues/:venueSlug/loyalty/me', async (c) => {
     const phone = loyaltyPhoneOf(c, deps);
     const venue = await venueRowBySlug(db, c.req.param('venueSlug'));
-    const card = await db.transaction(async (tx) => cardOf(tx, await loadLoyalty(tx, venue.id, venue.currency, { phone }), phone));
+    const card = await db.transaction(async (tx) =>
+      cardOf(tx, await loadLoyalty(tx, venue.id, venue.currency, { phone }), phone),
+    );
     if (!card) throw new Problem(404, 'not_a_member', 'Not a member yet.');
     return c.json(card);
   });
@@ -55,11 +69,28 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
     const phone = loyaltyPhoneOf(c, deps);
     const input = await body(c, joinBody);
     const venue = await venueRowBySlug(db, c.req.param('venueSlug'));
-    const card = await db.transaction(async (tx) => {
+    const { card, isNew } = await db.transaction(async (tx) => {
       const before = await loadLoyalty(tx, venue.id, venue.currency, { phone });
-      const { after } = await step(tx, before, { type: 'join', phone: ghanaPhone(phone), ...input, random }, deps.now());
-      return cardOf(tx, after, phone);
+      const existed = Object.keys(before.members).length > 0;
+      const { after } = await step(
+        tx,
+        before,
+        { type: 'join', phone: ghanaPhone(phone), ...input, random },
+        deps.now(),
+      );
+      return { card: cardOf(tx, after, phone), isNew: !existed };
     });
+    if (isNew) {
+      await recordActivity(deps, {
+        venueId: venue.id,
+        category: 'loyalty',
+        action: 'loyalty.joined',
+        title: 'Guest joined loyalty programme',
+        detail: null,
+        actor: GUEST_ACTOR,
+        target: { type: 'loyalty', id: venue.id },
+      });
+    }
     return c.json(card);
   });
 
@@ -68,7 +99,21 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
     const phone = loyaltyPhoneOf(c, deps);
     const venue = await venueRowBySlug(db, c.req.param('venueSlug'));
     await db.transaction(async (tx) => {
-      await step(tx, await loadLoyalty(tx, venue.id, venue.currency, { phone }), { type: 'leave', phone: ghanaPhone(phone) }, deps.now());
+      await step(
+        tx,
+        await loadLoyalty(tx, venue.id, venue.currency, { phone }),
+        { type: 'leave', phone: ghanaPhone(phone) },
+        deps.now(),
+      );
+    });
+    await recordActivity(deps, {
+      venueId: venue.id,
+      category: 'loyalty',
+      action: 'loyalty.left',
+      title: 'Guest left loyalty programme',
+      detail: 'Card and ledger erased under Act 843',
+      actor: GUEST_ACTOR,
+      target: { type: 'loyalty', id: venue.id },
     });
     return c.body(null, 204);
   });
@@ -76,23 +121,45 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
   /** Opens a short-lived claim code. Only a staff member confirming it takes stamps off. */
   app.post('/venues/:venueSlug/loyalty/me/redeem', async (c) => {
     const phone = loyaltyPhoneOf(c, deps);
-    const input = await body(c, z.object({ rewardId: z.string().min(1), orderId: z.string().optional() }));
+    const input = await body(
+      c,
+      z.object({ rewardId: z.string().min(1), orderId: z.string().optional() }),
+    );
     const venue = await venueRowBySlug(db, c.req.param('venueSlug'));
     const key = c.req.header('Idempotency-Key');
-    const card = await db.transaction(async (tx) => {
+    const { card, fresh } = await db.transaction(async (tx) => {
       const before = await loadLoyalty(tx, venue.id, venue.currency, { phone });
       const memberId = Object.keys(before.members)[0];
       if (!memberId) throw new Problem(404, 'not_a_member', 'Not a member yet.');
       const scope = `redeem:${memberId}`;
       // A retried tap gets the card with the code it already opened, not "a code is waiting".
       if (key) {
-        const [seen] = await tx.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
-        if (seen) return cardOf(tx, before, phone);
+        const [seen] = await tx
+          .select()
+          .from(idempotencyKeys)
+          .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
+        if (seen) return { card: cardOf(tx, before, phone), fresh: false };
       }
-      const { after } = await step(tx, before, { type: 'open_claim', phone: ghanaPhone(phone), rewardId: input.rewardId, random }, deps.now());
+      const { after } = await step(
+        tx,
+        before,
+        { type: 'open_claim', phone: ghanaPhone(phone), rewardId: input.rewardId, random },
+        deps.now(),
+      );
       if (key) await tx.insert(idempotencyKeys).values({ scope, key, status: 200, body: {} });
-      return cardOf(tx, after, phone);
+      return { card: cardOf(tx, after, phone), fresh: true };
     });
+    if (fresh) {
+      await recordActivity(deps, {
+        venueId: venue.id,
+        category: 'loyalty',
+        action: 'loyalty.reward_requested',
+        title: 'Guest opened loyalty reward claim',
+        detail: null,
+        actor: GUEST_ACTOR,
+        target: { type: 'loyalty', id: venue.id },
+      });
+    }
     return c.json(card);
   });
 

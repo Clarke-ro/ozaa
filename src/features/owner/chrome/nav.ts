@@ -3,7 +3,7 @@ import { PREVIEWS_ENABLED } from '@/lib/features';
 
 export type OwnerNavId =
   | 'dashboard'
-  | 'notifications'
+  | 'activity'
   | 'floor'
   | 'orders'
   | 'menu'
@@ -74,10 +74,9 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     group: 'main',
   },
   {
-    id: 'notifications',
-    href: '/owner/notifications',
-    // Kitchen staff see only their tickets (see nav.test.ts), so no feed for them.
-    roles: ['owner', 'manager', 'waiter', 'viewer'],
+    id: 'activity',
+    href: '/owner/activity',
+    roles: ['owner', 'manager', 'waiter', 'kitchen', 'viewer'],
     group: 'main',
   },
   // The counter takes orders in and hands them out; the kitchen cooks on its own screen.
@@ -250,6 +249,8 @@ const MOVED: Readonly<Record<string, string>> = {
   // Sales and Insights became the two tabs of Analytics (Clarke, 8 Dec 2026).
   '/owner/sales': '/owner/analytics',
   '/owner/insights': '/owner/analytics',
+  // Notifications became the Restaurant Log Book.
+  '/owner/notifications': '/owner/activity',
 };
 
 export function canOpen(role: StaffRole, pathname: string): boolean {

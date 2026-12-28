@@ -12,8 +12,13 @@ import {
   tabsFor,
 } from './nav';
 
-test('kitchen sees the kitchen display and stock, plus their own profile', () => {
-  expect(navFor('kitchen').map((item) => item.id)).toEqual(['kitchen', 'stock', 'settings']);
+test('kitchen sees the log book, kitchen display and stock, plus their own profile', () => {
+  expect(navFor('kitchen').map((item) => item.id)).toEqual([
+    'activity',
+    'kitchen',
+    'stock',
+    'settings',
+  ]);
   expect(tabsFor('kitchen').map((item) => item.id)).toEqual(['kitchen', 'stock']);
 });
 
@@ -181,7 +186,7 @@ describe('sidebar groups', () => {
       navGroups('owner').map((entry) => [entry.group, entry.items.map((item) => item.id)]),
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
-    expect(byGroup.main).toEqual(['dashboard', 'notifications', 'orders', 'pos', 'menu']);
+    expect(byGroup.main).toEqual(['dashboard', 'activity', 'orders', 'pos', 'menu']);
     // The kitchen display (Phase 9), then Stock (Phase 8), sit after Floor.
     expect(byGroup.service).toEqual(['floor', 'kitchen', 'stock', 'scan', 'tables']);
     // Sales and Insights are one Analytics page with two tabs (Clarke, 8 Dec 2026).

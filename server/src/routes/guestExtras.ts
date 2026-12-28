@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { and, count, desc, eq, gt, gte, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { GUEST_ACTOR, recordActivity } from '../activity/log.ts';
 import { feedback, gameScores, orders, writtenReviews } from '../db/schema.ts';
 import { moodOf } from '../feedback/mood.ts';
 import { body, Problem } from '../http/problem.ts';
@@ -179,7 +180,15 @@ export function guestExtraRoutes(deps: GuestDeps) {
       if (!winner) throw error;
       return c.json({ id: winner.id, googleReviewUrl: null }, 201);
     }
-    deps.nudge?.(guest.venueId, ['notifications']);
+    await recordActivity(deps, {
+      venueId: guest.venueId,
+      category: 'guest',
+      action: 'guest.review_posted',
+      title: `New ${input.stars}-star guest review`,
+      detail: input.text || null,
+      actor: GUEST_ACTOR,
+      target: { type: 'review', id },
+    });
     return c.json({ id, googleReviewUrl: null }, 201);
   });
 
@@ -202,15 +211,33 @@ export function guestExtraRoutes(deps: GuestDeps) {
       throw new Problem(429, 'rate_limited', 'Too many notes from this network. Try again later.');
     }
     const at = deps.now();
+    const id = `fbk_${crypto.randomUUID().replaceAll('-', '')}`;
+    const mood = moodOf(input.message);
+    const visibleAfter = new Date(at + FEEDBACK_DELAY_MS);
     await db.insert(feedback).values({
-      id: `fbk_${crypto.randomUUID().replaceAll('-', '')}`,
+      id,
       venueId: guest.venueId,
-      ...moodOf(input.message),
+      ...mood,
       text: input.message,
       contactPhone: input.contactPhone ?? null,
-      visibleAfter: new Date(at + FEEDBACK_DELAY_MS),
+      visibleAfter,
       createdAt: new Date(at),
       guestSessionId: guest.sid,
+    });
+    // Privacy delay (+2h) and Act 843: never record guest phone or reveal note before visibleAfter.
+    await recordActivity(deps, {
+      venueId: guest.venueId,
+      category: 'guest',
+      action: 'guest.feedback_received',
+      title:
+        mood.sentiment === 'negative'
+          ? 'Private guest complaint received'
+          : 'Private guest note received',
+      detail: input.message,
+      actor: GUEST_ACTOR,
+      target: { type: 'feedback', id },
+      visibleAfter,
+      occurredAt: new Date(at),
     });
     return c.body(null, 201);
   });
