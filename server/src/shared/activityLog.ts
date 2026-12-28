@@ -50,7 +50,8 @@ export function encodeActivityCursor(cursor: ActivityCursor): string {
 export function decodeActivityCursor(token: string): ActivityCursor | null {
   if (!token || token.length > 256) return null;
   try {
-    const padded = token.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((token.length + 3) % 4);
+    const padded =
+      token.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((token.length + 3) % 4);
     const bin = atob(padded);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
@@ -81,7 +82,10 @@ export function shiftNoteAction(kind: ShiftNoteInput['kind']): string {
   return SHIFT_ACTION[kind];
 }
 
-export function shiftNoteTitle(kind: ShiftNoteInput['kind'], staffFirstName: string | null): string {
+export function shiftNoteTitle(
+  kind: ShiftNoteInput['kind'],
+  staffFirstName: string | null,
+): string {
   const base = SHIFT_TITLE[kind];
   return staffFirstName ? `${base} · ${staffFirstName}` : base;
 }
