@@ -78,7 +78,7 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
         { type: 'join', phone: ghanaPhone(phone), ...input, random },
         deps.now(),
       );
-      return { card: cardOf(tx, after, phone), isNew: !existed };
+      return { card: await cardOf(tx, after, phone), isNew: !existed };
     });
     if (isNew) {
       await recordActivity(deps, {
@@ -138,7 +138,7 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
           .select()
           .from(idempotencyKeys)
           .where(and(eq(idempotencyKeys.scope, scope), eq(idempotencyKeys.key, key)));
-        if (seen) return { card: cardOf(tx, before, phone), fresh: false };
+        if (seen) return { card: await cardOf(tx, before, phone), fresh: false };
       }
       const { after } = await step(
         tx,
@@ -147,7 +147,7 @@ export function loyaltyRoutes(deps: LoyaltyDeps) {
         deps.now(),
       );
       if (key) await tx.insert(idempotencyKeys).values({ scope, key, status: 200, body: {} });
-      return { card: cardOf(tx, after, phone), fresh: true };
+      return { card: await cardOf(tx, after, phone), fresh: true };
     });
     if (fresh) {
       await recordActivity(deps, {
