@@ -73,7 +73,7 @@ export function TableEntryScreen({
     };
   }, [slug, saveGuest, tableCode, tableKey, here, hydrated, attempt]);
 
-  if (!tableCode) return <ErrorState onRetry={() => router.replace('/')} />;
+  if (!tableCode) return <ErrorState onRetry={() => router.replace(`/${slug}`)} />;
   if (failed) {
     return (
       <ErrorState

@@ -17,6 +17,7 @@ export function OwnerClerkProvider({ children }: { children: ReactNode }) {
       publishableKey={env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY}
       tokenCache={tokenCache}
       prefetchUI={false}
+      afterSignOutUrl="/owner/login"
     >
       {children}
     </ClerkProvider>

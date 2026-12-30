@@ -58,9 +58,10 @@ function fakeClerk(options: { knownPhone?: string; code?: string } = {}) {
       calls.push(`active ${session}`);
       clerk.session = { getToken: async (o) => (o?.skipCache ? 'jwt_fresh' : 'jwt_1') };
     },
-    signOut: async () => {
-      calls.push('sign out');
+    signOut: async (callback?: () => void) => {
+      calls.push(typeof callback === 'function' ? 'sign out (in-place)' : 'sign out (redirect)');
       clerk.session = null;
+      callback?.();
     },
   };
   return { clerk, calls, strategies };
@@ -75,6 +76,7 @@ test("the right code signs in with Clerk, and owner calls get Clerk's token", as
   expect(await auth.getToken()).toBe('jwt_1');
   expect(await auth.getToken({ fresh: true })).toBe('jwt_fresh');
   await auth.signOut();
+  expect(calls.at(-1)).toBe('sign out (in-place)');
   expect(await auth.getToken()).toBeNull();
 });
 
@@ -132,12 +134,12 @@ test('a number someone else signs in with is 409 phone_taken', async () => {
   });
 });
 
-test('a session left from an earlier try is signed out before a new code is sent', async () => {
+test('a session left from an earlier try is signed out in-place before a new code is sent', async () => {
   // Clerk accepted the code last time but a later step failed, so Clerk still has a session.
-  // Clerk refuses a new sign-in while one is active ("session_exists"), which kept the phone stuck.
+  // Passing a callback stops Clerk JS from redirecting the browser to "/" during login.
   const { clerk, calls } = fakeClerk();
   clerk.session = { getToken: async () => 'jwt_old' };
   const auth = clerkOwnerAuth(async () => clerk);
   await auth.sendCode('+233241234567');
-  expect(calls).toEqual(['sign out', 'create +233241234567', 'prepare']);
+  expect(calls).toEqual(['sign out (in-place)', 'create +233241234567', 'prepare']);
 });

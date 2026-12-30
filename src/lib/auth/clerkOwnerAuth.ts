@@ -51,7 +51,8 @@ export type ClerkLike = {
     | null
     | undefined;
   setActive: (params: { session: string }) => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Passing a callback stops Clerk JS on web from forcing a full-page redirect to "/". */
+  signOut: (callback?: () => void) => Promise<void>;
 };
 
 /**
@@ -75,6 +76,7 @@ function toApiError(error: unknown): ApiError {
 }
 
 const badCode = () => new ApiError(401, 'bad_code', 'That code is wrong');
+const stayHere = () => undefined;
 
 /**
  * Owner and staff sign-in through Clerk (BUILD.md section 4), behind the same OwnerAuth the mock
@@ -107,8 +109,8 @@ export function clerkOwnerAuth(
         if (!clerk.client) throw new ApiError(503, 'auth_unavailable', 'Sign-in is not ready');
         // A session can be left over when Clerk took the code but a later step failed (no
         // token, or the server didn't answer). Clerk refuses a new sign-in while one is active,
-        // so without this every retry on that phone failed. Start clean instead.
-        if (clerk.session) await clerk.signOut();
+        // so clear it in-place (with a callback so Clerk JS does not navigate away from /owner/login).
+        if (clerk.session) await clerk.signOut(stayHere);
         attempt = await clerk.client.signIn.create({ identifier: address.trim() });
         const factor = attempt.supportedFirstFactors?.find((f) => f.strategy === strategy);
         // With strict enumeration protection an unknown address gets no factor and no code.
@@ -136,14 +138,14 @@ export function clerkOwnerAuth(
     signInWithTicket: (ticket) =>
       run(async (clerk) => {
         if (!clerk.client) throw new ApiError(503, 'auth_unavailable', 'Sign-in is not ready');
-        if (clerk.session) await clerk.signOut();
+        if (clerk.session) await clerk.signOut(stayHere);
         const result = await clerk.client.signIn.create({ strategy: 'ticket', ticket });
         if (result.status !== 'complete' || !result.createdSessionId) throw badCode();
         await clerk.setActive({ session: result.createdSessionId });
       }),
     getToken: (options) =>
       run(async (clerk) => (await clerk.session?.getToken({ skipCache: options?.fresh })) ?? null),
-    signOut: () => run((clerk) => clerk.signOut()),
+    signOut: () => run((clerk) => clerk.signOut(stayHere)),
     sendPhoneChangeCode: (phone) =>
       run(async (clerk) => {
         if (!clerk.user) throw new ApiError(401, 'unauthorized', 'Sign in again');

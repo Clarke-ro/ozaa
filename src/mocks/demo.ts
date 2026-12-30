@@ -30,9 +30,6 @@ export const DEMO_CODE = '123456';
  */
 export const DEMO_TABLE_KEY = 'demo';
 
-/** The table the landing page opens, so someone without a QR code can try the guest app. */
-export const DEMO_TABLE_PATH = `/mamas-kitchen/t/12?k=${DEMO_TABLE_KEY}`;
-
 /** One sample loyalty member per venue, with stamps already on the card. */
 export const DEMO_LOYALTY_PHONES: Record<string, string> = {
   'mamas-kitchen': '+233244000099',

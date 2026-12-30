@@ -18,7 +18,7 @@ export default function NotFoundScreen() {
         <Text variant="body" style={styles.body}>
           {t('notFound.body')}
         </Text>
-        <Button label={t('notFound.action')} onPress={() => router.replace('/')} />
+        <Button label={t('notFound.action')} onPress={() => router.replace('/owner')} />
       </View>
     </SafeScreen>
   );
