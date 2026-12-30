@@ -45,7 +45,7 @@ export function BrandingScreen() {
   const menu = useQuery({
     queryKey: ownerKeys.menu(slug),
     queryFn: () => api.getMenu(slug),
-    enabled: Boolean(slug) && canPrintMenu,
+    enabled: Boolean(slug),
   });
   const draft = useDraft({
     accent: v?.theme.accent ?? tokens.color.primary.hex,
@@ -156,11 +156,14 @@ export function BrandingScreen() {
       accent={isHex(f.accent) ? f.accent : null}
       font={f.font}
       dark={f.menuStyle.colorScheme === 'dark'}
+      preset={f.menuStyle.preset}
+      categories={menu.data?.categories}
+      dishes={menu.data?.items}
     />
   ) : null;
 
   return (
-    <OwnerPage width="mid" title={t('owner.branding')}>
+    <OwnerPage width="wide" title={t('owner.branding')}>
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}
@@ -197,9 +200,8 @@ export function BrandingScreen() {
 
 const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.sectionGap },
-  // Canvas: a form up to 560 px and a 360 px "What guests see" column, 32 px apart.
   split: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.owner.controls.sectionGap },
-  form: { flex: 1, maxWidth: 560, minWidth: 0 },
-  aside: { width: 360 },
+  form: { flex: 1, maxWidth: 620, minWidth: 0 },
+  aside: { width: 460 },
   saveRow: { flexDirection: 'row', gap: 10 },
 });

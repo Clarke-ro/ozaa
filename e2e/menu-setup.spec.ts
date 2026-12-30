@@ -177,52 +177,75 @@ test('photo studio: clean a dish cutout, inspect studio view, then revert to ori
 });
 
 test(
-  'menu designs: pick Quick order in Branding, verify guest menu, then restore Studio plate',
+  'menu templates: pick Clean List in Branding, preview both channels & devices, verify Website and Table menus, then restore Photo Grid',
   SERVER,
   async ({ page }) => {
     await signIn(page, 'Ama', { wide: true });
     await page.goto('/owner/branding', { waitUntil: 'domcontentloaded' });
 
-    const studio = page.getByRole('radio', { name: 'Studio plate', exact: true });
-    const editorial = page.getByRole('radio', { name: 'Editorial', exact: true });
-    const showcase = page.getByRole('radio', { name: 'Showcase', exact: true });
-    const quick = page.getByRole('radio', { name: 'Quick order', exact: true });
+    const photoGrid = page.getByRole('radio', { name: 'Photo Grid', exact: true });
+    const cleanList = page.getByRole('radio', { name: 'Clean List', exact: true });
+    const classicSheet = page.getByRole('radio', { name: 'Classic Sheet', exact: true });
+    const signatureCard = page.getByRole('radio', { name: 'Signature Card', exact: true });
 
-    await expect(studio).toBeVisible({ timeout: 30_000 });
-    await expect(editorial).toBeVisible();
-    await expect(showcase).toBeVisible();
-    await expect(quick).toBeVisible();
-    await expect(page.getByText('Menu layout', { exact: true })).toBeVisible();
+    await expect(photoGrid).toBeVisible({ timeout: 30_000 });
+    await expect(cleanList).toBeVisible();
+    await expect(classicSheet).toBeVisible();
+    await expect(signatureCard).toBeVisible();
 
     let changed = false;
     try {
-      await quick.click();
-      await expect(page.getByText('Short rows for fast ordering.', { exact: true })).toBeVisible();
-      // Quick order sets its own list layout, so Menu layout hides.
-      await expect(page.getByText('Menu layout', { exact: true })).toHaveCount(0);
+      await cleanList.click();
+      await expect(
+        page.getByText('Website menu opens straight into Clean List.', { exact: true }),
+      ).toBeVisible();
+
+      // Switch preview to Table menu: Step 1 always keeps the Table home first list page.
+      await page.getByRole('radio', { name: 'Table menu', exact: true }).click();
+      await expect(
+        page.getByText('Table QR opens your Table home list first, then opens Clean List.', {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'At your table', exact: true })).toBeVisible();
+
+      // Step 2 previews the chosen template with the Table 12 meta indicator and Web view.
+      await page.getByRole('radio', { name: '2. Table menu', exact: true }).click();
+      await expect(page.getByText('Table 12', { exact: true }).first()).toBeVisible();
+      await page.getByRole('radio', { name: 'Web', exact: true }).click();
+      await expect(page.getByText('cravins.app/mamas-kitchen/menu', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'Save branding', exact: true }).click();
       await expect(page.getByText('Design saved. Guests see it now.', { exact: true })).toBeVisible(
-        {
-          timeout: 15_000,
-        },
+        { timeout: 15_000 },
       );
       changed = true;
 
-      // Guest table menu renders Quick order rows.
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto('/mamas-kitchen/menu', { waitUntil: 'domcontentloaded' });
+      // Website Menu renders Clean List directly on desktop web & mobile.
+      await page.goto('/mamas-kitchen', { waitUntil: 'domcontentloaded' });
       await expect(page.getByText('Jollof & chicken', { exact: true }).first()).toBeVisible({
         timeout: 20_000,
       });
+
+      // Table QR keeps its first list page, then opens Clean List on the Table Menu.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByText('At your table', { exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
+      await page.getByRole('button', { name: /^Menu/ }).first().click();
+      await expect(page.getByText('Table 12', { exact: true }).first()).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(page.getByText('Jollof & chicken', { exact: true }).first()).toBeVisible();
       await expect(page.getByText('Mains', { exact: true }).first()).toBeVisible();
     } finally {
       if (changed) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/owner/branding', { waitUntil: 'domcontentloaded' });
-        await expect(studio).toBeVisible({ timeout: 30_000 });
-        if ((await studio.getAttribute('aria-checked')) !== 'true') {
-          await studio.click();
+        await expect(photoGrid).toBeVisible({ timeout: 30_000 });
+        if ((await photoGrid.getAttribute('aria-checked')) !== 'true') {
+          await photoGrid.click();
           await page.getByRole('button', { name: 'Save branding', exact: true }).click();
           await expect(
             page.getByText('Design saved. Guests see it now.', { exact: true }),
@@ -233,8 +256,21 @@ test(
   },
 );
 
+test('starter menu templates: pick Café & Bakery in Add Menu and review pre-filled dishes', async ({
+  page,
+}) => {
+  await openOwnerMenu(page);
+  await page.getByRole('button', { name: 'Import menu', exact: true }).click();
+  await page.getByRole('radio', { name: /Starter menu templates/ }).click();
+  await page.getByRole('radio', { name: 'Café & Bakery', exact: true }).click();
+  await page.getByRole('button', { name: 'Customize & add', exact: true }).click();
+
+  await expect(page.getByText('Review dishes', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /^Save \d+ dishes$/ })).toBeEnabled();
+});
+
 test(
-  'print PDF menu: generates Editorial A5 HTML with venue QR code and triggers print',
+  'print PDF menu: generates Classic Sheet A5 HTML with venue QR code and triggers print',
   SERVER,
   async ({ page }) => {
     await page.addInitScript(() => {
@@ -263,8 +299,8 @@ test(
     await printBtn.click();
 
     await expect(page.getByText('Paper size', { exact: true })).toBeVisible();
-    // Inside the sheet, switch design to Editorial and paper to A5.
-    await page.getByRole('radio', { name: 'Editorial', exact: true }).last().click();
+    // Inside the sheet, switch template to Classic Sheet (editorial) and paper to A5.
+    await page.getByRole('radio', { name: 'Classic Sheet', exact: true }).last().click();
     await page.getByRole('radio', { name: 'A5', exact: true }).click();
     await page.getByRole('button', { name: 'Print or save PDF', exact: true }).click();
 

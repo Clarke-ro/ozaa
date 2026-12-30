@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
@@ -29,7 +30,8 @@ import { PrintMenuSheet } from './print/PrintMenuSheet';
 import { canPrintMenu } from './print/printWindow';
 import { PhotoStudioSheet } from './studio/PhotoStudioSheet';
 
-type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio' | 'print';
+type Sheet =
+  'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'templates' | 'studio' | 'print';
 
 /**
  * The menu builder: search and Filter in the header, compact category chips and separated full-top
@@ -38,6 +40,7 @@ type Sheet = 'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'studio'
  */
 export function MenuScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
   const { wide } = useOwnerLayout();
@@ -123,6 +126,8 @@ export function MenuScreen() {
             <MenuToolbar
               busy={desk.setAll.isPending || desk.setPrices.isPending}
               onImport={() => setSheet('import')}
+              onTemplates={() => setSheet('templates')}
+              onPreview={() => router.push('/owner/branding')}
               onPhotoStudio={() => setSheet('studio')}
               onPrintMenu={canPrintMenu && all.length > 0 ? () => setSheet('print') : undefined}
               onSections={() => setSheet('sections')}
@@ -158,6 +163,7 @@ export function MenuScreen() {
           filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
           onShowAll={showAll}
           onNewSection={() => setEditingSection(null)}
+          onTemplates={() => setSheet('templates')}
           currency={desk.currency}
           timeZone={desk.timeZone}
           onEditDish={(item) => setDish(item.id)}
@@ -252,10 +258,11 @@ export function MenuScreen() {
       {desk.venue.data ? (
         <>
           <MenuImportSheet
-            visible={sheet === 'import'}
+            visible={sheet === 'import' || sheet === 'templates'}
             venueId={venueId}
             slug={desk.venue.data.slug}
             currency={desk.currency}
+            initialMode={sheet === 'templates' ? 'templates' : 'files'}
             onClose={() => setSheet(null)}
             onAddSingleDish={sections.length > 0 ? addDish : undefined}
             onDishPhotos={

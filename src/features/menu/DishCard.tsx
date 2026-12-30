@@ -55,7 +55,7 @@ export function DishCard({
       onOpen={onOpen}
       openLabel={off ? `${name}, ${t('menu.soldOut')}` : name}
       width={width}
-      price={<DishPrice item={item} currency={currency} from={priceFrom(item)} />}
+      price={<DishPrice item={item} currency={currency} from={priceFrom(item)} color={theme.ink} />}
       action={
         off ? null : (
           <AddPill

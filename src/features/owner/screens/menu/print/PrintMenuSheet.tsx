@@ -119,7 +119,7 @@ export function PrintMenuSheet({
       <View style={styles.body}>
         <View style={styles.block}>
           <FieldLabel>{t('ownerBranding.design.title')}</FieldLabel>
-          <PresetPicker value={preset} onChange={pickPreset} />
+          <PresetPicker compact value={preset} onChange={pickPreset} />
         </View>
 
         <View style={styles.block}>

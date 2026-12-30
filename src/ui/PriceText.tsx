@@ -6,15 +6,17 @@ export function PriceText({
   amount,
   currency = DEFAULT_CURRENCY,
   size = 'body',
+  color,
 }: {
   amount: number;
   currency?: string;
   size?: 'body' | 'title';
+  color?: string;
 }) {
   return (
     <Text
       variant={size === 'title' ? 'title' : 'body-strong'}
-      style={{ fontVariant: ['tabular-nums'] }}
+      style={[{ fontVariant: ['tabular-nums'] }, color ? { color } : null]}
     >
       {formatMoney(pesewas(amount), currency)}
     </Text>

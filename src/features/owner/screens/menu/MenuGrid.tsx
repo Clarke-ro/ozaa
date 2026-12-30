@@ -28,6 +28,7 @@ export function MenuGrid({
   filtering,
   onShowAll,
   onNewSection,
+  onTemplates,
   currency,
   timeZone,
   onEditDish,
@@ -44,6 +45,7 @@ export function MenuGrid({
   filtering: boolean;
   onShowAll: () => void;
   onNewSection: () => void;
+  onTemplates?: () => void;
   currency: string;
   timeZone: string;
   onEditDish: (item: MenuItem) => void;
@@ -61,8 +63,8 @@ export function MenuGrid({
         icon={UtensilsCrossed}
         title={t('ownerMenu.noSections')}
         description={t('ownerMenu.noSectionsBody')}
-        actionLabel={t('ownerMenu.newSection')}
-        onAction={onNewSection}
+        actionLabel={onTemplates ? t('ownerMenu.templates.emptyAction') : t('ownerMenu.newSection')}
+        onAction={onTemplates ?? onNewSection}
       />
     );
   }

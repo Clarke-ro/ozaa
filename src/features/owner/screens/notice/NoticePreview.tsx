@@ -1,17 +1,20 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { VenueSettings } from '@/lib/api/types';
+import { menuStyleOf } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { fontFamily, ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
+import { MenuTemplatePreview } from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
 import type { NoticeDraft } from '../../desk/noticeForm';
+import { Segmented } from '../../kit';
 import { PhoneFrame } from '../menu/live/PhoneFrame';
 
 /**
- * "What guests see" beside the notice (design canvas): the real guest home in a phone, with the
- * banner across the top in the venue colour and, when it is on, the popup over a dimmed page.
- * Shows the words being typed, before they are saved.
+ * "What guests see" beside the store notice: lets owners preview the banner and popup over
+ * either their Website Menu (in their active menu template) or their Table QR first list page.
  */
 export function NoticePreview({
   venue,
@@ -24,38 +27,58 @@ export function NoticePreview({
 }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
-  // The guest page in its own colour and font, always light like a guest's first visit.
+  const [channel, setChannel] = useState<'website' | 'table'>('website');
+  const style = menuStyleOf(venue.menuStyle);
   const guest = themeFromAccent(
     venue.theme.accent,
     (venue.theme.fontPair ?? 'cravins') as FontPair,
-    'light',
+    style.colorScheme === 'dark' ? 'dark' : 'light',
   );
   const showBanner = banner.enabled && banner.text.trim();
   const showPopup = popup.enabled && popup.text.trim();
+
   return (
     <View style={styles.wrap}>
       <Text variant="title" accessibilityRole="header">
         {t('ownerNotice.guestsSee')}
       </Text>
+      <Segmented<'website' | 'table'>
+        equal
+        label={t('ownerBranding.previewChannel.label')}
+        value={channel}
+        onChange={setChannel}
+        options={[
+          { id: 'website', label: t('ownerBranding.previewChannel.website') },
+          { id: 'table', label: t('ownerBranding.previewChannel.table') },
+        ]}
+      />
       <ThemeProvider theme={guest}>
         <PhoneFrame label={t('ownerNotice.guestsSee')}>
           <View style={styles.screen} pointerEvents="none" accessibilityElementsHidden>
             {showBanner ? (
               <View style={[styles.banner, { backgroundColor: guest.fill }]}>
-                {/* The banner scrolls on guest pages; here the words repeat to show that. */}
                 <Text style={[styles.bannerText, { color: guest.onFill }]} numberOfLines={1}>
                   {`${banner.text.trim()} · ${banner.text.trim()} · ${banner.text.trim()}`}
                 </Text>
               </View>
             ) : null}
             <ScrollView style={styles.fill} scrollEnabled={false}>
-              <VenueHomeBody
-                venue={venue}
-                tableCode={null}
-                topInset={showBanner ? 0 : tokens.space[8]}
-                languageLabel={languageByCode(i18n.language).label}
-                onOpen={() => undefined}
-              />
+              {channel === 'website' ? (
+                <MenuTemplatePreview
+                  venue={venue}
+                  preset={style.preset}
+                  channel="website"
+                  device="mobile"
+                />
+              ) : (
+                <VenueHomeBody
+                  venue={venue}
+                  tableCode="12"
+                  topInset={showBanner ? 0 : tokens.space[8]}
+                  languageLabel={languageByCode(i18n.language).label}
+                  onOpen={() => undefined}
+                />
+              )}
             </ScrollView>
             {showPopup ? (
               <View style={[styles.dim, { backgroundColor: guest.scrim }]}>
@@ -85,10 +108,9 @@ export function NoticePreview({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: tokens.space[4] },
+  wrap: { gap: tokens.space[3] },
   screen: { flex: 1 },
   fill: { flex: 1 },
-  // Below the phone's camera island, like the banner on a real guest page.
   banner: { marginTop: 44, paddingVertical: 8, paddingHorizontal: tokens.space[3] },
   bannerText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.strong },
   dim: {

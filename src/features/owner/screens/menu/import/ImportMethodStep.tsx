@@ -5,6 +5,7 @@ import Camera from 'lucide-react-native/icons/camera';
 import FileText from 'lucide-react-native/icons/file-text';
 import FileUp from 'lucide-react-native/icons/file-up';
 import Images from 'lucide-react-native/icons/images';
+import LayoutTemplate from 'lucide-react-native/icons/layout-template';
 import type { MenuImportCreateRequest } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -14,12 +15,14 @@ import { fontFamily, useTheme } from '@/ui/theme';
 import { canPickImages, pickAndUploadImage, pickAndUploadImages } from '../../../data/uploadImage';
 import { Segmented } from '../../../kit';
 import { guessDishNameFromFilename, type UploadedDishPhoto } from '../dishPhotoQueue';
+import { templateToCsv } from '../templates/menuTemplates';
 import { ImportFilesPanel } from './ImportFilesPanel';
 import { ManualQuickGrid } from './ManualQuickGrid';
 import { manualRowsToText, type ManualMenuRow } from './importDraftState';
+import { TemplatePickerPanel } from './TemplatePickerPanel';
 import { MAX_SOURCE_FILES, pickAndUploadMenuFiles, type StagedMenuFile } from './uploadMenuSource';
 
-type ImportPanelMode = 'files' | 'text';
+export type ImportPanelMode = 'files' | 'templates' | 'text';
 type TextSubMode = 'paste' | 'manual';
 
 /**
@@ -27,12 +30,15 @@ type TextSubMode = 'paste' | 'manual';
  * - Food photos (Take a food photo / Pick food photos from gallery, single or bulk) go straight
  *   into the existing DishDrawer side panel without OCR.
  * - Menu files (PDF, CSV, Excel, Word) go into AI/document reading.
+ * - Starter menu templates let venues pick a curated template and customize dishes & prices.
  * - Manual or paste text (plus direct single dish entry).
  * - Website link stays supported on the backend and is hidden from this UI for now.
  */
 export function ImportMethodStep({
   venueId,
+  currency,
   currencySymbol,
+  initialMode = 'files',
   busy,
   serverError,
   onClearError,
@@ -41,7 +47,9 @@ export function ImportMethodStep({
   onStart,
 }: {
   venueId: string;
+  currency: string;
   currencySymbol: string;
+  initialMode?: ImportPanelMode;
   busy: boolean;
   serverError?: string | null;
   onClearError?: () => void;
@@ -53,7 +61,7 @@ export function ImportMethodStep({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [mode, setMode] = useState<ImportPanelMode>('files');
+  const [mode, setMode] = useState<ImportPanelMode>(initialMode);
   const [files, setFiles] = useState<StagedMenuFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState<'camera' | 'gallery' | null>(null);
@@ -177,6 +185,12 @@ export function ImportMethodStep({
       icon: FileUp,
       title: t('ownerMenu.import.optFiles'),
       subtitle: t('ownerMenu.import.optFilesSub'),
+    },
+    {
+      id: 'templates',
+      icon: LayoutTemplate,
+      title: t('ownerMenu.import.optTemplates'),
+      subtitle: t('ownerMenu.import.optTemplatesSub'),
     },
     {
       id: 'text',
@@ -306,6 +320,18 @@ export function ImportMethodStep({
             onPick={() => void pickMenuFiles()}
             onRemove={(mediaId) => setFiles((prev) => prev.filter((f) => f.mediaId !== mediaId))}
             onSubmit={submitFiles}
+          />
+        ) : null}
+
+        {mode === 'templates' ? (
+          <TemplatePickerPanel
+            currency={currency}
+            busy={busy}
+            onUseTemplate={(tpl) => {
+              setError(null);
+              onClearError?.();
+              onStart({ mode: 'text', text: templateToCsv(tpl) });
+            }}
           />
         ) : null}
 

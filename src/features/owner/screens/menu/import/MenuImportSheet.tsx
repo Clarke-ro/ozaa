@@ -19,7 +19,7 @@ import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../../data/keys';
 import { ModalSheet, toast } from '../../../kit';
 import type { UploadedDishPhoto } from '../dishPhotoQueue';
-import { ImportMethodStep } from './ImportMethodStep';
+import { ImportMethodStep, type ImportPanelMode } from './ImportMethodStep';
 import { ImportReadingStep } from './ImportReadingStep';
 import { ImportReviewStep } from './ImportReviewStep';
 
@@ -27,7 +27,7 @@ type Stage = 'choose' | 'reading' | 'review';
 
 /**
  * End-to-end Menu Import drawer:
- * 1. Choose from direct food photo routes (camera / gallery into DishDrawer) or menu file / text import
+ * 1. Choose from direct food photo routes (camera / gallery into DishDrawer), starter templates, or menu file / text import
  * 2. Ultra-clean Reading progress screen (auto-polls until ready)
  * 3. Review & Smart Merge into the venue's live menu
  */
@@ -36,6 +36,7 @@ export function MenuImportSheet({
   venueId,
   slug,
   currency,
+  initialMode = 'files',
   onClose,
   onDishPhotos,
   onAddSingleDish,
@@ -45,6 +46,7 @@ export function MenuImportSheet({
   venueId: string;
   slug: string;
   currency: string;
+  initialMode?: ImportPanelMode;
   onClose: () => void;
   onDishPhotos?: (photos: UploadedDishPhoto[]) => void;
   onAddSingleDish?: () => void;
@@ -211,8 +213,11 @@ export function MenuImportSheet({
     >
       {stage === 'choose' ? (
         <ImportMethodStep
+          key={initialMode}
           venueId={venueId}
+          currency={currency}
           currencySymbol={currencySymbol}
+          initialMode={initialMode}
           busy={start.isPending}
           serverError={submitError}
           onClearError={() => setSubmitError(null)}
