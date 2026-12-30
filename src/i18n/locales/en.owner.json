@@ -586,6 +586,8 @@
       "optFoodGallerySub": "Pick one photo or select many in bulk to configure",
       "optFiles": "Import menu file",
       "optFilesSub": "PDF, CSV, Excel or Word — AI reads dishes, descriptions, allergens and photos",
+      "optTemplates": "Starter menu templates",
+      "optTemplatesSub": "Pick a Ghanaian kitchen, café, grill, fast food or bar menu and adjust prices",
       "optUrl": "Website link",
       "optUrlSub": "Paste your online menu link",
       "optText": "Manual or paste text",
@@ -729,6 +731,38 @@
     },
     "lead": "What guests see when they scan",
     "moreActions": "More menu actions",
+    "previewSite": "Preview site & templates",
+    "templates": {
+      "action": "Starter templates",
+      "emptyAction": "Start from a template",
+      "pickLabel": "Starter menu templates",
+      "meta": "{{sections}} sections · {{dishes}} dishes · {{min}} – {{max}}",
+      "includedSections": "Sections: {{sections}}",
+      "moreDishes": "+ {{count}} more dishes in review",
+      "useButton": "Customize & add",
+      "items": {
+        "ghanaian_kitchen": {
+          "title": "Ghanaian Kitchen",
+          "subtitle": "Jollof, waakye, banku, soups, kelewele and chilled sobolo"
+        },
+        "cafe_bakery": {
+          "title": "Café & Bakery",
+          "subtitle": "Espresso, iced coffee, pastries, toasties and fresh juices"
+        },
+        "grill_lounge": {
+          "title": "Grill & Lounge",
+          "subtitle": "Suya, charcoal tilapia, wings, sharing platters and cocktails"
+        },
+        "fast_food": {
+          "title": "Burgers & Fast Food",
+          "subtitle": "Burgers, fried rice, crispy wings, fries and cold drinks"
+        },
+        "bar_drinks": {
+          "title": "Bar & Drinks",
+          "subtitle": "Signature cocktails, cold beers, mocktails and bar bites"
+        }
+      }
+    },
     "addHere": "Add a dish here",
     "editSectionShort": "Edit section",
     "noSection": "No section",
@@ -1042,16 +1076,21 @@
     },
     "layout": "Menu layout",
     "design": {
-      "title": "Menu design",
-      "studio_plate": "Studio plate",
-      "editorial": "Editorial",
-      "showcase": "Showcase",
-      "quick_order": "Quick order",
+      "title": "Menu templates",
+      "subtitle": "Choose a mobile-first template for both your Website Menu and Table Menu.",
+      "defaultBadge": "Default",
+      "includedBadge": "Included",
+      "selected": "Selected",
+      "use": "Use",
+      "studio_plate": "Photo Grid",
+      "quick_order": "Clean List",
+      "editorial": "Classic Sheet",
+      "showcase": "Signature Card",
       "hints": {
-        "studio_plate": "Dishes on round plates in white cards.",
-        "editorial": "Words first, like a printed menu.",
-        "showcase": "Big photos. Best when every dish has one.",
-        "quick_order": "Short rows for fast ordering."
+        "studio_plate": "Rounded banner, overlapping logo, pill tabs and photo-top dish cards.",
+        "quick_order": "Top bar above cover photo, square tabs and clean rows with right-aligned prices.",
+        "editorial": "Centered logo on hero banner, curved rising sheet and elevated dish cards.",
+        "showcase": "Centered logo on banner seam, 3 boxed info cells and elevated dish cards."
       }
     },
     "about": "About us",
@@ -1059,6 +1098,23 @@
     "saveBranding": "Save branding",
     "guestsSee": "What guests see",
     "previewNote": "Changes show here as you make them.",
+    "previewWebsiteHint": "Website menu opens straight into {{template}}.",
+    "previewTableHint": "Table QR opens your Table home list first, then opens {{template}}.",
+    "previewChannel": {
+      "label": "Selling channel",
+      "website": "Website menu",
+      "table": "Table menu"
+    },
+    "tableStep": {
+      "label": "Table menu step",
+      "home": "1. Table home",
+      "menu": "2. Table menu"
+    },
+    "previewDevice": {
+      "label": "Preview screen size",
+      "mobile": "Mobile",
+      "web": "Web"
+    },
     "swatch": {
       "clay": "Clay",
       "orange": "Orange",

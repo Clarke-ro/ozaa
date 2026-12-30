@@ -159,7 +159,14 @@
     "salePrice": "Now {{now}}, was {{was}}",
     "limits": "Order {{min}} to {{max}}",
     "from": "from",
-    "backAt": "Back at {{time}}"
+    "backAt": "Back at {{time}}",
+    "venueInfo": "Venue info",
+    "toggleTheme": "Switch light or dark theme",
+    "metaLocation": "Location",
+    "metaLocationFallback": "In venue",
+    "metaTable": "Table",
+    "metaPrepTime": "Prep time",
+    "metaPrepMins": "~{{minutes}} mins"
   },
   "dietary": {
     "vegetarian": "Vegetarian",

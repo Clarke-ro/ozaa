@@ -18,12 +18,14 @@ export function DishPrice({
   currency = DEFAULT_CURRENCY,
   size = 'body',
   from,
+  color,
 }: {
   item: Pick<MenuItem, 'pricePesewas' | 'available' | 'salePricePesewas'>;
   currency?: string;
   size?: 'body' | 'title';
   /** A dish with a required choice (sizes): its lowest price, shown as "from GH₵45". */
   from?: { from: boolean; pesewas: number };
+  color?: string;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -34,11 +36,12 @@ export function DishPrice({
         <Text variant="caption" style={{ color: theme.muted }}>
           {t('menu.from')}
         </Text>
-        <PriceText amount={from.pesewas} currency={currency} size={size} />
+        <PriceText amount={from.pesewas} currency={currency} size={size} color={color} />
       </View>
     );
   }
-  if (!onSale(item)) return <PriceText amount={now} currency={currency} size={size} />;
+  if (!onSale(item))
+    return <PriceText amount={now} currency={currency} size={size} color={color} />;
   const money = (amount: number) => formatMoney(pesewas(amount), currency);
   return (
     <View
@@ -46,7 +49,7 @@ export function DishPrice({
       accessibilityLabel={t('menu.salePrice', { now: money(now), was: money(item.pricePesewas) })}
       style={styles.row}
     >
-      <PriceText amount={now} currency={currency} size={size} />
+      <PriceText amount={now} currency={currency} size={size} color={color} />
       <Text variant="caption" style={[styles.was, { color: theme.meta }]}>
         {money(item.pricePesewas)}
       </Text>

@@ -9,12 +9,13 @@ import { tokens } from '@/theme/tokens';
 import { Chip } from '@/ui/Chip';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
+import type { TemplateChipStyle } from './menuPreset';
 
 export type MenuView = 'list' | 'grid';
 
 /**
- * The menu's bar: a small grey search square, then the sections as text tabs with an underline
- * under the one you're on (design canvas, Clarke 2026-11-23). Search opens a field above the tabs.
+ * The menu's bar: optional search field/button and the sections as template-styled chips
+ * (pill, square, or accent-outlined pill) or underlined text tabs.
  */
 export function MenuControls({
   query,
@@ -28,7 +29,9 @@ export function MenuControls({
   background,
   allTab = true,
   chips = false,
+  chipStyle,
   hideSearch = false,
+  hideSearchButton = false,
 }: {
   query: string;
   onQuery: (text: string) => void;
@@ -47,10 +50,14 @@ export function MenuControls({
    * tab. The owner's live preview still filters, and keeps it.
    */
   allTab?: boolean;
-  /** Sections as grey chips, the chosen one black: the online page's storefront look. */
+  /** Sections as chips instead of underline tabs. */
   chips?: boolean;
+  /** Template-specific chip shape and border (Photo Grid pill, Clean List square, Classic/Signature accent pill). */
+  chipStyle?: TemplateChipStyle;
   /** The online page has search in its top bar instead. */
   hideSearch?: boolean;
+  /** Hide the left search icon button when the template header already has one, while keeping the input field. */
+  hideSearchButton?: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -69,6 +76,8 @@ export function MenuControls({
     const x = tabX.current.get(active);
     if (x !== undefined) tabRow.current?.scrollTo({ x: Math.max(0, x - 48), animated: true });
   }, [active]);
+
+  const showSearchSquare = !searchOpen && !hideSearch && !hideSearchButton;
 
   return (
     <View
@@ -103,7 +112,7 @@ export function MenuControls({
         </View>
       ) : null}
       <View style={styles.row}>
-        {searchOpen || hideSearch ? null : (
+        {showSearchSquare ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('menu.search')}
@@ -115,7 +124,7 @@ export function MenuControls({
           >
             <Search size={18} color={theme.text} />
           </Pressable>
-        )}
+        ) : null}
         {/* While searching, results come from every section, so the tabs step aside. */}
         {searching ? (
           <Text variant="caption" style={[styles.flex, styles.searchNote, { color: theme.muted }]}>
@@ -133,10 +142,53 @@ export function MenuControls({
             accessibilityRole="tablist"
             accessibilityLabel={t('menu.sectionsLabel')}
             style={styles.flex}
-            contentContainerStyle={[styles.tabs, hideSearch && styles.tabsBare]}
+            contentContainerStyle={[styles.tabs, !showSearchSquare && styles.tabsBare]}
           >
             {tabs.map((tab) => {
               const on = tab.id === active;
+              if (chips && chipStyle) {
+                const radius = chipStyle === 'square' ? tokens.radius.md : tokens.radius.full;
+                const borderColor = on
+                  ? theme.fill
+                  : chipStyle === 'accent_pill'
+                    ? theme.ink
+                    : theme.line;
+                return (
+                  <View
+                    key={tab.id}
+                    onLayout={(event) => tabX.current.set(tab.id, event.nativeEvent.layout.x)}
+                    style={styles.chipSlot}
+                  >
+                    <Pressable
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      aria-selected={on}
+                      hitSlop={{ top: 5, bottom: 5 }}
+                      onPress={() => onSection(tab.id)}
+                      style={({ pressed }) => [
+                        styles.templateChip,
+                        {
+                          borderRadius: radius,
+                          borderColor,
+                          backgroundColor: on ? theme.fill : pressed ? theme.wash : theme.surface,
+                        },
+                      ]}
+                    >
+                      <Text
+                        variant="caption"
+                        numberOfLines={1}
+                        style={{
+                          color: on ? theme.onFill : theme.text,
+                          fontFamily: on ? guestFont.strong : guestFont.regular,
+                          fontSize: 13,
+                        }}
+                      >
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              }
               if (chips) {
                 return (
                   <View
@@ -211,6 +263,13 @@ const styles = StyleSheet.create({
   tabOn: { fontFamily: guestFont.strong },
   // A 44 px touch target around a 34 px chip.
   chipSlot: { minHeight: tokens.touchTarget, justifyContent: 'center', paddingHorizontal: 4 },
+  templateChip: {
+    minHeight: 34,
+    paddingHorizontal: tokens.space[3] + 2,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   underline: {
     position: 'absolute',
     bottom: 0,
