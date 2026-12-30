@@ -6,6 +6,6 @@ import { env } from '@/lib/env';
  * A build that talks to a real server sends them home, so guests never land on them.
  */
 export default function DevLayout() {
-  if (env.EXPO_PUBLIC_API_MODE !== 'mock') return <Redirect href="/" />;
+  if (env.EXPO_PUBLIC_API_MODE !== 'mock') return <Redirect href="/owner/login" />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

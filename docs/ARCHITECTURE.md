@@ -38,14 +38,13 @@ Import rule (lint enforced): other code imports a feature from `@/features/<name
 
 App settings are read once, checked with zod, in `src/lib/env.ts`. Anything starting `EXPO_PUBLIC_` is built into the app, so it is public.
 
-| Variable                                             | Default                    | What it does                                                                       |
-| ---------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_MODE`                               | `mock`                     | `mock` or `http`                                                                   |
-| `EXPO_PUBLIC_API_URL`                                | `http://localhost:4000/v1` | Server address in `http` mode                                                      |
-| `EXPO_PUBLIC_DEMO_URL`                               | empty                      | Real builds: the demo build's address, for "Open Mama's Kitchen" on the start page |
-| `EXPO_PUBLIC_MOCK_LATENCY_MS`, `_FAIL_RATE`, `_FAST` | 400, 0, 0                  | How slow and flaky the mock is, and whether orders move on by themselves quickly   |
-| `EXPO_PUBLIC_SITE_URL`                               | `https://cravins.app`      | Guest links when the app isn't on a web page                                       |
-| `PREVIEWS_ENABLED`                                   | `false`                    | Shows roadmap previews on sample data (build time, `app.config.ts`)                |
+| Variable                                             | Default                    | What it does                                                                     |
+| ---------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_MODE`                               | `mock`                     | `mock` or `http`                                                                 |
+| `EXPO_PUBLIC_API_URL`                                | `http://localhost:4000/v1` | Server address in `http` mode                                                    |
+| `EXPO_PUBLIC_MOCK_LATENCY_MS`, `_FAIL_RATE`, `_FAST` | 400, 0, 0                  | How slow and flaky the mock is, and whether orders move on by themselves quickly |
+| `EXPO_PUBLIC_SITE_URL`                               | `https://cravins.app`      | Guest links when the app isn't on a web page                                     |
+| `PREVIEWS_ENABLED`                                   | `false`                    | Shows roadmap previews on sample data (build time, `app.config.ts`)              |
 
 Server settings live in `server/.env` (`server/.env.example`): `DATABASE_URL`, `GUEST_TOKEN_SECRET`, `ENCRYPTION_KEY`, `PORT`, `SITE_URL`, `ALLOWED_ORIGINS`, `SMS_GLOBAL_DAILY_LIMIT` (loyalty texts per day across all venues, default 1000).
 

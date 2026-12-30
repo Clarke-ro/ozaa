@@ -29,11 +29,6 @@ const DEFAULTS = {
    */
   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: '',
   /**
-   * Real-server builds: the demo build's address (e.g. https://cravins-demo.vercel.app), so the
-   * start page can offer the sample restaurants without ordering at a real venue. Empty: no link.
-   */
-  EXPO_PUBLIC_DEMO_URL: '',
-  /**
    * Error monitoring (Sentry) for real-server web builds. A DSN only lets you send errors, so it
    * is meant to be public. Empty: no reports.
    */
@@ -64,7 +59,6 @@ const fromBuild: Source = {
   EXPO_PUBLIC_MAP_TILES: process.env.EXPO_PUBLIC_MAP_TILES,
   EXPO_PUBLIC_SUPPORT_EMAIL: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
   EXPO_PUBLIC_SUPPORT_WHATSAPP: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP,
-  EXPO_PUBLIC_DEMO_URL: process.env.EXPO_PUBLIC_DEMO_URL,
   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY,
   EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
   EXPO_PUBLIC_ALLOW_LOCAL_API: process.env.EXPO_PUBLIC_ALLOW_LOCAL_API,
@@ -144,7 +138,6 @@ function parseEnv(source: Source): Env {
     'EXPO_PUBLIC_SUPPORT_EMAIL',
     'EXPO_PUBLIC_SUPPORT_WHATSAPP',
     'EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY',
-    'EXPO_PUBLIC_DEMO_URL',
     'EXPO_PUBLIC_SENTRY_DSN',
   ] as const) {
     const value = given(name);

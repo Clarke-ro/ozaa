@@ -16,7 +16,7 @@ export default function MockCheckout() {
   const { ref, back } = useLocalSearchParams<{ ref?: string; back?: string }>();
   const reference = ref ?? '';
   // A stand-in for the Paystack checkout page (card, and MoMo without a phone), so it only exists while the app runs on the mock.
-  if (env.EXPO_PUBLIC_API_MODE !== 'mock' || !mocks) return <Redirect href="/" />;
+  if (env.EXPO_PUBLIC_API_MODE !== 'mock' || !mocks) return <Redirect href="/owner/login" />;
 
   // Like Paystack's callback: back to the venue's pay page with the reference added. Only a path
   // on this app ("/x", never "//other.site" or a backslash trick like "/\other.site") is followed.

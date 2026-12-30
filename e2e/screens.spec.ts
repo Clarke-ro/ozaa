@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 
 const shots = [
-  ['/', 'landing'],
   ['/dev/ui', 'gallery'],
   ['/mamas-kitchen/t/12?k=demo', 'home-mamas'],
   ['/bean-there/t/4?k=demo', 'home-bean'],
@@ -14,11 +13,12 @@ const shots = [
   ['/owner/login', 'owner-login'],
 ] as const;
 
-test('landing tells the guest to scan', async ({ page }) => {
+test('root goes straight to owner sign in with no landing page in between', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Scan the code on your table')).toBeVisible();
-  await page.getByRole('button', { name: "I'm an owner" }).click();
+  await expect(page).toHaveURL(/\/owner\/login$/);
   await expect(page.getByText('Owner sign in')).toBeVisible();
+  await expect(page.getByText('Scan the code on your table')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: "Open Mama's Kitchen" })).toHaveCount(0);
 });
 
 for (const [path, name] of shots) {

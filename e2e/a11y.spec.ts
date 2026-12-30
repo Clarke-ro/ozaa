@@ -4,7 +4,6 @@ import { audit, type Finding } from './a11yAudit';
 // Every guest and owner page, light and dark, checked for control names, target size and text
 // contrast. Run: npx expo export -p web && npx playwright test e2e/a11y.spec.ts
 const GUEST = [
-  '/',
   '/mamas-kitchen/t/12?k=demo',
   '/bean-there/t/4?k=demo',
   '/auntie-akos/t/7?k=demo',
