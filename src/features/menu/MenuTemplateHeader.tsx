@@ -18,10 +18,10 @@ import { presetSpec } from './menuPreset';
 
 /**
  * Mobile-first menu template header shared by Website Menu, Table Menu, and Owner Previews:
- * - Photo Grid (`studio_plate`): rounded cover banner, overlapping bottom-left logo, inline meta.
- * - Clean List (`quick_order`): top logo bar above full-width cover photo, inline meta.
+ * - Photo Grid (`studio_plate`): full-bleed cover banner, overlapping bottom-left logo, inline meta.
+ * - Clean List (`quick_order`): top logo bar above full-bleed cover photo, inline meta.
  * - Classic Sheet (`editorial`): tall centered hero with logo & name on banner, curved sheet, inline meta.
- * - Signature Card (`showcase`): cover photo, centered logo overlapping the seam, 3 boxed info cells.
+ * - Signature Card (`showcase`): full-bleed cover photo, centered logo overlapping the seam, 3 boxed info cells.
  */
 export function MenuTemplateHeader({
   venue,
@@ -29,6 +29,7 @@ export function MenuTemplateHeader({
   tableCode = null,
   wide = false,
   compact = false,
+  inPhone = false,
   pageBg,
   onBack,
   onInfo,
@@ -41,9 +42,11 @@ export function MenuTemplateHeader({
   /** Present on the Table Menu channel so the 3rd meta slot shows Table <code>. */
   tableCode?: string | null;
   wide?: boolean;
-  /** Scaled down inside the owner template picker & phone previews. */
+  /** Scaled down inside the owner template picker. */
   compact?: boolean;
-  /** Background colour used for the Classic Sheet curved overlap. */
+  /** Adds top safe-area clearance inside the iPhone preview frame while keeping full-bleed art. */
+  inPhone?: boolean;
+  /** Background colour used for the header surface and Classic Sheet curved overlap. */
   pageBg?: string;
   onBack?: () => void;
   onInfo?: () => void;
@@ -128,7 +131,13 @@ export function MenuTemplateHeader({
   };
 
   const floatingBar = (
-    <View style={[styles.floatingBar, compact && styles.floatingBarCompact]}>
+    <View
+      style={[
+        styles.floatingBar,
+        inPhone && styles.floatingBarPhone,
+        compact && styles.floatingBarCompact,
+      ]}
+    >
       {onBack ? (
         circleBtn(
           'back',
@@ -153,7 +162,7 @@ export function MenuTemplateHeader({
   );
 
   const padH = compact ? 10 : wide ? tokens.space[6] : tokens.grid.mobile.margin;
-  const bannerHeight = compact ? 76 : wide ? 204 : 144;
+  const bannerHeight = compact ? 76 : wide ? 204 : inPhone ? 156 : 144;
 
   if (spec.headerStyle === 'top_bar') {
     return (
@@ -161,6 +170,7 @@ export function MenuTemplateHeader({
         <View
           style={[
             styles.topBar,
+            inPhone && styles.topBarPhone,
             { paddingHorizontal: padH, borderBottomColor: theme.line },
             compact && styles.topBarCompact,
           ]}
@@ -187,7 +197,7 @@ export function MenuTemplateHeader({
           </View>
           {renderActions(false)}
         </View>
-        <View style={[{ height: bannerHeight, backgroundColor: theme.wash }]}>
+        <View style={[{ height: inPhone ? 128 : bannerHeight, backgroundColor: theme.wash }]}>
           <VenueImage
             url={venue.banner.url}
             alt={venue.banner.alt ?? venue.name}
@@ -202,7 +212,7 @@ export function MenuTemplateHeader({
   }
 
   if (spec.headerStyle === 'centered_hero') {
-    const heroHeight = compact ? 112 : wide ? 236 : 186;
+    const heroHeight = compact ? 112 : wide ? 236 : inPhone ? 204 : 186;
     const logoSize = compact ? 38 : 54;
     return (
       <View style={{ backgroundColor: sheetBg }}>
@@ -292,23 +302,11 @@ export function MenuTemplateHeader({
     );
   }
 
-  // Default: Photo Grid (`rounded_banner`)
-  const logoSize = compact ? 38 : 56;
+  // Default: Photo Grid — full-bleed cover banner edge-to-edge, circular logo overlapping seam.
+  const logoSize = compact ? 38 : 54;
   return (
-    <View
-      style={{
-        backgroundColor: sheetBg,
-        paddingHorizontal: padH,
-        paddingTop: compact ? 8 : tokens.space[3],
-      }}
-    >
-      <View
-        style={[
-          styles.roundedBanner,
-          { height: bannerHeight, backgroundColor: theme.wash },
-          compact && styles.roundedBannerCompact,
-        ]}
-      >
+    <View style={{ backgroundColor: sheetBg }}>
+      <View style={[styles.hero, { height: bannerHeight, backgroundColor: theme.wash }]}>
         <VenueImage
           url={venue.banner.url}
           alt={venue.banner.alt ?? venue.name}
@@ -316,29 +314,30 @@ export function MenuTemplateHeader({
         />
         {floatingBar}
       </View>
-      <View
-        style={[
-          styles.logoRing,
-          styles.leftLogo,
-          {
-            marginTop: -(logoSize / 2 + 2),
-            borderColor: theme.surface,
-            backgroundColor: theme.surface,
-            borderRadius: (logoSize + 6) / 2,
-          },
-        ]}
-      >
-        <VenueLogo venue={venue} size={logoSize} />
+      <View style={{ paddingHorizontal: padH }}>
+        <View
+          style={[
+            styles.logoRing,
+            {
+              marginTop: -(logoSize / 2 + 2),
+              borderColor: sheetBg,
+              backgroundColor: theme.surface,
+              borderRadius: (logoSize + 6) / 2,
+            },
+          ]}
+        >
+          <VenueLogo venue={venue} size={logoSize} />
+        </View>
+        <Text
+          variant={compact ? 'caption' : 'title'}
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={[styles.gridVenueName, { fontFamily: theme.fonts.strong }]}
+        >
+          {venue.name}
+        </Text>
+        <MenuMetaStrip venue={venue} variant="inline" tableCode={tableCode} compact={compact} />
       </View>
-      <Text
-        variant={compact ? 'caption' : 'display-m'}
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={[styles.gridVenueName, { fontFamily: theme.fonts.strong }]}
-      >
-        {venue.name}
-      </Text>
-      <MenuMetaStrip venue={venue} variant="inline" tableCode={tableCode} compact={compact} />
     </View>
   );
 }
@@ -354,6 +353,7 @@ const styles = StyleSheet.create({
     padding: tokens.space[3],
     zIndex: 2,
   },
+  floatingBarPhone: { paddingTop: 38, paddingBottom: tokens.space[2] },
   floatingBarCompact: { padding: 7 },
   topBar: {
     flexDirection: 'row',
@@ -363,6 +363,7 @@ const styles = StyleSheet.create({
     paddingVertical: tokens.space[2] + 2,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  topBarPhone: { paddingTop: 38, paddingBottom: tokens.space[2] },
   topBarCompact: { paddingVertical: 6 },
   topBarLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   venueTitle: { flexShrink: 1 },
@@ -392,9 +393,6 @@ const styles = StyleSheet.create({
   seamBody: { alignItems: 'stretch' },
   seamLogo: { alignSelf: 'center' },
   seamName: { textAlign: 'center', marginTop: tokens.space[2], marginBottom: tokens.space[2] + 2 },
-  roundedBanner: { borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' },
-  roundedBannerCompact: { borderRadius: 12 },
   logoRing: { borderWidth: 3, alignSelf: 'flex-start', overflow: 'hidden' },
-  leftLogo: { marginStart: tokens.space[3] },
   gridVenueName: { marginTop: tokens.space[2], marginBottom: tokens.space[2] },
 });

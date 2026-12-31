@@ -169,13 +169,6 @@ export function MenuImportSheet({
         ? t('ownerMenu.import.readingHeader')
         : t('ownerMenu.import.reviewTitle');
 
-  const subtitle =
-    stage === 'choose'
-      ? t('ownerMenu.import.subtitle')
-      : stage === 'review'
-        ? t('ownerMenu.import.reviewSubtitle')
-        : undefined;
-
   const footer =
     stage === 'review' ? (
       <View style={styles.footer}>
@@ -203,14 +196,7 @@ export function MenuImportSheet({
     ) : undefined;
 
   return (
-    <ModalSheet
-      visible={visible}
-      onClose={close}
-      title={title}
-      subtitle={subtitle}
-      drawer
-      footer={footer}
-    >
+    <ModalSheet visible={visible} onClose={close} title={title} drawer footer={footer}>
       {stage === 'choose' ? (
         <ImportMethodStep
           key={initialMode}

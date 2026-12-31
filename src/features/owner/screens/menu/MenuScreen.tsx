@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
@@ -35,9 +35,9 @@ type Sheet =
   'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'templates' | 'studio' | 'print';
 
 /**
- * Cravins Menu Studio: on desktop, balanced 2-column workspace with unwrapped compact dish cards
- * on the left and a live mobile-first preview with Template/Layout/Color/Font dropdowns on the
- * right. Adding or editing a dish opens a drawer over the grid, keeping your place.
+ * Cravins Menu Studio: uncluttered header, organized search + filter + category chips above
+ * compact half-size dish cards on the left, and a spacious live iPhone preview + customization
+ * tools studio on the right.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
@@ -45,6 +45,7 @@ export function MenuScreen() {
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
   const { wide, desktop } = useOwnerLayout();
+  const { width: windowWidth } = useWindowDimensions();
   const save = useSaveVenue(venueId);
   // The dish open in the drawer: "new" to add one, else its id.
   const [dish, setDish] = useState<string | null>(null);
@@ -88,24 +89,21 @@ export function MenuScreen() {
   };
 
   const splitStudio = desktop && sections.length > 0 && Boolean(desk.venue.data);
+  const sideBySideTools = windowWidth >= 1220;
+  const filterBar =
+    sections.length > 0 ? (
+      <View style={styles.filterBar}>
+        <View style={styles.searchSlot}>
+          <SearchBox value={query} onChange={setQuery} label={t('ownerMenu.search')} />
+        </View>
+        <FilterButton count={status === 'all' ? 0 : 1} onPress={() => setSheet('filter')} />
+      </View>
+    ) : null;
 
   return (
     <OwnerPage
       width="wide"
       title={t('owner.menu')}
-      tools={
-        sections.length > 0 ? (
-          <View style={styles.tools}>
-            <SearchBox
-              value={query}
-              onChange={setQuery}
-              label={t('ownerMenu.search')}
-              fixed={wide}
-            />
-            <FilterButton count={status === 'all' ? 0 : 1} onPress={() => setSheet('filter')} />
-          </View>
-        ) : undefined
-      }
       more={
         <View style={styles.tools}>
           <SlimButtons.Provider value>
@@ -175,16 +173,18 @@ export function MenuScreen() {
               currency={desk.currency}
               timeZone={desk.timeZone}
               split={splitStudio}
+              filterBar={filterBar}
               onEditDish={(item) => setDish(item.id)}
               onToggleDish={(item) => desk.toggle.mutate(item)}
             />
           </View>
           {splitStudio && desk.venue.data ? (
-            <View style={styles.studioRight}>
+            <View style={sideBySideTools ? styles.studioRightWide : styles.studioRight}>
               <MenuStudioPreview
                 venue={desk.venue.data}
                 categories={sections}
                 dishes={all}
+                sideBySide={sideBySideTools}
                 onCustomize={() => router.push('/owner/branding')}
               />
             </View>
@@ -330,11 +330,14 @@ export function MenuScreen() {
 
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  filterBar: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  searchSlot: { flex: 1, minWidth: 0 },
   studio: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: tokens.space[6],
+    gap: tokens.space[5],
   },
   studioLeft: { flex: 1, minWidth: 0 },
-  studioRight: { width: 420 },
+  studioRight: { width: 400 },
+  studioRightWide: { width: 584 },
 });

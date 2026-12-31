@@ -20,6 +20,7 @@ export function DishCard({
   back = null,
   label = null,
   width,
+  compact = false,
 }: {
   item: MenuItem;
   currency?: string;
@@ -32,6 +33,8 @@ export function DishCard({
   label?: string | null;
   /** A fixed width in a sideways row; missing shares the row's width. */
   width?: number;
+  /** Tighter card proportions inside 2-column phone previews. */
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -47,6 +50,7 @@ export function DishCard({
 
   return (
     <FoodCard
+      compact={compact}
       photo={item.photo}
       name={name}
       description={item.description?.en}
@@ -55,10 +59,19 @@ export function DishCard({
       onOpen={onOpen}
       openLabel={off ? `${name}, ${t('menu.soldOut')}` : name}
       width={width}
-      price={<DishPrice item={item} currency={currency} from={priceFrom(item)} color={theme.ink} />}
+      price={
+        <DishPrice
+          item={item}
+          currency={currency}
+          size={compact ? 'compact' : 'body'}
+          from={priceFrom(item)}
+          color={theme.ink}
+        />
+      }
       action={
         off ? null : (
           <AddPill
+            compact={compact}
             label={t('menu.addShort')}
             accessibilityLabel={
               onAdd ? t('menu.addA11y', { name }) : t('menu.chooseA11y', { name })

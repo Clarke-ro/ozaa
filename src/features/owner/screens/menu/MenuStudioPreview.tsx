@@ -12,7 +12,12 @@ import type {
   MenuStyle,
   VenueSettings,
 } from '@/lib/api/types';
-import { defaultLayoutForPreset, MenuTemplatePreview, type MenuCardLayout } from '@/features/menu';
+import {
+  defaultLayoutForPreset,
+  MenuTemplatePreview,
+  presetSpec,
+  type MenuCardLayout,
+} from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
 import { menuStyleOf } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
@@ -27,19 +32,23 @@ type Channel = 'website' | 'table';
 type TableStep = 'home' | 'menu';
 
 /**
- * Right-column live mobile-first preview inside the 2-column Menu Studio:
- * compact Cravins visual dropdowns (Template, Layout, Color, Font, Customize) directly above
- * a live phone frame showing both Website Menu and Table Menu with zero wordy inline copy.
+ * Right-column live mobile-first studio inside the Menu page:
+ * On desktop (`sideBySide`), places compact customization controls (channel switch + visual
+ * Template, Layout, Color, Font accordions + Customize link) directly beside the full-bleed
+ * iPhone preview so the dish grid stays compact and the preview gets generous room.
  */
 export function MenuStudioPreview({
   venue,
   categories,
   dishes,
+  sideBySide = false,
   onCustomize,
 }: {
   venue: VenueSettings;
   categories: readonly MenuCategory[];
   dishes: readonly MenuItem[];
+  /** Place customization tools in a left rail directly beside the iPhone mockup. */
+  sideBySide?: boolean;
   onCustomize: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -49,7 +58,7 @@ export function MenuStudioPreview({
   const savedStyle = menuStyleOf(venue.menuStyle);
   const [channel, setChannel] = useState<Channel>('website');
   const [tableStep, setTableStep] = useState<TableStep>('home');
-  const [openMenu, setOpenMenu] = useState<StudioDropdown | null>(null);
+  const [openMenu, setOpenMenu] = useState<StudioDropdown | null>(sideBySide ? 'template' : null);
   const [override, setOverride] = useState<{
     accent?: string;
     font?: FontPair;
@@ -108,18 +117,228 @@ export function MenuStudioPreview({
   const toggle = (id: StudioDropdown) => setOpenMenu((cur) => (cur === id ? null : id));
   const guest = themeFromAccent(accent, font, dark ? 'dark' : 'light');
   const showingTableHome = channel === 'table' && tableStep === 'home';
+  const spec = presetSpec(preset);
+  const pageBg = spec.tintPage && !dark ? guest.tint : guest.bg;
+  const screenBg = showingTableHome ? guest.white : pageBg;
 
-  const pills: { id: StudioDropdown; label: string; dot?: string }[] = [
-    { id: 'template', label: t('ownerMenu.studioBar.template') },
-    { id: 'layout', label: t('ownerMenu.studioBar.layout') },
-    { id: 'color', label: t('ownerMenu.studioBar.color'), dot: accent },
-    { id: 'font', label: t('ownerMenu.studioBar.font') },
+  const tools: { id: StudioDropdown; label: string; value: string; dot?: string }[] = [
+    {
+      id: 'template',
+      label: t('ownerMenu.studioBar.template'),
+      value: t(`ownerBranding.design.${preset}`),
+    },
+    {
+      id: 'layout',
+      label: t('ownerMenu.studioBar.layout'),
+      value: t(
+        layout === 'grid' ? 'ownerMenu.studioBar.layoutGrid' : 'ownerMenu.studioBar.layoutList',
+      ),
+    },
+    {
+      id: 'color',
+      label: t('ownerMenu.studioBar.color'),
+      value: t(dark ? 'ownerMenu.studioBar.modeDark' : 'ownerMenu.studioBar.modeLight'),
+      dot: accent,
+    },
+    {
+      id: 'font',
+      label: t('ownerMenu.studioBar.font'),
+      value: t(`ownerBranding.fonts.${font}`),
+    },
   ];
+
+  const popoverProps = {
+    preset,
+    layout,
+    accent,
+    font,
+    dark,
+    onPreset: (next: MenuDesignPreset) => {
+      applyPatch({ menuStyle: { preset: next, layout: defaultLayoutForPreset(next) } });
+      if (!sideBySide) setOpenMenu(null);
+    },
+    onLayout: (next: MenuCardLayout) => {
+      applyPatch({ menuStyle: { layout: next } });
+      if (!sideBySide) setOpenMenu(null);
+    },
+    onAccent: (hex: string) => applyPatch({ accent: hex }),
+    onDark: (isDark: boolean) =>
+      applyPatch({ menuStyle: { colorScheme: isDark ? 'dark' : 'light' } }),
+    onFont: (next: FontPair) => {
+      applyPatch({ font: next });
+      if (!sideBySide) setOpenMenu(null);
+    },
+  };
+
+  const channelSwitch = (
+    <View style={styles.channelRow}>
+      <Segmented<Channel>
+        equal
+        label={t('ownerBranding.previewChannel.label')}
+        value={channel}
+        onChange={(next) => {
+          setChannel(next);
+          if (next === 'table') setTableStep('home');
+        }}
+        options={[
+          {
+            id: 'website',
+            label: t(
+              sideBySide
+                ? 'ownerMenu.studioBar.channelWebsite'
+                : 'ownerBranding.previewChannel.website',
+            ),
+          },
+          {
+            id: 'table',
+            label: t(
+              sideBySide
+                ? 'ownerMenu.studioBar.channelTable'
+                : 'ownerBranding.previewChannel.table',
+            ),
+          },
+        ]}
+      />
+      {channel === 'table' ? (
+        <Segmented<TableStep>
+          equal
+          label={t('ownerBranding.tableStep.label')}
+          value={tableStep}
+          onChange={setTableStep}
+          options={[
+            {
+              id: 'home',
+              label: t(
+                sideBySide ? 'ownerMenu.studioBar.tableHome' : 'ownerBranding.tableStep.home',
+              ),
+            },
+            {
+              id: 'menu',
+              label: t(
+                sideBySide ? 'ownerMenu.studioBar.tableMenu' : 'ownerBranding.tableStep.menu',
+              ),
+            },
+          ]}
+        />
+      ) : null}
+    </View>
+  );
+
+  const phone = (
+    <ThemeProvider theme={guest}>
+      <PhoneFrame label={t('ownerBranding.preview')} screenBg={screenBg}>
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={[styles.scrollContent, { backgroundColor: screenBg }]}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator={false}
+        >
+          {showingTableHome ? (
+            <VenueHomeBody
+              venue={venue}
+              tableCode="12"
+              topInset={34}
+              languageLabel={languageByCode(i18n.language).label}
+              onOpen={(id) => {
+                if (id === 'menu') setTableStep('menu');
+              }}
+            />
+          ) : (
+            <MenuTemplatePreview
+              venue={venue}
+              categories={categories}
+              dishes={dishes}
+              preset={preset}
+              layout={layout}
+              itemSort={savedStyle.itemSort}
+              channel={channel}
+              tableCode="12"
+              inPhone
+              onBackToTableHome={() => setTableStep('home')}
+            />
+          )}
+        </ScrollView>
+      </PhoneFrame>
+    </ThemeProvider>
+  );
+
+  if (sideBySide) {
+    return (
+      <View style={styles.splitRow} testID="menu-studio-preview">
+        <View style={styles.toolsRail}>
+          {channelSwitch}
+          <View style={styles.railStack}>
+            {tools.map((tool) => {
+              const on = openMenu === tool.id;
+              return (
+                <View key={tool.id} style={styles.railGroup}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: on }}
+                    onPress={() => toggle(tool.id)}
+                    style={({ pressed }) => [
+                      styles.railTrigger,
+                      {
+                        borderColor: on ? owner.text : owner.line,
+                        backgroundColor: on || pressed ? owner.wash : owner.surface,
+                      },
+                    ]}
+                  >
+                    <View style={styles.railLeft}>
+                      {tool.dot ? (
+                        <View style={[styles.dot, { backgroundColor: tool.dot }]} />
+                      ) : null}
+                      <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
+                        {tool.label}
+                      </Text>
+                    </View>
+                    <View style={styles.railRight}>
+                      <Text
+                        variant="caption"
+                        numberOfLines={1}
+                        style={[styles.railValue, { color: owner.muted }]}
+                      >
+                        {tool.value}
+                      </Text>
+                      <ChevronDown
+                        size={13}
+                        color={owner.muted}
+                        style={on ? styles.chevronOpen : undefined}
+                      />
+                    </View>
+                  </Pressable>
+                  {on ? <MenuStudioPopovers {...popoverProps} open={tool.id} inline /> : null}
+                </View>
+              );
+            })}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('ownerMenu.studioBar.customize')}
+            onPress={onCustomize}
+            style={({ pressed }) => [
+              styles.railCustomize,
+              {
+                borderColor: owner.line,
+                backgroundColor: pressed ? owner.wash : owner.surface,
+              },
+            ]}
+          >
+            <SlidersHorizontal size={13} color={owner.text} />
+            <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
+              {t('ownerMenu.studioBar.customize')}
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.phoneCol}>{phone}</View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap} testID="menu-studio-preview">
       <View style={styles.bar}>
-        {pills.map((pill) => {
+        {tools.map((pill) => {
           const on = openMenu === pill.id;
           return (
             <Pressable
@@ -162,92 +381,49 @@ export function MenuStudioPreview({
         </Pressable>
       </View>
 
-      <MenuStudioPopovers
-        open={openMenu}
-        preset={preset}
-        layout={layout}
-        accent={accent}
-        font={font}
-        dark={dark}
-        onPreset={(next) => {
-          applyPatch({ menuStyle: { preset: next, layout: defaultLayoutForPreset(next) } });
-          setOpenMenu(null);
-        }}
-        onLayout={(next) => {
-          applyPatch({ menuStyle: { layout: next } });
-          setOpenMenu(null);
-        }}
-        onAccent={(hex) => applyPatch({ accent: hex })}
-        onDark={(isDark) => applyPatch({ menuStyle: { colorScheme: isDark ? 'dark' : 'light' } })}
-        onFont={(next) => {
-          applyPatch({ font: next });
-          setOpenMenu(null);
-        }}
-      />
-
-      <View style={styles.channelRow}>
-        <Segmented<Channel>
-          equal
-          label={t('ownerBranding.previewChannel.label')}
-          value={channel}
-          onChange={(next) => {
-            setChannel(next);
-            if (next === 'table') setTableStep('home');
-          }}
-          options={[
-            { id: 'website', label: t('ownerBranding.previewChannel.website') },
-            { id: 'table', label: t('ownerBranding.previewChannel.table') },
-          ]}
-        />
-        {channel === 'table' ? (
-          <Segmented<TableStep>
-            equal
-            label={t('ownerBranding.tableStep.label')}
-            value={tableStep}
-            onChange={setTableStep}
-            options={[
-              { id: 'home', label: t('ownerBranding.tableStep.home') },
-              { id: 'menu', label: t('ownerBranding.tableStep.menu') },
-            ]}
-          />
-        ) : null}
-      </View>
-
-      <ThemeProvider theme={guest}>
-        <PhoneFrame label={t('ownerBranding.preview')}>
-          <ScrollView style={styles.fill} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-            {showingTableHome ? (
-              <VenueHomeBody
-                venue={venue}
-                tableCode="12"
-                topInset={tokens.space[2]}
-                languageLabel={languageByCode(i18n.language).label}
-                onOpen={(id) => {
-                  if (id === 'menu') setTableStep('menu');
-                }}
-              />
-            ) : (
-              <MenuTemplatePreview
-                venue={venue}
-                categories={categories}
-                dishes={dishes}
-                preset={preset}
-                layout={layout}
-                itemSort={savedStyle.itemSort}
-                channel={channel}
-                tableCode="12"
-                onBackToTableHome={() => setTableStep('home')}
-              />
-            )}
-          </ScrollView>
-        </PhoneFrame>
-      </ThemeProvider>
+      <MenuStudioPopovers {...popoverProps} open={openMenu} />
+      {channelSwitch}
+      {phone}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: tokens.space[3] },
+  splitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[4] },
+  toolsRail: { width: 204, gap: tokens.space[2] + 2 },
+  railStack: { gap: 6 },
+  railGroup: { gap: 6 },
+  railTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  railLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  railRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  railValue: { fontSize: 11.5, flexShrink: 1 },
+  chevronOpen: { transform: [{ rotate: '180deg' }] },
+  railCustomize: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 34,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
+  phoneCol: { flex: 1, minWidth: 0 },
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
     flexDirection: 'row',
@@ -262,4 +438,5 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12.5, fontWeight: '600' },
   channelRow: { gap: tokens.space[2] },
   fill: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
 });

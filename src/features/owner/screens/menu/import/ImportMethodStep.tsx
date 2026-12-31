@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Camera from 'lucide-react-native/icons/camera';
-import FileText from 'lucide-react-native/icons/file-text';
-import FileUp from 'lucide-react-native/icons/file-up';
-import Images from 'lucide-react-native/icons/images';
-import LayoutTemplate from 'lucide-react-native/icons/layout-template';
 import type { MenuImportCreateRequest } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { canPickImages, pickAndUploadImage, pickAndUploadImages } from '../../../data/uploadImage';
+import { canPickImages, pickAndUploadImages } from '../../../data/uploadImage';
 import { Segmented } from '../../../kit';
 import { guessDishNameFromFilename, type UploadedDishPhoto } from '../dishPhotoQueue';
 import { templateToCsv } from '../templates/menuTemplates';
@@ -22,17 +17,13 @@ import { manualRowsToText, type ManualMenuRow } from './importDraftState';
 import { TemplatePickerPanel } from './TemplatePickerPanel';
 import { MAX_SOURCE_FILES, pickAndUploadMenuFiles, type StagedMenuFile } from './uploadMenuSource';
 
-export type ImportPanelMode = 'files' | 'templates' | 'text';
+export type ImportPanelMode = 'files' | 'text' | 'templates';
 type TextSubMode = 'paste' | 'manual';
 
 /**
- * Add Menu entry step (Clarke, 26 Dec 2026):
- * - Food photos (Take a food photo / Pick food photos from gallery, single or bulk) go straight
- *   into the existing DishDrawer side panel without OCR.
- * - Menu files (PDF, CSV, Excel, Word) go into AI/document reading.
- * - Starter menu templates let venues pick a curated template and customize dishes & prices.
- * - Manual or paste text (plus direct single dish entry).
- * - Website link stays supported on the backend and is hidden from this UI for now.
+ * Clean Menu Import entry step: opens straight to the straight-edged "Import or snap menu"
+ * card with minimal File / Text / Templates tabs and zero option-list clutter or inline copy.
+ * Website link stays supported on the backend and hidden from this UI for now.
  */
 export function ImportMethodStep({
   venueId,
@@ -53,7 +44,7 @@ export function ImportMethodStep({
   busy: boolean;
   serverError?: string | null;
   onClearError?: () => void;
-  /** Opens DishDrawer directly with 1 or many uploaded food photos. */
+  /** Opens DishDrawer directly with 1 or many uploaded food photos without OCR. */
   onDishPhotos?: (photos: UploadedDishPhoto[]) => void;
   /** Opens DishDrawer empty to configure one dish from scratch. */
   onAddSingleDish?: () => void;
@@ -64,7 +55,7 @@ export function ImportMethodStep({
   const [mode, setMode] = useState<ImportPanelMode>(initialMode);
   const [files, setFiles] = useState<StagedMenuFile[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState<'camera' | 'gallery' | null>(null);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [textSub, setTextSub] = useState<TextSubMode>('paste');
   const [pastedText, setPastedText] = useState('');
   const [manualRows, setManualRows] = useState<ManualMenuRow[]>([
@@ -74,31 +65,12 @@ export function ImportMethodStep({
   ]);
   const [error, setError] = useState<string | null>(null);
 
-  const snapFoodPhoto = async () => {
-    setError(null);
-    onClearError?.();
-    setUploadingPhoto('camera');
-    const res = await pickAndUploadImage(venueId, 'dish_photo', { cameraOnly: true });
-    setUploadingPhoto(null);
-    if (res.ok) {
-      onDishPhotos?.([
-        {
-          mediaId: res.mediaId,
-          previewUrl: res.previewUrl,
-          suggestedName: guessDishNameFromFilename(res.filename),
-        },
-      ]);
-    } else if (res.reason !== 'cancelled') {
-      setError(t(`ownerKit.upload.${res.reason}`));
-    }
-  };
-
   const pickGalleryPhotos = async () => {
     setError(null);
     onClearError?.();
-    setUploadingPhoto('gallery');
+    setUploadingGallery(true);
     const res = await pickAndUploadImages(venueId, 'dish_photo', MAX_SOURCE_FILES);
-    setUploadingPhoto(null);
+    setUploadingGallery(false);
     if (res.ok) {
       onDishPhotos?.(
         res.photos.map((p) => ({
@@ -174,148 +146,28 @@ export function ImportMethodStep({
     onStart({ mode: 'text', text: body });
   };
 
-  const importCards: {
-    id: ImportPanelMode;
-    icon: typeof FileUp;
-    title: string;
-    subtitle: string;
-  }[] = [
-    {
-      id: 'files',
-      icon: FileUp,
-      title: t('ownerMenu.import.optFiles'),
-      subtitle: t('ownerMenu.import.optFilesSub'),
-    },
-    {
-      id: 'templates',
-      icon: LayoutTemplate,
-      title: t('ownerMenu.import.optTemplates'),
-      subtitle: t('ownerMenu.import.optTemplatesSub'),
-    },
-    {
-      id: 'text',
-      icon: FileText,
-      title: t('ownerMenu.import.optText'),
-      subtitle: t('ownerMenu.import.optTextSub'),
-    },
-  ];
-
   const activeError = error ?? serverError ?? null;
-  const photoBusy = uploadingPhoto !== null;
 
   return (
     <View style={styles.stack}>
-      {onDishPhotos ? (
-        <View style={styles.options}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={!canPickImages || photoBusy}
-            onPress={() => void snapFoodPhoto()}
-            style={[
-              styles.card,
-              {
-                borderColor: theme.line,
-                backgroundColor: theme.surface,
-                opacity: !canPickImages || photoBusy ? 0.6 : 1,
-              },
-            ]}
-          >
-            <View
-              style={[styles.iconBox, { backgroundColor: theme.wash, borderColor: theme.line }]}
-            >
-              <Camera size={18} color={theme.text} strokeWidth={2} />
-            </View>
-            <View style={styles.cardBody}>
-              <Text variant="body-strong" style={{ color: theme.text }}>
-                {uploadingPhoto === 'camera'
-                  ? t('ownerKit.upload.uploading')
-                  : t('ownerMenu.import.optFoodCamera')}
-              </Text>
-              <Text variant="caption" style={{ color: theme.muted }}>
-                {t('ownerMenu.import.optFoodCameraSub')}
-              </Text>
-            </View>
-          </Pressable>
+      <Segmented<ImportPanelMode>
+        equal
+        label={t('ownerMenu.import.sourceLabel')}
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setError(null);
+          onClearError?.();
+        }}
+        options={[
+          { id: 'files', label: t('ownerMenu.import.tabFiles') },
+          { id: 'text', label: t('ownerMenu.import.tabText') },
+          { id: 'templates', label: t('ownerMenu.import.tabTemplates') },
+        ]}
+      />
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={!canPickImages || photoBusy}
-            onPress={() => void pickGalleryPhotos()}
-            style={[
-              styles.card,
-              {
-                borderColor: theme.line,
-                backgroundColor: theme.surface,
-                opacity: !canPickImages || photoBusy ? 0.6 : 1,
-              },
-            ]}
-          >
-            <View
-              style={[styles.iconBox, { backgroundColor: theme.wash, borderColor: theme.line }]}
-            >
-              <Images size={18} color={theme.text} strokeWidth={2} />
-            </View>
-            <View style={styles.cardBody}>
-              <Text variant="body-strong" style={{ color: theme.text }}>
-                {uploadingPhoto === 'gallery'
-                  ? t('ownerKit.upload.uploading')
-                  : t('ownerMenu.import.optFoodGallery')}
-              </Text>
-              <Text variant="caption" style={{ color: theme.muted }}>
-                {t('ownerMenu.import.optFoodGallerySub')}
-              </Text>
-            </View>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <View style={styles.options}>
-        {importCards.map(({ id, icon: Icon, title, subtitle }) => {
-          const active = mode === id;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="radio"
-              aria-checked={active}
-              onPress={() => {
-                setMode(id);
-                setError(null);
-                onClearError?.();
-              }}
-              style={[
-                styles.card,
-                {
-                  borderColor: active ? theme.text : theme.line,
-                  backgroundColor: active ? theme.surface : theme.wash,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.iconBox,
-                  {
-                    backgroundColor: active ? theme.fill : theme.surface,
-                    borderColor: theme.line,
-                  },
-                ]}
-              >
-                <Icon size={18} color={active ? theme.onFill : theme.text} strokeWidth={2} />
-              </View>
-              <View style={styles.cardBody}>
-                <Text variant="body-strong" style={{ color: theme.text }}>
-                  {title}
-                </Text>
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {subtitle}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={[styles.panel, { borderColor: theme.line, backgroundColor: theme.surface }]}>
-        {mode === 'files' ? (
+      {mode === 'files' ? (
+        <View style={styles.panelStack}>
           <ImportFilesPanel
             files={files}
             uploading={uploading}
@@ -325,71 +177,85 @@ export function ImportMethodStep({
             onRemove={(mediaId) => setFiles((prev) => prev.filter((f) => f.mediaId !== mediaId))}
             onSubmit={submitFiles}
           />
-        ) : null}
+          {onDishPhotos ? (
+            <Button
+              label={
+                uploadingGallery
+                  ? t('ownerKit.upload.uploading')
+                  : t('ownerMenu.import.optFoodGallery')
+              }
+              tone="ghost"
+              size="md"
+              loading={uploadingGallery}
+              disabled={!canPickImages || uploadingGallery}
+              onPress={() => void pickGalleryPhotos()}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
-        {mode === 'templates' ? (
-          <TemplatePickerPanel
-            currency={currency}
-            busy={busy}
-            onUseTemplate={(tpl) => {
-              setError(null);
-              onClearError?.();
-              onStart({ mode: 'text', text: templateToCsv(tpl) });
-            }}
+      {mode === 'templates' ? (
+        <TemplatePickerPanel
+          currency={currency}
+          busy={busy}
+          onUseTemplate={(tpl) => {
+            setError(null);
+            onClearError?.();
+            onStart({ mode: 'text', text: templateToCsv(tpl) });
+          }}
+        />
+      ) : null}
+
+      {mode === 'text' ? (
+        <View style={styles.panelStack}>
+          <Segmented
+            label={t('ownerMenu.import.optText')}
+            equal
+            value={textSub}
+            onChange={setTextSub}
+            options={[
+              { id: 'paste', label: t('ownerMenu.import.tabPaste') },
+              { id: 'manual', label: t('ownerMenu.import.tabManual') },
+            ]}
           />
-        ) : null}
-
-        {mode === 'text' ? (
-          <View style={styles.panelStack}>
-            <Segmented
-              label={t('ownerMenu.import.optText')}
-              equal
-              value={textSub}
-              onChange={setTextSub}
-              options={[
-                { id: 'paste', label: t('ownerMenu.import.tabPaste') },
-                { id: 'manual', label: t('ownerMenu.import.tabManual') },
+          {textSub === 'paste' ? (
+            <TextField
+              value={pastedText}
+              onChangeText={setPastedText}
+              placeholder={t('ownerMenu.import.pasteHint')}
+              placeholderTextColor={theme.meta}
+              multiline
+              textAlignVertical="top"
+              accessibilityLabel={t('ownerMenu.import.tabPaste')}
+              style={[
+                styles.textarea,
+                { color: theme.text, borderColor: theme.line, backgroundColor: theme.surface },
               ]}
             />
-            {textSub === 'paste' ? (
-              <TextField
-                value={pastedText}
-                onChangeText={setPastedText}
-                placeholder={t('ownerMenu.import.pasteHint')}
-                placeholderTextColor={theme.meta}
-                multiline
-                textAlignVertical="top"
-                accessibilityLabel={t('ownerMenu.import.tabPaste')}
-                style={[
-                  styles.textarea,
-                  { color: theme.text, borderColor: theme.line, backgroundColor: theme.surface },
-                ]}
-              />
-            ) : (
-              <ManualQuickGrid
-                rows={manualRows}
-                currencySymbol={currencySymbol}
-                onChange={setManualRows}
-              />
-            )}
-            <Button
-              label={t(
-                textSub === 'paste' ? 'ownerMenu.import.readText' : 'ownerMenu.import.reviewManual',
-              )}
-              loading={busy}
-              onPress={submitText}
+          ) : (
+            <ManualQuickGrid
+              rows={manualRows}
+              currencySymbol={currencySymbol}
+              onChange={setManualRows}
             />
-            {onAddSingleDish ? (
-              <Button
-                label={t('ownerMenu.import.addOneDish')}
-                tone="ghost"
-                size="md"
-                onPress={onAddSingleDish}
-              />
-            ) : null}
-          </View>
-        ) : null}
-      </View>
+          )}
+          <Button
+            label={t(
+              textSub === 'paste' ? 'ownerMenu.import.readText' : 'ownerMenu.import.reviewManual',
+            )}
+            loading={busy}
+            onPress={submitText}
+          />
+          {onAddSingleDish ? (
+            <Button
+              label={t('ownerMenu.import.addOneDish')}
+              tone="ghost"
+              size="md"
+              onPress={onAddSingleDish}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       {activeError ? (
         <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: theme.error }}>
@@ -402,34 +268,11 @@ export function ImportMethodStep({
 
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[3] },
-  options: { gap: tokens.space[2] },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: tokens.space[3],
-    padding: tokens.space[3],
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardBody: { flex: 1, gap: 2 },
-  panel: {
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: tokens.space[4],
-  },
   panelStack: { gap: tokens.space[3] },
   textarea: {
     minHeight: 140,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 2,
     padding: 12,
     fontSize: 14,
     lineHeight: 20,

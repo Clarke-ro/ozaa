@@ -13,12 +13,14 @@ export function AddPill({
   accessibilityLabel,
   onPress,
   color,
+  compact = false,
 }: {
   label: string;
   accessibilityLabel: string;
   onPress: () => void;
   /** A venue's colour and the ink that reads on it; missing uses Cravins' gradient. */
   color?: { fill: string; ink: string };
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const ink = color ? color.ink : ADD_GRADIENT.ink;
@@ -30,14 +32,23 @@ export function AddPill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
+        compact && styles.pillCompact,
         color
           ? { backgroundColor: color.fill }
           : { backgroundColor: ADD_GRADIENT.solid, backgroundImage: ADD_GRADIENT.image },
         pressed && styles.pressed,
       ]}
     >
-      <Plus size={13} color={ink} strokeWidth={2.6} />
-      <Text style={[styles.label, { color: ink, fontFamily: theme.fonts.strong }]}>{label}</Text>
+      <Plus size={compact ? 11 : 13} color={ink} strokeWidth={2.6} />
+      <Text
+        style={[
+          styles.label,
+          compact && styles.labelCompact,
+          { color: ink, fontFamily: theme.fonts.strong },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -54,6 +65,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
+  pillCompact: {
+    height: 24,
+    paddingStart: 6,
+    paddingEnd: 8,
+    borderRadius: 7,
+    gap: 3,
+  },
   pressed: { opacity: 0.85 },
   label: { fontSize: 12, lineHeight: 16 },
+  labelCompact: { fontSize: 11, lineHeight: 14 },
 });

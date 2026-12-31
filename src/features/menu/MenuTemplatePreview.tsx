@@ -87,6 +87,7 @@ export function MenuTemplatePreview({
   itemSort = 'manual',
   channel,
   tableCode = '12',
+  inPhone = false,
   onBackToTableHome,
 }: {
   venue: VenuePublic;
@@ -97,6 +98,8 @@ export function MenuTemplatePreview({
   itemSort?: FullMenuStyle['itemSort'];
   channel: 'website' | 'table';
   tableCode?: string;
+  /** Inside the iPhone preview frame: keeps full-bleed art while clearing the Dynamic Island. */
+  inPhone?: boolean;
   onBackToTableHome?: () => void;
 }) {
   const { t } = useTranslation();
@@ -139,7 +142,7 @@ export function MenuTemplatePreview({
     const common = { item, currency, onOpen: noop, onAdd: noop, back: null };
     if (look === 'clean_list') return <DishCleanRow key={item.id} {...common} />;
     if (look === 'elevated_card') return <DishTemplateCard key={item.id} {...common} />;
-    return <DishCard key={item.id} {...common} />;
+    return <DishCard key={item.id} {...common} compact={columns > 1} />;
   };
 
   return (
@@ -149,6 +152,7 @@ export function MenuTemplatePreview({
         preset={preset}
         tableCode={channel === 'table' ? tableCode : null}
         wide={false}
+        inPhone={inPhone}
         pageBg={pageBg}
         onBack={channel === 'table' ? onBackToTableHome : undefined}
         onInfo={channel === 'website' ? undefined : undefined}

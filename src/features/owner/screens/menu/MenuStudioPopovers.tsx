@@ -29,6 +29,7 @@ export function MenuStudioPopovers({
   accent,
   font,
   dark,
+  inline = false,
   onPreset,
   onLayout,
   onAccent,
@@ -41,6 +42,8 @@ export function MenuStudioPopovers({
   accent: string;
   font: FontPair;
   dark: boolean;
+  /** Compact inline accordion layout inside the side-by-side tools rail. */
+  inline?: boolean;
   onPreset: (preset: MenuDesignPreset) => void;
   onLayout: (layout: MenuCardLayout) => void;
   onAccent: (hex: string) => void;
@@ -52,41 +55,83 @@ export function MenuStudioPopovers({
   if (!open) return null;
 
   return (
-    <View style={[styles.popover, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+    <View
+      style={[
+        inline ? styles.inlineBox : styles.popover,
+        { backgroundColor: theme.surface, borderColor: theme.line },
+      ]}
+    >
       {open === 'template' ? (
-        <View style={styles.presetGrid}>
-          {MENU_PRESETS.map((id) => {
-            const active = id === preset;
-            const stage = TEMPLATE_STAGE[id];
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: active }}
-                aria-checked={active}
-                onPress={() => onPreset(id)}
-                style={[
-                  styles.presetCard,
-                  {
-                    borderColor: active ? theme.text : theme.line,
-                    backgroundColor: theme.surface,
-                  },
-                  active && styles.activeBorder,
-                ]}
-              >
-                <View style={[styles.presetStage, { backgroundColor: stage.backdrop }]}>
-                  <PresetSketch preset={id} compact />
-                </View>
-                <View style={styles.presetFoot}>
-                  <Text variant="caption" numberOfLines={1} style={styles.strong}>
+        inline ? (
+          <View style={styles.inlineList}>
+            {MENU_PRESETS.map((id) => {
+              const active = id === preset;
+              const stage = TEMPLATE_STAGE[id];
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  aria-checked={active}
+                  onPress={() => onPreset(id)}
+                  style={[
+                    styles.inlinePresetRow,
+                    {
+                      borderColor: active ? theme.text : theme.line,
+                      backgroundColor: active ? theme.wash : theme.surface,
+                    },
+                  ]}
+                >
+                  <View style={[styles.miniStage, { backgroundColor: stage.backdrop }]}>
+                    <View style={[styles.miniChip, { backgroundColor: stage.accent }]} />
+                  </View>
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={[styles.inlineLabel, { color: theme.text }]}
+                  >
                     {t(`ownerBranding.design.${id}`)}
                   </Text>
-                  {active ? <Check size={14} color={theme.text} strokeWidth={2.6} /> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                  {active ? <Check size={13} color={theme.text} strokeWidth={2.6} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <View style={styles.presetGrid}>
+            {MENU_PRESETS.map((id) => {
+              const active = id === preset;
+              const stage = TEMPLATE_STAGE[id];
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  aria-checked={active}
+                  onPress={() => onPreset(id)}
+                  style={[
+                    styles.presetCard,
+                    {
+                      borderColor: active ? theme.text : theme.line,
+                      backgroundColor: theme.surface,
+                    },
+                    active && styles.activeBorder,
+                  ]}
+                >
+                  <View style={[styles.presetStage, { backgroundColor: stage.backdrop }]}>
+                    <PresetSketch preset={id} compact />
+                  </View>
+                  <View style={styles.presetFoot}>
+                    <Text variant="caption" numberOfLines={1} style={styles.strong}>
+                      {t(`ownerBranding.design.${id}`)}
+                    </Text>
+                    {active ? <Check size={14} color={theme.text} strokeWidth={2.6} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )
       ) : null}
 
       {open === 'layout' ? (
@@ -107,14 +152,18 @@ export function MenuStudioPopovers({
                 onPress={() => onLayout(id)}
                 style={[
                   styles.choiceCard,
+                  inline && styles.choiceCardInline,
                   {
                     borderColor: active ? theme.text : theme.line,
                     backgroundColor: active ? theme.wash : theme.surface,
                   },
                 ]}
               >
-                <Icon size={18} color={theme.text} strokeWidth={2} />
-                <Text variant="body-strong" style={{ color: theme.text }}>
+                <Icon size={inline ? 15 : 18} color={theme.text} strokeWidth={2} />
+                <Text
+                  variant={inline ? 'caption' : 'body-strong'}
+                  style={[inline && styles.strong, { color: theme.text }]}
+                >
                   {label}
                 </Text>
               </Pressable>
@@ -125,7 +174,7 @@ export function MenuStudioPopovers({
 
       {open === 'color' ? (
         <View style={styles.colorStack}>
-          <View style={styles.swatches}>
+          <View style={[styles.swatches, inline && styles.swatchesInline]}>
             {VENUE_SWATCHES.map((s) => {
               const active = s.hex.toUpperCase() === accent.toUpperCase();
               return (
@@ -138,6 +187,7 @@ export function MenuStudioPopovers({
                   onPress={() => onAccent(s.hex)}
                   style={[
                     styles.swatch,
+                    inline && styles.swatchInline,
                     { backgroundColor: s.hex },
                     active && {
                       borderWidth: 2,
@@ -147,7 +197,11 @@ export function MenuStudioPopovers({
                   ]}
                 >
                   {active ? (
-                    <Check size={14} color={buttonLook(s.hex, 'auto').ink} strokeWidth={3} />
+                    <Check
+                      size={inline ? 12 : 14}
+                      color={buttonLook(s.hex, 'auto').ink}
+                      strokeWidth={3}
+                    />
                   ) : null}
                 </Pressable>
               );
@@ -176,7 +230,7 @@ export function MenuStudioPopovers({
                     },
                   ]}
                 >
-                  <Icon size={14} color={theme.text} strokeWidth={2} />
+                  <Icon size={13} color={theme.text} strokeWidth={2} />
                   <Text variant="caption" style={styles.strong}>
                     {label}
                   </Text>
@@ -188,7 +242,7 @@ export function MenuStudioPopovers({
       ) : null}
 
       {open === 'font' ? (
-        <View style={styles.layoutRow}>
+        <View style={inline ? styles.inlineList : styles.layoutRow}>
           {FONTS.map((id) => {
             const active = font === id;
             const displayFont = themeFromAccent(null, id, 'light').displayFont;
@@ -200,19 +254,25 @@ export function MenuStudioPopovers({
                 aria-checked={active}
                 onPress={() => onFont(id)}
                 style={[
-                  styles.fontCard,
+                  inline ? styles.inlineFontRow : styles.fontCard,
                   {
                     borderColor: active ? theme.text : theme.line,
                     backgroundColor: active ? theme.wash : theme.surface,
                   },
                 ]}
               >
-                <Text style={[styles.fontSample, { color: theme.text, fontFamily: displayFont }]}>
+                <Text
+                  style={[
+                    inline ? styles.fontSampleInline : styles.fontSample,
+                    { color: theme.text, fontFamily: displayFont },
+                  ]}
+                >
                   Aa
                 </Text>
-                <Text variant="caption" style={styles.strong}>
+                <Text variant="caption" style={[styles.strong, inline && styles.inlineLabel]}>
                   {t(`ownerBranding.fonts.${id}`)}
                 </Text>
+                {inline && active ? <Check size={13} color={theme.text} strokeWidth={2.6} /> : null}
               </Pressable>
             );
           })}
@@ -228,6 +288,39 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: tokens.space[3],
     boxShadow: '0 8px 24px rgba(17, 17, 17, 0.1)',
+  },
+  inlineBox: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 8,
+  },
+  inlineList: { gap: 6 },
+  inlinePresetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  miniStage: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniChip: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#FFFFFF' },
+  inlineLabel: { flex: 1, fontWeight: '600' },
+  inlineFontRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   presetCard: {
@@ -257,8 +350,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  colorStack: { gap: tokens.space[3] },
+  choiceCardInline: { paddingVertical: 8, gap: 5, borderRadius: 8 },
+  colorStack: { gap: tokens.space[2] + 2 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  swatchesInline: { gap: 6 },
   swatch: {
     width: 30,
     height: 30,
@@ -266,13 +361,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  swatchInline: { width: 25, height: 25, borderRadius: 13 },
   modePill: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
+    gap: 5,
+    paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
   },
@@ -285,5 +381,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   fontSample: { fontSize: 20, lineHeight: 24 },
+  fontSampleInline: { fontSize: 15, lineHeight: 19, width: 22, textAlign: 'center' },
   strong: { fontWeight: '600' },
 });

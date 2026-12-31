@@ -1,10 +1,11 @@
 import { studioGridColumns } from './menuStudioLayout';
 
 describe('studioGridColumns', () => {
-  it('uses 2 balanced columns inside the split Menu Studio shelf without overcrowding', () => {
-    expect(studioGridColumns(420, true)).toBe(2);
-    expect(studioGridColumns(560, true)).toBe(2);
-    expect(studioGridColumns(760, true)).toBe(3);
+  it('fits compact mini dish cards (half-size) inside the split Menu Studio shelf', () => {
+    expect(studioGridColumns(300, true)).toBe(2);
+    expect(studioGridColumns(440, true)).toBe(3);
+    expect(studioGridColumns(520, true)).toBe(3);
+    expect(studioGridColumns(620, true)).toBe(4);
   });
 
   it('falls back cleanly on phones and wide standalone grids', () => {
