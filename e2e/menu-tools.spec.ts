@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './signIn';
 
-// BUILD.md 5b.3: the menu's add-on groups, Change prices, and "sold out for a while", on the mock.
+// Mobile / narrow Menu tools: streamlined ☰ menu (Sections, Reorder dishes, Print PDF menu)
+// and "sold out for a while" snooze inside DishDrawer, on the mock.
 // Set SHOTS_DIR to also save screenshots for design review.
 const shots = process.env.SHOTS_DIR;
 
@@ -12,54 +13,31 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${project ? `${project}-` : ''}${name}.png` });
 }
 
-async function openMenuAction(page: Page, action: string) {
-  await page.getByRole('button', { name: 'More menu actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: action, exact: true }).click();
-}
-
 test.beforeEach(async ({ page }) => {
-  // Wide screens show the sidebar, where Today is a button, not a tab.
+  // Wide screens show the sidebar, where Overview is a button, not a tab.
   await signIn(page, 'Ama', { wide: (page.viewportSize()?.width ?? 0) >= 1024 });
   await page.goto('/owner/menu', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('button', { name: 'More menu actions', exact: true })).toBeVisible({
+  await expect(page.getByRole('button', { name: /^Edit / }).first()).toBeVisible({
     timeout: 30_000,
   });
 });
 
-test('add-on groups: add a shared group, then pick it on a dish', async ({ page }) => {
-  await openMenuAction(page, 'Add-on groups');
-  await expect(page.getByText('No groups yet.', { exact: true })).toBeVisible();
-  await shot(page, 'library-empty');
+test('mobile menu overflow shows only Sections, Reorder dishes, and Print PDF menu', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'More menu actions', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Sections', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Reorder dishes', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Print PDF menu', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'New group', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Group name', exact: true }).fill('Spice level');
-  await page.getByRole('textbox', { name: 'Option', exact: true }).first().fill('Mild');
-  await shot(page, 'library-edit');
-  await page.getByRole('button', { name: 'Save group', exact: true }).click();
-  await expect(page.getByText('Spice level', { exact: true })).toBeVisible();
-  await expect(page.getByText('1 option · on 0 dishes')).toBeVisible();
-  await shot(page, 'library-list');
-  await page.keyboard.press('Escape');
+  // Removed clutter items stay out of the menu.
+  await expect(page.getByRole('menuitem', { name: 'Change prices', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Add-on groups', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Photo Studio', exact: true })).toHaveCount(0);
 
-  // The dish page offers the shared group.
-  await page
-    .getByRole('button', { name: /^Edit / })
-    .first()
-    .click();
-  await expect(page.getByText('Shared add-ons', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await page.getByText('Spice level', { exact: true }).click();
-  await shot(page, 'dish-shared');
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'More menu actions', exact: true })).toBeVisible();
-});
-
-test('change prices: every listed dish goes up by the percent', async ({ page }) => {
-  await openMenuAction(page, 'Change prices');
-  await page.getByRole('textbox', { name: 'Change by (%)', exact: true }).fill('10');
-  await expect(page.getByText(/ becomes /)).toBeVisible();
-  await shot(page, 'prices');
-  await page.getByRole('button', { name: /^Change \d+ prices?$/ }).click();
-  await expect(page.getByText('Prices changed', { exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Sections', exact: true }).click();
+  await expect(page.getByText('Mains', { exact: true }).first()).toBeVisible();
+  await shot(page, 'sections-sheet');
 });
 
 test('sold out for a while: the dish says when it is back', async ({ page }) => {
