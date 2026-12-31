@@ -11,14 +11,11 @@ import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 import { cartCount, linesFor, useCart } from '@/features/cart';
 import { PANEL_MAX, type MenuSearch } from '@/features/menu';
-import { VenueLogo } from '@/features/venue';
 import { OnlineMenuSheet } from './OnlineMenuSheet';
 
 /**
- * The online page's top bar, fixed above the page (design canvas, 30 Nov 2026): ☰ menu, logo and
- * name, then on desktop a wide search field, the basket and Your orders. Phones keep ☰, name, a
- * search button (it opens the field in the bar) and the basket. Pickup or delivery is chosen
- * at checkout.
+ * Slim mobile-first utility bar above the online menu: ☰ venue menu, search input, basket, and
+ * Your orders on wide screens. Venue logo & name live once in the chosen MenuTemplateHeader below.
  */
 export function OnlineTopBar({
   venue,
@@ -37,83 +34,52 @@ export function OnlineTopBar({
   const theme = useTheme();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
   const { ring, focusProps } = useFocusRing();
   const count = useCart((state) => cartCount(linesFor(state, venue.slug)));
   const round = [styles.round, { backgroundColor: theme.wash }];
-
-  const field = (autoFocus: boolean) => (
-    <View style={[styles.field, { backgroundColor: theme.wash }, ring]}>
-      <Search size={18} color={theme.meta} strokeWidth={2} />
-      <TextField
-        inBox
-        {...focusProps}
-        value={search.query}
-        onChangeText={search.onQuery}
-        placeholder={t('online.searchVenue', { name: venue.name })}
-        placeholderTextColor={theme.meta}
-        accessibilityLabel={t('menu.search')}
-        returnKeyType="search"
-        autoFocus={autoFocus}
-        style={[styles.input, { color: theme.text }]}
-      />
-      {search.query || !wide ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('menu.closeSearch')}
-          hitSlop={8}
-          onPress={() => {
-            search.onQuery('');
-            setSearching(false);
-          }}
-        >
-          <X size={18} color={theme.muted} strokeWidth={2} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
 
   return (
     <View
       style={[
         styles.bar,
-        { paddingTop: topInset, backgroundColor: theme.white, borderColor: theme.line },
+        { paddingTop: topInset, backgroundColor: theme.surface, borderColor: theme.line },
       ]}
     >
-      <View style={[styles.inner, wide && styles.innerWide]}>
+      <View style={styles.inner}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('online.openMenu')}
           onPress={() => setMenuOpen(true)}
           style={styles.icon}
         >
-          <Menu size={22} color={theme.text} strokeWidth={2} />
+          <Menu size={20} color={theme.text} strokeWidth={2} />
         </Pressable>
-        {!wide && searching ? (
-          field(true)
-        ) : (
-          <View style={[styles.identity, !wide && styles.grow]}>
-            <VenueLogo venue={venue} size={wide ? 36 : 32} />
-            <Text
-              variant="title"
-              numberOfLines={1}
-              style={[styles.name, { fontSize: wide ? 20 : 17 }]}
-            >
-              {venue.name}
-            </Text>
-          </View>
-        )}
-        {wide ? field(false) : null}
-        {!wide && !searching ? (
-          <Pressable
-            accessibilityRole="button"
+
+        <View style={[styles.field, { backgroundColor: theme.wash }, ring]}>
+          <Search size={16} color={theme.meta} strokeWidth={2} />
+          <TextField
+            inBox
+            {...focusProps}
+            value={search.query}
+            onChangeText={search.onQuery}
+            placeholder={t('online.searchVenue', { name: venue.name })}
+            placeholderTextColor={theme.meta}
             accessibilityLabel={t('menu.search')}
-            onPress={() => setSearching(true)}
-            style={round}
-          >
-            <Search size={18} color={theme.text} strokeWidth={2} />
-          </Pressable>
-        ) : null}
+            returnKeyType="search"
+            style={[styles.input, { color: theme.text }]}
+          />
+          {search.query ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('menu.closeSearch')}
+              hitSlop={8}
+              onPress={() => search.onQuery('')}
+            >
+              <X size={16} color={theme.muted} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>
+
         {canOrder ? (
           <Pressable
             accessibilityRole="button"
@@ -121,10 +87,10 @@ export function OnlineTopBar({
             onPress={() => router.push(`/${venue.slug}/order`)}
             style={round}
           >
-            <ShoppingCart size={wide ? 20 : 18} color={theme.text} strokeWidth={2} />
+            <ShoppingCart size={18} color={theme.text} strokeWidth={2} />
             {count > 0 ? (
               <View
-                style={[styles.badge, { backgroundColor: theme.fill, borderColor: theme.white }]}
+                style={[styles.badge, { backgroundColor: theme.fill, borderColor: theme.surface }]}
               >
                 <Text variant="caption" style={[styles.badgeText, { color: theme.onFill }]}>
                   {count}
@@ -133,6 +99,7 @@ export function OnlineTopBar({
             ) : null}
           </Pressable>
         ) : null}
+
         {wide ? (
           <Pressable
             accessibilityRole="button"
@@ -140,7 +107,7 @@ export function OnlineTopBar({
             onPress={() => router.push(`/${venue.slug}/orders`)}
             style={round}
           >
-            <ReceiptText size={20} color={theme.text} strokeWidth={2} />
+            <ReceiptText size={18} color={theme.text} strokeWidth={2} />
           </Pressable>
         ) : null}
       </View>
@@ -152,43 +119,36 @@ export function OnlineTopBar({
 const styles = StyleSheet.create({
   bar: { borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
   inner: {
+    width: '100%',
+    maxWidth: PANEL_MAX,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[2],
     paddingHorizontal: tokens.space[3],
-    paddingVertical: tokens.space[2] + 2,
-  },
-  innerWide: {
-    gap: tokens.space[4],
-    width: '100%',
-    maxWidth: PANEL_MAX + tokens.space[6] * 2,
-    alignSelf: 'center',
-    paddingHorizontal: tokens.space[6],
-    paddingVertical: tokens.space[3] + 2,
+    paddingVertical: tokens.space[2],
   },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] + 2, minWidth: 0 },
-  grow: { flex: 1, minWidth: 0 },
-  name: { flexShrink: 1, fontFamily: guestFont.strong },
   field: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: tokens.space[2] + 2,
-    height: 46,
-    paddingHorizontal: tokens.space[4],
+    gap: tokens.space[2],
+    height: 44,
+    paddingHorizontal: tokens.space[3],
     borderRadius: tokens.radius.full,
   },
   input: {
     flex: 1,
     minWidth: 0,
+    height: 44,
     fontFamily: guestFont.regular,
-    fontSize: 15,
+    fontSize: 14,
   },
   round: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -196,13 +156,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -3,
     right: -3,
-    minWidth: 20,
-    height: 20,
+    minWidth: 19,
+    height: 19,
     paddingHorizontal: tokens.space[1],
     borderRadius: tokens.radius.full,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 11, lineHeight: 13, fontFamily: guestFont.strong },
+  badgeText: { fontSize: 10.5, lineHeight: 12.5, fontFamily: guestFont.strong },
 });

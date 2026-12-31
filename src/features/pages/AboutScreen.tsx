@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { mapsLink, useVenue } from '@/features/venue';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -25,6 +26,7 @@ export function AboutScreen({ slug }: { slug: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const venue = useVenue(slug);
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
   if (venue.isLoading) return <LoadingState />;
   if (!venue.data) return <ErrorState onRetry={() => void venue.refetch()} />;
   const v = venue.data;
@@ -35,7 +37,11 @@ export function AboutScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader title={t('services.about.title')} subtitle={v.name} />
+      <PageHeader
+        title={t('services.about.title')}
+        subtitle={v.name}
+        fallback={guestHomeHref(slug, tableCode)}
+      />
       <ScrollView contentContainerStyle={styles.body}>
         <Group title={t('about.hours')}>
           {DAYS.map((day, index) => {

@@ -16,6 +16,7 @@ import { DishPlate } from './DishPlate';
 import { PopularNote } from './PopularNote';
 import { RelatedDishes } from './RelatedDishes';
 import { useDishOrder } from './useDishOrder';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 
 /**
  * One dish: the photo as a round plate (with small round photos to switch, if there are more), what
@@ -28,11 +29,16 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const dish = useDishOrder(slug, itemId, () => router.back());
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(tableCode ? `/${slug}/menu` : guestHomeHref(slug, null));
+  };
+  const dish = useDishOrder(slug, itemId, goBack);
   const { item, canOrder, currency, money, count, limits, missing, showMissing, total } = dish;
 
   if (dish.loading) return <LoadingState />;
-  if (!item) return <ErrorState onRetry={() => router.back()} />;
+  if (!item) return <ErrorState onRetry={goBack} />;
   const { related, facts } = dish;
   const submit = dish.submit;
 
@@ -121,7 +127,7 @@ export function ItemScreen({ slug, itemId }: { slug: string; itemId: string }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.back')}
-        onPress={() => router.back()}
+        onPress={goBack}
         style={[styles.back, { top: insets.top + 8, backgroundColor: theme.white }]}
       >
         <ArrowLeft size={22} color={theme.black} />

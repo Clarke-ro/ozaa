@@ -6,18 +6,17 @@ import Layers from 'lucide-react-native/icons/layers';
 import type { MenuImportItem, MenuImportJob } from '@/lib/api/types';
 import { summarizeImport } from '@/lib/menuImport/mergeImportItems';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { VenueImage } from '@/ui/VenueImage';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { Chips, ToneTag } from '../../../kit';
+import { Chips, FilterChipBar, ToneTag } from '../../../kit';
 import { ImportReviewRow } from './ImportReviewRow';
 
 type ReviewFilter = 'all' | 'flagged' | 'matches';
 
 /**
  * Review & Smart Merge step: summary strip, optional clarifying question, shared Add-On Library
- * preview, optional source-photo peek, and clean inline-editable dish rows.
+ * preview, optional source-photo peek, and visual dish preview cards with pre-filled inline editing.
  */
 export function ImportReviewStep({
   job,
@@ -79,7 +78,7 @@ export function ImportReviewStep({
               onPress={() => setShowPreview((open) => !open)}
               style={[
                 styles.previewToggle,
-                { borderColor: theme.line, backgroundColor: theme.white },
+                { borderColor: theme.line, backgroundColor: theme.surface },
               ]}
             >
               <Eye size={13} color={theme.text} />
@@ -104,7 +103,7 @@ export function ImportReviewStep({
       {job.questions.map((question) => (
         <View
           key={question.id}
-          style={[styles.card, { borderColor: theme.line, backgroundColor: theme.white }]}
+          style={[styles.card, { borderColor: theme.line, backgroundColor: theme.surface }]}
         >
           <Text variant="body-strong">{question.prompt}</Text>
           <Chips
@@ -121,7 +120,7 @@ export function ImportReviewStep({
 
       {job.modifierGroups.length > 0 ? (
         <View
-          style={[styles.addonStrip, { borderColor: theme.line, backgroundColor: theme.white }]}
+          style={[styles.addonStrip, { borderColor: theme.line, backgroundColor: theme.surface }]}
         >
           <View style={styles.addonHead}>
             <Layers size={14} color={theme.muted} />
@@ -141,11 +140,11 @@ export function ImportReviewStep({
         </View>
       ) : null}
 
-      <FilterChips
+      <FilterChipBar<ReviewFilter>
         label={t('ownerMenu.import.filterLabel')}
         value={filter}
         onChange={setFilter}
-        items={[
+        options={[
           { id: 'all', label: t('ownerMenu.import.filterAll', { count: items.length }) },
           ...(summary.flaggedCount > 0
             ? [

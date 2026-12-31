@@ -89,6 +89,7 @@ export function PayProgress({
               />
             </View>
           </View>
+          <Button label={t('pay.tryAnotherWay')} tone="ghost" onPress={onRetry} />
         </Stage>
       );
     case 'opening_checkout':
@@ -183,6 +184,7 @@ function Stage({
   const theme = useTheme();
   const solid = { ink: theme.fill, success: theme.success, error: theme.error }[tone];
   const wash = { ink: theme.tint, success: theme.successTint, error: theme.errorTint }[tone];
+  const iconColor = tone === 'ink' ? theme.onFill : '#FFFFFF';
   return (
     <View style={styles.stage}>
       <Text variant="caption" style={[styles.center, styles.strong, { color: theme.muted }]}>
@@ -193,7 +195,7 @@ function Stage({
           <View style={[styles.ring, styles.outer, { backgroundColor: wash }]} />
           <View style={[styles.ring, styles.inner, { backgroundColor: wash }]} />
           <View style={[styles.badge, { backgroundColor: solid }]}>
-            <Icon size={40} color={theme.white} strokeWidth={2.6} />
+            <Icon size={40} color={iconColor} strokeWidth={2.6} />
           </View>
         </View>
       ) : null}

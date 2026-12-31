@@ -1,5 +1,4 @@
-import type { MenuDesignPreset } from '@/lib/api/types';
-import { menuColumns } from './guestMenu';
+import type { MenuDesignPreset, MenuStyle } from '@/lib/api/types';
 
 /**
  * The four guest menu templates in display order:
@@ -26,6 +25,7 @@ export type DishLook = 'plate' | 'clean_list' | 'elevated_card';
 export type TemplateHeaderStyle = 'rounded_banner' | 'top_bar' | 'centered_hero' | 'seam_logo';
 export type TemplateMetaStyle = 'inline' | 'boxed';
 export type TemplateChipStyle = 'pill' | 'square' | 'accent_pill';
+export type MenuCardLayout = NonNullable<MenuStyle['layout']>;
 
 export type MenuPresetSpec = {
   preset: MenuDesignPreset;
@@ -77,26 +77,45 @@ export function presetSpec(preset: MenuDesignPreset): MenuPresetSpec {
 }
 
 /**
- * Responsive columns for both Website Menu and Table Menu:
- * - Photo Grid: 2 cols on phones, expanding up to 5 on wide storefront web.
- * - Clean List, Classic Sheet & Signature Card: 1 col mobile-first, 2 cols on tablets/web.
+ * Default layout for each template when the owner has not explicitly overridden List vs Grid.
+ * Photo Grid defaults to 2-column grid; Clean List, Classic Sheet and Signature Card default to
+ * single-column mobile-first list.
  */
-export function presetColumns(preset: MenuDesignPreset, width: number, store: boolean): number {
-  if (preset === 'studio_plate') return menuColumns(width, store);
-  return width >= 768 ? 2 : 1;
+export function defaultLayoutForPreset(preset: MenuDesignPreset): MenuCardLayout {
+  return preset === 'studio_plate' ? 'grid' : 'list';
 }
 
-/** Full resolved layout for a menu preset at a given viewport width. */
+/**
+ * Mobile-first column count for Website Menu, Table Menu and Owner Previews (Clarke, 31 Dec 2026):
+ * Guest menus always keep a mobile-first column width even on desktop, so Grid uses 2 crisp
+ * columns and List uses 1 full-width column.
+ */
+export function presetColumns(
+  preset: MenuDesignPreset,
+  _width: number,
+  _store: boolean,
+  layout?: MenuCardLayout,
+): number {
+  const chosen = layout ?? defaultLayoutForPreset(preset);
+  return chosen === 'grid' ? 2 : 1;
+}
+
+/** Full resolved layout for a menu preset and optional List/Grid layout choice. */
 export function presetLayout(
   preset: MenuDesignPreset,
   width: number,
   store: boolean,
-): { view: 'list' | 'grid'; look: DishLook; columns: number; spec: MenuPresetSpec } {
+  layout?: MenuCardLayout,
+): { view: MenuCardLayout; look: DishLook; columns: number; spec: MenuPresetSpec } {
   const spec = presetSpec(preset);
-  const columns = presetColumns(preset, width, store);
+  const view = layout ?? defaultLayoutForPreset(preset);
+  const columns = presetColumns(preset, width, store, view);
+  // Grid always renders top-photo cards; List uses the template's horizontal card style.
+  const look: DishLook =
+    view === 'grid' ? 'plate' : spec.look === 'clean_list' ? 'clean_list' : 'elevated_card';
   return {
-    view: columns > 1 ? 'grid' : 'list',
-    look: spec.look,
+    view,
+    look,
     columns,
     spec,
   };

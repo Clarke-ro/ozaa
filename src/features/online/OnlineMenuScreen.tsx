@@ -5,7 +5,9 @@ import { MenuScreen, useStoreLayout } from '@/features/menu';
 import { useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { ErrorState, LoadingState } from '@/ui/states';
+import { StyleSheet, View } from 'react-native';
 import { ClosedStrip } from './ClosedStrip';
+import { DesktopQrCard } from './DesktopQrCard';
 import { OnlineFooter } from './OnlineFooter';
 import { OnlineHero } from './OnlineHero';
 import { OnlineTopBar } from './OnlineTopBar';
@@ -34,23 +36,30 @@ export function OnlineMenuScreen({ slug }: { slug: string }) {
   if (venue.isError || !venue.data) return <ErrorState onRetry={() => void venue.refetch()} />;
   const data = venue.data;
   return (
-    <MenuScreen
-      slug={slug}
-      hero={<OnlineHero venue={data} />}
-      search={search}
-      topBar={
-        <>
-          <OnlineTopBar
-            venue={data}
-            topInset={insets.top}
-            wide={layout.wide}
-            search={search}
-            canOrder={onlineOrderingOf(data.onlineOrdering).enabled}
-          />
-          <ClosedStrip venue={data} gutter={layout.gutter} />
-        </>
-      }
-      footer={<OnlineFooter venue={data} />}
-    />
+    <View style={styles.root}>
+      <MenuScreen
+        slug={slug}
+        hero={<OnlineHero venue={data} />}
+        search={search}
+        topBar={
+          <>
+            <OnlineTopBar
+              venue={data}
+              topInset={insets.top}
+              wide={layout.wide}
+              search={search}
+              canOrder={onlineOrderingOf(data.onlineOrdering).enabled}
+            />
+            <ClosedStrip venue={data} gutter={layout.gutter} />
+          </>
+        }
+        footer={<OnlineFooter venue={data} />}
+      />
+      <DesktopQrCard slug={slug} />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

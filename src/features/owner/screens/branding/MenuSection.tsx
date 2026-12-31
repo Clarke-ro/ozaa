@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { defaultLayoutForPreset, type MenuCardLayout } from '@/features/menu';
 import type { FullMenuStyle } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -13,9 +14,8 @@ type Sort = FullMenuStyle['itemSort'];
 const SORTS: Sort[] = ['manual', 'popular_first', 'name'];
 
 /**
- * Menu template picker, dish ordering, and printable PDF menu trigger.
- * Each template defines its own mobile-first & web responsive layout across both
- * Website Menu and Table Menu.
+ * Menu template picker, List/Grid card layout, dish ordering, and printable PDF menu trigger.
+ * Each template is mobile-first across both Website Menu and Table Menu.
  */
 export function MenuSection({
   style,
@@ -36,7 +36,25 @@ export function MenuSection({
         <Text variant="caption" style={{ color: theme.muted }}>
           {t('ownerBranding.design.subtitle')}
         </Text>
-        <PresetPicker value={style.preset} onChange={(preset) => onChange({ ...style, preset })} />
+        <PresetPicker
+          value={style.preset}
+          onChange={(preset) =>
+            onChange({ ...style, preset, layout: defaultLayoutForPreset(preset) })
+          }
+        />
+      </View>
+      <View style={styles.block}>
+        <FieldLabel>{t('ownerBranding.layoutTitle')}</FieldLabel>
+        <Segmented<MenuCardLayout>
+          equal
+          label={t('ownerBranding.layoutTitle')}
+          value={style.layout}
+          onChange={(layout) => onChange({ ...style, layout })}
+          options={[
+            { id: 'list', label: t('ownerBranding.layoutList') },
+            { id: 'grid', label: t('ownerBranding.layoutGrid') },
+          ]}
+        />
       </View>
       <View style={styles.block}>
         <FieldLabel>{t('ownerBranding.dishOrder')}</FieldLabel>

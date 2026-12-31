@@ -52,20 +52,35 @@ describe('presetSpec', () => {
   });
 });
 
-describe('presetColumns & presetLayout', () => {
-  it('Photo Grid uses 2 columns on mobile and expands on wider screens', () => {
+describe('presetColumns & presetLayout (mobile-first + layout override)', () => {
+  it('keeps guest menus mobile-first (at most 2 columns even on wide desktop screens)', () => {
     expect(presetColumns('studio_plate', 390, true)).toBe(2);
-    expect(presetColumns('studio_plate', 800, true)).toBe(3);
-    expect(presetColumns('studio_plate', 1400, true)).toBe(5);
+    expect(presetColumns('studio_plate', 1440, true)).toBe(2);
     expect(presetLayout('studio_plate', 390, false).view).toBe('grid');
   });
 
-  it('Clean List, Classic Sheet and Signature Card are 1 column on mobile and 2 columns on web', () => {
+  it('defaults Clean List, Classic Sheet and Signature Card to 1-column mobile-first list', () => {
     for (const preset of ['quick_order', 'editorial', 'showcase'] as const) {
       expect(presetColumns(preset, 390, true)).toBe(1);
-      expect(presetLayout(preset, 390, true).view).toBe('list');
-      expect(presetColumns(preset, 768, true)).toBe(2);
-      expect(presetLayout(preset, 1280, true).view).toBe('grid');
+      expect(presetColumns(preset, 1440, true)).toBe(1);
+      expect(presetLayout(preset, 1280, true).view).toBe('list');
     }
+  });
+
+  it('honors explicit layout="grid" or layout="list" on any template', () => {
+    const cleanGrid = presetLayout('quick_order', 390, true, 'grid');
+    expect(cleanGrid.view).toBe('grid');
+    expect(cleanGrid.columns).toBe(2);
+    expect(cleanGrid.look).toBe('plate');
+
+    const photoList = presetLayout('studio_plate', 390, true, 'list');
+    expect(photoList.view).toBe('list');
+    expect(photoList.columns).toBe(1);
+    expect(photoList.look).toBe('elevated_card');
+
+    const editorialGrid = presetLayout('editorial', 540, true, 'grid');
+    expect(editorialGrid.view).toBe('grid');
+    expect(editorialGrid.columns).toBe(2);
+    expect(editorialGrid.look).toBe('plate');
   });
 });

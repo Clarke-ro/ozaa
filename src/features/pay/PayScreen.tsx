@@ -12,7 +12,7 @@ import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
 import { canPayOnline } from '@/lib/payments';
 import { useVenue } from '@/features/venue';
 import { pesewas } from '@/lib/brand';
-import { useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { Button } from '@/ui/Button';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
@@ -57,7 +57,10 @@ export function PayScreen({ slug }: { slug: string }) {
   const venue = useVenue(slug);
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
   const orderId = useGuestSession((state) => (state.slug === slug ? state.orderId : null));
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
   const hydrated = useGuestSession((state) => state.hydrated);
+  const homeHref = guestHomeHref(slug, tableCode);
+  const menuHref = tableCode ? (`/${slug}/menu` as const) : guestHomeHref(slug, null);
   const order = useQuery({
     queryKey: guestKeys.order(orderId),
     queryFn: () => api.getOrder(orderId ?? ''),
@@ -90,13 +93,14 @@ export function PayScreen({ slug }: { slug: string }) {
   if (!orderId) {
     return (
       <SafeScreen>
-        <PageHeader title={t('pay.title')} />
+        <PageHeader title={t('pay.title')} fallback={homeHref} />
         <View style={styles.empty}>
           <Receipt size={32} color={theme.meta} />
           <Text variant="title">{t('pay.noOrder')}</Text>
           <Text variant="body" style={[styles.center, { color: theme.muted }]}>
             {t('pay.noOrderBody')}
           </Text>
+          <Button label={t('status.seeMenu')} onPress={() => router.replace(menuHref)} />
         </View>
       </SafeScreen>
     );
@@ -201,6 +205,7 @@ export function PayScreen({ slug }: { slug: string }) {
     <SafeScreen background={theme.white}>
       <PageHeader
         title={t('pay.title')}
+        fallback={homeHref}
         subtitle={
           order.data.tableCode
             ? t('home.table', { code: order.data.tableCode })
@@ -215,7 +220,7 @@ export function PayScreen({ slug }: { slug: string }) {
             total={total}
             charge={charge}
             onRetry={() => send({ type: 'reset' })}
-            onDone={() => router.push(`/${slug}/status`)}
+            onDone={() => router.replace(`/${slug}/status`)}
             onReceipt={(reference) => router.push(`/${slug}/receipt?reference=${reference}`)}
           />
         ) : (

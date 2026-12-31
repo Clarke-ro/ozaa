@@ -39,7 +39,6 @@ import { promoBanners } from './promoBanners';
 import { PANEL_MAX, useStoreLayout } from './storeLayout';
 import { MenuRowView } from './MenuRowView';
 import { measureHeadings, type Measurable } from './headingPositions';
-import { CategoryCircles } from './CategoryCircles';
 import { canQuickAdd, searchItems } from '@/lib/dishLogic';
 import { activeSection, mostOrderedRow, sectionsOnNow, soldOutLast } from './guestMenu';
 import { MenuCartBar } from './MenuCartBar';
@@ -49,7 +48,7 @@ import { menuRows } from './menuRows';
 import { presetLayout } from './menuPreset';
 import { guestKeys } from '@/lib/queryKeys';
 import { StoreNoticeBanner, useLiveNotices } from '@/features/notices';
-import { canOrderHere, useAtTable, useGuestSession } from '@/features/session';
+import { canOrderHere, guestHomeHref, useAtTable, useGuestSession } from '@/features/session';
 
 /** The online page's search, which lives in its top bar. */
 export type MenuSearch = { query: string; onQuery: (text: string) => void };
@@ -57,7 +56,8 @@ export type MenuSearch = { query: string; onQuery: (text: string) => void };
 /**
  * The guest menu used by both selling channels: Website Menu (`/:venue`) and Table Menu
  * (`/:venue/menu`, reached from Table QR's first list page). Renders the venue's chosen template
- * (Photo Grid, Clean List, Classic Sheet, or Signature Card) responsively across mobile and web.
+ * (Photo Grid, Clean List, Classic Sheet, or Signature Card) in a mobile-first column across
+ * phones and desktop browsers.
  */
 export function MenuScreen({
   slug,
@@ -92,6 +92,7 @@ export function MenuScreen({
 
   // Guests can flip light/dark mode locally from the template header icon.
   const [schemeOverride, setSchemeOverride] = useState<'light' | 'dark' | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
   const headingY = useRef(new Map<string, number>());
   const headingNodes = useRef(new Map<string, Measurable>());
@@ -111,7 +112,13 @@ export function MenuScreen({
     if (search) scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [search, search?.query]);
 
-  if (menu.isLoading) return <LoadingState />;
+  useEffect(() => {
+    if (!copiedLink) return;
+    const timer = setTimeout(() => setCopiedLink(false), 2200);
+    return () => clearTimeout(timer);
+  }, [copiedLink]);
+
+  if (menu.isLoading || venue.isLoading) return <LoadingState />;
   if (menu.isError || !menu.data) return <ErrorState onRetry={() => void menu.refetch()} />;
 
   const font = venue.data?.theme.fontPair;
@@ -126,7 +133,12 @@ export function MenuScreen({
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
   const style = menuStyleOf(venue.data?.menuStyle);
   const store = true;
-  const { view, look, columns, spec } = presetLayout(style.preset, width, store);
+  const { view, look, columns, spec } = presetLayout(
+    style.preset,
+    width,
+    store,
+    venue.data?.menuStyle?.layout,
+  );
   const templateBg = spec.tintPage && theme.scheme === 'light' ? theme.tint : theme.bg;
   const surfaceBg = spec.tintPage && theme.scheme === 'light' ? theme.tint : theme.white;
 
@@ -160,11 +172,18 @@ export function MenuScreen({
   };
   const open = (id: string) => setDishOpen(id);
 
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(guestHomeHref(slug, tableCode));
+  };
+
   const shareMenu = () => {
     const origin = globalThis.location?.origin;
     const base =
       typeof origin === 'string' && origin.startsWith('http') ? origin : env.EXPO_PUBLIC_SITE_URL;
-    void shareVenueLink(`${base}/${slug}`, venue.data?.name ?? slug);
+    void shareVenueLink(`${base}/${slug}`, venue.data?.name ?? slug).then((outcome) => {
+      if (outcome === 'copied') setCopiedLink(true);
+    });
   };
 
   const jumpTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -224,19 +243,9 @@ export function MenuScreen({
         </View>
       ) : null}
       <View style={[panel, styles.boxTop]}>
-        {searching ? (
-          <Text variant="title" style={[styles.heading, styles.results]}>
-            {t('menu.results', { count: shown.length })}
-          </Text>
-        ) : (
-          <CategoryCircles
-            sections={tabSections}
-            photoOf={(id) => visible.find((d) => d.categoryId === id && d.photo)?.photo ?? null}
-            count={visible.length}
-            active={active}
-            onSection={jumpTo}
-          />
-        )}
+        <Text variant="title" accessibilityRole="header" style={[styles.heading, styles.results]}>
+          {searching ? t('menu.results', { count: shown.length }) : t('menu.fullMenu')}
+        </Text>
       </View>
     </View>
   );
@@ -287,6 +296,16 @@ export function MenuScreen({
       <SafeScreen includeTop={!topBar} background={templateBg}>
         {topBar}
         {storeNotice.banner ? <StoreNoticeBanner notice={storeNotice.banner} /> : null}
+        {copiedLink ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[styles.copiedBanner, { backgroundColor: theme.fill }]}
+          >
+            <Text variant="caption" style={{ color: theme.onFill, fontFamily: guestFont.strong }}>
+              {t('home.linkCopied')}
+            </Text>
+          </View>
+        ) : null}
         {searchOpen && !search ? (
           <View
             style={[
@@ -349,9 +368,9 @@ export function MenuScreen({
                   venue={venue.data}
                   preset={style.preset}
                   tableCode={tableCode}
-                  wide={layout.wide}
+                  wide={false}
                   pageBg={surfaceBg}
-                  onBack={!topBar ? () => router.back() : undefined}
+                  onBack={!topBar ? goBack : undefined}
                   onInfo={topBar ? () => router.push(`/${slug}/about`) : undefined}
                   onSearch={!search ? () => setSearchOpen((openNow) => !openNow) : undefined}
                   onShare={shareMenu}
@@ -435,5 +454,12 @@ const styles = StyleSheet.create({
     minHeight: tokens.touchTarget,
     fontFamily: guestFont.regular,
     fontSize: tokens.type.body.size,
+  },
+  copiedBanner: {
+    alignSelf: 'center',
+    marginTop: tokens.space[2],
+    paddingHorizontal: tokens.space[4],
+    paddingVertical: tokens.space[2],
+    borderRadius: tokens.radius.full,
   },
 });

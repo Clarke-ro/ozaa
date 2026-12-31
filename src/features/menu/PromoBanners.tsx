@@ -13,9 +13,7 @@ import { PANEL_MAX, useStoreLayout } from './storeLayout';
 // Deep grounds for the slides, one after another, so white words on them read at 10:1 or more.
 // Food on a solid colour, as Clarke's banner examples (30 Nov 2026).
 const GROUNDS = ['#12304A', '#111111', '#7A1F12', '#7C2D12'];
-// Plato's banner proportions (orderplato.com, 30 Nov 2026): 1240 × 540 on desktop, 358 × 295 on
-// a phone.
-const WIDE_RATIO = 540 / 1240;
+// Mobile-first banner proportion inside the centered guest menu column.
 const PHONE_RATIO = 295 / 358;
 
 /**
@@ -30,15 +28,6 @@ type Spot = {
   edge: 'top' | 'bottom';
   y: number;
 };
-const WIDE_SPOTS: Spot[] = [
-  { size: 0.6, side: 'left', x: -0.03, edge: 'top', y: -0.12 },
-  { size: 0.56, side: 'right', x: -0.04, edge: 'top', y: -0.1 },
-  { size: 0.42, side: 'left', x: 0.1, edge: 'bottom', y: -0.1 },
-  { size: 0.46, side: 'right', x: 0.08, edge: 'bottom', y: -0.14 },
-  // The small ones sit clear of the arrows at the middle of each side.
-  { size: 0.26, side: 'left', x: 0.075, edge: 'bottom', y: 0.3 },
-  { size: 0.24, side: 'right', x: 0.075, edge: 'bottom', y: 0.34 },
-];
 const PHONE_SPOTS: Spot[] = [
   { size: 0.46, side: 'left', x: -0.08, edge: 'top', y: -0.12 },
   { size: 0.44, side: 'right', x: -0.08, edge: 'top', y: -0.1 },
@@ -75,7 +64,7 @@ export function PromoBanners({
     null,
   );
   if (banners.length === 0) return null;
-  const height = Math.round(width * (wide ? WIDE_RATIO : PHONE_RATIO)) || (wide ? 540 : 295);
+  const height = Math.round(width * PHONE_RATIO) || 260;
   const go = (next: number) => {
     const clamped = Math.max(0, Math.min(banners.length - 1, next));
     setIndex(clamped);
@@ -85,7 +74,7 @@ export function PromoBanners({
     t('online.until', {
       date: new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
     });
-  const spots = wide ? WIDE_SPOTS : PHONE_SPOTS;
+  const spots = PHONE_SPOTS;
   // Plates around the edges: the offer's dish first and biggest, then others from the menu, each
   // photo once. With fewer photos than spots, the smallest spots stay empty.
   const platesFor = (banner: PromoBanner, n: number): Image[] => {
@@ -150,7 +139,7 @@ export function PromoBanners({
                     </View>
                   );
                 })}
-                <View style={[styles.words, wide && styles.wordsWide]}>
+                <View style={styles.words}>
                   <View style={[styles.tag, { backgroundColor: theme.fill }]}>
                     <Text variant="caption" style={[styles.tagText, { color: theme.onFill }]}>
                       {banner.endsAt ? ends(banner.endsAt) : t('online.offer')}
@@ -159,11 +148,7 @@ export function PromoBanners({
                   <Text
                     variant="display-l"
                     numberOfLines={2}
-                    style={[
-                      wide ? styles.titleWide : styles.title,
-                      styles.center,
-                      { color: theme.white },
-                    ]}
+                    style={[styles.title, styles.center, { color: ON_DARK_TITLE }]}
                   >
                     {banner.title}
                   </Text>
@@ -171,11 +156,7 @@ export function PromoBanners({
                     <Text
                       variant="body"
                       numberOfLines={2}
-                      style={[
-                        wide ? styles.detailWide : styles.detail,
-                        styles.center,
-                        { color: theme.line },
-                      ]}
+                      style={[styles.detail, styles.center, { color: ON_DARK_BODY }]}
                     >
                       {banner.detail}
                     </Text>
@@ -187,11 +168,10 @@ export function PromoBanners({
                       onPress={() => banner.item && onOpen(banner.item.id)}
                       style={({ pressed }) => [
                         styles.cta,
-                        wide && styles.ctaWide,
-                        { backgroundColor: pressed ? theme.line : theme.white },
+                        { backgroundColor: pressed ? ON_DARK_CTA_PRESSED : ON_DARK_TITLE },
                       ]}
                     >
-                      <Text variant="caption" style={[styles.ctaText, { color: theme.black }]}>
+                      <Text variant="caption" style={[styles.ctaText, { color: ON_DARK_CTA_INK }]}>
                         {t('online.orderNow')}
                       </Text>
                     </Pressable>
@@ -230,6 +210,12 @@ export function PromoBanners({
   );
 }
 
+// Promo slides always sit on deep GROUNDS, so light-on-dark ink stays readable in dark mode too.
+const ON_DARK_TITLE = '#FFFFFF';
+const ON_DARK_BODY = 'rgba(255, 255, 255, 0.86)';
+const ON_DARK_CTA_PRESSED = '#E4E4E7';
+const ON_DARK_CTA_INK = '#111111';
+
 function Arrow({
   side,
   disabled,
@@ -240,7 +226,6 @@ function Arrow({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const Icon = side === 'left' ? ArrowLeft : ArrowRight;
   return (
     <Pressable
@@ -252,10 +237,10 @@ function Arrow({
       style={[
         styles.arrow,
         side === 'left' ? styles.arrowLeft : styles.arrowRight,
-        { backgroundColor: theme.white, opacity: disabled ? 0.5 : 1 },
+        { backgroundColor: ON_DARK_TITLE, opacity: disabled ? 0.5 : 1 },
       ]}
     >
-      <Icon size={18} color={theme.black} strokeWidth={2} />
+      <Icon size={18} color={ON_DARK_CTA_INK} strokeWidth={2} />
     </Pressable>
   );
 }

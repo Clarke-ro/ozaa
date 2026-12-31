@@ -15,6 +15,7 @@ import { filterDishes, type DishFilter } from './deskFilter';
 import { MenuConfirm, type MenuPending } from './MenuConfirm';
 import { MenuFilterSheet } from './MenuFilterSheet';
 import { MenuGrid } from './MenuGrid';
+import { MenuStudioPreview } from './MenuStudioPreview';
 import { MenuToolbar } from './MenuToolbar';
 import { PricesSheet } from './PricesSheet';
 import { PublishButton } from './PublishButton';
@@ -34,16 +35,16 @@ type Sheet =
   'sections' | 'filter' | 'reorder' | 'library' | 'import' | 'templates' | 'studio' | 'print';
 
 /**
- * The menu builder: search and Filter in the header, compact category chips and separated full-top
- * dish cards directly on the page canvas (each with an on-the-menu switch). Adding or editing a
- * dish opens a drawer over the grid, so the grid keeps its place.
+ * Cravins Menu Studio: on desktop, balanced 2-column workspace with unwrapped compact dish cards
+ * on the left and a live mobile-first preview with Template/Layout/Color/Font dropdowns on the
+ * right. Adding or editing a dish opens a drawer over the grid, keeping your place.
  */
 export function MenuScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const desk = useMenuDesk(venueId);
-  const { wide } = useOwnerLayout();
+  const { wide, desktop } = useOwnerLayout();
   const save = useSaveVenue(venueId);
   // The dish open in the drawer: "new" to add one, else its id.
   const [dish, setDish] = useState<string | null>(null);
@@ -85,6 +86,8 @@ export function MenuScreen() {
     if (pending.kind === 'unpublish') save.mutate({ published: false });
     setPending(null);
   };
+
+  const splitStudio = desktop && sections.length > 0 && Boolean(desk.venue.data);
 
   return (
     <OwnerPage
@@ -152,23 +155,41 @@ export function MenuScreen() {
       <DeskWait
         loading={desk.menu.isPending || desk.venue.isPending}
         error={desk.menu.isError || desk.venue.isError}
-        onRetry={() => void desk.menu.refetch()}
+        onRetry={() => {
+          void desk.venue.refetch();
+          void desk.menu.refetch();
+        }}
       >
-        <MenuGrid
-          sections={sections}
-          dishes={all}
-          shown={shown}
-          section={section}
-          onSection={setSection}
-          filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
-          onShowAll={showAll}
-          onNewSection={() => setEditingSection(null)}
-          onTemplates={() => setSheet('templates')}
-          currency={desk.currency}
-          timeZone={desk.timeZone}
-          onEditDish={(item) => setDish(item.id)}
-          onToggleDish={(item) => desk.toggle.mutate(item)}
-        />
+        <View style={splitStudio ? styles.studio : undefined}>
+          <View style={splitStudio ? styles.studioLeft : undefined}>
+            <MenuGrid
+              sections={sections}
+              dishes={all}
+              shown={shown}
+              section={section}
+              onSection={setSection}
+              filtering={section !== 'all' || status !== 'all' || query.trim() !== ''}
+              onShowAll={showAll}
+              onNewSection={() => setEditingSection(null)}
+              onTemplates={() => setSheet('templates')}
+              currency={desk.currency}
+              timeZone={desk.timeZone}
+              split={splitStudio}
+              onEditDish={(item) => setDish(item.id)}
+              onToggleDish={(item) => desk.toggle.mutate(item)}
+            />
+          </View>
+          {splitStudio && desk.venue.data ? (
+            <View style={styles.studioRight}>
+              <MenuStudioPreview
+                venue={desk.venue.data}
+                categories={sections}
+                dishes={all}
+                onCustomize={() => router.push('/owner/branding')}
+              />
+            </View>
+          ) : null}
+        </View>
       </DeskWait>
 
       {dish ? (
@@ -309,4 +330,11 @@ export function MenuScreen() {
 
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  studio: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: tokens.space[6],
+  },
+  studioLeft: { flex: 1, minWidth: 0 },
+  studioRight: { width: 420 },
 });

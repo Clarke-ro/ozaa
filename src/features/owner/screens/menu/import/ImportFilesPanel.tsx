@@ -1,18 +1,24 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react-native';
+import Camera from 'lucide-react-native/icons/camera';
+import FileUp from 'lucide-react-native/icons/file-up';
+import X from 'lucide-react-native/icons/x';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { canPickMenuFiles, MAX_SOURCE_FILES, type StagedMenuFile } from './uploadMenuSource';
 
-/** File & camera upload panel inside option 1 ("Capture or upload file"). */
+/**
+ * Clean straight-edged menu upload panel: upload PDF, CSV, Excel, Word or snap a printed menu
+ * photo — all feeding into the same animated reading and pre-filled review pipeline.
+ */
 export function ImportFilesPanel({
   files,
   uploading,
   busy,
   onPick,
+  onSnapPrinted,
   onRemove,
   onSubmit,
 }: {
@@ -20,6 +26,7 @@ export function ImportFilesPanel({
   uploading: boolean;
   busy: boolean;
   onPick: () => void;
+  onSnapPrinted: () => void;
   onRemove: (mediaId: string) => void;
   onSubmit: () => void;
 }) {
@@ -28,15 +35,48 @@ export function ImportFilesPanel({
 
   return (
     <View style={styles.stack}>
-      <View style={styles.pickRow}>
-        <Button
-          label={uploading ? t('ownerMenu.import.uploading') : t('ownerMenu.import.chooseFiles')}
-          tone="secondary"
-          size="md"
-          loading={uploading}
-          disabled={!canPickMenuFiles || uploading}
-          onPress={onPick}
-        />
+      <View
+        style={[
+          styles.dropZone,
+          {
+            borderColor: files.length > 0 ? theme.text : theme.line,
+            borderStyle: files.length > 0 ? 'solid' : 'dashed',
+            backgroundColor: theme.wash,
+          },
+        ]}
+      >
+        <FileUp size={22} color={theme.text} strokeWidth={1.8} />
+        <Text variant="body-strong" style={[styles.dropTitle, { color: theme.text }]}>
+          {t('ownerMenu.import.dropTitle')}
+        </Text>
+        <View style={styles.pickRow}>
+          <Button
+            label={uploading ? t('ownerMenu.import.uploading') : t('ownerMenu.import.chooseFiles')}
+            tone="secondary"
+            size="md"
+            loading={uploading}
+            disabled={!canPickMenuFiles || uploading}
+            onPress={onPick}
+          />
+          <Pressable
+            accessibilityRole="button"
+            disabled={!canPickMenuFiles || uploading}
+            onPress={onSnapPrinted}
+            style={({ pressed }) => [
+              styles.snapBtn,
+              {
+                borderColor: theme.line,
+                backgroundColor: pressed ? theme.line : theme.surface,
+                opacity: !canPickMenuFiles || uploading ? 0.5 : 1,
+              },
+            ]}
+          >
+            <Camera size={15} color={theme.text} strokeWidth={2} />
+            <Text variant="caption" style={[styles.snapText, { color: theme.text }]}>
+              {t('ownerMenu.import.snapPrinted')}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {files.length > 0 ? (
@@ -44,7 +84,7 @@ export function ImportFilesPanel({
           {files.map((file) => (
             <View
               key={file.mediaId}
-              style={[styles.filePill, { backgroundColor: theme.wash, borderColor: theme.line }]}
+              style={[styles.filePill, { backgroundColor: theme.surface, borderColor: theme.line }]}
             >
               <Text
                 variant="caption"
@@ -81,7 +121,32 @@ export function ImportFilesPanel({
 
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[3] },
-  pickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
+  dropZone: {
+    borderWidth: 1.5,
+    borderRadius: 2,
+    paddingVertical: tokens.space[5],
+    paddingHorizontal: tokens.space[4],
+    alignItems: 'center',
+    gap: tokens.space[3],
+  },
+  dropTitle: { textAlign: 'center', fontSize: 13.5 },
+  pickRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: tokens.space[2],
+  },
+  snapBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  snapText: { fontFamily: fontFamily.strong, fontSize: 13 },
   fileList: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[2] },
   filePill: {
     flexDirection: 'row',
@@ -89,7 +154,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 2,
     borderWidth: 1,
     maxWidth: '100%',
   },

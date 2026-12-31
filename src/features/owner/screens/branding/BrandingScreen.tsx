@@ -21,6 +21,7 @@ import { GuestPreview } from './GuestPreview';
 import { isHex, type Tint } from './look';
 import { MenuSection } from './MenuSection';
 import type { FontPair } from '@/ui/theme';
+import { defaultLayoutForPreset } from '@/features/menu';
 import { menuStyleOf } from '@/lib/menuStyle';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { PrintMenuSheet } from '../menu/print/PrintMenuSheet';
@@ -47,6 +48,11 @@ export function BrandingScreen() {
     queryFn: () => api.getMenu(slug),
     enabled: Boolean(slug),
   });
+  const baseStyle = menuStyleOf(v?.menuStyle);
+  const initialStyle = {
+    ...baseStyle,
+    layout: v?.menuStyle?.layout ?? defaultLayoutForPreset(baseStyle.preset),
+  };
   const draft = useDraft({
     accent: v?.theme.accent ?? tokens.color.primary.hex,
     font: (v?.theme.fontPair ?? 'cravins') as FontPair,
@@ -55,7 +61,7 @@ export function BrandingScreen() {
     description: v?.description?.en ?? '',
     tint: (v?.buttonTint ?? 'auto') as Tint,
     order: orderSections(v?.sectionOrder) as string[],
-    menuStyle: menuStyleOf(v?.menuStyle),
+    menuStyle: initialStyle,
   });
   // Photos upload straight away; their ids are saved with the rest. undefined means unchanged.
   const [banner, setBanner] = useState<{ id: string; url: string | null } | undefined>(undefined);
@@ -64,13 +70,16 @@ export function BrandingScreen() {
   );
   const [printing, setPrinting] = useState(false);
   const f = draft.value;
-  // The guest page as it will look after Save: the saved venue with the draft laid over it.
+  // The guest page as it will look after Save: the saved venue with every unsaved draft field laid over it.
   const previewVenue = v
     ? {
         ...v,
         name: f.name || v.name,
         tagline: f.tagline || undefined,
         description: { ...v.description, en: f.description },
+        buttonTint: f.tint,
+        sectionOrder: f.order as HomeSection[],
+        menuStyle: f.menuStyle,
         banner: banner?.url ? { ...v.banner, url: banner.url } : v.banner,
         logo: logo ? (logo.url ? { url: logo.url, width: 1, height: 1 } : null) : v.logo,
       }
@@ -145,7 +154,12 @@ export function BrandingScreen() {
       />
       <HomeOrderSection order={f.order} onOrder={(order) => draft.set('order', order)} />
       <View style={styles.saveRow}>
-        <Button label={t('ownerBranding.saveBranding')} loading={save.isPending} onPress={submit} />
+        <Button
+          label={t('ownerBranding.saveBranding')}
+          loading={save.isPending}
+          disabled={!dirty}
+          onPress={submit}
+        />
         {dirty ? <Button label={t('ownerKit.discard')} tone="ghost" onPress={reset} /> : null}
       </View>
     </View>
@@ -157,6 +171,8 @@ export function BrandingScreen() {
       font={f.font}
       dark={f.menuStyle.colorScheme === 'dark'}
       preset={f.menuStyle.preset}
+      layout={f.menuStyle.layout}
+      itemSort={f.menuStyle.itemSort}
       categories={menu.data?.categories}
       dishes={menu.data?.items}
     />

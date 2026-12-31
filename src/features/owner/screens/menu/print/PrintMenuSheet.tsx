@@ -136,7 +136,9 @@ export function PrintMenuSheet({
           />
         </View>
 
-        <View style={[styles.switches, { borderColor: theme.line, backgroundColor: theme.white }]}>
+        <View
+          style={[styles.switches, { borderColor: theme.line, backgroundColor: theme.surface }]}
+        >
           <SwitchRow
             label={t('ownerMenu.print.showPhotos')}
             hint={t('ownerMenu.print.showPhotosHint')}
@@ -168,5 +170,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   divider: { height: StyleSheet.hairlineWidth },
-  footer: { gap: tokens.space[2] },
+  footer: { flex: 1, gap: tokens.space[2] },
 });

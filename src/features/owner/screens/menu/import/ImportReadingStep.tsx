@@ -1,15 +1,18 @@
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Check from 'lucide-react-native/icons/check';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import type { MenuImportJob } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
+import { deriveImportSteps } from './importReadingSteps';
 
 /**
- * Ultra-clean Reading UI (Clarke, 19 Dec 2026): calm centered layout, thin monochrome progress
- * bar, single live status line, and minimal file ticks — zero clutter or decorative sparkles.
+ * Clean 4-layer animated menu reading screen:
+ * Reading menu -> Extracting dishes, photos & prices -> Filling dish fields -> Ready for review.
+ * Each layer ticks off green as extraction progresses, with minimal file rows below.
  */
 export function ImportReadingStep({
   job,
@@ -23,7 +26,8 @@ export function ImportReadingStep({
   const { t } = useTranslation();
   const theme = useTheme();
   const failed = job.status === 'failed';
-  const pct = Math.max(8, Math.min(100, job.progressPercent));
+  const pct = Math.max(10, Math.min(100, job.progressPercent));
+  const steps = deriveImportSteps(job);
 
   if (failed) {
     return (
@@ -60,9 +64,64 @@ export function ImportReadingStep({
         <View style={[styles.bar, { width: `${pct}%`, backgroundColor: theme.fill }]} />
       </View>
 
-      <Text variant="caption" style={[styles.centeredText, { color: theme.muted }]}>
-        {job.statusText}
-      </Text>
+      <View
+        style={[styles.stepList, { borderColor: theme.line, backgroundColor: theme.surface }]}
+        accessibilityLiveRegion="polite"
+      >
+        {steps.map((step, index) => {
+          const done = step.state === 'done';
+          const active = step.state === 'active';
+          return (
+            <View
+              key={step.id}
+              style={[
+                styles.stepRow,
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: theme.line,
+                },
+                step.state === 'pending' && styles.pendingRow,
+              ]}
+            >
+              <View
+                style={[
+                  styles.stepBadge,
+                  done
+                    ? { backgroundColor: theme.success, borderColor: theme.success }
+                    : active
+                      ? { backgroundColor: theme.tint, borderColor: theme.fill }
+                      : { backgroundColor: theme.wash, borderColor: theme.line },
+                ]}
+              >
+                {done ? (
+                  <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                ) : active ? (
+                  <ActivityIndicator size="small" color={theme.fill} />
+                ) : (
+                  <View style={[styles.pendingDot, { backgroundColor: theme.meta }]} />
+                )}
+              </View>
+              <View style={styles.stepCopy}>
+                <Text
+                  variant="body-strong"
+                  style={[styles.stepTitle, { color: done || active ? theme.text : theme.muted }]}
+                >
+                  {t(`ownerMenu.import.steps.${step.id}`)}
+                </Text>
+                <Text variant="caption" style={{ color: theme.muted }}>
+                  {t(`ownerMenu.import.stepSub.${step.id}`)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      {job.statusText ? (
+        <Text variant="caption" style={[styles.centeredText, { color: theme.muted }]}>
+          {job.statusText}
+        </Text>
+      ) : null}
 
       {job.files.length > 0 ? (
         <View style={[styles.fileList, { borderTopColor: theme.line }]}>
@@ -105,8 +164,8 @@ const styles = StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: tokens.space[8],
-    paddingHorizontal: tokens.space[4],
+    paddingVertical: tokens.space[6],
+    paddingHorizontal: tokens.space[2],
     gap: tokens.space[4],
   },
   badge: {
@@ -116,18 +175,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centeredText: { textAlign: 'center', maxWidth: 340 },
+  centeredText: { textAlign: 'center', maxWidth: 360 },
   track: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 380,
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
   },
   bar: { height: '100%', borderRadius: 2 },
+  stepList: {
+    width: '100%',
+    maxWidth: 380,
+    borderWidth: 1,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[3],
+    paddingHorizontal: tokens.space[3] + 2,
+    paddingVertical: tokens.space[3],
+  },
+  pendingRow: { opacity: 0.55 },
+  stepBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingDot: { width: 6, height: 6, borderRadius: 3 },
+  stepCopy: { flex: 1, gap: 1 },
+  stepTitle: { fontSize: 13.5, lineHeight: 18 },
   fileList: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 380,
     borderTopWidth: 1,
     paddingTop: tokens.space[3],
     gap: tokens.space[2],

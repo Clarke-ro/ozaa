@@ -1,5 +1,6 @@
 import { Image, StyleSheet, View } from 'react-native';
 import type { TableCardTemplate } from '@/features/tables';
+import { deriveTheme } from '@/features/theming';
 import { QR_INK as INK, QR_PAPER } from '@/theme/palette';
 import { Text } from '@/ui/Text';
 import { fontFamily } from '@/ui/theme';
@@ -74,6 +75,7 @@ export function TableCard({
   }
 
   if (template === 'acrylic_stand') {
+    const headerInk = deriveTheme(accent).onAccent;
     return (
       <View style={styles.center}>
         <View
@@ -96,10 +98,10 @@ export function TableCard({
               { alignSelf: 'stretch', backgroundColor: accent, padding: s(14), gap: s(2) },
             ]}
           >
-            <Text style={text(15, true, QR_PAPER)} numberOfLines={1}>
+            <Text style={text(15, true, headerInk)} numberOfLines={1}>
               {venueName}
             </Text>
-            <Text style={text(22, true, QR_PAPER)} numberOfLines={1}>
+            <Text style={text(22, true, headerInk)} numberOfLines={1}>
               {label}
             </Text>
           </View>

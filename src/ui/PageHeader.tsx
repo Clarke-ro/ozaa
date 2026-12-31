@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from './IconButton';
@@ -12,16 +12,24 @@ export function PageHeader({
   subtitle,
   right,
   plain = false,
+  fallback,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
   /** No line under it, and a bold title next to the back arrow (the guest menu, 2026-11-23). */
   plain?: boolean;
+  /** Destination when there is no navigation history (e.g. a deep-linked or refreshed page). */
+  fallback?: Href;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else if (fallback) router.replace(fallback);
+    else router.back();
+  };
   return (
     <View
       style={[
@@ -30,12 +38,7 @@ export function PageHeader({
         plain && styles.plainBar,
       ]}
     >
-      <IconButton
-        plain
-        label={t('common.back')}
-        onPress={() => router.back()}
-        style={styles.control}
-      >
+      <IconButton plain label={t('common.back')} onPress={goBack} style={styles.control}>
         <ArrowLeft color={theme.black} size={22} strokeWidth={2} />
       </IconButton>
       <View pointerEvents="none" style={plain ? styles.plainTitles : styles.titles}>

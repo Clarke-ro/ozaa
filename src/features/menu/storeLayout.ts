@@ -1,30 +1,32 @@
 import { useWindowDimensions } from 'react-native';
 import { tokens } from '@/theme/tokens';
 
-/** The online page's white panel is never wider than this (design canvas, 30 Nov 2026). */
-export const PANEL_MAX = 1240;
-/** From this width the online page is laid out for desktop. */
+/** Mobile-first guest menu column max width, even on desktop browsers (Clarke, 31 Dec 2026). */
+export const MOBILE_PANEL_MAX = 560;
+/** Alias kept for shared storefront bar/footer/banner alignment with the mobile-first column. */
+export const PANEL_MAX = MOBILE_PANEL_MAX;
+/** From this width the browser has room beside the mobile-first menu for the desktop QR card. */
 export const STORE_WIDE = 900;
-const GAP = tokens.space[4];
+const GAP = tokens.space[3] + 2;
 
 /**
- * Sizes for the online page's storefront layout (design canvas, Clarke 30 Nov 2026): grey page
- * with a white panel (edge to edge on phones), big section titles, and sideways cards as wide as
- * a grid column on desktop (four to a row).
+ * Mobile-first sizes for the guest menu across phones and desktop browsers: a centered 560 px
+ * column on wide screens (edge to edge on phones), crisp section headings, and proportionate
+ * sideways cards inside the column.
  */
 export function useStoreLayout() {
   const { width } = useWindowDimensions();
   const wide = width >= STORE_WIDE;
   const gutter = wide ? tokens.space[6] : 0;
-  const inner = Math.min(width - gutter * 2, PANEL_MAX) - tokens.grid.mobile.margin * 2;
+  const inner = Math.min(width - gutter * 2, MOBILE_PANEL_MAX) - tokens.grid.mobile.margin * 2;
   return {
     wide,
-    /** Grey space either side of the panel. */
+    /** Outer canvas space either side of the mobile-first column on desktop. */
     gutter,
     /** Section titles: Most ordered, Full menu, Mains… */
-    heading: wide ? { fontSize: 32, lineHeight: 40 } : { fontSize: 24, lineHeight: 30 },
-    /** A card in a sideways row: two and a bit on a phone, a grid column on desktop. */
-    cardWidth: wide ? Math.floor((inner - GAP * 3) / 4) : 176,
+    heading: { fontSize: 21, lineHeight: 27 },
+    /** Sideways card width inside the mobile-first column (two cards + peek). */
+    cardWidth: Math.min(184, Math.max(156, Math.floor((inner - GAP) * 0.48))),
     gap: GAP,
   };
 }
