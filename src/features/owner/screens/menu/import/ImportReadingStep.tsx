@@ -101,27 +101,16 @@ export function ImportReadingStep({
                   <View style={[styles.pendingDot, { backgroundColor: theme.meta }]} />
                 )}
               </View>
-              <View style={styles.stepCopy}>
-                <Text
-                  variant="body-strong"
-                  style={[styles.stepTitle, { color: done || active ? theme.text : theme.muted }]}
-                >
-                  {t(`ownerMenu.import.steps.${step.id}`)}
-                </Text>
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {t(`ownerMenu.import.stepSub.${step.id}`)}
-                </Text>
-              </View>
+              <Text
+                variant="body-strong"
+                style={[styles.stepTitle, { color: done || active ? theme.text : theme.muted }]}
+              >
+                {t(`ownerMenu.import.steps.${step.id}`)}
+              </Text>
             </View>
           );
         })}
       </View>
-
-      {job.statusText ? (
-        <Text variant="caption" style={[styles.centeredText, { color: theme.muted }]}>
-          {job.statusText}
-        </Text>
-      ) : null}
 
       {job.files.length > 0 ? (
         <View style={[styles.fileList, { borderTopColor: theme.line }]}>
@@ -208,8 +197,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pendingDot: { width: 6, height: 6, borderRadius: 3 },
-  stepCopy: { flex: 1, gap: 1 },
-  stepTitle: { fontSize: 13.5, lineHeight: 18 },
+  stepTitle: { flex: 1, fontSize: 13.5, lineHeight: 18 },
   fileList: {
     width: '100%',
     maxWidth: 380,

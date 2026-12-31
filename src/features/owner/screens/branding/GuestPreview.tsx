@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuDesignPreset, MenuItem, VenuePublic } from '@/lib/api/types';
 import type { FullMenuStyle } from '@/lib/menuStyle';
-import { MenuTemplatePreview, type MenuCardLayout } from '@/features/menu';
+import { MenuTemplatePreview, presetSpec, type MenuCardLayout } from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -47,6 +47,8 @@ export function GuestPreview({
   const guest = themeFromAccent(accent, font, dark ? 'dark' : 'light');
 
   const showingTableHome = channel === 'table' && tableStep === 'home';
+  const spec = presetSpec(preset);
+  const screenBg = showingTableHome ? guest.white : spec.tintPage && !dark ? guest.tint : guest.bg;
   const previewUrl =
     channel === 'website'
       ? `cravins.app/${venue.slug}`
@@ -58,7 +60,7 @@ export function GuestPreview({
     <VenueHomeBody
       venue={venue}
       tableCode="12"
-      topInset={tokens.space[2]}
+      topInset={34}
       languageLabel={languageByCode(i18n.language).label}
       onOpen={(id) => {
         if (id === 'menu') setTableStep('menu');
@@ -74,6 +76,7 @@ export function GuestPreview({
       itemSort={itemSort}
       channel={channel}
       tableCode="12"
+      inPhone
       onBackToTableHome={() => setTableStep('home')}
     />
   );
@@ -124,8 +127,13 @@ export function GuestPreview({
       </View>
 
       <ThemeProvider theme={guest}>
-        <PhoneFrame label={t('ownerBranding.preview')}>
-          <ScrollView style={styles.fill} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+        <PhoneFrame label={t('ownerBranding.preview')} screenBg={screenBg}>
+          <ScrollView
+            style={styles.fill}
+            contentContainerStyle={[styles.scrollContent, { backgroundColor: screenBg }]}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={false}
+          >
             {content}
           </ScrollView>
         </PhoneFrame>
@@ -143,5 +151,6 @@ const styles = StyleSheet.create({
   head: { gap: 2 },
   controls: { gap: tokens.space[2] },
   fill: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   note: { textAlign: 'center' },
 });

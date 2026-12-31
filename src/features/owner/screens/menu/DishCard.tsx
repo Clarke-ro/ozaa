@@ -1,4 +1,4 @@
-import { StyleSheet, Text as Span } from 'react-native';
+import { StyleSheet, Text as Span, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuItem } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
@@ -22,12 +22,14 @@ export function DishCard({
   item,
   currency,
   timeZone,
+  compact = false,
   onToggle,
   onEdit,
 }: {
   item: MenuItem;
   currency: string;
   timeZone: string;
+  compact?: boolean;
   onToggle: () => void;
   onEdit: () => void;
 }) {
@@ -57,6 +59,7 @@ export function DishCard({
 
   return (
     <FoodCard
+      compact={compact}
       cardTestID={`menu-dish-card-${item.id}`}
       imageTestID={`menu-dish-image-${item.id}`}
       photo={item.photo}
@@ -68,23 +71,29 @@ export function DishCard({
       price={
         <Text
           numberOfLines={1}
-          style={[styles.price, { color: theme.text, fontFamily: theme.fonts.strong }]}
+          style={[
+            styles.price,
+            compact && styles.priceCompact,
+            { color: theme.text, fontFamily: theme.fonts.strong },
+          ]}
         >
           {money(sale ? unitPrice(item) : item.pricePesewas)}
           {sale ? (
             // Plain React Native text, so it keeps this line's font but takes its own size.
             <Span
-              style={[styles.was, { color: theme.meta }]}
+              style={[styles.was, compact && styles.wasCompact, { color: theme.meta }]}
             >{` ${money(item.pricePesewas)}`}</Span>
           ) : null}
         </Text>
       }
       action={
-        <Toggle
-          value={on}
-          onChange={onToggle}
-          label={t('ownerMenu.availableA11y', { name: item.name.en })}
-        />
+        <View style={compact ? styles.compactToggle : undefined}>
+          <Toggle
+            value={on}
+            onChange={onToggle}
+            label={t('ownerMenu.availableA11y', { name: item.name.en })}
+          />
+        </View>
       }
     />
   );
@@ -92,5 +101,9 @@ export function DishCard({
 
 const styles = StyleSheet.create({
   price: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  priceCompact: { fontSize: 11.5, lineHeight: 15 },
   was: { fontSize: 11.5, textDecorationLine: 'line-through' },
+  wasCompact: { fontSize: 10 },
+  // 0.84 keeps the 30 px Toggle at 25 px tall (above the 24 px WCAG target size minimum).
+  compactToggle: { transform: [{ scale: 0.84 }], marginRight: -4 },
 });

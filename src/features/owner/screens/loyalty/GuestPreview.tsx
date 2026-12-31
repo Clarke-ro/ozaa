@@ -173,7 +173,7 @@ export function GuestPreview({
 const styles = StyleSheet.create({
   wrap: { gap: tokens.space[4] },
   fill: { flex: 1 },
-  screen: { paddingTop: 20, paddingBottom: 24, paddingHorizontal: 14 },
+  screen: { flexGrow: 1, paddingTop: 42, paddingBottom: 24, paddingHorizontal: 14 },
   stack: { gap: 10 },
   top: { textAlign: 'center', fontSize: 15, fontFamily: guestFont.strong, marginBottom: 6 },
   card: { borderRadius: 16, padding: 16, gap: 12 },

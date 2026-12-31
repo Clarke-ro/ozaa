@@ -7,7 +7,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { canPickMenuFiles, MAX_SOURCE_FILES, type StagedMenuFile } from './uploadMenuSource';
+import { canPickMenuFiles, type StagedMenuFile } from './uploadMenuSource';
 
 /**
  * Clean straight-edged menu upload panel: upload PDF, CSV, Excel, Word or snap a printed menu
@@ -50,14 +50,24 @@ export function ImportFilesPanel({
           {t('ownerMenu.import.dropTitle')}
         </Text>
         <View style={styles.pickRow}>
-          <Button
-            label={uploading ? t('ownerMenu.import.uploading') : t('ownerMenu.import.chooseFiles')}
-            tone="secondary"
-            size="md"
-            loading={uploading}
+          <Pressable
+            accessibilityRole="button"
             disabled={!canPickMenuFiles || uploading}
             onPress={onPick}
-          />
+            style={({ pressed }) => [
+              styles.snapBtn,
+              {
+                borderColor: theme.line,
+                backgroundColor: pressed ? theme.line : theme.surface,
+                opacity: !canPickMenuFiles || uploading ? 0.5 : 1,
+              },
+            ]}
+          >
+            <FileUp size={15} color={theme.text} strokeWidth={2} />
+            <Text variant="caption" style={[styles.snapText, { color: theme.text }]}>
+              {uploading ? t('ownerMenu.import.uploading') : t('ownerMenu.import.chooseFiles')}
+            </Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             disabled={!canPickMenuFiles || uploading}
@@ -103,11 +113,7 @@ export function ImportFilesPanel({
             </View>
           ))}
         </View>
-      ) : (
-        <Text variant="caption" style={{ color: theme.muted }}>
-          {t('ownerMenu.import.filesHint', { max: MAX_SOURCE_FILES })}
-        </Text>
-      )}
+      ) : null}
 
       <Button
         label={t('ownerMenu.import.readFiles')}

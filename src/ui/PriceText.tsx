@@ -10,13 +10,18 @@ export function PriceText({
 }: {
   amount: number;
   currency?: string;
-  size?: 'body' | 'title';
+  size?: 'compact' | 'body' | 'title';
   color?: string;
 }) {
   return (
     <Text
-      variant={size === 'title' ? 'title' : 'body-strong'}
-      style={[{ fontVariant: ['tabular-nums'] }, color ? { color } : null]}
+      variant={size === 'title' ? 'title' : size === 'compact' ? 'caption' : 'body-strong'}
+      numberOfLines={1}
+      style={[
+        { fontVariant: ['tabular-nums'] },
+        size === 'compact' && { fontSize: 11.5, lineHeight: 15, fontWeight: '700' },
+        color ? { color } : null,
+      ]}
     >
       {formatMoney(pesewas(amount), currency)}
     </Text>

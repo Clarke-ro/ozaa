@@ -32,6 +32,7 @@ export function FoodCard({
   price,
   action,
   width,
+  compact = false,
   cardTestID,
   imageTestID,
 }: {
@@ -52,6 +53,8 @@ export function FoodCard({
   action: ReactNode;
   /** A fixed width in a horizontal row; omitted shares the grid column width. */
   width?: number;
+  /** Half-size compact card proportions for the Menu Studio grid and iPhone mockup grid. */
+  compact?: boolean;
   cardTestID?: string;
   imageTestID?: string;
 }) {
@@ -75,6 +78,7 @@ export function FoodCard({
       testID={cardTestID}
       style={[
         styles.card,
+        compact && styles.cardCompact,
         { backgroundColor: theme.surface, borderColor: theme.line },
         width ? { width } : styles.fill,
         dim && styles.dimCard,
@@ -87,7 +91,14 @@ export function FoodCard({
         onPress={onOpen}
         style={({ pressed }) => [styles.topTap, pressed && styles.pressed]}
       >
-        <View testID={imageTestID} style={[styles.photoWrap, { backgroundColor: theme.wash }]}>
+        <View
+          testID={imageTestID}
+          style={[
+            styles.photoWrap,
+            compact && styles.photoWrapCompact,
+            { backgroundColor: theme.wash },
+          ]}
+        >
           {photo ? (
             <VenueImage
               url={photo.url}
@@ -98,20 +109,27 @@ export function FoodCard({
               style={cutout ? styles.cutoutPhoto : styles.photo}
             />
           ) : (
-            <UtensilsCrossed size={24} color={theme.meta} strokeWidth={1.8} />
+            <UtensilsCrossed size={compact ? 18 : 24} color={theme.meta} strokeWidth={1.8} />
           )}
 
           {tag ? (
             <View
               style={[
                 styles.statusPill,
+                compact && styles.statusPillCompact,
                 { backgroundColor: theme.surface, borderColor: theme.line },
               ]}
             >
-              {tag.tone === 'star' ? <Star size={11} color={STAR_GOLD} fill={STAR_GOLD} /> : null}
+              {tag.tone === 'star' ? (
+                <Star size={compact ? 9 : 11} color={STAR_GOLD} fill={STAR_GOLD} />
+              ) : null}
               <Text
                 numberOfLines={1}
-                style={[styles.statusText, { color: tagInk, fontFamily: theme.fonts.strong }]}
+                style={[
+                  styles.statusText,
+                  compact && styles.statusTextCompact,
+                  { color: tagInk, fontFamily: theme.fonts.strong },
+                ]}
               >
                 {tag.label}
               </Text>
@@ -121,25 +139,29 @@ export function FoodCard({
           {badge ? <View style={styles.badgeSlot}>{badge}</View> : null}
         </View>
 
-        <View style={styles.body}>
+        <View style={[styles.body, compact && styles.bodyCompact]}>
           <Text
             numberOfLines={1}
             style={[
               styles.name,
+              compact && styles.nameCompact,
               { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
             ]}
           >
             {name}
           </Text>
           {shownDescription ? (
-            <Text numberOfLines={2} style={[styles.description, { color: theme.meta }]}>
+            <Text
+              numberOfLines={compact ? 1 : 2}
+              style={[styles.description, compact && styles.descCompact, { color: theme.meta }]}
+            >
               {shownDescription}
             </Text>
           ) : null}
         </View>
       </Pressable>
 
-      <View style={styles.foot}>
+      <View style={[styles.foot, compact && styles.footCompact]}>
         <View style={styles.price}>{price}</View>
         {action}
       </View>
@@ -154,6 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
+  cardCompact: { borderRadius: 10 },
   fill: { flex: 1, minWidth: 0 },
   dimCard: { opacity: 0.6 },
   topTap: { width: '100%' },
@@ -165,6 +188,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  photoWrapCompact: { aspectRatio: 1.6 },
   photo: { width: '100%', height: '100%' },
   cutoutPhoto: { width: '86%', height: '86%' },
   statusPill: {
@@ -180,7 +204,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  statusPillCompact: { top: 5, left: 5, paddingHorizontal: 5, paddingVertical: 1, gap: 3 },
   statusText: { fontSize: 11, lineHeight: 14, flexShrink: 1 },
+  statusTextCompact: { fontSize: 9.5, lineHeight: 12 },
   badgeSlot: {
     position: 'absolute',
     top: 8,
@@ -192,8 +218,11 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     gap: 2,
   },
+  bodyCompact: { paddingHorizontal: 7, paddingTop: 6, paddingBottom: 2, gap: 1 },
   name: { fontSize: 13.5, lineHeight: 18 },
+  nameCompact: { fontSize: 12, lineHeight: 15 },
   description: { fontSize: 12, lineHeight: 16 },
+  descCompact: { fontSize: 10.5, lineHeight: 14 },
   foot: {
     paddingHorizontal: 10,
     paddingBottom: 10,
@@ -204,6 +233,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
+  },
+  footCompact: {
+    paddingHorizontal: 7,
+    paddingBottom: 6,
+    paddingTop: 2,
+    minHeight: 28,
+    gap: 4,
   },
   price: { flexShrink: 1, minWidth: 0 },
 });

@@ -7,7 +7,7 @@ import { menuStyleOf } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { guestFont, ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
-import { MenuTemplatePreview } from '@/features/menu';
+import { MenuTemplatePreview, presetSpec } from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
 import type { NoticeDraft } from '../../desk/noticeForm';
 import { Segmented } from '../../kit';
@@ -34,11 +34,15 @@ export function NoticePreview({
   const { t, i18n } = useTranslation();
   const [channel, setChannel] = useState<'website' | 'table'>('website');
   const style = menuStyleOf(venue.menuStyle);
+  const dark = style.colorScheme === 'dark';
   const guest = themeFromAccent(
     venue.theme.accent,
     (venue.theme.fontPair ?? 'cravins') as FontPair,
-    style.colorScheme === 'dark' ? 'dark' : 'light',
+    dark ? 'dark' : 'light',
   );
+  const spec = presetSpec(style.preset);
+  const screenBg =
+    channel === 'table' ? guest.white : spec.tintPage && !dark ? guest.tint : guest.bg;
   const showBanner = banner.enabled && banner.text.trim();
   const showPopup = popup.enabled && popup.text.trim();
 
@@ -58,7 +62,7 @@ export function NoticePreview({
         ]}
       />
       <ThemeProvider theme={guest}>
-        <PhoneFrame label={t('ownerNotice.guestsSee')}>
+        <PhoneFrame label={t('ownerNotice.guestsSee')} screenBg={screenBg}>
           <View style={styles.screen} pointerEvents="none" accessibilityElementsHidden>
             {showBanner ? (
               <View style={[styles.banner, { backgroundColor: guest.tint }]}>
@@ -68,7 +72,11 @@ export function NoticePreview({
                 </Text>
               </View>
             ) : null}
-            <ScrollView style={styles.fill} scrollEnabled={false}>
+            <ScrollView
+              style={styles.fill}
+              contentContainerStyle={[styles.scrollContent, { backgroundColor: screenBg }]}
+              scrollEnabled={false}
+            >
               {channel === 'website' ? (
                 <MenuTemplatePreview
                   venue={venue}
@@ -78,12 +86,13 @@ export function NoticePreview({
                   layout={venue.menuStyle?.layout}
                   itemSort={style.itemSort}
                   channel="website"
+                  inPhone={!showBanner}
                 />
               ) : (
                 <VenueHomeBody
                   venue={venue}
                   tableCode="12"
-                  topInset={showBanner ? tokens.space[1] : tokens.space[3]}
+                  topInset={showBanner ? tokens.space[1] : 34}
                   languageLabel={languageByCode(i18n.language).label}
                   onOpen={() => undefined}
                 />
@@ -120,11 +129,13 @@ const styles = StyleSheet.create({
   wrap: { gap: tokens.space[3] },
   screen: { flex: 1 },
   fill: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: tokens.space[2],
-    paddingVertical: tokens.space[2],
+    paddingTop: 38,
+    paddingBottom: tokens.space[2],
     paddingHorizontal: tokens.space[3],
   },
   bannerText: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: guestFont.strong },

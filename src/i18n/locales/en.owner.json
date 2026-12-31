@@ -661,8 +661,12 @@
       "errUrl": "Enter a valid website link, e.g. yourrestaurant.com/menu",
       "errText": "Paste your menu text first.",
       "errManual": "Add at least one dish name first.",
+      "sourceLabel": "Import method",
+      "tabFiles": "File",
+      "tabText": "Text",
+      "tabTemplates": "Templates",
       "snapPrinted": "Snap printed menu",
-      "dropTitle": "Upload PDF, CSV, Excel, Word or printed menu",
+      "dropTitle": "Import or snap menu",
       "steps": {
         "reading": "Reading menu",
         "extracting": "Extracting dishes, photos & prices",
@@ -699,6 +703,10 @@
       "customize": "Customize",
       "modeLight": "Light",
       "modeDark": "Dark",
+      "channelWebsite": "Website",
+      "channelTable": "Table",
+      "tableHome": "Home",
+      "tableMenu": "Menu",
       "saved": "Menu style saved"
     },
     "print": {

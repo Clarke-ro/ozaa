@@ -27,16 +27,17 @@ test(
     await page.getByRole('button', { name: 'Import menu', exact: true }).click();
     await expect(page.getByText('Add your menu', { exact: true })).toBeVisible();
 
-    // Approved entry routes: food photos -> DishDrawer, file OCR, manual/paste; Website link hidden.
-    await expect(page.getByRole('button', { name: /Take a photo of food/ })).toBeVisible();
+    // Clean drawer opens directly on the Import or snap menu card with minimal tabs (Website link hidden).
+    await expect(page.getByText('Import or snap menu', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeVisible();
     await expect(
-      page.getByRole('button', { name: /Upload food photos from gallery/ }),
+      page.getByRole('button', { name: 'Snap printed menu', exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('radio', { name: /Import menu file/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'File', exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: /Website link/ })).toHaveCount(0);
-    const manualOption = page.getByRole('radio', { name: /Manual or paste text/ });
-    await expect(manualOption).toBeVisible();
-    await manualOption.click();
+    const textTab = page.getByRole('radio', { name: 'Text', exact: true });
+    await expect(textTab).toBeVisible();
+    await textTab.click();
 
     const dishA = 'Red Red Special';
     const dishB = 'Crispy Yam Balls';
@@ -87,7 +88,7 @@ test(
     await openOwnerMenu(page);
 
     await page.getByRole('button', { name: 'Import menu', exact: true }).click();
-    await page.getByRole('radio', { name: /Manual or paste text/ }).click();
+    await page.getByRole('radio', { name: 'Text', exact: true }).click();
     await page.getByRole('radio', { name: 'Quick manual', exact: true }).click();
 
     await page.getByRole('textbox', { name: 'Dish', exact: true }).first().fill('Grilled Tilapia');
@@ -265,7 +266,7 @@ test('starter menu templates: pick Café & Bakery in Add Menu and review pre-fil
 }) => {
   await openOwnerMenu(page);
   await page.getByRole('button', { name: 'Import menu', exact: true }).click();
-  await page.getByRole('radio', { name: /Starter menu templates/ }).click();
+  await page.getByRole('radio', { name: 'Templates', exact: true }).click();
   await page.getByRole('radio', { name: 'Café & Bakery', exact: true }).click();
   await page.getByRole('button', { name: 'Customize & add', exact: true }).click();
 

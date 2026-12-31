@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { UtensilsCrossed } from 'lucide-react-native';
@@ -13,12 +13,11 @@ import { DishCard } from './DishCard';
 import { studioGridColumns } from './menuStudioLayout';
 
 const GAP = tokens.space[4];
-const SPLIT_GAP = tokens.space[3];
+const SPLIT_GAP = 10;
 
 /**
- * The Menu page's dishes: compact category chips directly on the page canvas (icon, name, and
- * dish count), then standalone white FoodCards in a responsive grid, in the order guests see them.
- * Search and Filter sit in the page header.
+ * The Menu page's dishes: organized search & filter row, compact category chips directly on the
+ * page canvas, then standalone FoodCards (mini cards in split Menu Studio) in guest order.
  */
 export function MenuGrid({
   sections,
@@ -33,6 +32,7 @@ export function MenuGrid({
   currency,
   timeZone,
   split = false,
+  filterBar,
   onEditDish,
   onToggleDish,
 }: {
@@ -50,8 +50,10 @@ export function MenuGrid({
   onTemplates?: () => void;
   currency: string;
   timeZone: string;
-  /** Desktop 2-column Menu Studio: keep dish cards compact (2 balanced columns beside preview). */
+  /** Desktop split Menu Studio: render compact half-size dish cards beside the preview studio. */
   split?: boolean;
+  /** Organized search & filter controls placed directly above the category chips. */
+  filterBar?: ReactNode;
   onEditDish: (item: MenuItem) => void;
   onToggleDish: (item: MenuItem) => void;
 }) {
@@ -80,19 +82,22 @@ export function MenuGrid({
       style={styles.stack}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      <CategoryRail
-        value={section}
-        onChange={onSection}
-        items={[
-          { id: 'all', label: t('ownerMenu.filter.all'), count: counts.all ?? 0, icon: 'all' },
-          ...sections.map((s) => ({
-            id: s.id,
-            label: s.name.en,
-            count: counts[s.id] ?? 0,
-            icon: categoryIcon(s.name.en, s.kind),
-          })),
-        ]}
-      />
+      <View style={styles.controlsGroup}>
+        {filterBar}
+        <CategoryRail
+          value={section}
+          onChange={onSection}
+          items={[
+            { id: 'all', label: t('ownerMenu.filter.all'), count: counts.all ?? 0, icon: 'all' },
+            ...sections.map((s) => ({
+              id: s.id,
+              label: s.name.en,
+              count: counts[s.id] ?? 0,
+              icon: categoryIcon(s.name.en, s.kind),
+            })),
+          ]}
+        />
+      </View>
 
       {filtering ? (
         <Text variant="caption" style={{ color: theme.muted }}>
@@ -116,6 +121,7 @@ export function MenuGrid({
               item={item}
               currency={currency}
               timeZone={timeZone}
+              compact={split}
               onToggle={() => onToggleDish(item)}
               onEdit={() => onEditDish(item)}
             />
@@ -127,5 +133,6 @@ export function MenuGrid({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: tokens.space[4] },
+  stack: { gap: tokens.space[3] },
+  controlsGroup: { gap: tokens.space[2] + 2 },
 });

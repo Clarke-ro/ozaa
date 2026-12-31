@@ -95,9 +95,6 @@ export function TemplatePickerPanel({
                 <Text variant="body-strong" style={{ color: theme.text }}>
                   {t(`ownerMenu.templates.items.${tpl.id}.title`)}
                 </Text>
-                <Text variant="caption" style={{ color: theme.muted }} numberOfLines={1}>
-                  {t(`ownerMenu.templates.items.${tpl.id}.subtitle`)}
-                </Text>
                 <Text variant="caption" style={{ color: theme.meta }}>
                   {meta}
                 </Text>

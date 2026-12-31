@@ -22,7 +22,7 @@ export function DishPrice({
 }: {
   item: Pick<MenuItem, 'pricePesewas' | 'available' | 'salePricePesewas'>;
   currency?: string;
-  size?: 'body' | 'title';
+  size?: 'compact' | 'body' | 'title';
   /** A dish with a required choice (sizes): its lowest price, shown as "from GH₵45". */
   from?: { from: boolean; pesewas: number };
   color?: string;
