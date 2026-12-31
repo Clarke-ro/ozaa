@@ -28,13 +28,11 @@ export function MenuGrid({
   filtering,
   onShowAll,
   onNewSection,
-  onTemplates,
   currency,
   timeZone,
   split = false,
   filterBar,
   onEditDish,
-  onToggleDish,
 }: {
   sections: MenuCategory[];
   /** Every dish, for the category counts. */
@@ -47,7 +45,6 @@ export function MenuGrid({
   filtering: boolean;
   onShowAll: () => void;
   onNewSection: () => void;
-  onTemplates?: () => void;
   currency: string;
   timeZone: string;
   /** Desktop split Menu Studio: render compact half-size dish cards beside the preview studio. */
@@ -55,7 +52,6 @@ export function MenuGrid({
   /** Organized search & filter controls placed directly above the category chips. */
   filterBar?: ReactNode;
   onEditDish: (item: MenuItem) => void;
-  onToggleDish: (item: MenuItem) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -70,8 +66,8 @@ export function MenuGrid({
         icon={UtensilsCrossed}
         title={t('ownerMenu.noSections')}
         description={t('ownerMenu.noSectionsBody')}
-        actionLabel={onTemplates ? t('ownerMenu.templates.emptyAction') : t('ownerMenu.newSection')}
-        onAction={onTemplates ?? onNewSection}
+        actionLabel={t('ownerMenu.newSection')}
+        onAction={onNewSection}
       />
     );
   }
@@ -122,7 +118,6 @@ export function MenuGrid({
               currency={currency}
               timeZone={timeZone}
               compact={split}
-              onToggle={() => onToggleDish(item)}
               onEdit={() => onEditDish(item)}
             />
           ))}

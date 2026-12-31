@@ -1,4 +1,4 @@
-import { StyleSheet, Text as Span, View } from 'react-native';
+import { StyleSheet, Text as Span } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuItem } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
@@ -9,34 +9,31 @@ import { useNow } from '@/lib/useNow';
 import { FoodCard, type FoodCardTag } from '@/ui/FoodCard';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { Toggle } from '../../kit';
 
 const LOW_STOCK = 5;
 
 /**
- * One dish on the Menu page as the same white card as the register (Clarke's inspiration,
- * 12 Dec 2026). Tapping the card opens the dish to edit; the on-the-menu switch sits where the
- * register has "+ Add". At most one note shows in the top corner.
+ * One dish on the Menu page: a dominant top food photo and a single narrow bottom line with the
+ * dish name on the left and its price right-aligned. Tapping the card opens DishDrawer where the
+ * owner edits details and sold-out / hidden status.
  */
 export function DishCard({
   item,
   currency,
   timeZone,
   compact = false,
-  onToggle,
   onEdit,
 }: {
   item: MenuItem;
   currency: string;
   timeZone: string;
   compact?: boolean;
-  onToggle: () => void;
   onEdit: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const now = useNow(60_000);
-  // Snoozed: sold out until a time, shown as "Back 17:00" with the switch off.
+  // Snoozed: sold out until a time, shown as "Back 17:00" on the photo pill.
   const back = backAt(item, now, timeZone);
   const on = item.available && back === null;
   const off = !on || item.hidden === true;
@@ -60,6 +57,7 @@ export function DishCard({
   return (
     <FoodCard
       compact={compact}
+      inlineFooter
       cardTestID={`menu-dish-card-${item.id}`}
       imageTestID={`menu-dish-image-${item.id}`}
       photo={item.photo}
@@ -71,39 +69,23 @@ export function DishCard({
       price={
         <Text
           numberOfLines={1}
-          style={[
-            styles.price,
-            compact && styles.priceCompact,
-            { color: theme.text, fontFamily: theme.fonts.strong },
-          ]}
+          style={[styles.price, { color: theme.muted, fontFamily: theme.fonts.strong }]}
         >
           {money(sale ? unitPrice(item) : item.pricePesewas)}
           {sale ? (
             // Plain React Native text, so it keeps this line's font but takes its own size.
             <Span
-              style={[styles.was, compact && styles.wasCompact, { color: theme.meta }]}
+              style={[styles.was, { color: theme.meta }]}
             >{` ${money(item.pricePesewas)}`}</Span>
           ) : null}
         </Text>
       }
-      action={
-        <View style={compact ? styles.compactToggle : undefined}>
-          <Toggle
-            value={on}
-            onChange={onToggle}
-            label={t('ownerMenu.availableA11y', { name: item.name.en })}
-          />
-        </View>
-      }
+      action={null}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  price: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  priceCompact: { fontSize: 11.5, lineHeight: 15 },
-  was: { fontSize: 11.5, textDecorationLine: 'line-through' },
-  wasCompact: { fontSize: 10 },
-  // 0.84 keeps the 30 px Toggle at 25 px tall (above the 24 px WCAG target size minimum).
-  compactToggle: { transform: [{ scale: 0.84 }], marginRight: -4 },
+  price: { fontSize: 11.5, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  was: { fontSize: 10, textDecorationLine: 'line-through' },
 });

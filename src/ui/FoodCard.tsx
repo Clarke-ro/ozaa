@@ -33,6 +33,7 @@ export function FoodCard({
   action,
   width,
   compact = false,
+  inlineFooter = false,
   cardTestID,
   imageTestID,
 }: {
@@ -55,6 +56,8 @@ export function FoodCard({
   width?: number;
   /** Half-size compact card proportions for the Menu Studio grid and iPhone mockup grid. */
   compact?: boolean;
+  /** Owner Menu card: taller photo + single narrow row with dish name left and price right. */
+  inlineFooter?: boolean;
   cardTestID?: string;
   imageTestID?: string;
 }) {
@@ -78,7 +81,7 @@ export function FoodCard({
       testID={cardTestID}
       style={[
         styles.card,
-        compact && styles.cardCompact,
+        (compact || inlineFooter) && styles.cardCompact,
         { backgroundColor: theme.surface, borderColor: theme.line },
         width ? { width } : styles.fill,
         dim && styles.dimCard,
@@ -95,7 +98,8 @@ export function FoodCard({
           testID={imageTestID}
           style={[
             styles.photoWrap,
-            compact && styles.photoWrapCompact,
+            compact && !inlineFooter && styles.photoWrapCompact,
+            inlineFooter && styles.photoWrapShowcase,
             { backgroundColor: theme.wash },
           ]}
         >
@@ -116,18 +120,18 @@ export function FoodCard({
             <View
               style={[
                 styles.statusPill,
-                compact && styles.statusPillCompact,
+                (compact || inlineFooter) && styles.statusPillCompact,
                 { backgroundColor: theme.surface, borderColor: theme.line },
               ]}
             >
               {tag.tone === 'star' ? (
-                <Star size={compact ? 9 : 11} color={STAR_GOLD} fill={STAR_GOLD} />
+                <Star size={compact || inlineFooter ? 9 : 11} color={STAR_GOLD} fill={STAR_GOLD} />
               ) : null}
               <Text
                 numberOfLines={1}
                 style={[
                   styles.statusText,
-                  compact && styles.statusTextCompact,
+                  (compact || inlineFooter) && styles.statusTextCompact,
                   { color: tagInk, fontFamily: theme.fonts.strong },
                 ]}
               >
@@ -139,32 +143,49 @@ export function FoodCard({
           {badge ? <View style={styles.badgeSlot}>{badge}</View> : null}
         </View>
 
-        <View style={[styles.body, compact && styles.bodyCompact]}>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.name,
-              compact && styles.nameCompact,
-              { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
-            ]}
-          >
-            {name}
-          </Text>
-          {shownDescription ? (
+        {inlineFooter ? (
+          <View style={styles.inlineRow}>
             <Text
-              numberOfLines={compact ? 1 : 2}
-              style={[styles.description, compact && styles.descCompact, { color: theme.meta }]}
+              numberOfLines={1}
+              style={[
+                styles.inlineName,
+                { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
+              ]}
             >
-              {shownDescription}
+              {name}
             </Text>
-          ) : null}
-        </View>
+            <View style={styles.inlinePrice}>{price}</View>
+          </View>
+        ) : (
+          <View style={[styles.body, compact && styles.bodyCompact]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.name,
+                compact && styles.nameCompact,
+                { color: dim ? theme.meta : theme.text, fontFamily: theme.fonts.strong },
+              ]}
+            >
+              {name}
+            </Text>
+            {shownDescription ? (
+              <Text
+                numberOfLines={compact ? 1 : 2}
+                style={[styles.description, compact && styles.descCompact, { color: theme.meta }]}
+              >
+                {shownDescription}
+              </Text>
+            ) : null}
+          </View>
+        )}
       </Pressable>
 
-      <View style={[styles.foot, compact && styles.footCompact]}>
-        <View style={styles.price}>{price}</View>
-        {action}
-      </View>
+      {inlineFooter ? null : (
+        <View style={[styles.foot, compact && styles.footCompact]}>
+          <View style={styles.price}>{price}</View>
+          {action}
+        </View>
+      )}
     </View>
   );
 }
@@ -189,6 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   photoWrapCompact: { aspectRatio: 1.6 },
+  photoWrapShowcase: { aspectRatio: 1.15 },
   photo: { width: '100%', height: '100%' },
   cutoutPhoto: { width: '86%', height: '86%' },
   statusPill: {
@@ -212,6 +234,16 @@ const styles = StyleSheet.create({
     top: 8,
     right: 8,
   },
+  inlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+  },
+  inlineName: { flex: 1, minWidth: 0, fontSize: 12, lineHeight: 16 },
+  inlinePrice: { flexShrink: 0 },
   body: {
     paddingHorizontal: 10,
     paddingTop: 10,
