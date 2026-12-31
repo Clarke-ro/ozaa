@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import { api } from '@/lib/api';
 import type {
@@ -19,37 +18,52 @@ import {
   type MenuCardLayout,
 } from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
-import { menuStyleOf } from '@/lib/menuStyle';
+import { menuStyleOf, type FullMenuStyle } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
 import { Segmented, toast } from '../../kit';
 import { PhoneFrame } from './live/PhoneFrame';
-import { MenuStudioPopovers, type StudioDropdown } from './MenuStudioPopovers';
+import { MenuStudioCustomizePane } from './MenuStudioCustomizePane';
+import { MenuStudioDock } from './MenuStudioDock';
+import type { StudioTool } from './menuStudioLayout';
 
 type Channel = 'website' | 'table';
 type TableStep = 'home' | 'menu';
 
 /**
- * Right-column live mobile-first studio inside the Menu page:
- * On desktop (`sideBySide`), places compact customization controls (channel switch + visual
- * Template, Layout, Color, Font accordions + Customize link) directly beside the full-bleed
- * iPhone preview so the dish grid stays compact and the preview gets generous room.
+ * Live mobile-first preview studio on the right of MenuScreen:
+ * - Collapsed (`customizing = false`): full-bleed iPhone preview with a clean Website/Table +
+ *   Customize bar above it, and the narrow right-hand vertical icon dock card on its right.
+ * - Expanded (`customizing = true`): the dish grid collapses to the left edge, the iPhone preview
+ *   shifts left, and the right-hand dock expands into the full Customize Studio (Templates, Layout,
+ *   Color, Font, and inline live Reorder dishes).
  */
 export function MenuStudioPreview({
   venue,
   categories,
   dishes,
-  sideBySide = false,
-  onCustomize,
+  customizing,
+  activeTool,
+  onToggleCustomize,
+  onPickTool,
+  onReorderDishes,
+  onSections,
+  onPrintMenu,
+  onFullBranding,
 }: {
   venue: VenueSettings;
   categories: readonly MenuCategory[];
   dishes: readonly MenuItem[];
-  /** Place customization tools in a left rail directly beside the iPhone mockup. */
-  sideBySide?: boolean;
-  onCustomize: () => void;
+  customizing: boolean;
+  activeTool: StudioTool;
+  onToggleCustomize: () => void;
+  onPickTool: (tool: StudioTool) => void;
+  onReorderDishes: (sectionDishes: MenuItem[], orderedIds: string[]) => void;
+  onSections: () => void;
+  onPrintMenu?: () => void;
+  onFullBranding: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const owner = useTheme();
@@ -58,7 +72,6 @@ export function MenuStudioPreview({
   const savedStyle = menuStyleOf(venue.menuStyle);
   const [channel, setChannel] = useState<Channel>('website');
   const [tableStep, setTableStep] = useState<TableStep>('home');
-  const [openMenu, setOpenMenu] = useState<StudioDropdown | null>(sideBySide ? 'template' : null);
   const [override, setOverride] = useState<{
     accent?: string;
     font?: FontPair;
@@ -70,6 +83,8 @@ export function MenuStudioPreview({
   const preset = (override.menuStyle?.preset ?? savedStyle.preset) as MenuDesignPreset;
   const layout: MenuCardLayout =
     override.menuStyle?.layout ?? venue.menuStyle?.layout ?? defaultLayoutForPreset(preset);
+  const itemSort: FullMenuStyle['itemSort'] =
+    (override.menuStyle?.itemSort as FullMenuStyle['itemSort'] | undefined) ?? savedStyle.itemSort;
   const scheme = override.menuStyle?.colorScheme ?? savedStyle.colorScheme;
   const dark = scheme === 'dark';
 
@@ -114,329 +129,184 @@ export function MenuStudioPreview({
     saveStyle.mutate(patch);
   };
 
-  const toggle = (id: StudioDropdown) => setOpenMenu((cur) => (cur === id ? null : id));
   const guest = themeFromAccent(accent, font, dark ? 'dark' : 'light');
   const showingTableHome = channel === 'table' && tableStep === 'home';
   const spec = presetSpec(preset);
   const pageBg = spec.tintPage && !dark ? guest.tint : guest.bg;
   const screenBg = showingTableHome ? guest.white : pageBg;
 
-  const tools: { id: StudioDropdown; label: string; value: string; dot?: string }[] = [
-    {
-      id: 'template',
-      label: t('ownerMenu.studioBar.template'),
-      value: t(`ownerBranding.design.${preset}`),
-    },
-    {
-      id: 'layout',
-      label: t('ownerMenu.studioBar.layout'),
-      value: t(
-        layout === 'grid' ? 'ownerMenu.studioBar.layoutGrid' : 'ownerMenu.studioBar.layoutList',
-      ),
-    },
-    {
-      id: 'color',
-      label: t('ownerMenu.studioBar.color'),
-      value: t(dark ? 'ownerMenu.studioBar.modeDark' : 'ownerMenu.studioBar.modeLight'),
-      dot: accent,
-    },
-    {
-      id: 'font',
-      label: t('ownerMenu.studioBar.font'),
-      value: t(`ownerBranding.fonts.${font}`),
-    },
-  ];
-
-  const popoverProps = {
-    preset,
-    layout,
-    accent,
-    font,
-    dark,
-    onPreset: (next: MenuDesignPreset) => {
-      applyPatch({ menuStyle: { preset: next, layout: defaultLayoutForPreset(next) } });
-      if (!sideBySide) setOpenMenu(null);
-    },
-    onLayout: (next: MenuCardLayout) => {
-      applyPatch({ menuStyle: { layout: next } });
-      if (!sideBySide) setOpenMenu(null);
-    },
-    onAccent: (hex: string) => applyPatch({ accent: hex }),
-    onDark: (isDark: boolean) =>
-      applyPatch({ menuStyle: { colorScheme: isDark ? 'dark' : 'light' } }),
-    onFont: (next: FontPair) => {
-      applyPatch({ font: next });
-      if (!sideBySide) setOpenMenu(null);
-    },
-  };
-
-  const channelSwitch = (
-    <View style={styles.channelRow}>
-      <Segmented<Channel>
-        equal
-        label={t('ownerBranding.previewChannel.label')}
-        value={channel}
-        onChange={(next) => {
-          setChannel(next);
-          if (next === 'table') setTableStep('home');
-        }}
-        options={[
-          {
-            id: 'website',
-            label: t(
-              sideBySide
-                ? 'ownerMenu.studioBar.channelWebsite'
-                : 'ownerBranding.previewChannel.website',
-            ),
-          },
-          {
-            id: 'table',
-            label: t(
-              sideBySide
-                ? 'ownerMenu.studioBar.channelTable'
-                : 'ownerBranding.previewChannel.table',
-            ),
-          },
-        ]}
-      />
-      {channel === 'table' ? (
-        <Segmented<TableStep>
-          equal
-          label={t('ownerBranding.tableStep.label')}
-          value={tableStep}
-          onChange={setTableStep}
-          options={[
-            {
-              id: 'home',
-              label: t(
-                sideBySide ? 'ownerMenu.studioBar.tableHome' : 'ownerBranding.tableStep.home',
-              ),
-            },
-            {
-              id: 'menu',
-              label: t(
-                sideBySide ? 'ownerMenu.studioBar.tableMenu' : 'ownerBranding.tableStep.menu',
-              ),
-            },
-          ]}
-        />
-      ) : null}
-    </View>
-  );
-
-  const phone = (
-    <ThemeProvider theme={guest}>
-      <PhoneFrame label={t('ownerBranding.preview')} screenBg={screenBg}>
-        <ScrollView
-          style={styles.fill}
-          contentContainerStyle={[styles.scrollContent, { backgroundColor: screenBg }]}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator={false}
-        >
-          {showingTableHome ? (
-            <VenueHomeBody
-              venue={venue}
-              tableCode="12"
-              topInset={34}
-              languageLabel={languageByCode(i18n.language).label}
-              onOpen={(id) => {
-                if (id === 'menu') setTableStep('menu');
-              }}
-            />
-          ) : (
-            <MenuTemplatePreview
-              venue={venue}
-              categories={categories}
-              dishes={dishes}
-              preset={preset}
-              layout={layout}
-              itemSort={savedStyle.itemSort}
-              channel={channel}
-              tableCode="12"
-              inPhone
-              onBackToTableHome={() => setTableStep('home')}
-            />
-          )}
-        </ScrollView>
-      </PhoneFrame>
-    </ThemeProvider>
-  );
-
-  if (sideBySide) {
-    return (
-      <View style={styles.splitRow} testID="menu-studio-preview">
-        <View style={styles.toolsRail}>
-          {channelSwitch}
-          <View style={styles.railStack}>
-            {tools.map((tool) => {
-              const on = openMenu === tool.id;
-              return (
-                <View key={tool.id} style={styles.railGroup}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: on }}
-                    onPress={() => toggle(tool.id)}
-                    style={({ pressed }) => [
-                      styles.railTrigger,
-                      {
-                        borderColor: on ? owner.text : owner.line,
-                        backgroundColor: on || pressed ? owner.wash : owner.surface,
-                      },
-                    ]}
-                  >
-                    <View style={styles.railLeft}>
-                      {tool.dot ? (
-                        <View style={[styles.dot, { backgroundColor: tool.dot }]} />
-                      ) : null}
-                      <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
-                        {tool.label}
-                      </Text>
-                    </View>
-                    <View style={styles.railRight}>
-                      <Text
-                        variant="caption"
-                        numberOfLines={1}
-                        style={[styles.railValue, { color: owner.muted }]}
-                      >
-                        {tool.value}
-                      </Text>
-                      <ChevronDown
-                        size={13}
-                        color={owner.muted}
-                        style={on ? styles.chevronOpen : undefined}
-                      />
-                    </View>
-                  </Pressable>
-                  {on ? <MenuStudioPopovers {...popoverProps} open={tool.id} inline /> : null}
-                </View>
-              );
-            })}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('ownerMenu.studioBar.customize')}
-            onPress={onCustomize}
-            style={({ pressed }) => [
-              styles.railCustomize,
-              {
-                borderColor: owner.line,
-                backgroundColor: pressed ? owner.wash : owner.surface,
-              },
-            ]}
-          >
-            <SlidersHorizontal size={13} color={owner.text} />
-            <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
-              {t('ownerMenu.studioBar.customize')}
-            </Text>
-          </Pressable>
-        </View>
-        <View style={styles.phoneCol}>{phone}</View>
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.wrap} testID="menu-studio-preview">
-      <View style={styles.bar}>
-        {tools.map((pill) => {
-          const on = openMenu === pill.id;
-          return (
+    <View style={styles.root} testID="menu-studio-preview">
+      <View style={styles.phoneCol}>
+        <View style={styles.previewBar}>
+          <View style={styles.channelSlot}>
+            <Segmented<Channel>
+              equal
+              label={t('ownerBranding.previewChannel.label')}
+              value={channel}
+              onChange={(next) => {
+                setChannel(next);
+                if (next === 'table') setTableStep('home');
+              }}
+              options={[
+                { id: 'website', label: t('ownerMenu.studioBar.channelWebsite') },
+                { id: 'table', label: t('ownerMenu.studioBar.channelTable') },
+              ]}
+            />
+          </View>
+          {!customizing ? (
             <Pressable
-              key={pill.id}
               accessibilityRole="button"
-              accessibilityState={{ expanded: on }}
-              onPress={() => toggle(pill.id)}
+              accessibilityState={{ expanded: false }}
+              onPress={onToggleCustomize}
               style={({ pressed }) => [
-                styles.pill,
+                styles.customizeBtn,
                 {
-                  borderColor: on ? owner.text : owner.line,
-                  backgroundColor: on || pressed ? owner.wash : owner.surface,
+                  borderColor: owner.line,
+                  backgroundColor: pressed ? owner.wash : owner.surface,
                 },
               ]}
             >
-              {pill.dot ? <View style={[styles.dot, { backgroundColor: pill.dot }]} /> : null}
-              <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
-                {pill.label}
+              <SlidersHorizontal size={14} color={owner.text} strokeWidth={2} />
+              <Text variant="caption" style={[styles.customizeText, { color: owner.text }]}>
+                {t('ownerMenu.studioBar.customize')}
               </Text>
-              <ChevronDown size={13} color={owner.muted} />
             </Pressable>
-          );
-        })}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('ownerMenu.studioBar.customize')}
-          onPress={onCustomize}
-          style={({ pressed }) => [
-            styles.pill,
-            {
-              borderColor: owner.line,
-              backgroundColor: pressed ? owner.wash : owner.surface,
-            },
-          ]}
-        >
-          <SlidersHorizontal size={13} color={owner.text} />
-          <Text variant="caption" style={[styles.pillText, { color: owner.text }]}>
-            {t('ownerMenu.studioBar.customize')}
-          </Text>
-        </Pressable>
+          ) : null}
+        </View>
+
+        {channel === 'table' ? (
+          <Segmented<TableStep>
+            equal
+            label={t('ownerBranding.tableStep.label')}
+            value={tableStep}
+            onChange={setTableStep}
+            options={[
+              { id: 'home', label: t('ownerMenu.studioBar.tableHome') },
+              { id: 'menu', label: t('ownerMenu.studioBar.tableMenu') },
+            ]}
+          />
+        ) : null}
+
+        <ThemeProvider theme={guest}>
+          <PhoneFrame label={t('ownerBranding.preview')} screenBg={screenBg}>
+            <ScrollView
+              style={styles.fill}
+              contentContainerStyle={[styles.scrollContent, { backgroundColor: screenBg }]}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              {showingTableHome ? (
+                <VenueHomeBody
+                  venue={venue}
+                  tableCode="12"
+                  topInset={34}
+                  languageLabel={languageByCode(i18n.language).label}
+                  onOpen={(id) => {
+                    if (id === 'menu') setTableStep('menu');
+                  }}
+                />
+              ) : (
+                <MenuTemplatePreview
+                  venue={venue}
+                  categories={categories}
+                  dishes={dishes}
+                  preset={preset}
+                  layout={layout}
+                  itemSort={itemSort}
+                  channel={channel}
+                  tableCode="12"
+                  inPhone
+                  onBackToTableHome={() => setTableStep('home')}
+                />
+              )}
+            </ScrollView>
+          </PhoneFrame>
+        </ThemeProvider>
       </View>
 
-      <MenuStudioPopovers {...popoverProps} open={openMenu} />
-      {channelSwitch}
-      {phone}
+      {customizing ? (
+        <View
+          style={[styles.expandedCard, { backgroundColor: owner.surface, borderColor: owner.line }]}
+        >
+          <MenuStudioDock
+            expanded
+            activeTool={activeTool}
+            accent={accent}
+            onToggleExpand={onToggleCustomize}
+            onPickTool={onPickTool}
+            onSections={onSections}
+            onPrintMenu={onPrintMenu}
+            onFullBranding={onFullBranding}
+          />
+          <MenuStudioCustomizePane
+            tool={activeTool}
+            preset={preset}
+            layout={layout}
+            itemSort={itemSort}
+            accent={accent}
+            font={font}
+            dark={dark}
+            categories={categories}
+            dishes={dishes}
+            onPreset={(next) =>
+              applyPatch({ menuStyle: { preset: next, layout: defaultLayoutForPreset(next) } })
+            }
+            onLayout={(next) => applyPatch({ menuStyle: { layout: next } })}
+            onSort={(next) => applyPatch({ menuStyle: { itemSort: next } })}
+            onAccent={(hex) => applyPatch({ accent: hex })}
+            onDark={(isDark) =>
+              applyPatch({ menuStyle: { colorScheme: isDark ? 'dark' : 'light' } })
+            }
+            onFont={(next) => applyPatch({ font: next })}
+            onReorderDishes={onReorderDishes}
+          />
+        </View>
+      ) : (
+        <View style={styles.dockSlot}>
+          <MenuStudioDock
+            expanded={false}
+            activeTool={activeTool}
+            accent={accent}
+            onToggleExpand={onToggleCustomize}
+            onPickTool={onPickTool}
+            onSections={onSections}
+            onPrintMenu={onPrintMenu}
+            onFullBranding={onFullBranding}
+          />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: tokens.space[3] },
-  splitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[4] },
-  toolsRail: { width: 204, gap: tokens.space[2] + 2 },
-  railStack: { gap: 6 },
-  railGroup: { gap: 6 },
-  railTrigger: {
+  root: { flexDirection: 'row', alignItems: 'flex-start', gap: tokens.space[4] },
+  phoneCol: { width: 364, gap: tokens.space[2] + 2 },
+  previewBar: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  channelSlot: { flex: 1, minWidth: 0 },
+  customizeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 6,
     height: 36,
-    paddingHorizontal: 10,
-    borderRadius: 9,
+    paddingHorizontal: 12,
+    borderRadius: tokens.owner.controls.radius,
     borderWidth: 1,
   },
-  railLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  railRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flexShrink: 1,
+  customizeText: { fontSize: 13, fontWeight: '600' },
+  dockSlot: { paddingTop: 46 },
+  expandedCard: {
+    flex: 1,
     minWidth: 0,
-  },
-  railValue: { fontSize: 11.5, flexShrink: 1 },
-  chevronOpen: { transform: [{ rotate: '180deg' }] },
-  railCustomize: {
+    minHeight: 736,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 34,
-    borderRadius: 9,
+    borderRadius: 14,
+    borderCurve: 'continuous',
     borderWidth: 1,
+    overflow: 'hidden',
+    boxShadow: '0 6px 24px rgba(17, 17, 17, 0.06)',
   },
-  phoneCol: { flex: 1, minWidth: 0 },
-  bar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  pillText: { fontSize: 12.5, fontWeight: '600' },
-  channelRow: { gap: tokens.space[2] },
   fill: { flex: 1 },
   scrollContent: { flexGrow: 1 },
 });

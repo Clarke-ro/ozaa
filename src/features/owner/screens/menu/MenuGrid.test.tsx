@@ -19,30 +19,11 @@ jest.mock('@/ui/PressableScale', () => {
   const { Pressable } = jest.requireActual('react-native');
   return { PressableScale: Pressable };
 });
-jest.mock('../../kit', () => {
-  const { Pressable } = jest.requireActual('react-native');
-  return {
-    CardGrid: jest.requireActual('../../kit/CardGrid').CardGrid,
-    CategoryRail: jest.requireActual('../../kit/CategoryRail').CategoryRail,
-    EmptyCard: jest.requireActual('../../kit/EmptyCard').EmptyCard,
-    Toggle: ({
-      value,
-      onChange,
-      label,
-    }: {
-      value: boolean;
-      onChange: () => void;
-      label: string;
-    }) => (
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityState={{ checked: value }}
-        onPress={onChange}
-      />
-    ),
-  };
-});
+jest.mock('../../kit', () => ({
+  CardGrid: jest.requireActual('../../kit/CardGrid').CardGrid,
+  CategoryRail: jest.requireActual('../../kit/CategoryRail').CategoryRail,
+  EmptyCard: jest.requireActual('../../kit/EmptyCard').EmptyCard,
+}));
 
 const SECTIONS: MenuCategory[] = [
   { id: 'cat_mains', name: { en: 'Mains' }, kind: 'food', position: 1 },
@@ -84,22 +65,15 @@ const baseProps = {
   currency: 'GHS',
   timeZone: 'Africa/Accra',
   onEditDish: jest.fn(),
-  onToggleDish: jest.fn(),
 };
 
-test('renders unwrapped canvas container with CategoryRail counts and standalone DishCards after layout', async () => {
+test('renders unwrapped canvas container with CategoryRail counts and toggle-free DishCards after layout', async () => {
   const onSection = jest.fn();
   const onEditDish = jest.fn();
-  const onToggleDish = jest.fn();
 
   const view = await render(
     <ThemeProvider theme={cravinsOwnerTheme}>
-      <MenuGrid
-        {...baseProps}
-        onSection={onSection}
-        onEditDish={onEditDish}
-        onToggleDish={onToggleDish}
-      />
+      <MenuGrid {...baseProps} onSection={onSection} onEditDish={onEditDish} />
     </ThemeProvider>,
   );
 
@@ -125,12 +99,10 @@ test('renders unwrapped canvas container with CategoryRail counts and standalone
   expect(screen.getByTestId('menu-dish-image-itm_jollof')).toBeTruthy();
   expect(screen.getByTestId('menu-dish-card-itm_sobolo')).toBeTruthy();
   expect(screen.getByTestId('menu-dish-image-itm_sobolo')).toBeTruthy();
+  expect(screen.queryAllByRole('switch')).toHaveLength(0);
 
   await fireEvent.press(screen.getByRole('button', { name: 'Edit Sobolo' }));
   expect(onEditDish).toHaveBeenCalledWith(DISHES[1]);
-
-  await fireEvent.press(screen.getByRole('switch', { name: 'Sobolo on the menu' }));
-  expect(onToggleDish).toHaveBeenCalledWith(DISHES[1]);
   await view.unmount();
 });
 

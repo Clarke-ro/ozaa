@@ -3,8 +3,8 @@ import { REAL_SERVER, signIn } from './signIn';
 import { SERVER } from './tags';
 
 // End-to-end coverage for the Menu Setup System:
-// 1. Menu Import (3 methods, paste text with missing price -> Review -> Save to menu) [@server]
-// 2. Photo Studio (Clean cutout, Before/After stage, Revert to original) [mock]
+// 1. Clean Import Menu drawer (Import or snap menu only, CSV upload with missing price -> Review -> Save) [@server]
+// 2. Add Dish photo upload keeps Clean photo with AI off by default inside DishDrawer
 // 3. Four Guest Menu Designs in Branding -> guest menu rendering + restore [@server]
 // 4. Print PDF menu (Editorial + A5 + QR code HTML output) [@server]
 
@@ -19,7 +19,7 @@ async function openOwnerMenu(page: Page) {
 }
 
 test(
-  'menu import: 3 options, paste text with a missing price, fix in review and save',
+  'menu import: clean Import or snap card only, upload CSV with missing price, fix in review and save',
   SERVER,
   async ({ page, browser, baseURL }) => {
     await openOwnerMenu(page);
@@ -27,25 +27,28 @@ test(
     await page.getByRole('button', { name: 'Import menu', exact: true }).click();
     await expect(page.getByText('Add your menu', { exact: true })).toBeVisible();
 
-    // Clean drawer opens directly on the Import or snap menu card with minimal tabs (Website link hidden).
+    // Only the clean straight-edged Import or snap menu card is shown (no Templates/Text/URL tabs).
     await expect(page.getByText('Import or snap menu', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Choose files', exact: true })).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Snap printed menu', exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'File', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Templates', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Text', exact: true })).toHaveCount(0);
     await expect(page.getByRole('radio', { name: /Website link/ })).toHaveCount(0);
-    const textTab = page.getByRole('radio', { name: 'Text', exact: true });
-    await expect(textTab).toBeVisible();
-    await textTab.click();
 
     const dishA = 'Red Red Special';
     const dishB = 'Crispy Yam Balls';
+    const csv = Buffer.from(`SPECIALS\n${dishA} - GH₵ 48\n${dishB} - TBD\n`, 'utf8');
 
-    await page
-      .getByRole('textbox', { name: 'Paste text', exact: true })
-      .fill(`SPECIALS\n${dishA} - GH₵ 48\n${dishB} - TBD`);
-    await page.getByRole('button', { name: 'Read text', exact: true }).click();
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Choose files', exact: true }).click(),
+    ]);
+    await chooser.setFiles([{ name: 'specials.csv', mimeType: 'text/csv', buffer: csv }]);
+    await expect(page.getByText('specials.csv', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Read menu', exact: true }).click();
 
     // Review screen flags the dish missing a price until the owner fills it in.
     await expect(page.getByText('Review dishes', { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -81,100 +84,33 @@ test(
   },
 );
 
-test(
-  'menu import: quick manual grid parses CSV cleanly and saves to menu',
-  SERVER,
-  async ({ page }) => {
-    await openOwnerMenu(page);
-
-    await page.getByRole('button', { name: 'Import menu', exact: true }).click();
-    await page.getByRole('radio', { name: 'Text', exact: true }).click();
-    await page.getByRole('radio', { name: 'Quick manual', exact: true }).click();
-
-    await page.getByRole('textbox', { name: 'Dish', exact: true }).first().fill('Grilled Tilapia');
-    await page.getByRole('textbox', { name: 'Price', exact: true }).first().fill('85');
-    await page.getByRole('button', { name: 'Review dishes', exact: true }).click();
-
-    await expect(page.getByText('Review dishes', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
-      'Grilled Tilapia',
-    );
-    const saveBtn = page.getByRole('button', { name: 'Save 1 dish', exact: true });
-    await expect(saveBtn).toBeEnabled();
-    await saveBtn.click();
-
-    await expect(page.getByRole('button', { name: 'Edit Grilled Tilapia' })).toBeVisible({
-      timeout: 20_000,
-    });
-  },
-);
-
-test('food photos from gallery open DishDrawer queue directly without OCR and keep AI cleanup off by default', async ({
+test('add dish drawer uploads a food photo with Clean photo with AI off by default', async ({
   page,
 }) => {
-  // Minimal 1x1 valid PNG bytes for two food photos.
   const tinyPng = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
   );
   await openOwnerMenu(page);
 
-  await page.getByRole('button', { name: 'Import menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Add dish', exact: true }).first().click();
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: /Upload food photos from gallery/ }).click(),
+    page.getByRole('button', { name: 'Choose photo' }).click(),
   ]);
-  await chooser.setFiles([
-    { name: 'banku-tilapia.png', mimeType: 'image/png', buffer: tinyPng },
-    { name: 'IMG_4821.png', mimeType: 'image/png', buffer: tinyPng },
-  ]);
+  await chooser.setFiles([{ name: 'pepper-snail.png', mimeType: 'image/png', buffer: tinyPng }]);
 
-  // Opens DishDrawer straight away (never "Reading your menu"), pre-fills meaningful filename,
-  // shows Photo 1 of 2 queue, and keeps Clean photo with AI OFF by default.
-  await expect(page.getByText('Photo 1 of 2', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Reading your menu')).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
-    'Banku Tilapia',
-  );
   const aiSwitch = page.getByRole('switch', { name: /Clean photo with AI/ });
-  await expect(aiSwitch).toBeVisible();
+  await expect(aiSwitch).toBeVisible({ timeout: 15_000 });
   await expect(aiSwitch).toHaveAttribute('aria-checked', 'false');
 
-  await page.getByRole('textbox', { name: /Price/ }).first().fill('90');
-  await page.getByRole('button', { name: 'Save & next', exact: true }).click();
-
-  // Advances automatically to photo 2 (camera filename IMG_4821 stays blank, not junk text).
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('', {
-    timeout: 15_000,
-  });
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Pepper Snail');
   await page.getByRole('textbox', { name: /Price/ }).first().fill('70');
   await page.getByRole('button', { name: 'Add dish', exact: true }).last().click();
 
-  await expect(page.getByRole('button', { name: 'Edit Banku Tilapia' })).toBeVisible({
+  await expect(page.getByRole('button', { name: 'Edit Pepper Snail' })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByRole('button', { name: 'Edit Pepper Snail' })).toBeVisible();
-});
-
-test('photo studio: clean a dish cutout, inspect studio view, then revert to original', async ({
-  page,
-}) => {
-  await openOwnerMenu(page);
-
-  await page.getByRole('button', { name: 'Photo Studio', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Clean all \(\d+\)$/ })).toBeVisible();
-
-  // Clean one dish from the stage and verify allowance + Revert appear once cleaned.
-  await page.getByRole('button', { name: 'Clean cutout', exact: true }).click();
-  const revertBtn = page.getByRole('button', { name: 'Revert to original', exact: true });
-  await expect(revertBtn).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/cutouts · \d+ studio retouches left this month/)).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Studio', exact: true })).toBeVisible();
-
-  // Reverting restores the dish and hides the Revert button.
-  await revertBtn.click();
-  await expect(revertBtn).toHaveCount(0, { timeout: 15_000 });
 });
 
 test(
@@ -261,21 +197,8 @@ test(
   },
 );
 
-test('starter menu templates: pick Café & Bakery in Add Menu and review pre-filled dishes', async ({
-  page,
-}) => {
-  await openOwnerMenu(page);
-  await page.getByRole('button', { name: 'Import menu', exact: true }).click();
-  await page.getByRole('radio', { name: 'Templates', exact: true }).click();
-  await page.getByRole('radio', { name: 'Café & Bakery', exact: true }).click();
-  await page.getByRole('button', { name: 'Customize & add', exact: true }).click();
-
-  await expect(page.getByText('Review dishes', { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('button', { name: /^Save \d+ dishes$/ })).toBeEnabled();
-});
-
 test(
-  'print PDF menu: generates Classic Sheet A5 HTML with venue QR code and triggers print',
+  'print PDF menu: launches from Menu right dock, generates Classic Sheet A5 HTML with venue QR code',
   SERVER,
   async ({ page }) => {
     await page.addInitScript(() => {
@@ -296,11 +219,12 @@ test(
       })) as unknown as typeof window.open;
     });
 
-    await signIn(page, 'Ama', { wide: true });
-    await page.goto('/owner/branding', { waitUntil: 'domcontentloaded' });
+    await openOwnerMenu(page);
 
-    const printBtn = page.getByRole('button', { name: 'Print PDF menu', exact: true });
-    await expect(printBtn).toBeVisible({ timeout: 30_000 });
+    const printBtn = page
+      .getByTestId('menu-studio-dock')
+      .getByRole('button', { name: 'Print PDF menu', exact: true });
+    await expect(printBtn).toBeVisible({ timeout: 20_000 });
     await printBtn.click();
 
     await expect(page.getByText('Paper size', { exact: true })).toBeVisible();

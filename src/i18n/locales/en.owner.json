@@ -707,6 +707,9 @@
       "channelTable": "Table",
       "tableHome": "Home",
       "tableMenu": "Menu",
+      "showDishes": "Show dishes",
+      "collapseTools": "Collapse customize",
+      "moreBranding": "Full branding",
       "saved": "Menu style saved"
     },
     "print": {

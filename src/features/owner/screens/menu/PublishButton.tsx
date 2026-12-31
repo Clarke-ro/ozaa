@@ -1,18 +1,21 @@
-import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { VenueSettings } from '@/lib/api/types';
-import { env } from '@/lib/env';
 import { isPublished } from '@/lib/menuStyle';
 import { Button, SlimButtons } from '@/ui/Button';
 import { useSaveVenue } from '../../data/useSaveVenue';
-import { menuLink } from '../../desk/menuLink';
 
 /**
- * Menu's header button before the ☰ menu (Clarke, 9 Dec 2026): "Publish menu" until guests can
- * see the menu, then "View menu", which opens it. Unpublishing lives in the ☰ menu, behind a
- * confirm, so it is never one stray tap away. Outlined: Add dish is the page's one filled button.
+ * Menu's header Publish / Unpublish toggle button: shows "Unpublish menu" when live (opening the
+ * confirm dialog) and "Publish menu" when unpublished. Outlined so Add dish remains the one filled
+ * primary button on the screen.
  */
-export function PublishButton({ venue }: { venue: VenueSettings }) {
+export function PublishButton({
+  venue,
+  onUnpublish,
+}: {
+  venue: VenueSettings;
+  onUnpublish: () => void;
+}) {
   const { t } = useTranslation();
   const save = useSaveVenue(venue.id);
   const published = isPublished(venue);
@@ -21,10 +24,11 @@ export function PublishButton({ venue }: { venue: VenueSettings }) {
     <SlimButtons.Provider value>
       {published ? (
         <Button
-          label={t('ownerMenu.viewMenu')}
+          label={t('ownerMenu.unpublish')}
           tone="secondary"
           size="md"
-          onPress={() => void Linking.openURL(menuLink(env.EXPO_PUBLIC_SITE_URL, venue.slug))}
+          loading={save.isPending}
+          onPress={onUnpublish}
         />
       ) : (
         <Button

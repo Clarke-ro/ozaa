@@ -1,17 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './signIn';
 
-// The owner's Menu page as a grid of dish cards (Clarke, 9 Dec 2026), on the mock: the Register's
-// category tiles, the on-the-menu switch on each card, Filter, the ☰ menu, Publish / View menu in
-// the header, and the dish drawer.
+// Owner Menu Studio E2E: clean 3-button header (Add dish, Import menu, Publish/Unpublish toggle),
+// toggle-free single-line dish cards edited in DishDrawer, organized Filter + CategoryRail, and the
+// right-hand collapsible Customize dock (with inline Reorder dishes) that collapses the dish grid.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const dishes = (page: Page) => page.getByRole('button', { name: /^Edit / });
-const openMenu = async (page: Page, action: string) => {
-  await page.getByRole('button', { name: 'More menu actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: action, exact: true }).click();
-};
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, 'Ama', { wide: true });
@@ -19,19 +15,26 @@ test.beforeEach(async ({ page }) => {
   await expect(dishes(page).first()).toBeVisible({ timeout: 30_000 });
 });
 
-test('no previews and no venue pill; a published menu offers View menu', async ({ page }) => {
+test('header shows Publish/Unpublish toggle without View menu, Photo Studio, or desktop hamburger', async ({
+  page,
+}) => {
   await expect(page.getByText('Walk-in', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Location: / })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'View menu', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View menu', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Photo Studio', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'More menu actions', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Unpublish menu', exact: true })).toBeVisible();
 });
 
-test('unpublish from the ☰ menu, then Publish menu puts it back', async ({ page }) => {
-  await openMenu(page, 'Unpublish menu');
+test('header Publish / Unpublish button toggles between Unpublish menu and Publish menu', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Unpublish menu', exact: true }).click();
   await page.getByRole('button', { name: 'Unpublish menu', exact: true }).last().click();
   const publish = page.getByRole('button', { name: 'Publish menu', exact: true });
   await expect(publish).toBeVisible();
   await publish.click();
-  await expect(page.getByRole('button', { name: 'View menu', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unpublish menu', exact: true })).toBeVisible();
 });
 
 test('a category tile shows only its dishes', async ({ page }) => {
@@ -41,9 +44,17 @@ test('a category tile shows only its dishes', async ({ page }) => {
   await expect.poll(() => dishes(page).count()).toBeLessThan(all);
 });
 
-test('the switch on a card takes the dish off the menu, and Filter finds it', async ({ page }) => {
-  await page.getByRole('switch', { name: 'Sobolo on the menu' }).click();
-  await expect(page.getByText('Sold out', { exact: true }).first()).toBeVisible();
+test('marking a dish Sold out happens inside DishDrawer and Filter finds it', async ({ page }) => {
+  // No inline toggle switches cluttering dish cards.
+  await expect(page.getByRole('switch')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Edit Sobolo' }).click();
+  await expect(page.getByRole('button', { name: 'Save dish', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Out of stock', exact: true }).click();
+  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await expect(page.getByText('Sold out', { exact: true }).first()).toBeVisible({
+    timeout: 15_000,
+  });
 
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('radio', { name: /^Sold out · \d+$/ }).click();
@@ -63,12 +74,29 @@ test('Add dish and editing a dish open the drawer over the menu', async ({ page 
   await expect(page).toHaveURL(/\/owner\/menu$/);
 });
 
-test('Reorder dishes opens the drag sheet for a section', async ({ page }) => {
-  await openMenu(page, 'Reorder dishes');
-  await expect(page.getByText(/^Order of /)).toBeVisible();
+test('right-hand Customize dock expands inline Reorder & Templates while collapsing dishes', async ({
+  page,
+}) => {
+  const dock = page.getByTestId('menu-studio-dock');
+  await expect(dock).toBeVisible();
+
+  // Clicking Reorder dishes collapses the dish grid onto the left and opens inline Reorder beside the preview.
+  await dock.getByRole('button', { name: 'Reorder dishes', exact: true }).click();
+  await expect(page.getByTestId('collapsed-dishes-rail')).toBeVisible();
+  await expect(page.getByTestId('owner-menu-grid')).toHaveCount(0);
+  await expect(page.getByTestId('menu-studio-pane-reorder')).toBeVisible();
+
+  // Switching to Template inside the expanded dock shows full template controls.
+  await dock.getByRole('tab', { name: 'Template', exact: true }).click();
+  await expect(page.getByTestId('menu-studio-pane-template')).toBeVisible();
+
+  // Clicking Show dishes on the collapsed left rail restores the dish grid cleanly.
+  await page.getByRole('button', { name: 'Show dishes', exact: true }).click();
+  await expect(page.getByTestId('owner-menu-grid')).toBeVisible();
+  await expect(page.getByTestId('collapsed-dishes-rail')).toHaveCount(0);
 });
 
-test('dish cards sit directly on the canvas with CategoryRail chips and header FilterButton', async ({
+test('dish cards sit directly on the canvas with CategoryRail chips and FilterButton', async ({
   page,
 }) => {
   // No POS white catalog panel wrapping Owner Menu dish cards.
@@ -132,7 +160,7 @@ test('dish cards sit directly on the canvas with CategoryRail chips and header F
   await expect(drinksChip).toHaveAttribute('aria-checked', 'true');
   await expect(allChip).toHaveAttribute('aria-checked', 'false');
 
-  // Header FilterButton shows count badge when a status filter is active.
+  // FilterButton shows count badge when a status filter is active.
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('radio', { name: /^Sold out · \d+$/ }).click();
   await page.getByRole('button', { name: /^Show \d+ dish/ }).click();

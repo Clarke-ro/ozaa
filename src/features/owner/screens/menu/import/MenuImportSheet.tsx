@@ -18,8 +18,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../../data/keys';
 import { ModalSheet, toast } from '../../../kit';
-import type { UploadedDishPhoto } from '../dishPhotoQueue';
-import { ImportMethodStep, type ImportPanelMode } from './ImportMethodStep';
+import { ImportMethodStep } from './ImportMethodStep';
 import { ImportReadingStep } from './ImportReadingStep';
 import { ImportReviewStep } from './ImportReviewStep';
 
@@ -27,8 +26,8 @@ type Stage = 'choose' | 'reading' | 'review';
 
 /**
  * End-to-end Menu Import drawer:
- * 1. Choose from direct food photo routes (camera / gallery into DishDrawer), starter templates, or menu file / text import
- * 2. Ultra-clean Reading progress screen (auto-polls until ready)
+ * 1. Straight-edged "Import or snap menu" card (Choose files or Snap printed menu)
+ * 2. Clean 4-layer animated Reading progress screen (auto-polls until ready)
  * 3. Review & Smart Merge into the venue's live menu
  */
 export function MenuImportSheet({
@@ -36,20 +35,14 @@ export function MenuImportSheet({
   venueId,
   slug,
   currency,
-  initialMode = 'files',
   onClose,
-  onDishPhotos,
-  onAddSingleDish,
   onImported,
 }: {
   visible: boolean;
   venueId: string;
   slug: string;
   currency: string;
-  initialMode?: ImportPanelMode;
   onClose: () => void;
-  onDishPhotos?: (photos: UploadedDishPhoto[]) => void;
-  onAddSingleDish?: () => void;
   onImported?: (result: MenuImportApplyResult) => void;
 }) {
   const { t } = useTranslation();
@@ -199,30 +192,10 @@ export function MenuImportSheet({
     <ModalSheet visible={visible} onClose={close} title={title} drawer footer={footer}>
       {stage === 'choose' ? (
         <ImportMethodStep
-          key={initialMode}
           venueId={venueId}
-          currency={currency}
-          currencySymbol={currencySymbol}
-          initialMode={initialMode}
           busy={start.isPending}
           serverError={submitError}
           onClearError={() => setSubmitError(null)}
-          onDishPhotos={
-            onDishPhotos
-              ? (photos) => {
-                  close();
-                  onDishPhotos(photos);
-                }
-              : undefined
-          }
-          onAddSingleDish={
-            onAddSingleDish
-              ? () => {
-                  close();
-                  onAddSingleDish();
-                }
-              : undefined
-          }
           onStart={(req) => start.mutate(req)}
         />
       ) : null}
