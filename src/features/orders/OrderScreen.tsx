@@ -13,14 +13,16 @@ import { canPayOnline } from '@/lib/payments';
 import { guestKeys } from '@/lib/queryKeys';
 import { cartEstimate, linesFor, useCart } from '@/features/cart';
 import { OrderPayment, payMethodsFor, previewPay, type PayInput } from '@/features/pay';
-import { useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { IconButton } from '@/ui/IconButton';
 import { OfflineNote } from '@/ui/OfflineNote';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
+import { LoadingState } from '@/ui/states';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { EmptyOrder } from './EmptyOrder';
@@ -49,6 +51,7 @@ export function OrderScreen({ slug }: { slug: string }) {
   const table = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
   // No table means the guest came from the menu link: pickup or delivery, with contact details.
   const online = table === null;
+  const menuHref = online ? guestHomeHref(slug, null) : (`/${slug}/menu` as const);
   const ordering = onlineOrderingOf(venue.data?.onlineOrdering);
   const venuePin =
     venue.data?.location.lat != null && venue.data.location.lng != null
@@ -62,6 +65,7 @@ export function OrderScreen({ slug }: { slug: string }) {
     location: null,
   });
   const [tried, setTried] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [note, setNote] = useState('');
   // Whole bill, no tip and MoMo to start (Clarke, 2026-11-23).
   const [pay, setPay] = useState<PayInput>({
@@ -109,6 +113,13 @@ export function OrderScreen({ slug }: { slug: string }) {
   });
   const photos = new Map((menu.data?.items ?? []).map((item) => [item.id, item.photo]));
 
+  if (venue.isLoading) return <LoadingState />;
+
+  const goBackToMenu = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(menuHref);
+  };
+
   const send = () => {
     if (online && !check.ok) {
       setTried(true);
@@ -122,9 +133,10 @@ export function OrderScreen({ slug }: { slug: string }) {
       <PageHeader
         title={t('basket.title')}
         subtitle={table ? `${t('home.table', { code: table })} · ${place}` : place}
+        fallback={menuHref}
         right={
           lines.length > 0 ? (
-            <IconButton plain label={t('basket.clear')} onPress={clear}>
+            <IconButton plain label={t('basket.clear')} onPress={() => setConfirmClear(true)}>
               <Trash2 color={theme.black} size={22} strokeWidth={2} />
             </IconButton>
           ) : null
@@ -132,7 +144,7 @@ export function OrderScreen({ slug }: { slug: string }) {
       />
       <OfflineNote sending />
       {lines.length === 0 ? (
-        <EmptyOrder onBrowse={() => router.replace(`/${slug}/menu`)} />
+        <EmptyOrder onBrowse={() => router.replace(menuHref)} />
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -152,14 +164,17 @@ export function OrderScreen({ slug }: { slug: string }) {
               ))}
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.back()}
+                onPress={goBackToMenu}
                 style={({ pressed }) => [
                   styles.addMore,
-                  { backgroundColor: pressed ? theme.pressed : theme.fill },
+                  {
+                    borderColor: theme.line,
+                    backgroundColor: pressed ? theme.wash : theme.surface,
+                  },
                 ]}
               >
-                <Plus size={16} color={theme.onFill} strokeWidth={2.5} />
-                <Text variant="body-strong" style={{ color: theme.onFill }}>
+                <Plus size={16} color={theme.text} strokeWidth={2.2} />
+                <Text variant="body-strong" style={{ color: theme.text }}>
                   {t('basket.addMore')}
                 </Text>
               </Pressable>
@@ -236,6 +251,18 @@ export function OrderScreen({ slug }: { slug: string }) {
           </View>
         </>
       )}
+      <ConfirmDialog
+        visible={confirmClear}
+        title={t('basket.clearTitle')}
+        message={t('basket.clearBody')}
+        confirmLabel={t('basket.clearConfirm')}
+        destructive
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          setConfirmClear(false);
+          clear();
+        }}
+      />
     </SafeScreen>
   );
 }
@@ -254,6 +281,7 @@ const styles = StyleSheet.create({
     marginTop: tokens.space[2],
     paddingHorizontal: tokens.space[5],
     borderRadius: tokens.radius.full,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

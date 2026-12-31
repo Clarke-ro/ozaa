@@ -112,7 +112,7 @@ export function ImportMethodStep({
     }
   };
 
-  const pickMenuFiles = async () => {
+  const pickMenuFiles = async (cameraOnly = false) => {
     setError(null);
     onClearError?.();
     const remaining = MAX_SOURCE_FILES - files.length;
@@ -121,7 +121,7 @@ export function ImportMethodStep({
       return;
     }
     setUploading(true);
-    const result = await pickAndUploadMenuFiles(venueId, remaining, false);
+    const result = await pickAndUploadMenuFiles(venueId, remaining, cameraOnly);
     setUploading(false);
     if (result.ok) setFiles((prev) => [...prev, ...result.files]);
     else if (result.reason !== 'cancelled') {
@@ -215,7 +215,7 @@ export function ImportMethodStep({
               styles.card,
               {
                 borderColor: theme.line,
-                backgroundColor: theme.white,
+                backgroundColor: theme.surface,
                 opacity: !canPickImages || photoBusy ? 0.6 : 1,
               },
             ]}
@@ -245,7 +245,7 @@ export function ImportMethodStep({
               styles.card,
               {
                 borderColor: theme.line,
-                backgroundColor: theme.white,
+                backgroundColor: theme.surface,
                 opacity: !canPickImages || photoBusy ? 0.6 : 1,
               },
             ]}
@@ -286,17 +286,20 @@ export function ImportMethodStep({
                 styles.card,
                 {
                   borderColor: active ? theme.text : theme.line,
-                  backgroundColor: active ? theme.white : theme.wash,
+                  backgroundColor: active ? theme.surface : theme.wash,
                 },
               ]}
             >
               <View
                 style={[
                   styles.iconBox,
-                  { backgroundColor: active ? theme.fill : theme.white, borderColor: theme.line },
+                  {
+                    backgroundColor: active ? theme.fill : theme.surface,
+                    borderColor: theme.line,
+                  },
                 ]}
               >
-                <Icon size={18} color={active ? theme.white : theme.text} strokeWidth={2} />
+                <Icon size={18} color={active ? theme.onFill : theme.text} strokeWidth={2} />
               </View>
               <View style={styles.cardBody}>
                 <Text variant="body-strong" style={{ color: theme.text }}>
@@ -311,13 +314,14 @@ export function ImportMethodStep({
         })}
       </View>
 
-      <View style={[styles.panel, { borderColor: theme.line, backgroundColor: theme.white }]}>
+      <View style={[styles.panel, { borderColor: theme.line, backgroundColor: theme.surface }]}>
         {mode === 'files' ? (
           <ImportFilesPanel
             files={files}
             uploading={uploading}
             busy={busy}
-            onPick={() => void pickMenuFiles()}
+            onPick={() => void pickMenuFiles(false)}
+            onSnapPrinted={() => void pickMenuFiles(true)}
             onRemove={(mediaId) => setFiles((prev) => prev.filter((f) => f.mediaId !== mediaId))}
             onSubmit={submitFiles}
           />
@@ -358,7 +362,7 @@ export function ImportMethodStep({
                 accessibilityLabel={t('ownerMenu.import.tabPaste')}
                 style={[
                   styles.textarea,
-                  { color: theme.text, borderColor: theme.line, backgroundColor: theme.white },
+                  { color: theme.text, borderColor: theme.line, backgroundColor: theme.surface },
                 ]}
               />
             ) : (

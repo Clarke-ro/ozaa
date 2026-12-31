@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { OfflineNote } from '@/ui/OfflineNote';
 import { ClipboardList } from 'lucide-react-native';
 import { api } from '@/lib/api';
-import { useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { canPayOnline } from '@/lib/payments';
@@ -32,7 +32,10 @@ export function StatusScreen({ slug }: { slug: string }) {
   const venue = useVenue(slug);
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
   const orderId = useGuestSession((state) => (state.slug === slug ? state.orderId : null));
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
   const hydrated = useGuestSession((state) => state.hydrated);
+  const menuHref = tableCode ? (`/${slug}/menu` as const) : guestHomeHref(slug, null);
+  const homeHref = guestHomeHref(slug, tableCode);
   const order = useQuery({
     queryKey: guestKeys.order(orderId),
     queryFn: () => api.getOrder(orderId ?? ''),
@@ -50,14 +53,14 @@ export function StatusScreen({ slug }: { slug: string }) {
   if (!orderId) {
     return (
       <SafeScreen>
-        <PageHeader title={t('status.noOrderTitle')} />
+        <PageHeader title={t('status.noOrderTitle')} fallback={homeHref} />
         <View style={styles.empty}>
           <ClipboardList size={32} color={theme.meta} />
           <Text variant="title">{t('status.noOrder')}</Text>
           <Text variant="body" style={[styles.center, { color: theme.muted }]}>
             {t('status.noOrderBody')}
           </Text>
-          <Button label={t('status.seeMenu')} onPress={() => router.push(`/${slug}/menu`)} />
+          <Button label={t('status.seeMenu')} onPress={() => router.replace(menuHref)} />
         </View>
       </SafeScreen>
     );
@@ -77,6 +80,7 @@ export function StatusScreen({ slug }: { slug: string }) {
     <SafeScreen background={theme.white}>
       <PageHeader
         title={t('status.title', { number: o.number })}
+        fallback={homeHref}
         subtitle={
           o.tableCode
             ? t('home.table', { code: o.tableCode })
@@ -189,7 +193,7 @@ export function StatusScreen({ slug }: { slug: string }) {
             label={t('status.orderMore')}
             tone="secondary"
             size="md"
-            onPress={() => router.push(`/${slug}/menu`)}
+            onPress={() => router.replace(menuHref)}
           />
         </View>
       </ScrollView>

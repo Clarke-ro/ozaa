@@ -274,7 +274,8 @@
     "getReceipt": "Get the receipt",
     "paidWith": "Paid with",
     "reference": "Reference",
-    "failedBody": "{{reason}} Nothing was taken."
+    "failedBody": "{{reason}} Nothing was taken.",
+    "tryAnotherWay": "Try another way"
   },
   "receipt": {
     "title": "Receipt",
@@ -556,6 +557,9 @@
     "edit": "Edit",
     "remove": "Remove {{name}}",
     "clear": "Clear your order",
+    "clearTitle": "Clear your order?",
+    "clearBody": "All dishes in your basket will be removed.",
+    "clearConfirm": "Clear order",
     "itemTotal": "Item total",
     "instructions": "Add instructions",
     "instructionsLabel": "Instructions for the kitchen",
@@ -599,7 +603,9 @@
     "orderInfo": "Order info",
     "more": "More",
     "language": "Language",
-    "shareMenu": "Share this menu"
+    "shareMenu": "Share this menu",
+    "scanPhone": "Scan to open on phone",
+    "scanPhoneHint": "Same menu on your phone"
   },
   "myOrders": {
     "title": "Your orders",

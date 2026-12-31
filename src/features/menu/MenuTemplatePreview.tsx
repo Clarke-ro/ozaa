@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuDesignPreset, MenuItem, VenuePublic } from '@/lib/api/types';
+import { sortDishes, type FullMenuStyle } from '@/lib/menuStyle';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -10,7 +11,7 @@ import { DishCard } from './DishCard';
 import { DishCleanRow } from './DishCleanRow';
 import { DishTemplateCard } from './DishTemplateCard';
 import { MenuTemplateHeader } from './MenuTemplateHeader';
-import { presetLayout } from './menuPreset';
+import { presetLayout, type MenuCardLayout } from './menuPreset';
 
 const FALLBACK_CATS: MenuCategory[] = [
   { id: 'c-mains', name: { en: 'Mains' }, kind: 'food', position: 0, hidden: false },
@@ -74,16 +75,17 @@ const FALLBACK_DISHES: MenuItem[] = [
 ];
 
 /**
- * Live owner preview of any of the four guest menu templates across Website Menu and Table Menu,
- * Mobile and Web. Uses the exact same MenuTemplateHeader and dish card components as guests see.
+ * Live mobile-first owner preview of any of the four guest menu templates across Website Menu and
+ * Table Menu. Uses the exact same MenuTemplateHeader and dish card components as guests see.
  */
 export function MenuTemplatePreview({
   venue,
   categories,
   dishes,
   preset,
+  layout,
+  itemSort = 'manual',
   channel,
-  device = 'mobile',
   tableCode = '12',
   onBackToTableHome,
 }: {
@@ -91,17 +93,16 @@ export function MenuTemplatePreview({
   categories?: readonly MenuCategory[];
   dishes?: readonly MenuItem[];
   preset: MenuDesignPreset;
+  layout?: MenuCardLayout;
+  itemSort?: FullMenuStyle['itemSort'];
   channel: 'website' | 'table';
-  device?: 'mobile' | 'web';
   tableCode?: string;
   onBackToTableHome?: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [selectedCat, setSelectedCat] = useState<string>('all');
-  const wide = device === 'web';
-  const simWidth = wide ? 860 : 360;
-  const { look, columns, spec } = presetLayout(preset, simWidth, true);
+  const { look, columns, spec } = presetLayout(preset, 360, true, layout);
   const dark = theme.scheme === 'dark';
   const pageBg = spec.tintPage && !dark ? theme.tint : theme.bg;
   const currency = venue.currency ?? DEFAULT_CURRENCY;
@@ -109,22 +110,28 @@ export function MenuTemplatePreview({
   const liveCats = (categories ?? []).filter((c) => !c.hidden);
   const liveDishes = (dishes ?? []).filter((d) => !d.hidden);
   const shownCats = liveCats.length > 0 ? liveCats : FALLBACK_CATS;
-  const shownDishes = liveDishes.length > 0 ? liveDishes : FALLBACK_DISHES;
+  const shownDishes = sortDishes(liveDishes.length > 0 ? liveDishes : FALLBACK_DISHES, itemSort);
   const activeCat =
     selectedCat === 'all' || shownCats.some((c) => c.id === selectedCat) ? selectedCat : 'all';
-  const visible =
-    activeCat === 'all' ? shownDishes : shownDishes.filter((d) => d.categoryId === activeCat);
-  const slice = visible.slice(0, wide ? 6 : 4);
-  const sectionTitle =
-    activeCat === 'all'
-      ? (shownCats[0]?.name.en ?? t('menu.title'))
-      : (shownCats.find((c) => c.id === activeCat)?.name.en ?? t('menu.title'));
+
+  // Group dishes by their true category so "All" never renders Drinks under "Mains".
+  const sectionsToRender: { id: string; title: string; items: MenuItem[] }[] = [];
+  let remaining = 6;
+  const catsForView = activeCat === 'all' ? shownCats : shownCats.filter((c) => c.id === activeCat);
+  for (const cat of catsForView) {
+    if (remaining <= 0) break;
+    const catDishes = shownDishes.filter((d) => d.categoryId === cat.id).slice(0, remaining);
+    if (catDishes.length > 0) {
+      sectionsToRender.push({ id: cat.id, title: cat.name.en, items: catDishes });
+      remaining -= catDishes.length;
+    }
+  }
 
   const tabs = [
     { id: 'all', label: t('menu.allSections') },
     ...shownCats.map((c) => ({ id: c.id, label: c.name.en })),
   ];
-  const padH = wide ? tokens.space[5] : tokens.space[3];
+  const padH = tokens.space[3];
   const headingColor = look === 'clean_list' ? theme.text : theme.ink;
   const noop = () => undefined;
 
@@ -135,22 +142,19 @@ export function MenuTemplatePreview({
     return <DishCard key={item.id} {...common} />;
   };
 
-  const rows: MenuItem[][] = [];
-  for (let i = 0; i < slice.length; i += columns) rows.push(slice.slice(i, i + columns));
-
   return (
     <View style={[styles.root, { backgroundColor: pageBg }]}>
       <MenuTemplateHeader
         venue={venue}
         preset={preset}
         tableCode={channel === 'table' ? tableCode : null}
-        wide={wide}
+        wide={false}
         pageBg={pageBg}
-        onBack={channel === 'table' ? (onBackToTableHome ?? noop) : undefined}
-        onInfo={channel === 'website' ? noop : undefined}
-        onSearch={noop}
-        onShare={noop}
-        onToggleTheme={noop}
+        onBack={channel === 'table' ? onBackToTableHome : undefined}
+        onInfo={channel === 'website' ? undefined : undefined}
+        onSearch={undefined}
+        onShare={undefined}
+        onToggleTheme={undefined}
       />
 
       <ScrollView
@@ -169,6 +173,10 @@ export function MenuTemplatePreview({
           return (
             <Pressable
               key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              // React Native Web doesn't map accessibilityState.selected to aria-selected.
+              aria-selected={on}
               onPress={() => setSelectedCat(tab.id)}
               style={[
                 styles.chip,
@@ -194,23 +202,36 @@ export function MenuTemplatePreview({
         })}
       </ScrollView>
 
-      <View style={[styles.body, { paddingHorizontal: padH }]}>
-        <Text
-          variant="title"
-          style={[styles.sectionHeading, { color: headingColor, fontFamily: theme.fonts.strong }]}
-        >
-          {sectionTitle}
-        </Text>
-        <View style={styles.list}>
-          {rows.map((chunk) => (
-            <View key={chunk.map((c) => c.id).join('|')} style={styles.row}>
-              {chunk.map(renderCard)}
-              {Array.from({ length: columns - chunk.length }, (_, idx) => (
-                <View key={`gap-${idx}`} style={styles.filler} />
-              ))}
+      <View style={[styles.body, { paddingHorizontal: padH }]} pointerEvents="none">
+        {sectionsToRender.map((section) => {
+          const rows: MenuItem[][] = [];
+          for (let i = 0; i < section.items.length; i += columns) {
+            rows.push(section.items.slice(i, i + columns));
+          }
+          return (
+            <View key={section.id} style={styles.sectionBlock}>
+              <Text
+                variant="title"
+                style={[
+                  styles.sectionHeading,
+                  { color: headingColor, fontFamily: theme.fonts.strong },
+                ]}
+              >
+                {section.title}
+              </Text>
+              <View style={styles.list}>
+                {rows.map((chunk) => (
+                  <View key={chunk.map((c) => c.id).join('|')} style={styles.row}>
+                    {chunk.map(renderCard)}
+                    {Array.from({ length: columns - chunk.length }, (_, idx) => (
+                      <View key={`gap-${idx}`} style={styles.filler} />
+                    ))}
+                  </View>
+                ))}
+              </View>
             </View>
-          ))}
-        </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -226,7 +247,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  body: { paddingTop: tokens.space[2], gap: tokens.space[3] },
+  body: { paddingTop: tokens.space[2], gap: tokens.space[4] },
+  sectionBlock: { gap: tokens.space[2] + 2 },
   sectionHeading: { fontSize: 16, lineHeight: 22 },
   list: { gap: tokens.space[2] + 2 },
   row: { flexDirection: 'row', gap: tokens.space[2] + 2 },

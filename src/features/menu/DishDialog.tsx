@@ -1,4 +1,12 @@
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { TextField } from '@/ui/TextField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -78,7 +86,13 @@ function DishBody({
   const { width, height } = useWindowDimensions();
   const dish = useDishOrder(slug, itemId, onClose);
   const { item } = dish;
-  if (!item) return null;
+  if (!item) {
+    return (
+      <View style={[styles.loadingCard, { backgroundColor: theme.white }]}>
+        <ActivityIndicator color={theme.ink} />
+      </View>
+    );
+  }
 
   const cardWidth = Math.min(1040, width - 48);
   const panelWidth = Math.round(cardWidth * 0.42);
@@ -100,7 +114,7 @@ function DishBody({
     </View>
   ) : (
     <View style={styles.platePhone} pointerEvents="box-none">
-      <DishPlate photos={photos.slice(0, 1)} name={item.name.en} size={PLATE_PHONE} ring />
+      <DishPlate photos={photos} name={item.name.en} size={PLATE_PHONE} ring />
     </View>
   );
   const chips = [
@@ -142,6 +156,15 @@ function DishBody({
             </View>
           ))}
         </View>
+      ) : null}
+      {item.allergens?.length ? (
+        <Text variant="caption" style={[!wide && styles.centerText, { color: theme.muted }]}>
+          {t('menu.contains', {
+            list: item.allergens
+              .map((a) => t(`ownerMenu.allergen.${a}`, { defaultValue: a }))
+              .join(', '),
+          })}
+        </Text>
       ) : null}
       <DishChoices
         groups={item.modifierGroups}
@@ -337,4 +360,11 @@ const styles = StyleSheet.create({
   // A stepper at its limit fades, so it doesn't look tappable.
   off: { opacity: 0.4 },
   qty: { minWidth: 32, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  loadingCard: {
+    width: 120,
+    height: 120,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

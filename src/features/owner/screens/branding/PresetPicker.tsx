@@ -53,7 +53,7 @@ export function PresetPicker({
                 compact && styles.cardCompact,
                 {
                   borderColor: on ? theme.text : theme.line,
-                  backgroundColor: pressed ? theme.wash : theme.white,
+                  backgroundColor: pressed ? theme.wash : theme.surface,
                 },
                 on && styles.cardOn,
               ]}
@@ -112,7 +112,7 @@ export function PresetPicker({
                   <Text
                     variant="caption"
                     style={{
-                      color: on ? theme.white : theme.text,
+                      color: on ? theme.surface : theme.text,
                       fontFamily: theme.fonts.strong,
                       fontSize: 11,
                     }}

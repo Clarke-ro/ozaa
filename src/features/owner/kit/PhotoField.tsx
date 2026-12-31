@@ -43,7 +43,16 @@ export function PhotoField({
     <View style={styles.wrap}>
       {/* The section title above names it (design/brand.md section 8); `label` is the alt text. */}
       <View style={styles.row}>
-        <View style={[styles.preview, { backgroundColor: theme.wash, borderColor: theme.line }]}>
+        <View
+          style={[
+            styles.preview,
+            {
+              backgroundColor: theme.wash,
+              borderColor: theme.line,
+              borderStyle: url ? 'solid' : 'dashed',
+            },
+          ]}
+        >
           {url ? (
             <VenueImage url={url} alt={label ?? 'Photo'} style={StyleSheet.absoluteFill} />
           ) : (
@@ -106,8 +115,8 @@ const styles = StyleSheet.create({
   preview: {
     width: 96,
     height: 96,
-    borderRadius: tokens.radius.md,
-    borderWidth: 1,
+    borderRadius: 2,
+    borderWidth: 1.5,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

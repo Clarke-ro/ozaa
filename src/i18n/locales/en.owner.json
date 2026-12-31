@@ -661,12 +661,45 @@
       "errUrl": "Enter a valid website link, e.g. yourrestaurant.com/menu",
       "errText": "Paste your menu text first.",
       "errManual": "Add at least one dish name first.",
+      "snapPrinted": "Snap printed menu",
+      "dropTitle": "Upload PDF, CSV, Excel, Word or printed menu",
+      "steps": {
+        "reading": "Reading menu",
+        "extracting": "Extracting dishes, photos & prices",
+        "filling": "Filling dish fields",
+        "review": "Ready for review"
+      },
+      "stepSub": {
+        "reading": "Scanning pages and structure",
+        "extracting": "Pulling dish names, prices and photos",
+        "filling": "Pre-filling sections, descriptions and allergens",
+        "review": "Preparing dish preview cards"
+      },
+      "filledBadge": "Pre-filled",
+      "editDetails": "Details",
+      "doneEditing": "Done",
+      "categoryField": "Section",
+      "descriptionField": "Description",
+      "allergensField": "Allergens",
+      "allergensHint": "Peanuts, milk, fish…",
       "err": {
         "unsupported": "File upload works in the web browser.",
         "type": "Use a photo, PDF, CSV, Excel or Word file.",
         "size": "Each file must be 15 MB or smaller.",
         "failed": "Could not upload that file. Try again."
       }
+    },
+    "studioBar": {
+      "template": "Template",
+      "layout": "Layout",
+      "layoutList": "List",
+      "layoutGrid": "Grid",
+      "color": "Color",
+      "font": "Font",
+      "customize": "Customize",
+      "modeLight": "Light",
+      "modeDark": "Dark",
+      "saved": "Menu style saved"
     },
     "print": {
       "button": "Print PDF menu",
@@ -1075,6 +1108,9 @@
       "name": "A to Z"
     },
     "layout": "Menu layout",
+    "layoutTitle": "Card layout",
+    "layoutList": "List",
+    "layoutGrid": "Grid",
     "design": {
       "title": "Menu templates",
       "subtitle": "Choose a mobile-first template for both your Website Menu and Table Menu.",

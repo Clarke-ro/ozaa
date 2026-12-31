@@ -30,6 +30,12 @@ export function NoticeScreen() {
     queryFn: () => api.ownerGetVenue(venueId),
     enabled: Boolean(venueId),
   });
+  const slug = venue.data?.slug ?? '';
+  const menu = useQuery({
+    queryKey: ownerKeys.menu(slug),
+    queryFn: () => api.getMenu(slug),
+    enabled: Boolean(slug),
+  });
   const zone = venue.data?.hours.timezone ?? FALLBACK_ZONE;
   const saved = venue.data?.noticeSettings;
   const draft = useDraft<Drafts>({
@@ -105,7 +111,13 @@ export function NoticeScreen() {
           </View>
           {desktop && venue.data ? (
             <View style={styles.aside}>
-              <NoticePreview venue={venue.data} banner={current.banner} popup={current.popup} />
+              <NoticePreview
+                venue={venue.data}
+                categories={menu.data?.categories}
+                dishes={menu.data?.items}
+                banner={current.banner}
+                popup={current.popup}
+              />
             </View>
           ) : null}
         </View>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { VenueSettings } from '@/lib/api/types';
+import { Megaphone } from 'lucide-react-native';
+import type { MenuCategory, MenuItem, VenueSettings } from '@/lib/api/types';
 import { menuStyleOf } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { fontFamily, ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
+import { guestFont, ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
 import { MenuTemplatePreview } from '@/features/menu';
 import { languageByCode, VenueHomeBody } from '@/features/venue';
 import type { NoticeDraft } from '../../desk/noticeForm';
@@ -18,10 +19,14 @@ import { PhoneFrame } from '../menu/live/PhoneFrame';
  */
 export function NoticePreview({
   venue,
+  categories,
+  dishes,
   banner,
   popup,
 }: {
   venue: VenueSettings;
+  categories?: readonly MenuCategory[];
+  dishes?: readonly MenuItem[];
   banner: NoticeDraft;
   popup: NoticeDraft;
 }) {
@@ -56,9 +61,10 @@ export function NoticePreview({
         <PhoneFrame label={t('ownerNotice.guestsSee')}>
           <View style={styles.screen} pointerEvents="none" accessibilityElementsHidden>
             {showBanner ? (
-              <View style={[styles.banner, { backgroundColor: guest.fill }]}>
-                <Text style={[styles.bannerText, { color: guest.onFill }]} numberOfLines={1}>
-                  {`${banner.text.trim()} · ${banner.text.trim()} · ${banner.text.trim()}`}
+              <View style={[styles.banner, { backgroundColor: guest.tint }]}>
+                <Megaphone size={14} color={guest.badgeInk} />
+                <Text style={[styles.bannerText, { color: guest.badgeInk }]} numberOfLines={1}>
+                  {banner.text.trim()}
                 </Text>
               </View>
             ) : null}
@@ -66,15 +72,18 @@ export function NoticePreview({
               {channel === 'website' ? (
                 <MenuTemplatePreview
                   venue={venue}
+                  categories={categories}
+                  dishes={dishes}
                   preset={style.preset}
+                  layout={venue.menuStyle?.layout}
+                  itemSort={style.itemSort}
                   channel="website"
-                  device="mobile"
                 />
               ) : (
                 <VenueHomeBody
                   venue={venue}
                   tableCode="12"
-                  topInset={showBanner ? 0 : tokens.space[8]}
+                  topInset={showBanner ? tokens.space[1] : tokens.space[3]}
                   languageLabel={languageByCode(i18n.language).label}
                   onOpen={() => undefined}
                 />
@@ -84,11 +93,11 @@ export function NoticePreview({
               <View style={[styles.dim, { backgroundColor: guest.scrim }]}>
                 <View style={[styles.popup, { backgroundColor: guest.surface }]}>
                   {popup.title.trim() ? (
-                    <Text style={[styles.kicker, { color: guest.ink }]}>
-                      {popup.title.toUpperCase()}
+                    <Text variant="title" style={{ color: guest.text }}>
+                      {popup.title.trim()}
                     </Text>
                   ) : null}
-                  <Text style={[styles.popupText, { fontFamily: guest.displayFont }]}>
+                  <Text variant="body" style={{ color: guest.text }}>
                     {popup.text}
                   </Text>
                   <View style={[styles.ok, { backgroundColor: guest.fill }]}>
@@ -111,8 +120,14 @@ const styles = StyleSheet.create({
   wrap: { gap: tokens.space[3] },
   screen: { flex: 1 },
   fill: { flex: 1 },
-  banner: { marginTop: 44, paddingVertical: 8, paddingHorizontal: tokens.space[3] },
-  bannerText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.strong },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space[2],
+    paddingVertical: tokens.space[2],
+    paddingHorizontal: tokens.space[3],
+  },
+  bannerText: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: guestFont.strong },
   dim: {
     position: 'absolute',
     top: 0,
@@ -123,9 +138,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: tokens.space[5],
   },
-  popup: { alignSelf: 'stretch', borderRadius: 14, padding: tokens.space[4], gap: tokens.space[2] },
-  kicker: { fontSize: 11, lineHeight: 14, fontFamily: fontFamily.strong, letterSpacing: 0.8 },
-  popupText: { fontSize: 17, lineHeight: 22, fontFamily: fontFamily.strong },
+  popup: { alignSelf: 'stretch', borderRadius: 16, padding: tokens.space[4], gap: tokens.space[2] },
   ok: {
     marginTop: tokens.space[2],
     height: 40,
@@ -133,6 +146,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  okText: { fontSize: 14, lineHeight: 18, fontFamily: fontFamily.strong },
+  okText: { fontSize: 14, lineHeight: 18, fontFamily: guestFont.strong },
   caption: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });

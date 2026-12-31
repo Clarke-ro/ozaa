@@ -5,14 +5,15 @@ import { UtensilsCrossed } from 'lucide-react-native';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
-import { foodCardColumns } from '@/ui/foodCardColumns';
 import { useTheme } from '@/ui/theme';
 import { CardGrid, CategoryRail, EmptyCard } from '../../kit';
 import { categoryIcon } from '../../pos/categoryIcon';
 import { sectionCounts } from '../../pos/register';
 import { DishCard } from './DishCard';
+import { studioGridColumns } from './menuStudioLayout';
 
 const GAP = tokens.space[4];
+const SPLIT_GAP = tokens.space[3];
 
 /**
  * The Menu page's dishes: compact category chips directly on the page canvas (icon, name, and
@@ -31,6 +32,7 @@ export function MenuGrid({
   onTemplates,
   currency,
   timeZone,
+  split = false,
   onEditDish,
   onToggleDish,
 }: {
@@ -48,13 +50,16 @@ export function MenuGrid({
   onTemplates?: () => void;
   currency: string;
   timeZone: string;
+  /** Desktop 2-column Menu Studio: keep dish cards compact (2 balanced columns beside preview). */
+  split?: boolean;
   onEditDish: (item: MenuItem) => void;
   onToggleDish: (item: MenuItem) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
-  const columns = foodCardColumns(width, GAP);
+  const gap = split ? SPLIT_GAP : GAP;
+  const columns = studioGridColumns(width, split);
   const counts = sectionCounts(dishes);
 
   if (sections.length === 0) {
@@ -104,7 +109,7 @@ export function MenuGrid({
           onAction={onShowAll}
         />
       ) : width > 0 ? (
-        <CardGrid columns={columns} gap={GAP}>
+        <CardGrid columns={columns} gap={gap}>
           {shown.map((item) => (
             <DishCard
               key={item.id}

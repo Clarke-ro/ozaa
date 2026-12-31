@@ -209,11 +209,15 @@ test(
       ).toBeVisible();
       await expect(page.getByRole('heading', { name: 'At your table', exact: true })).toBeVisible();
 
-      // Step 2 previews the chosen template with the Table 12 meta indicator and Web view.
+      // Step 2 previews the chosen template inside the mobile-first frame with Table 12 & live URL.
       await page.getByRole('radio', { name: '2. Table menu', exact: true }).click();
       await expect(page.getByText('Table 12', { exact: true }).first()).toBeVisible();
-      await page.getByRole('radio', { name: 'Web', exact: true }).click();
       await expect(page.getByText('cravins.app/mamas-kitchen/menu', { exact: true })).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'List', exact: true })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await expect(page.getByRole('radio', { name: 'Grid', exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'Save branding', exact: true }).click();
       await expect(page.getByText('Design saved. Guests see it now.', { exact: true })).toBeVisible(
