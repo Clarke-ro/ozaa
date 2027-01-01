@@ -23,7 +23,10 @@ export function OrderStageScreen({ stage }: { stage: BoardColumn }) {
     <OwnerPage
       title={t(`ownerOrders.stageTitle.${stage}`)}
       width="wide"
-      back={{ label: t('owner.orders'), onPress: () => router.back() }}
+      back={{
+        label: t('owner.orders'),
+        onPress: () => (router.canGoBack() ? router.back() : router.replace('/owner/orders')),
+      }}
     >
       <DeskWait
         loading={desk.orders.isPending}

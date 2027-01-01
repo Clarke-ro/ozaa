@@ -48,13 +48,17 @@ type OwnerSessionState = {
   firstName: string | null;
   /** False until the saved session has been read back, so the layout does not bounce to sign-in. */
   hydrated: boolean;
+  /** Transient destination right after login (e.g. /owner/setup after onboarding); never persisted. */
+  postLoginHref: string | null;
   markHydrated: () => void;
   saveOwner: (input: {
     accessToken: string;
     venueId: string;
     role: StaffRole;
     firstName: string;
+    postLoginHref?: string | null;
   }) => void;
+  clearPostLoginHref: () => void;
   /** A new token from Clerk; who is signed in stays the same. */
   saveToken: (accessToken: string) => void;
   switchVenue: (venueId: string) => void;
@@ -122,11 +126,13 @@ export const useOwnerSession = create<OwnerSessionState>()(
       role: null,
       firstName: null,
       hydrated: false,
+      postLoginHref: null,
       markHydrated: () => set({ hydrated: true }),
-      saveOwner: ({ accessToken, venueId, role, firstName }) => {
+      saveOwner: ({ accessToken, venueId, role, firstName, postLoginHref = null }) => {
         setAccessToken(accessToken);
-        set({ accessToken, venueId, role, firstName });
+        set({ accessToken, venueId, role, firstName, postLoginHref });
       },
+      clearPostLoginHref: () => set({ postLoginHref: null }),
       saveToken: (accessToken) => {
         setAccessToken(accessToken);
         set({ accessToken });
@@ -134,7 +140,13 @@ export const useOwnerSession = create<OwnerSessionState>()(
       switchVenue: (venueId) => set({ venueId }),
       clearOwner: () => {
         setAccessToken(null);
-        set({ accessToken: null, venueId: null, role: null, firstName: null });
+        set({
+          accessToken: null,
+          venueId: null,
+          role: null,
+          firstName: null,
+          postLoginHref: null,
+        });
       },
     }),
     {

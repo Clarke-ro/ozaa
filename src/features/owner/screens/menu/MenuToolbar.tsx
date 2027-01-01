@@ -5,21 +5,24 @@ import { ListOrdered } from 'lucide-react-native';
 import ArrowDownUp from 'lucide-react-native/icons/arrow-down-up';
 import MenuIcon from 'lucide-react-native/icons/menu';
 import Printer from 'lucide-react-native/icons/printer';
+import Store from 'lucide-react-native/icons/store';
 import { RowMenu } from '../../kit';
 
 /**
  * Compact ☰ overflow menu shown on narrow/mobile screens (where the desktop right-hand studio dock
- * is hidden): keeps only Manage sections, Reorder dishes, and Print PDF menu.
+ * is hidden): keeps Sections, Reorder dishes, Brand & design, and Print PDF menu.
  */
 export function MenuToolbar({
   onPrintMenu,
   onSections,
   onReorder,
+  onBranding,
 }: {
   /** Web only when the menu has dishes: opens the printable PDF menu sheet. */
   onPrintMenu?: () => void;
   onSections: () => void;
   onReorder: () => void;
+  onBranding?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -30,6 +33,9 @@ export function MenuToolbar({
       actions={[
         { label: t('ownerMenu.sections'), icon: ListOrdered, onPress: onSections },
         { label: t('ownerMenu.grid.reorder'), icon: ArrowDownUp, onPress: onReorder },
+        ...(onBranding
+          ? [{ label: t('ownerMenu.studioBar.brand'), icon: Store, onPress: onBranding }]
+          : []),
         ...(onPrintMenu
           ? [{ label: t('ownerMenu.print.button'), icon: Printer, onPress: onPrintMenu }]
           : []),

@@ -35,7 +35,13 @@ import { OnboardingStepModal } from './OnboardingStepModal';
  * Next until the last step then Save closes back to the checklist). Every edit and step click
  * auto-saves locally so refreshing or restarting never wipes progress.
  */
-export function OnboardingForm({ onCreated }: { onCreated: (user: StaffUser) => void }) {
+export function OnboardingForm({
+  onCreated,
+  onSignOut,
+}: {
+  onCreated: (user: StaffUser) => void;
+  onSignOut?: () => void;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [draft, setDraft] = useState<OnboardingDraft>(defaultOnboardingDraft);
@@ -146,11 +152,24 @@ export function OnboardingForm({ onCreated }: { onCreated: (user: StaffUser) => 
               {t('owner.loginBrand')}
             </Text>
           </View>
-          {hydrated ? (
-            <Text style={[styles.savedNote, { color: theme.meta }]}>
-              {t('ownerOnboarding.draftSaved')}
-            </Text>
-          ) : null}
+          <View style={styles.topActions}>
+            {hydrated ? (
+              <Text style={[styles.savedNote, { color: theme.meta }]}>
+                {t('ownerOnboarding.draftSaved')}
+              </Text>
+            ) : null}
+            {onSignOut ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onSignOut}
+                style={({ pressed }) => [styles.signOutBtn, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={[styles.signOutText, { color: theme.muted }]}>
+                  {t('ownerOnboarding.signOut')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.column}>
@@ -249,10 +268,18 @@ const styles = StyleSheet.create({
     paddingVertical: tokens.space[6],
     gap: tokens.space[8],
   },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: tokens.space[3],
+  },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   brandText: { fontSize: 16, lineHeight: 22 },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[4] },
   savedNote: { fontSize: 12, lineHeight: 16 },
+  signOutBtn: { minHeight: 36, justifyContent: 'center' },
+  signOutText: { fontSize: 13, lineHeight: 18 },
   column: {
     width: '100%',
     maxWidth: 520,

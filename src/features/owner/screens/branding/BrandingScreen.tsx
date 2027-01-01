@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -178,8 +179,15 @@ export function BrandingScreen() {
     />
   ) : null;
 
+  const router = useRouter();
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/owner/menu'));
+
   return (
-    <OwnerPage width="wide" title={t('owner.branding')}>
+    <OwnerPage
+      width="wide"
+      title={t('owner.branding')}
+      back={{ label: t('owner.menu'), onPress: goBack }}
+    >
       <DeskWait
         loading={venue.isPending}
         error={venue.isError}

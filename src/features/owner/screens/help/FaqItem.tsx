@@ -1,10 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { canOpen } from '../../chrome/nav';
 
 /** One question that opens to its answer and a link to the page it is about. */
 export function FaqItem({
@@ -26,6 +28,8 @@ export function FaqItem({
 }) {
   const theme = useTheme();
   const router = useRouter();
+  const role = useOwnerSession((state) => state.role) ?? 'waiter';
+  const allowed = typeof to === 'string' && canOpen(role, to);
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <View style={[!first && styles.rule, { borderTopColor: theme.line }]}>
@@ -45,12 +49,14 @@ export function FaqItem({
           <Text variant="body" style={{ color: theme.muted }}>
             {answer}
           </Text>
-          <Button
-            label={linkLabel}
-            tone="secondary"
-            onPress={() => router.push(to)}
-            style={styles.link}
-          />
+          {allowed ? (
+            <Button
+              label={linkLabel}
+              tone="secondary"
+              onPress={() => router.push(to)}
+              style={styles.link}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>

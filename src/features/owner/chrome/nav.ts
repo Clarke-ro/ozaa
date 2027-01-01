@@ -106,6 +106,8 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
     group: 'service',
   },
   { id: 'tables', href: '/owner/tables', roles: DESK, group: 'service' },
+  // Pickup, delivery and table-to-kitchen routing sit beside Tables & QR for quick service toggles.
+  { id: 'ordering', href: '/owner/ordering', roles: DESK, group: 'service' },
   // Sales (money) and Insights (guests) as one page with two tabs (Clarke, 8 Dec 2026).
   { id: 'analytics', href: '/owner/analytics', roles: DESK, group: 'growth' },
   { id: 'promos', href: '/owner/promos', roles: DESK, group: 'growth' },
@@ -115,13 +117,15 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   { id: 'loyalty', href: '/owner/loyalty', roles: FRONT, group: 'guests' },
   { id: 'feedback', href: '/owner/feedback', roles: DESK, group: 'guests' },
   { id: 'reviews', href: '/owner/reviews', roles: DESK, group: 'guests' },
-  { id: 'business', href: '/owner/business', roles: ['owner'], group: 'venue' },
-  { id: 'branding', href: '/owner/branding', roles: DESK, group: 'venue' },
-  { id: 'services', href: '/owner/services', roles: DESK, group: 'venue' },
-  { id: 'ordering', href: '/owner/ordering', roles: DESK, group: 'venue' },
+  // Business holds Details & Hours (owner only) plus Services & Wi-Fi and Socials (owner + manager).
+  { id: 'business', href: '/owner/business', roles: DESK, group: 'venue' },
+  // Branding moved into Menu Studio; keep direct /owner/branding working for mobile & old links.
+  { id: 'branding', href: '/owner/branding', roles: DESK, group: 'main', unlisted: true },
+  // Services & Wi-Fi and Socials now live as sub-tabs inside Business; direct links stay open.
+  { id: 'services', href: '/owner/services', roles: DESK, group: 'venue', unlisted: true },
+  { id: 'socials', href: '/owner/socials', roles: DESK, group: 'venue', unlisted: true },
   // Booking length, hold time and deposits (BUILD.md 9b.2). Bookings themselves live on Floor.
   { id: 'reservations', href: '/owner/reservations', roles: DESK, group: 'venue' },
-  { id: 'socials', href: '/owner/socials', roles: DESK, group: 'venue' },
   { id: 'staff', href: '/owner/staff', roles: ['owner'], group: 'account' },
   { id: 'devices', href: '/owner/devices', roles: DESK, group: 'account' },
   { id: 'integrations', href: '/owner/integrations', roles: ['owner'], group: 'account' },
@@ -213,10 +217,37 @@ export function settingsHome(role: StaffRole): string {
   return settingsGroups(role)[0]?.items[0]?.href ?? '/owner/settings';
 }
 
+/** Where each role lands after sign-in or when blocked from a page it cannot open. */
+export function homeHrefForRole(role: StaffRole): string {
+  if (role === 'kitchen') return '/owner/kitchen';
+  if (role === 'staff_scanner') return '/owner/scan';
+  return '/owner';
+}
+
 export function isSettingsPage(pathname: string): boolean {
   return OWNER_NAV.some(
     (item) => SETTINGS_GROUPS.includes(item.group) && matches(pathname, item.href),
   );
+}
+
+/**
+ * True on a nested settings detail page (e.g. /owner/integrations/paystack or /owner/staff/id)
+ * so desktop headers keep that sub-page's own title instead of replacing it with "Settings".
+ */
+export function isSettingsDetailPage(pathname: string): boolean {
+  return OWNER_NAV.some(
+    (item) => SETTINGS_GROUPS.includes(item.group) && pathname.startsWith(`${item.href}/`),
+  );
+}
+
+/** Which top-level settings tab owns this route (services & socials roll up under business). */
+export function settingsTabId(pathname: string): OwnerNavId | null {
+  const item = OWNER_NAV.find(
+    (entry) => SETTINGS_GROUPS.includes(entry.group) && matches(pathname, entry.href),
+  );
+  if (!item) return null;
+  if (item.id === 'services' || item.id === 'socials') return 'business';
+  return item.id;
 }
 
 function matches(pathname: string, href: string): boolean {

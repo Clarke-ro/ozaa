@@ -1,10 +1,10 @@
 import { makeStyles } from '@/ui/makeStyles';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, useColorScheme, View } from 'react-native';
 import { Mail, Phone } from 'lucide-react-native';
 import { TextField } from '@/ui/TextField';
 import { useFocusRing } from '@/ui/useFocusRing';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, ownerAuth, setAccessToken } from '@/lib/api';
 import { ApiError } from '@/lib/api/errors';
@@ -16,6 +16,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { cravinsDarkTheme, cravinsTheme, ThemeProvider, useTheme } from '@/ui/theme';
+import { homeHrefForRole } from './chrome/nav';
 import { CravinsMark } from './kit';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { LoginInvites } from './LoginInvites';
@@ -28,6 +29,7 @@ import { loginError, type LoginStep } from './loginError';
 // Real builds sign in by email code for now (src/lib/auth/clerkOwnerAuth.ts); the demo by phone.
 const byEmail = ownerAuth.identifier === 'email';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_S = 30;
 
 /** What sendCode gets: a +233 number, or a lower-case email. Null while it isn't valid yet. */
 function signInAddress(typed: string): string | null {
@@ -59,11 +61,21 @@ function LoginForm() {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const [resent, setResent] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; ref: string } | null>(null);
   // Holds the verified Clerk token when a brand-new user signs in and needs to create their venue.
   const [onboardingToken, setOnboardingToken] = useState<string | null>(null);
   // Someone on no team yet but with invites to answer: their token and the open invites.
   const [invites, setInvites] = useState<{ token: string; list: PendingInvite[] } | null>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const id = setTimeout(() => setResendIn((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [resendIn]);
 
   const dismissKeyboard = () => {
     Keyboard.dismiss();
@@ -80,16 +92,53 @@ function LoginForm() {
       venueId: venue.venueId,
       role: venue.role,
       firstName: me.firstName,
+      postLoginHref: '/owner/setup',
     });
     setOnboardingToken(null);
     router.replace('/owner/setup');
   };
 
+  const handleOnboardingSignOut = () => {
+    setAccessToken(null);
+    setOnboardingToken(null);
+    setSent(false);
+    setCode('');
+    setResendIn(0);
+    setResent(false);
+    setError(null);
+    setFieldError(null);
+    void ownerAuth.signOut().catch(() => undefined);
+  };
+
+  const handleResend = () => {
+    const address = signInAddress(phone);
+    if (!address || resending || resendIn > 0) return;
+    setError(null);
+    setResent(false);
+    setResending(true);
+    void ownerAuth
+      .sendCode(address)
+      .then(() => {
+        setResending(false);
+        setResendIn(RESEND_COOLDOWN_S);
+        setResent(true);
+      })
+      .catch((caught: unknown) => {
+        setError(loginError(caught, 'send'));
+        setResending(false);
+      });
+  };
+
   const handleSubmit = () => {
     dismissKeyboard();
     const address = signInAddress(phone);
-    if (!address) return;
+    if (!address) {
+      setFieldError(t(byEmail ? 'owner.err.badEmail' : 'owner.err.badPhone'));
+      return;
+    }
+    setFieldError(null);
     setError(null);
+    setResent(false);
     setLoading(true);
 
     if (!sent) {
@@ -97,6 +146,7 @@ function LoginForm() {
         .sendCode(address)
         .then(() => {
           setSent(true);
+          setResendIn(RESEND_COOLDOWN_S);
           setLoading(false);
         })
         .catch((caught: unknown) => {
@@ -127,7 +177,7 @@ function LoginForm() {
       if (!venue) throw new ApiError(403, 'not_staff', 'No venue');
       saveOwner({ accessToken, venueId: venue.venueId, role: venue.role, firstName: me.firstName });
       setLoading(false);
-      router.replace(venue.role === 'kitchen' ? '/owner/kitchen' : '/owner');
+      router.replace(homeHrefForRole(venue.role) as Href);
     })().catch((caught: unknown) => {
       // Brand-new owner verified by Clerk: keep their token and open self-serve venue creation.
       if (
@@ -154,7 +204,9 @@ function LoginForm() {
   };
 
   if (onboardingToken) {
-    return <OnboardingForm onCreated={handleOnboardingCreated} />;
+    return (
+      <OnboardingForm onCreated={handleOnboardingCreated} onSignOut={handleOnboardingSignOut} />
+    );
   }
 
   if (invites) {
@@ -171,7 +223,7 @@ function LoginForm() {
             firstName: me.firstName,
           });
           setInvites(null);
-          router.replace(venue.role === 'kitchen' ? '/owner/kitchen' : '/owner');
+          router.replace(homeHrefForRole(venue.role) as Href);
         }}
         onDeclined={(invite) => {
           const rest = invites.list.filter((item) => item.id !== invite.id);
@@ -233,7 +285,10 @@ function LoginForm() {
               {...phoneFocus.focusProps}
               accessibilityLabel={t(byEmail ? 'owner.email' : 'owner.phone')}
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => {
+                setPhone(text);
+                if (fieldError) setFieldError(null);
+              }}
               placeholder={byEmail ? 'you@example.com' : '024 123 4567'}
               placeholderTextColor={theme.meta}
               keyboardType={byEmail ? 'email-address' : 'phone-pad'}
@@ -252,6 +307,11 @@ function LoginForm() {
               style={styles.phoneInput}
             />
           </View>
+          {fieldError ? (
+            <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+              {fieldError}
+            </Text>
+          ) : null}
         </View>
 
         {/* OTP Code input */}
@@ -267,6 +327,8 @@ function LoginForm() {
                 onPress={() => {
                   setSent(false);
                   setCode('');
+                  setResendIn(0);
+                  setResent(false);
                   setError(null);
                 }}
               >
@@ -289,6 +351,27 @@ function LoginForm() {
               autoFocus
               style={styles.codeInput}
             />
+            <View style={styles.resendRow}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={resending || resendIn > 0}
+                onPress={handleResend}
+                style={({ pressed }) => [
+                  styles.resendBtn,
+                  (resending || resendIn > 0) && { opacity: 0.5 },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text variant="caption" style={{ color: theme.ink, fontWeight: '600' }}>
+                  {resendIn > 0 ? t('owner.resendWait', { seconds: resendIn }) : t('owner.resend')}
+                </Text>
+              </Pressable>
+              {resent ? (
+                <Text variant="caption" style={{ color: theme.success }}>
+                  {t('owner.resent')}
+                </Text>
+              ) : null}
+            </View>
           </View>
         ) : null}
 
@@ -318,6 +401,7 @@ function LoginForm() {
             onPick={(local) => {
               dismissKeyboard();
               setPhone(local);
+              setFieldError(null);
             }}
           />
         ) : null}
@@ -407,6 +491,16 @@ const useStyles = makeStyles((theme) => ({
     fontWeight: '700',
     textAlign: 'center',
     color: theme.text,
+  },
+  resendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  resendBtn: {
+    minHeight: 32,
+    justifyContent: 'center',
   },
   errorBox: {
     backgroundColor: theme.errorTint,

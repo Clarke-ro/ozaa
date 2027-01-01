@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
@@ -5,6 +6,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { useSaveBarTrack } from './saveBarTrack';
 
 /**
  * Pinned to the bottom of a form while it has unsaved changes: Discard and Save.
@@ -25,7 +27,13 @@ export function SaveBar({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  if (!visible && !saving) return null;
+  const open = Boolean(visible || saving);
+  useEffect(() => {
+    if (!open) return;
+    useSaveBarTrack.getState().enter();
+    return () => useSaveBarTrack.getState().leave();
+  }, [open]);
+  if (!open) return null;
   return (
     <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOutDown.duration(120)}>
       <View style={[styles.bar, { backgroundColor: theme.surface, borderTopColor: theme.line }]}>

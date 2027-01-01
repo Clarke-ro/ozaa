@@ -11,14 +11,12 @@ const tabs = [
 ] as const;
 
 // Everything else the owner reaches from More. Previews are labelled "<name>, Preview".
-// The Register preview is off unless PREVIEWS_ENABLED=true; payments are set up in Integrations.
+// Branding moved into Menu Studio; Services & Wi-Fi and Socials live inside Business sub-tabs.
 const moreItems = [
   ['Manage tables', 'owner-floor'],
   ['Scan and stamp', 'owner-scan'],
   ['QR codes and links', 'owner-tables'],
-  ['Branding', 'owner-branding'],
-  ['Services', 'owner-services'],
-  ['Social links', 'owner-socials'],
+  ['Ordering', 'owner-ordering'],
   ['Custom links', 'owner-links'],
   ['Feedback', 'owner-feedback'],
   ['Reviews', 'owner-reviews'],
@@ -31,7 +29,6 @@ const moreItems = [
   ['Promos and coupons', 'owner-promos'],
   ['Integrations', 'owner-integrations'],
   ['Billing', 'owner-billing'],
-  ['Ordering', 'owner-ordering'],
   ['Reservations', 'owner-reservations'],
   ['Analytics', 'owner-analytics'],
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
@@ -40,11 +37,7 @@ const moreItems = [
 // On wide screens these live inside Settings: the sidebar's Settings row, then a tab (short name).
 const settingsTabs: Record<string, string> = {
   'Business and locations': 'Business',
-  Branding: 'Branding',
-  Services: 'Services',
-  Ordering: 'Ordering',
   Reservations: 'Reservations',
-  'Social links': 'Socials',
   Staff: 'Staff',
   'Scanner devices': 'Devices',
   Integrations: 'Integrations',
@@ -89,13 +82,11 @@ test(
         await expect(page.getByRole('heading', { name: 'All tables' })).toBeVisible();
       }
       await page.screenshot({ path: `test-results/${name}-phone.png`, fullPage: false });
-      // Phones have no Back arrow (Clarke, 2026-11-14): the way back is the system's back (swipe
-      // on iPhone, the back gesture on Android, the browser here). Setup stands alone with Close.
+      // Non-tab pages opened from More show an in-app Back button so mobile web users are never trapped.
       if (name === 'owner-setup') {
         await page.getByRole('button', { name: 'Close', exact: true }).click();
       } else {
-        await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0);
-        await page.goBack();
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
       }
       await expect(
         page.getByRole('tab', { name: 'More', exact: true, selected: true }),

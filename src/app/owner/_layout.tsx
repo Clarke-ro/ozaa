@@ -1,10 +1,10 @@
 import '@/i18n/owner';
 import { useEffect, type ReactNode } from 'react';
-import { Redirect, Stack, usePathname } from 'expo-router';
+import { Redirect, Stack, usePathname, type Href } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFreshOwnerToken, useOwnerSession } from '@/features/session';
-import { OwnerChrome, useOwnerPrefs, useVenueLive } from '@/features/owner';
+import { homeHrefForRole, OwnerChrome, useOwnerPrefs, useVenueLive } from '@/features/owner';
 import { isOwnerQuery } from '@/lib/queryPersist';
 import { cravinsOwnerDarkTheme, cravinsOwnerTheme, ThemeProvider } from '@/ui/theme';
 
@@ -31,6 +31,8 @@ function OwnerArea() {
   const token = useOwnerSession((state) => state.accessToken);
   const hydrated = useOwnerSession((state) => state.hydrated);
   const role = useOwnerSession((state) => state.role);
+  const postLoginHref = useOwnerSession((state) => state.postLoginHref);
+  const clearPostLoginHref = useOwnerSession((state) => state.clearPostLoginHref);
   const path = usePathname();
   const client = useQueryClient();
   // However the sign-in ended (Sign out, or an expired session), the next person on this device
@@ -38,6 +40,10 @@ function OwnerArea() {
   useEffect(() => {
     if (hydrated && !token) client.removeQueries({ predicate: (q) => isOwnerQuery(q.queryKey) });
   }, [hydrated, token, client]);
+  // Clear the one-shot post-login target (e.g. /owner/setup after onboarding) once we left login.
+  useEffect(() => {
+    if (postLoginHref && path !== '/owner/login') clearPostLoginHref();
+  }, [postLoginHref, path, clearPostLoginHref]);
   // Light, dark, or the device's own setting, as chosen in Settings. Guest pages stay light.
   const device = useColorScheme();
   const appearance = useOwnerPrefs((state) => state.appearance);
@@ -46,8 +52,10 @@ function OwnerArea() {
   const login = path === '/owner/login';
   if (!hydrated) return null;
   if (!token && !login) return <Redirect href="/owner/login" />;
-  // Already signed in: skip the form and land where sign-in would have sent them.
-  if (token && login) return <Redirect href={role === 'kitchen' ? '/owner/kitchen' : '/owner'} />;
+  // Already signed in: skip the form and land where sign-in (or onboarding) sent them.
+  if (token && login) {
+    return <Redirect href={(postLoginHref ?? homeHrefForRole(role ?? 'waiter')) as Href} />;
+  }
   if (login) {
     return (
       <ThemeProvider theme={theme}>

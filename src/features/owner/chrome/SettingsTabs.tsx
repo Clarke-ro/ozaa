@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useOwnerSession } from '@/features/session';
 import { useGoTo } from './NavRow';
-import { isCurrent, settingsGroups, type OwnerNavId } from './nav';
+import { settingsGroups, settingsTabId, type OwnerNavId } from './nav';
 import { PageTabs } from './PageTabs';
 
 /**
@@ -16,7 +16,8 @@ export function SettingsTabs() {
   const goTo = useGoTo();
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
   const items = settingsGroups(role).flatMap((entry) => entry.items);
-  const open = items.find((item) => isCurrent(path, item.href)) ?? items[0];
+  const activeId = settingsTabId(path);
+  const open = items.find((item) => item.id === activeId) ?? items[0];
   if (!open) return null;
   return (
     <PageTabs<OwnerNavId>

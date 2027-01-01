@@ -1,7 +1,7 @@
 import { foodCardColumns } from '@/ui/foodCardColumns';
 import { tokens } from '@/theme/tokens';
 
-export type StudioTool = 'template' | 'layout' | 'color' | 'font' | 'reorder';
+export type StudioTool = 'template' | 'layout' | 'color' | 'font' | 'brand' | 'reorder';
 
 export type StudioWorkspaceState = {
   /** True when the right Customize studio is expanded and the left dish grid is collapsed. */

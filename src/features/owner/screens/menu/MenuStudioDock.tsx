@@ -8,7 +8,7 @@ import Palette from 'lucide-react-native/icons/palette';
 import PanelRightClose from 'lucide-react-native/icons/panel-right-close';
 import PanelRightOpen from 'lucide-react-native/icons/panel-right-open';
 import Printer from 'lucide-react-native/icons/printer';
-import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Store from 'lucide-react-native/icons/store';
 import Type from 'lucide-react-native/icons/type';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -27,6 +27,7 @@ const STUDIO_TOOLS: readonly ToolDef[] = [
   { id: 'layout', icon: LayoutGrid, labelKey: 'ownerMenu.studioBar.layout' },
   { id: 'color', icon: Palette, labelKey: 'ownerMenu.studioBar.color', accentDot: true },
   { id: 'font', icon: Type, labelKey: 'ownerMenu.studioBar.font' },
+  { id: 'brand', icon: Store, labelKey: 'ownerMenu.studioBar.brand' },
   { id: 'reorder', icon: ArrowDownUp, labelKey: 'ownerMenu.grid.reorder' },
 ];
 
@@ -43,7 +44,6 @@ export function MenuStudioDock({
   onPickTool,
   onSections,
   onPrintMenu,
-  onFullBranding,
 }: {
   expanded: boolean;
   activeTool: StudioTool;
@@ -52,7 +52,6 @@ export function MenuStudioDock({
   onPickTool: (tool: StudioTool) => void;
   onSections: () => void;
   onPrintMenu?: () => void;
-  onFullBranding: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -206,21 +205,6 @@ export function MenuStudioDock({
             </Text>
           </Pressable>
         ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={onFullBranding}
-          style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: theme.wash }]}
-        >
-          <SlidersHorizontal size={17} color={theme.muted} strokeWidth={1.9} />
-          <Text
-            variant="caption"
-            numberOfLines={1}
-            style={[styles.listLabel, { color: theme.muted }]}
-          >
-            {t('ownerMenu.studioBar.moreBranding')}
-          </Text>
-        </Pressable>
       </View>
     </View>
   );

@@ -6,7 +6,7 @@ import LayoutGrid from 'lucide-react-native/icons/layout-grid';
 import List from 'lucide-react-native/icons/list';
 import Moon from 'lucide-react-native/icons/moon';
 import Sun from 'lucide-react-native/icons/sun';
-import type { MenuCategory, MenuDesignPreset, MenuItem } from '@/lib/api/types';
+import type { MenuCategory, MenuDesignPreset, MenuItem, VenueSettings } from '@/lib/api/types';
 import type { FullMenuStyle } from '@/lib/menuStyle';
 import { MENU_PRESETS, type MenuCardLayout } from '@/features/menu';
 import { VENUE_SWATCHES } from '@/theme/palette';
@@ -17,6 +17,7 @@ import { themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
 import { DragList } from '../../kit/DragList';
 import { buttonLook } from '../branding/look';
 import { PresetSketch, TEMPLATE_STAGE } from '../branding/PresetSketch';
+import { MenuStudioBrandPane, type BrandPreviewPatch } from './MenuStudioBrandPane';
 import type { StudioTool } from './menuStudioLayout';
 
 const FONTS: readonly FontPair[] = ['cravins', 'serif', 'bold'];
@@ -31,10 +32,11 @@ const SORTS: readonly FullMenuStyle['itemSort'][] = [
 /**
  * Full-view customization workspace rendered beside the live iPhone preview when the right-hand
  * Customize dock expands (collapsing the dish grid): Templates (2x2), Layout & dish order, Colors
- * & theme, Fonts, and inline live Reorder dishes (no popup modal).
+ * & theme, Fonts, Brand (photos, words & home order), and inline live Reorder dishes.
  */
 export function MenuStudioCustomizePane({
   tool,
+  venue,
   preset,
   layout,
   itemSort,
@@ -49,9 +51,11 @@ export function MenuStudioCustomizePane({
   onAccent,
   onDark,
   onFont,
+  onBrandPreview,
   onReorderDishes,
 }: {
   tool: StudioTool;
+  venue: VenueSettings;
   preset: MenuDesignPreset;
   layout: MenuCardLayout;
   itemSort: FullMenuStyle['itemSort'];
@@ -66,6 +70,7 @@ export function MenuStudioCustomizePane({
   onAccent: (hex: string) => void;
   onDark: (dark: boolean) => void;
   onFont: (font: FontPair) => void;
+  onBrandPreview: (patch: BrandPreviewPatch | null) => void;
   onReorderDishes: (sectionDishes: MenuItem[], orderedIds: string[]) => void;
 }) {
   const { t } = useTranslation();
@@ -284,6 +289,10 @@ export function MenuStudioCustomizePane({
             );
           })}
         </View>
+      ) : null}
+
+      {tool === 'brand' ? (
+        <MenuStudioBrandPane venue={venue} onPreviewChange={onBrandPreview} />
       ) : null}
 
       {tool === 'reorder' ? (
