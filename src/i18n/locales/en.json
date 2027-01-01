@@ -160,7 +160,8 @@
     "metaLocationFallback": "In venue",
     "metaTable": "Table",
     "metaPrepTime": "Prep time",
-    "metaPrepMins": "~{{minutes}} mins"
+    "metaPrepMins": "~{{minutes}} mins",
+    "dishUnavailable": "This dish isn't available right now."
   },
   "dietary": {
     "vegetarian": "Vegetarian",
@@ -218,7 +219,8 @@
     "qr": "Connect with a QR code",
     "qrLead": "Show this to a friend. Their camera joins the network in one tap.",
     "private": "Guest network. {{name}} never sees what you browse.",
-    "copied": "Password copied"
+    "copied": "Password copied",
+    "openNetwork": "Open network — no password needed."
   },
   "pay": {
     "title": "Pay & split bill",
@@ -414,7 +416,8 @@
     "shareNumber": "Let the manager call me",
     "shareNumberHint": "Only if you want a reply. Off by default.",
     "sentTitle": "Thank you",
-    "sentCall": "The manager has your note and your number."
+    "sentCall": "The manager has your note and your number.",
+    "noOffers": "No specials right now. Check back soon."
   },
   "errors": {
     "generic": "Something went wrong. Try again.",

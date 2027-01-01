@@ -6,6 +6,8 @@ import { rememberOrder, updateStatus, type PastOrder } from './orderHistory';
 
 type HistoryState = {
   orders: PastOrder[];
+  hydrated: boolean;
+  markHydrated: () => void;
   remember: (order: PastOrder) => void;
   setStatus: (orderId: string, status: OrderStatus) => void;
 };
@@ -18,10 +20,19 @@ export const useOrderHistory = create<HistoryState>()(
   persist(
     (set) => ({
       orders: [],
+      hydrated: false,
+      markHydrated: () => set({ hydrated: true }),
       remember: (order) => set((state) => ({ orders: rememberOrder(state.orders, order) })),
       setStatus: (orderId, status) =>
         set((state) => ({ orders: updateStatus(state.orders, orderId, status) })),
     }),
-    { name: 'cravins-my-orders', storage: createJSONStorage(() => AsyncStorage) },
+    {
+      name: 'cravins-my-orders',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ orders }) => ({ orders }),
+      onRehydrateStorage: (initial) => (state) => {
+        (state ?? initial).markHydrated();
+      },
+    },
   ),
 );

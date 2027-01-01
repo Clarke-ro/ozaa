@@ -10,12 +10,13 @@ import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { POLL_MS } from '@/lib/polling';
 import { guestKeys } from '@/lib/queryKeys';
-import { useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
+import { LoadingState } from '@/ui/states';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 import type { PastOrder } from './orderHistory';
@@ -33,8 +34,13 @@ export function MyOrdersScreen({ slug }: { slug: string }) {
   const router = useRouter();
   const venue = useVenue(slug);
   const currentId = useGuestSession((s) => (s.slug === slug ? s.orderId : null));
+  const tableCode = useGuestSession((s) => (s.slug === slug ? s.tableCode : null));
+  const sessionHydrated = useGuestSession((s) => s.hydrated);
   const all = useOrderHistory((s) => s.orders);
+  const historyHydrated = useOrderHistory((s) => s.hydrated);
   const setStatus = useOrderHistory((s) => s.setStatus);
+  const homeHref = guestHomeHref(slug, tableCode);
+  const menuHref = tableCode ? (`/${slug}/menu` as const) : guestHomeHref(slug, null);
   const live = useQuery({
     queryKey: guestKeys.order(currentId),
     queryFn: () => api.getOrder(currentId ?? ''),
@@ -46,14 +52,25 @@ export function MyOrdersScreen({ slug }: { slug: string }) {
     if (live.data) setStatus(live.data.id, live.data.status);
   }, [live.data, setStatus]);
 
+  if (!sessionHydrated || !historyHydrated) return <LoadingState />;
+
   const mine = all.filter((order) => order.slug === slug);
   const current = mine.find((order) => order.orderId === currentId);
   const active = current && !FINISHED.has(live.data?.status ?? current.status) ? current : null;
   const earlier = mine.filter((order) => order !== active);
 
+  const openOrder = (orderId: string) => {
+    if (orderId === currentId) router.push(`/${slug}/status`);
+    else router.push(`/${slug}/status?orderId=${encodeURIComponent(orderId)}`);
+  };
+
   return (
     <SafeScreen>
-      <PageHeader title={t('myOrders.title')} subtitle={venue.data?.name ?? ''} />
+      <PageHeader
+        title={t('myOrders.title')}
+        subtitle={venue.data?.name ?? ''}
+        fallback={homeHref}
+      />
       <ScrollView contentContainerStyle={styles.page}>
         {mine.length === 0 ? (
           <View style={styles.empty}>
@@ -62,7 +79,7 @@ export function MyOrdersScreen({ slug }: { slug: string }) {
             <Text variant="body" style={[styles.center, { color: theme.muted }]}>
               {t('myOrders.noneBody')}
             </Text>
-            <Button label={t('status.seeMenu')} onPress={() => router.replace(`/${slug}`)} />
+            <Button label={t('status.seeMenu')} onPress={() => router.replace(menuHref)} />
           </View>
         ) : null}
         {active ? (
@@ -73,7 +90,7 @@ export function MyOrdersScreen({ slug }: { slug: string }) {
             <OrderCard
               order={{ ...active, status: live.data?.status ?? active.status }}
               live
-              onPress={() => router.push(`/${slug}/status`)}
+              onPress={() => openOrder(active.orderId)}
             />
           </View>
         ) : null}
@@ -86,9 +103,7 @@ export function MyOrdersScreen({ slug }: { slug: string }) {
               <OrderCard
                 key={order.orderId}
                 order={order}
-                onPress={
-                  order.orderId === currentId ? () => router.push(`/${slug}/status`) : undefined
-                }
+                onPress={() => openOrder(order.orderId)}
               />
             ))}
           </View>

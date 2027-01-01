@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Receipt } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { guestKeys } from '@/lib/queryKeys';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -27,6 +28,8 @@ export function ReceiptScreen({ slug, reference }: { slug: string; reference: st
   const theme = useTheme();
   const router = useRouter();
   const venue = useVenue(slug);
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const homeHref = guestHomeHref(slug, tableCode);
   const payment = useQuery({
     queryKey: guestKeys.payment(reference),
     queryFn: () => api.getPayment(reference),
@@ -43,6 +46,9 @@ export function ReceiptScreen({ slug, reference }: { slug: string; reference: st
   if (payment.isError || order.isError)
     return (
       <ErrorState
+        title={t('receipt.title')}
+        subtitle={venue.data?.name}
+        fallback={homeHref}
         onRetry={() => {
           void payment.refetch();
           void order.refetch();
@@ -56,7 +62,7 @@ export function ReceiptScreen({ slug, reference }: { slug: string; reference: st
   if (!p || !o || p.status !== 'succeeded') {
     return (
       <SafeScreen>
-        <PageHeader title={t('receipt.title')} />
+        <PageHeader title={t('receipt.title')} subtitle={venue.data?.name} fallback={homeHref} />
         <View style={styles.empty}>
           <Receipt size={tokens.space[8]} color={theme.meta} />
           <Text variant="title">{t('receipt.none')}</Text>
@@ -87,7 +93,7 @@ export function ReceiptScreen({ slug, reference }: { slug: string; reference: st
 
   return (
     <SafeScreen>
-      <PageHeader title={t('receipt.title')} subtitle={venue.data?.name} />
+      <PageHeader title={t('receipt.title')} subtitle={venue.data?.name} fallback={homeHref} />
       <ScrollView contentContainerStyle={styles.page}>
         {p.testMode ? (
           <View style={[styles.test, { backgroundColor: theme.warningTint }]}>

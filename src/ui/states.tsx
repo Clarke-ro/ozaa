@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
+import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { tokens } from '@/theme/tokens';
 import { Button } from './Button';
+import { PageHeader } from './PageHeader';
 import { SafeScreen } from './Screen';
 import { Text } from './Text';
 import { useTheme } from './theme';
@@ -36,13 +38,23 @@ export function LoadingState() {
 export function ErrorState({
   onRetry,
   messageKey = 'errors.generic',
+  title,
+  subtitle,
+  fallback,
 }: {
   onRetry: () => void;
   messageKey?: string;
+  /** Optional header so guests can navigate back even when a screen fails to load. */
+  title?: string;
+  subtitle?: string;
+  fallback?: Href;
 }) {
   const { t } = useTranslation();
   return (
     <SafeScreen>
+      {title || fallback ? (
+        <PageHeader title={title ?? ''} subtitle={subtitle} fallback={fallback} />
+      ) : null}
       <View style={styles.box}>
         <Text variant="body" style={styles.copy}>
           {t(messageKey)}

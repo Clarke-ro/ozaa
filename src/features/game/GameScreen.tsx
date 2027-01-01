@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { TextField } from '@/ui/TextField';
 import * as Crypto from 'expo-crypto';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { guestKeys } from '@/lib/queryKeys';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { useVenue } from '@/features/venue';
 import { Button } from '@/ui/Button';
 import { PageHeader } from '@/ui/PageHeader';
@@ -23,6 +24,8 @@ export function GameScreen({ slug }: { slug: string }) {
   const theme = useTheme();
   const client = useQueryClient();
   const venue = useVenue(slug);
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const homeHref = guestHomeHref(slug, tableCode);
   // Each run gets a fresh board: Play again bumps this, which remounts GameBoard.
   const [run, setRun] = useState(0);
   const [score, setScore] = useState(0);
@@ -35,6 +38,7 @@ export function GameScreen({ slug }: { slug: string }) {
   const [savedName, setSavedName] = useState<string | null>(null);
   // Which round the name was saved for, so "Saved as …" shows for that round only.
   const [savedRun, setSavedRun] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   // This week's top five at the venue, from the server (the demo mixes in sample players).
   const board = useQuery({
     queryKey: guestKeys.leaderboard(slug),
@@ -64,7 +68,9 @@ export function GameScreen({ slug }: { slug: string }) {
 
   const saveName = () => {
     const nickname = nick.trim();
-    if (!nickname || !round) return;
+    if (!nickname || !round || saving) return;
+    setSaving(true);
+    setSendFailed(false);
     api
       .submitScore(slug, { ...round, nickname })
       .then(() => {
@@ -72,14 +78,21 @@ export function GameScreen({ slug }: { slug: string }) {
         setSavedRun(round.runId);
         void client.invalidateQueries({ queryKey: guestKeys.leaderboard(slug) });
       })
-      .catch(() => setSendFailed(true));
+      .catch(() => setSendFailed(true))
+      .finally(() => setSaving(false));
   };
 
   const playAgain = () => {
     setSendFailed(false);
+    setStampEarned(false);
+    setRound(null);
+    setSavedRun(null);
+    setSaving(false);
     setScore(0);
     setRun((n) => n + 1);
   };
+
+  const alreadySaved = Boolean(savedName && savedRun === round?.runId);
 
   const overOverlay = (
     <>
@@ -100,10 +113,19 @@ export function GameScreen({ slug }: { slug: string }) {
         maxLength={NICK_MAX}
         onChangeText={setNick}
         placeholder={t('game.nick')}
-        style={[styles.nick, { borderColor: theme.line }]}
+        placeholderTextColor={theme.meta}
+        style={[
+          styles.nick,
+          { borderColor: theme.line, color: theme.text, backgroundColor: theme.surface },
+        ]}
       />
-      <Button label={t('game.save')} onPress={saveName} />
-      {savedName && savedRun === round?.runId ? (
+      <Button
+        label={t('game.save')}
+        loading={saving}
+        disabled={!nick.trim() || !round || alreadySaved}
+        onPress={saveName}
+      />
+      {alreadySaved && savedName ? (
         <Text variant="caption" style={{ color: theme.meta }}>
           {t('game.saved', { name: savedName })}
         </Text>
@@ -114,8 +136,8 @@ export function GameScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader title={t('game.title')} subtitle={venue.data?.name} />
-      <View style={styles.page}>
+      <PageHeader title={t('game.title')} subtitle={venue.data?.name} fallback={homeHref} />
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <View style={styles.scores}>
           <View>
             <Text variant="caption">{t('game.score')}</Text>
@@ -144,13 +166,13 @@ export function GameScreen({ slug }: { slug: string }) {
         <Text variant="caption" style={{ color: theme.meta }}>
           {t('game.offline')}
         </Text>
-      </View>
+      </ScrollView>
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 10 },
+  page: { padding: 16, gap: 10, paddingBottom: 40 },
   scores: { flexDirection: 'row', justifyContent: 'space-between' },
   nick: {
     borderWidth: 1,

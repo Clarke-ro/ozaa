@@ -27,8 +27,17 @@ export function AboutScreen({ slug }: { slug: string }) {
   const { t } = useTranslation();
   const venue = useVenue(slug);
   const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const homeHref = guestHomeHref(slug, tableCode);
   if (venue.isLoading) return <LoadingState />;
-  if (!venue.data) return <ErrorState onRetry={() => void venue.refetch()} />;
+  if (!venue.data) {
+    return (
+      <ErrorState
+        title={t('services.about.title')}
+        fallback={homeHref}
+        onRetry={() => void venue.refetch()}
+      />
+    );
+  }
   const v = venue.data;
   // Hours are stored Monday first; getDay() counts from Sunday.
   const today = (new Date().getDay() + 6) % 7;
@@ -37,11 +46,7 @@ export function AboutScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader
-        title={t('services.about.title')}
-        subtitle={v.name}
-        fallback={guestHomeHref(slug, tableCode)}
-      />
+      <PageHeader title={t('services.about.title')} subtitle={v.name} fallback={homeHref} />
       <ScrollView contentContainerStyle={styles.body}>
         <Group title={t('about.hours')}>
           {DAYS.map((day, index) => {

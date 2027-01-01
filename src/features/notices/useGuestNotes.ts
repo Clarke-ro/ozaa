@@ -12,8 +12,13 @@ export const useGuestNotesSeen = create<{ at: number | null; mark: (at: number) 
 );
 
 /** The guest's notifications and how many are new. Reads the same cache as Status. */
-export function useGuestNotes(slug: string): { notes: GuestNote[]; unseen: number } {
+export function useGuestNotes(slug: string): {
+  notes: GuestNote[];
+  unseen: number;
+  loading: boolean;
+} {
   const orderId = useGuestSession((s) => (s.slug === slug ? s.orderId : null));
+  const hydrated = useGuestSession((s) => s.hydrated);
   const seen = useGuestNotesSeen((s) => s.at);
   const order = useQuery({
     queryKey: guestKeys.order(orderId),
@@ -24,5 +29,9 @@ export function useGuestNotes(slug: string): { notes: GuestNote[]; unseen: numbe
   const notes = buildGuestNotes({
     order: order.data ?? null,
   });
-  return { notes, unseen: unseenGuestNotes(notes, seen) };
+  return {
+    notes,
+    unseen: unseenGuestNotes(notes, seen),
+    loading: !hydrated || (Boolean(orderId) && order.isLoading),
+  };
 }

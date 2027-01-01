@@ -87,9 +87,19 @@ function DishBody({
   const dish = useDishOrder(slug, itemId, onClose);
   const { item } = dish;
   if (!item) {
+    if (dish.loading) {
+      return (
+        <View style={[styles.loadingCard, { backgroundColor: theme.white }]}>
+          <ActivityIndicator color={theme.ink} />
+        </View>
+      );
+    }
     return (
-      <View style={[styles.loadingCard, { backgroundColor: theme.white }]}>
-        <ActivityIndicator color={theme.ink} />
+      <View accessibilityViewIsModal style={[styles.missingCard, { backgroundColor: theme.white }]}>
+        <Text variant="body" style={[styles.centerText, { color: theme.muted }]}>
+          {t('menu.dishUnavailable')}
+        </Text>
+        <Button label={t('common.close')} tone="secondary" onPress={onClose} />
       </View>
     );
   }
@@ -366,5 +376,13 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  missingCard: {
+    width: 280,
+    maxWidth: '88%',
+    padding: tokens.space[6],
+    borderRadius: 24,
+    alignItems: 'center',
+    gap: tokens.space[4],
   },
 });
