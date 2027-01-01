@@ -25,13 +25,21 @@ import { POLL_MS } from '@/lib/polling';
 import { useOrderHistory } from '@/features/history';
 
 /** Where the order is: now, the steps, what was ordered, and what to do next. */
-export function StatusScreen({ slug }: { slug: string }) {
+export function StatusScreen({
+  slug,
+  orderId: requestedOrderId,
+}: {
+  slug: string;
+  /** Optional past order id opened from My orders; defaults to the current visit's order. */
+  orderId?: string;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const venue = useVenue(slug);
   const currency = venue.data?.currency ?? DEFAULT_CURRENCY;
-  const orderId = useGuestSession((state) => (state.slug === slug ? state.orderId : null));
+  const sessionOrderId = useGuestSession((state) => (state.slug === slug ? state.orderId : null));
+  const orderId = requestedOrderId || sessionOrderId;
   const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
   const hydrated = useGuestSession((state) => state.hydrated);
   const menuHref = tableCode ? (`/${slug}/menu` as const) : guestHomeHref(slug, null);
@@ -49,7 +57,7 @@ export function StatusScreen({ slug }: { slug: string }) {
   }, [order.data, setStatus]);
 
   // On phones the saved visit takes a moment to load; don't flash "no order" meanwhile.
-  if (!hydrated) return <LoadingState />;
+  if (!hydrated && !requestedOrderId) return <LoadingState />;
   if (!orderId) {
     return (
       <SafeScreen>
@@ -66,7 +74,15 @@ export function StatusScreen({ slug }: { slug: string }) {
     );
   }
   if (order.isLoading) return <LoadingState />;
-  if (order.isError || !order.data) return <ErrorState onRetry={() => void order.refetch()} />;
+  if (order.isError || !order.data) {
+    return (
+      <ErrorState
+        title={t('status.noOrderTitle')}
+        fallback={homeHref}
+        onRetry={() => void order.refetch()}
+      />
+    );
+  }
   const o = order.data;
   const unpaid = o.paymentStatus === 'unpaid' || o.paymentStatus === 'part_paid';
   const fromLink = o.source === 'pickup' || o.source === 'delivery';

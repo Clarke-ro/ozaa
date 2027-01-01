@@ -48,10 +48,11 @@ export function ReviewScreen({ slug }: { slug: string }) {
       ),
   });
 
+  const homeHref = guestHomeHref(slug, tableCode);
   if (post.isSuccess) {
     return (
       <SafeScreen>
-        <PageHeader title={t('review.title')} subtitle={venue.data?.name} />
+        <PageHeader title={t('review.title')} subtitle={venue.data?.name} fallback={homeHref} />
         <View style={styles.done}>
           <CircleCheck size={48} color={theme.success} />
           <Text variant="title" style={styles.center}>
@@ -63,7 +64,7 @@ export function ReviewScreen({ slug }: { slug: string }) {
           <Button
             label={t('review.backHome')}
             tone="secondary"
-            onPress={() => router.replace(guestHomeHref(slug, tableCode))}
+            onPress={() => router.replace(homeHref)}
           />
         </View>
       </SafeScreen>
@@ -72,7 +73,7 @@ export function ReviewScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader title={t('review.title')} subtitle={venue.data?.name} />
+      <PageHeader title={t('review.title')} subtitle={venue.data?.name} fallback={homeHref} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text variant="title" style={styles.center}>
           {t('review.how')}

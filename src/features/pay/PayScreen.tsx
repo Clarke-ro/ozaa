@@ -106,7 +106,10 @@ export function PayScreen({ slug }: { slug: string }) {
     );
   }
   if (order.isLoading) return <LoadingState />;
-  if (order.isError || !order.data) return <ErrorState onRetry={() => void order.refetch()} />;
+  if (order.isError || !order.data)
+    return (
+      <ErrorState title={t('pay.title')} fallback={homeHref} onRetry={() => void order.refetch()} />
+    );
 
   // The same rules the server uses (quoteBill): what is left is the order total minus what is
   // paid, an equal split gives leftover pesewas to earlier payers, and My items needs a dish.
@@ -219,7 +222,10 @@ export function PayScreen({ slug }: { slug: string }) {
             left={left}
             total={total}
             charge={charge}
-            onRetry={() => send({ type: 'reset' })}
+            onRetry={() => {
+              setStarted(null);
+              send({ type: 'reset' });
+            }}
             onDone={() => router.replace(`/${slug}/status`)}
             onReceipt={(reference) => router.push(`/${slug}/receipt?reference=${reference}`)}
           />

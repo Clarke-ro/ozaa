@@ -71,6 +71,7 @@ export function GameBoard({
   }, [finalScore]);
 
   const tap = () => setState((current) => dropPlate(current, rule));
+  const veil = theme.scheme === 'dark' ? DARK_VEIL : PHOTO_VEIL;
 
   return (
     <View style={[styles.board, { backgroundColor: theme.wash }]}>
@@ -82,7 +83,7 @@ export function GameBoard({
         style={StyleSheet.absoluteFill}
       />
       {state.kind === 'ready' ? (
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, { backgroundColor: veil }]}>
           <Text variant="display-m">{t('game.name')}</Text>
           <Text variant="caption" style={styles.center}>
             {t('game.lead')}
@@ -90,7 +91,9 @@ export function GameBoard({
           <Button label={t('game.start')} onPress={tap} />
         </View>
       ) : null}
-      {state.kind === 'over' ? <View style={styles.overlay}>{overOverlay}</View> : null}
+      {state.kind === 'over' ? (
+        <View style={[styles.overlay, { backgroundColor: veil }]}>{overOverlay}</View>
+      ) : null}
       <View pointerEvents="none" style={[styles.track, { left: state.current?.x ?? 0 }]}>
         <View
           style={[styles.plate, { width: state.current?.w ?? 0, backgroundColor: theme.fill }]}
@@ -100,6 +103,8 @@ export function GameBoard({
   );
 }
 
+const DARK_VEIL = 'rgba(14,14,16,0.92)';
+
 const styles = StyleSheet.create({
   board: { height: BOARD_HEIGHT, borderRadius: 20, overflow: 'hidden' },
   overlay: {
@@ -108,7 +113,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     padding: 24,
-    backgroundColor: PHOTO_VEIL,
   },
   center: { textAlign: 'center' },
   track: { position: 'absolute', bottom: PLATE_BOTTOM },

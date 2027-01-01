@@ -13,9 +13,11 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { timeAgo } from '@/lib/time';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
+import { LoadingState } from '@/ui/states';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import type { GuestNote, GuestNoteKind } from './guestNotes';
@@ -37,7 +39,9 @@ export function GuestNotificationsScreen({ slug }: { slug: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const { notes } = useGuestNotes(slug);
+  const tableCode = useGuestSession((s) => (s.slug === slug ? s.tableCode : null));
+  const homeHref = guestHomeHref(slug, tableCode);
+  const { notes, loading } = useGuestNotes(slug);
   const mark = useGuestNotesSeen((s) => s.mark);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -48,9 +52,11 @@ export function GuestNotificationsScreen({ slug }: { slug: string }) {
     };
   }, [mark]);
 
+  if (loading) return <LoadingState />;
+
   return (
     <SafeScreen>
-      <PageHeader title={t('notices.title')} />
+      <PageHeader title={t('notices.title')} fallback={homeHref} />
       <ScrollView contentContainerStyle={styles.page}>
         {notes.length === 0 ? (
           <View style={styles.empty}>

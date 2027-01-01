@@ -56,3 +56,32 @@ test('landing back on the pay page with a reference goes straight to checking', 
   const waiting = { kind: 'awaiting_approval', reference: 'pay_1', approveBy: 1 } as const;
   expect(payTransition(waiting, { type: 'resume_check', reference: 'pay_3' })).toEqual(waiting);
 });
+
+test('guests can cancel out of MoMo approval to try another payment method', () => {
+  const waiting = { kind: 'awaiting_approval', reference: 'pay_1', approveBy: 120 } as const;
+  expect(payTransition(waiting, { type: 'reset' })).toEqual(payInitial);
+});
+
+test('a rejected start from quoting, confirming or checkout moves to failed instead of locking up', () => {
+  expect(
+    payTransition({ kind: 'quoting' }, { type: 'start_rejected', message: 'Offline' }),
+  ).toEqual({
+    kind: 'failed',
+    message: 'Offline',
+  });
+  expect(
+    payTransition({ kind: 'confirming' }, { type: 'start_rejected', message: 'Offline' }),
+  ).toEqual({
+    kind: 'failed',
+    message: 'Offline',
+  });
+  expect(
+    payTransition(
+      { kind: 'opening_checkout', reference: 'pay_2', url: 'https://checkout.example/pay_2' },
+      { type: 'start_rejected', message: 'Blocked' },
+    ),
+  ).toEqual({
+    kind: 'failed',
+    message: 'Blocked',
+  });
+});

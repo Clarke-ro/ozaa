@@ -35,7 +35,10 @@ export const payInitial: PayUiState = { kind: 'choosing' };
 export function payTransition(state: PayUiState, event: PayUiEvent): PayUiState {
   if (
     event.type === 'reset' &&
-    (state.kind === 'failed' || state.kind === 'timed_out' || state.kind === 'paid')
+    (state.kind === 'failed' ||
+      state.kind === 'timed_out' ||
+      state.kind === 'paid' ||
+      state.kind === 'awaiting_approval')
   ) {
     return payInitial;
   }
@@ -44,8 +47,10 @@ export function payTransition(state: PayUiState, event: PayUiEvent): PayUiState 
       if (event.type === 'resume_check') return { kind: 'checking', reference: event.reference };
       return event.type === 'request_quote' ? { kind: 'quoting' } : state;
     case 'quoting':
+      if (event.type === 'start_rejected') return { kind: 'failed', message: event.message };
       return event.type === 'quote_ready' ? { kind: 'confirming' } : state;
     case 'confirming':
+      if (event.type === 'start_rejected') return { kind: 'failed', message: event.message };
       return event.type === 'confirm' ? { kind: 'starting' } : state;
     case 'starting':
       if (event.type === 'momo_started') {
@@ -66,6 +71,7 @@ export function payTransition(state: PayUiState, event: PayUiEvent): PayUiState 
       if (event.type === 'countdown_done') return { kind: 'checking', reference: state.reference };
       return state;
     case 'opening_checkout':
+      if (event.type === 'start_rejected') return { kind: 'failed', message: event.message };
       return event.type === 'returned_from_checkout'
         ? { kind: 'checking', reference: state.reference }
         : state;

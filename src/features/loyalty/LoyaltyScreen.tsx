@@ -4,14 +4,18 @@ import * as Crypto from 'expo-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import { toMessageKey } from '@/lib/api/errors';
 import type { LoyaltyCard } from '@/lib/api/types';
 import { asGhanaPhone, countryForVenue, parsePhone } from '@/lib/phone';
 import { useVenue } from '@/features/venue';
-import { useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession } from '@/features/session';
 import { Phone, Trash2 } from 'lucide-react-native';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
+import { LoadingState } from '@/ui/states';
+import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { tokens } from '@/theme/tokens';
 import { ActivityList } from './ActivityList';
 import { CardAction } from './CardAction';
@@ -29,9 +33,13 @@ const CONSENT = 'consent-2026-10-v1';
 
 export function LoyaltyScreen({ slug }: { slug: string }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const queryClient = useQueryClient();
   const setLoyaltyToken = useGuestSession((state) => state.setLoyaltyToken);
   const token = useGuestSession((state) => state.loyaltyToken);
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const hydrated = useGuestSession((state) => state.hydrated);
+  const homeHref = guestHomeHref(slug, tableCode);
   const venue = useVenue(slug);
   const country = countryForVenue({
     timezone: venue.data?.hours.timezone,
@@ -48,6 +56,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
   const [flipped, setFlipped] = useState(false);
   const [joinedCard, setJoinedCard] = useState<LoyaltyCard | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
   // The join form waits until the guest asks for it, so the page leads with what they get.
   const [joining, setJoining] = useState(false);
   // Deleting a card can't be undone, so it asks first.
@@ -69,7 +78,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
     mutationFn: async () => {
       setErrorMessage(null);
       const parsed = asGhanaPhone(parsePhone(phone, country));
-      if (!parsed) throw new Error('Enter a valid phone number');
+      if (!parsed) throw new Error(t('simple.needPhone'));
       await api.requestOtp({ phone: parsed, purpose: 'guest_loyalty' });
       setSent(true);
     },
@@ -80,7 +89,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
     mutationFn: async () => {
       setErrorMessage(null);
       const parsed = asGhanaPhone(parsePhone(phone, country));
-      if (!parsed) throw new Error('Enter a valid phone number');
+      if (!parsed) throw new Error(t('simple.needPhone'));
       const tokens = await api.verifyOtp({ phone: parsed, code, purpose: 'guest_loyalty' });
       setLoyaltyToken(tokens.accessToken);
       const cleanName = firstName.trim();
@@ -101,6 +110,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
 
   const redeem = useMutation({
     mutationFn: async (rewardId: string) => {
+      setRedeemError(null);
       const updated = await api.redeemReward(
         slug,
         { rewardId },
@@ -111,6 +121,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
       queryClient.setQueryData(guestKeys.loyaltyCard(slug, token), updated);
       return updated;
     },
+    onError: (err) => setRedeemError(t(toMessageKey(err))),
   });
 
   const leave = useMutation({
@@ -131,18 +142,27 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
 
   const openSample = async () => {
     setErrorMessage(null);
-    // Demo builds only (the button shows only then): this venue's sample member.
-    const sample = DEMO_LOYALTY_PHONES[slug] ?? DEMO_LOYALTY_PHONES['mamas-kitchen'] ?? '';
-    const tokens = await api.verifyOtp({
-      phone: sample,
-      code: DEMO_CODE,
-      purpose: 'guest_loyalty',
-    });
-    setLoyaltyToken(tokens.accessToken);
-    const existing = await api.getMyLoyaltyCard(slug);
-    setJoinedCard(existing);
-    queryClient.setQueryData(guestKeys.loyaltyCard(slug, tokens.accessToken), existing);
+    try {
+      // Demo builds only (the button shows only then): this venue's sample member.
+      const sample = DEMO_LOYALTY_PHONES[slug] ?? DEMO_LOYALTY_PHONES['mamas-kitchen'] ?? '';
+      const tokens = await api.verifyOtp({
+        phone: sample,
+        code: DEMO_CODE,
+        purpose: 'guest_loyalty',
+      });
+      setLoyaltyToken(tokens.accessToken);
+      const existing = await api.getMyLoyaltyCard(slug);
+      setJoinedCard(existing);
+      queryClient.setQueryData(guestKeys.loyaltyCard(slug, tokens.accessToken), existing);
+    } catch (err) {
+      setErrorMessage(t(toMessageKey(err)));
+    }
   };
+
+  // Wait for saved session and initial loyalty queries so returning members don't see a Join flash.
+  if (!hydrated || programQuery.isLoading || (Boolean(token) && cardQuery.isLoading)) {
+    return <LoadingState />;
+  }
 
   const wireCard = cardQuery.data ?? joinedCard;
   const nowIso = new Date().toISOString();
@@ -158,7 +178,7 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader title={t('loyalty.title')} subtitle={placeName} />
+      <PageHeader title={t('loyalty.title')} subtitle={placeName} fallback={homeHref} />
       <ScrollView contentContainerStyle={styles.page}>
         {wallet && programme ? (
           <>
@@ -171,6 +191,11 @@ export function LoyaltyScreen({ slug }: { slug: string }) {
               onFlip={() => setFlipped((value) => !value)}
             />
             {wallet.liveClaim ? <ClaimBox claim={wallet.liveClaim} /> : null}
+            {redeemError ? (
+              <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+                {redeemError}
+              </Text>
+            ) : null}
             <RewardsList
               programme={programme}
               wallet={wallet}

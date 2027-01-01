@@ -119,7 +119,15 @@ export function MenuScreen({
   }, [copiedLink]);
 
   if (menu.isLoading || venue.isLoading) return <LoadingState />;
-  if (menu.isError || !menu.data) return <ErrorState onRetry={() => void menu.refetch()} />;
+  if (menu.isError || !menu.data) {
+    return (
+      <ErrorState
+        title={!topBar ? t('menu.title') : undefined}
+        fallback={!topBar ? guestHomeHref(slug, tableCode) : undefined}
+        onRetry={() => void menu.refetch()}
+      />
+    );
+  }
 
   const font = venue.data?.theme.fontPair;
   const fontPair: FontPair =

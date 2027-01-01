@@ -184,7 +184,8 @@ function Stage({
   const theme = useTheme();
   const solid = { ink: theme.fill, success: theme.success, error: theme.error }[tone];
   const wash = { ink: theme.tint, success: theme.successTint, error: theme.errorTint }[tone];
-  const iconColor = tone === 'ink' ? theme.onFill : '#FFFFFF';
+  // Dark mode uses light pastel fills for success (#4ADE80) and error (#F87171), which need dark ink.
+  const iconColor = tone === 'ink' ? theme.onFill : theme.scheme === 'dark' ? '#111111' : '#FFFFFF';
   return (
     <View style={styles.stage}>
       <Text variant="caption" style={[styles.center, styles.strong, { color: theme.muted }]}>

@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { TextField } from '@/ui/TextField';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import { toMessageKey } from '@/lib/api/errors';
+import { guestHomeHref, useGuestSession } from '@/features/session';
+import { useOffers, useVenue } from '@/features/venue';
 import { Button } from '@/ui/Button';
 import { PageHeader } from '@/ui/PageHeader';
 import { SafeScreen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { ErrorState, LoadingState } from '@/ui/states';
 import { useTheme } from '@/ui/theme';
-import { useOffers, useVenue } from '@/features/venue';
 
 export function SimpleScreen({
   slug,
@@ -22,17 +24,31 @@ export function SimpleScreen({
   const theme = useTheme();
   const venue = useVenue(slug);
   const offers = useOffers(slug);
+  const tableCode = useGuestSession((state) => (state.slug === slug ? state.tableCode : null));
+  const homeHref = guestHomeHref(slug, tableCode);
   const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  if (venue.isLoading) return <LoadingState />;
-  if (!venue.data) return <ErrorState onRetry={() => void venue.refetch()} />;
   const title = t(`services.${kind}.title`);
+  if (venue.isLoading || (kind === 'offers' && offers.isLoading)) return <LoadingState />;
+  if (!venue.data) {
+    return <ErrorState title={title} fallback={homeHref} onRetry={() => void venue.refetch()} />;
+  }
+  const offerItems = offers.data?.items ?? [];
   return (
     <SafeScreen>
-      <PageHeader title={title} subtitle={venue.data.name} />
-      <View style={{ padding: 20, gap: 12 }}>
-        {kind === 'offers'
-          ? (offers.data?.items ?? []).map((offer) => (
+      <PageHeader title={title} subtitle={venue.data.name} fallback={homeHref} />
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {kind === 'offers' ? (
+          offers.isError ? (
+            <ErrorState onRetry={() => void offers.refetch()} />
+          ) : offerItems.length === 0 ? (
+            <Text variant="body" style={{ color: theme.muted }}>
+              {t('simple.noOffers')}
+            </Text>
+          ) : (
+            offerItems.map((offer) => (
               <View
                 key={offer.id}
                 style={[styles.card, { borderColor: theme.line, backgroundColor: theme.surface }]}
@@ -43,7 +59,8 @@ export function SimpleScreen({
                 </Text>
               </View>
             ))
-          : null}
+          )
+        ) : null}
         {kind === 'about' ? (
           <>
             <Text variant="display-m">{venue.data.name}</Text>
@@ -68,26 +85,45 @@ export function SimpleScreen({
               value={message}
               onChangeText={setMessage}
               multiline
-              style={[styles.input, { borderColor: theme.line, backgroundColor: theme.surface }]}
+              style={[
+                styles.input,
+                { borderColor: theme.line, color: theme.text, backgroundColor: theme.surface },
+              ]}
             />
+            {sendError ? (
+              <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+                {sendError}
+              </Text>
+            ) : null}
             {sent ? (
               <Text>{t('simple.sent')}</Text>
             ) : (
               <Button
                 label={t('simple.send')}
+                loading={sending}
+                disabled={!message.trim()}
                 onPress={() => {
-                  void api.sendFeedback({ message }).then(() => setSent(true));
+                  const trimmed = message.trim();
+                  if (!trimmed || sending) return;
+                  setSending(true);
+                  setSendError(null);
+                  void api
+                    .sendFeedback({ message: trimmed })
+                    .then(() => setSent(true))
+                    .catch((err) => setSendError(t(toMessageKey(err))))
+                    .finally(() => setSending(false));
                 }}
               />
             )}
           </>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  body: { padding: 20, gap: 12, paddingBottom: 40 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 4 },
   input: { borderWidth: 1, borderRadius: 12, minHeight: 96, padding: 12, textAlignVertical: 'top' },
 });

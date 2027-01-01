@@ -44,10 +44,15 @@ export function FeedbackScreen({ slug }: { slug: string }) {
       }),
   });
 
+  const homeHref = guestHomeHref(slug, tableCode);
   if (send.isSuccess) {
     return (
       <SafeScreen>
-        <PageHeader title={t('services.feedback.title')} subtitle={venue.data?.name} />
+        <PageHeader
+          title={t('services.feedback.title')}
+          subtitle={venue.data?.name}
+          fallback={homeHref}
+        />
         <View style={styles.done}>
           <CircleCheck size={48} color={theme.success} />
           <Text variant="title">{t('simple.sentTitle')}</Text>
@@ -57,7 +62,7 @@ export function FeedbackScreen({ slug }: { slug: string }) {
           <Button
             label={t('review.backHome')}
             tone="secondary"
-            onPress={() => router.replace(guestHomeHref(slug, tableCode))}
+            onPress={() => router.replace(homeHref)}
           />
         </View>
       </SafeScreen>
@@ -66,7 +71,11 @@ export function FeedbackScreen({ slug }: { slug: string }) {
 
   return (
     <SafeScreen>
-      <PageHeader title={t('services.feedback.title')} subtitle={venue.data?.name} />
+      <PageHeader
+        title={t('services.feedback.title')}
+        subtitle={venue.data?.name}
+        fallback={homeHref}
+      />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text variant="body" style={{ color: theme.muted }}>
           {t('simple.feedbackLead')}
