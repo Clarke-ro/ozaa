@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import type { Location } from '@/lib/api/types';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
+import { useOwnerLayout } from '../../chrome/layout';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { AddDashed, FilterChipBar, ListCard, toast } from '../../kit';
@@ -31,6 +32,7 @@ function initialTab(param: string | undefined, isOwner: boolean): BusinessTab {
 
 export function BusinessScreen() {
   const { t } = useTranslation();
+  const { wide } = useOwnerLayout();
   const venueId = useOwnerSession((state) => state.venueId);
   const role = useOwnerSession((state) => state.role) ?? 'waiter';
   const switchVenue = useOwnerSession((state) => state.switchVenue);
@@ -38,6 +40,8 @@ export function BusinessScreen() {
   const params = useLocalSearchParams<{ add?: string; tab?: string }>();
   const [pickedTab, setPickedTab] = useState<BusinessTab>(() => initialTab(params.tab, isOwner));
   const tab: BusinessTab = !isOwner && pickedTab === 'details' ? 'services' : pickedTab;
+  // On wide screens, Services & Wi-Fi and Social links live directly in the Settings side-panel.
+  const showSubTabs = !wide || !isOwner || Boolean(params.tab);
 
   const data = useQuery({
     queryKey: ownerKeys.business(),
@@ -70,12 +74,14 @@ export function BusinessScreen() {
 
   return (
     <OwnerPage title={t('owner.business')} footer={servicesPanel.footer}>
-      <FilterChipBar<BusinessTab>
-        label={t('ownerBusiness.tabs.label')}
-        value={tab}
-        onChange={setPickedTab}
-        options={tabOptions}
-      />
+      {showSubTabs ? (
+        <FilterChipBar<BusinessTab>
+          label={t('ownerBusiness.tabs.label')}
+          value={tab}
+          onChange={setPickedTab}
+          options={tabOptions}
+        />
+      ) : null}
 
       {tab === 'details' ? (
         <DeskWait loading={data.isPending} error={data.isError} onRetry={() => void data.refetch()}>

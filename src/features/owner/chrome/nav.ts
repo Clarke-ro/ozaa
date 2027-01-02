@@ -221,9 +221,81 @@ export function settingsGroups(role: StaffRole): { group: NavGroup; items: Owner
   return navGroups(role, true).filter((entry) => SETTINGS_GROUPS.includes(entry.group));
 }
 
+export type SettingsPanelGroup = 'venue' | 'team' | 'money' | 'personal';
+
+export type SettingsPanelSection = {
+  group: SettingsPanelGroup;
+  items: OwnerNavItem[];
+};
+
+// Secondary Settings side-panel structure (Clarke, 2 Jan 2027): Venue holds Business (owner only),
+// Services & Wi-Fi and Social links directly; Team & devices and Payments & plan separate staff/
+// hardware from money; Personal holds your own profile.
+const SETTINGS_PANEL_SPEC: readonly {
+  group: SettingsPanelGroup;
+  entries: readonly { id: OwnerNavId; roles?: readonly StaffRole[] }[];
+}[] = [
+  {
+    group: 'venue',
+    entries: [
+      { id: 'business', roles: ['owner'] },
+      { id: 'services' },
+      { id: 'socials' },
+      { id: 'reservations' },
+    ],
+  },
+  {
+    group: 'team',
+    entries: [{ id: 'staff' }, { id: 'devices' }],
+  },
+  {
+    group: 'money',
+    entries: [{ id: 'integrations' }, { id: 'billing' }],
+  },
+  {
+    group: 'personal',
+    entries: [{ id: 'settings' }],
+  },
+];
+
+/**
+ * Grouped destinations for the wide Settings secondary side-panel, filtered by role and feature
+ * flags. Empty groups are dropped.
+ */
+export function settingsSidebarGroups(role: StaffRole): SettingsPanelSection[] {
+  return SETTINGS_PANEL_SPEC.map(({ group, entries }) => ({
+    group,
+    items: entries.flatMap(({ id, roles }) => {
+      const item = OWNER_NAV.find((entry) => entry.id === id);
+      if (!item || item.disabled) return [];
+      const allowedRoles = roles ?? item.roles;
+      return allowedRoles.includes(role) ? [item] : [];
+    }),
+  })).filter((section) => section.items.length > 0);
+}
+
+/** Exact item in the Settings side-panel that owns this route (including nested detail screens). */
+export function settingsSidebarItemId(pathname: string): OwnerNavId | null {
+  const item = OWNER_NAV.find(
+    (entry) =>
+      !entry.disabled && SETTINGS_GROUPS.includes(entry.group) && matches(pathname, entry.href),
+  );
+  return item?.id ?? null;
+}
+
+/**
+ * True when the wide Settings secondary side-panel should appear beside the main sidebar: on any
+ * Settings page for roles that can open more than one Settings destination.
+ */
+export function shouldShowSettingsSidebar(role: StaffRole, pathname: string): boolean {
+  if (!isSettingsPage(pathname)) return false;
+  const total = settingsSidebarGroups(role).reduce((sum, section) => sum + section.items.length, 0);
+  return total > 1;
+}
+
 /** Where the Settings row goes: the first settings page this person may open. */
 export function settingsHome(role: StaffRole): string {
-  return settingsGroups(role)[0]?.items[0]?.href ?? '/owner/settings';
+  return settingsSidebarGroups(role)[0]?.items[0]?.href ?? '/owner/settings';
 }
 
 /** Where each role lands after sign-in or when blocked from a page it cannot open. */

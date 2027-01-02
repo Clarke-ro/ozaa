@@ -9,7 +9,7 @@ export function ServicesScreen() {
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const { body, footer } = useServicesPanel(venueId, true);
   return (
-    <OwnerPage title={t('owner.services')} footer={footer}>
+    <OwnerPage title={t('ownerBusiness.tabs.services')} footer={footer}>
       {body}
     </OwnerPage>
   );
