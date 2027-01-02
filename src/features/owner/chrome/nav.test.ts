@@ -1,6 +1,7 @@
 import {
   canOpen,
   homeHrefForRole,
+  isDisabledNavPath,
   isFocused,
   isSettingsDetailPage,
   isSettingsPage,
@@ -196,7 +197,8 @@ describe('sidebar groups', () => {
     expect(byGroup.growth).toEqual(['analytics', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
     // Branding moved into Menu Studio; Services & Wi-Fi and Socials live as tabs inside Business.
-    expect(byGroup.venue).toEqual(['business', 'reservations']);
+    // Reservations is feature-flagged off (RESERVATIONS_ENABLED = false).
+    expect(byGroup.venue).toEqual(['business']);
     expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
   });
 
@@ -241,7 +243,7 @@ describe('settings', () => {
       entry.items.map((item) => item.id),
     ]);
     expect(groups).toEqual([
-      ['venue', ['business', 'reservations']],
+      ['venue', ['business']],
       ['account', ['staff', 'devices', 'integrations', 'billing']],
       ['personal', ['settings']],
     ]);
@@ -263,6 +265,7 @@ describe('settings', () => {
     expect(isSettingsPage('/owner/settings')).toBe(true);
     expect(isSettingsPage('/owner/services')).toBe(true);
     expect(isSettingsPage('/owner/socials')).toBe(true);
+    expect(isSettingsPage('/owner/reservations')).toBe(false);
     expect(isSettingsPage('/owner/branding')).toBe(false);
     expect(isSettingsPage('/owner/menu')).toBe(false);
     expect(isSettingsPage('/owner')).toBe(false);
@@ -282,6 +285,7 @@ describe('settings', () => {
     expect(settingsTabId('/owner/services')).toBe('business');
     expect(settingsTabId('/owner/socials')).toBe('business');
     expect(settingsTabId('/owner/integrations/paystack')).toBe('integrations');
+    expect(settingsTabId('/owner/reservations')).toBeNull();
     expect(settingsTabId('/owner/menu')).toBeNull();
   });
 
@@ -291,6 +295,27 @@ describe('settings', () => {
       expect(canOpen('manager', path)).toBe(true);
       expect(canOpen('waiter', path)).toBe(false);
     }
+  });
+
+  test('feature-flagged-off Reservations route is hidden from nav, blocked in canOpen, and flagged for redirect', () => {
+    for (const role of [
+      'owner',
+      'manager',
+      'waiter',
+      'kitchen',
+      'viewer',
+      'staff_scanner',
+    ] as const) {
+      expect(navFor(role, true).map((item) => item.id)).not.toContain('reservations');
+      expect(moreGroups(role).flatMap((g) => g.items.map((i) => i.id))).not.toContain(
+        'reservations',
+      );
+      expect(canOpen(role, '/owner/reservations')).toBe(false);
+    }
+    expect(isDisabledNavPath('/owner/reservations')).toBe(true);
+    expect(isDisabledNavPath('/owner/reservations/settings')).toBe(true);
+    expect(isDisabledNavPath('/owner/business')).toBe(false);
+    expect(isDisabledNavPath('/owner/floor')).toBe(false);
   });
 });
 

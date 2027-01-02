@@ -21,7 +21,7 @@ test('tables: give a table an area and seats', async ({ page }) => {
   await expect(table2.getByText('6 seats')).toBeVisible();
 });
 
-test('reservations: set a deposit per guest and see what a party pays', async ({ page }) => {
+test.skip('reservations: set a deposit per guest and see what a party pays', async ({ page }) => {
   await signIn(page);
   await page.goto('/owner/reservations');
   await expect(page.getByText('Table kept for')).toBeVisible({ timeout: 15_000 });

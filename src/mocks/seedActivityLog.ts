@@ -1,4 +1,5 @@
 import type { ActivityCategory, ActivityLogEntry } from '@/lib/api/types';
+import { RESERVATIONS_ENABLED } from '@/lib/features';
 import type { World } from './worldTypes';
 
 const MIN = 60_000;
@@ -136,17 +137,21 @@ export function seedMockActivityLog(world: World, now: number): void {
         actor: ama,
         target: { type: 'staff', id: 'stf_0001' },
       },
-      {
-        id: 'log_seed08',
-        offsetMs: 4 * HOUR + 20 * MIN,
-        category: 'table',
-        action: 'reservation.created',
-        title: 'Booking created · Party of 4',
-        detail: 'Evening dinner seating',
-        actor: kwame,
-        target: { type: 'reservation', id: 'res_1' },
-        tableCode: '7',
-      },
+      ...(RESERVATIONS_ENABLED
+        ? [
+            {
+              id: 'log_seed08',
+              offsetMs: 4 * HOUR + 20 * MIN,
+              category: 'table' as const,
+              action: 'reservation.created',
+              title: 'Booking created · Party of 4',
+              detail: 'Evening dinner seating',
+              actor: kwame,
+              target: { type: 'reservation' as const, id: 'res_1' },
+              tableCode: '7',
+            },
+          ]
+        : []),
       // Yesterday
       {
         id: 'log_seed09',
