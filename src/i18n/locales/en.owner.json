@@ -2540,12 +2540,19 @@
     "ownerButton": "{{name}}, {{role}}. Profile and settings",
     "setupPill": "Complete your setup · {{done}} of {{total}}",
     "profilePrefs": "Profile and preferences",
+    "settingsSub": "Venue, team and account",
+    "settingsGroups": {
+      "venue": "Venue",
+      "team": "Team & devices",
+      "money": "Payments & plan",
+      "personal": "Personal"
+    },
     "settingsTabs": {
       "business": "Business",
       "branding": "Branding",
-      "services": "Services",
+      "services": "Services & Wi-Fi",
       "ordering": "Ordering",
-      "socials": "Socials",
+      "socials": "Social links",
       "staff": "Staff",
       "devices": "Devices",
       "integrations": "Integrations",

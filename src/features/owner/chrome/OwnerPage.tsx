@@ -7,10 +7,15 @@ import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useOwnerSession } from '@/features/session';
 import { useOwnerLayout } from './layout';
-import { isSettingsDetailPage, isSettingsPage, navFor } from './nav';
+import {
+  isSettingsDetailPage,
+  isSettingsPage,
+  navFor,
+  settingsSidebarItemId,
+  shouldShowSettingsSidebar,
+} from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
-import { SettingsTabs } from './SettingsTabs';
 
 export { DeskWait, SkeletonBlock } from './DeskWait';
 
@@ -23,11 +28,10 @@ export function useGutter() {
  * Every owner screen sits in this. The page starts with its own header: the title on the left,
  * and on the right the page's tools (a search box, a period), its one action and the venue pill,
  * all as slim as the pill (Clarke, 1 Dec 2026). No grey line under the title, except on a page
- * opened from another one, where it says which one. Slim tabs sit close under the header, then
- * the content, in one centred column. Wide screens have no bar above it and no bell: the sidebar's
- * Notifications row does that job. Phones get a slim bar only when it holds a location switcher or
- * bell, and their tools sit under the tabs. Every top-level settings page is titled "Settings",
- * with tabs for the settings pages under it; nested detail pages keep their own title.
+ * opened from another one, where it says which one, and on top-level Settings pages beside the
+ * Settings secondary side-panel. Slim tabs sit close under the header, then the content. Wide
+ * screens have no bar above it and no bell: the sidebar's Log book row does that job. Phones get
+ * a slim bar only when it holds a location switcher, back button or bell.
  * `width="form"` keeps settings and Overview at a readable width; `wide` is for long lists.
  */
 export function OwnerPage({
@@ -88,18 +92,19 @@ export function OwnerPage({
   const mayNotify = navFor(role).some((item) => item.id === 'activity');
   const { t } = useTranslation();
   const path = usePathname();
-  // Nested settings detail pages (e.g. Paystack, Staff member) keep their own title & Back link.
-  const inSettings = wide && isSettingsPage(path) && !back && !isSettingsDetailPage(path);
-  const column = inSettings && width === 'form' ? 'mid' : width;
-  const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
+  const hasSettingsRail = wide && shouldShowSettingsSidebar(role, path);
+  const inSettingsRoot = wide && isSettingsPage(path) && !back && !isSettingsDetailPage(path);
+  const settingsItemId = inSettingsRoot ? settingsSidebarItemId(path) : null;
+  const settingsSubtitle = settingsItemId ? t(`owner.navHints.${settingsItemId}`) : undefined;
+  const frame = { maxWidth: tokens.owner.page[width] + gutter * 2, paddingHorizontal: gutter };
   const inlineTools = wide && !toolsBelow;
 
   const headerBlock = (
     <View style={styles.top}>
       <PageHeader
-        title={inSettings ? t('owner.settings') : title}
+        title={title}
         // Phones drop the grey line under the title: the title and the content say enough.
-        subtitle={wide && back ? subtitle : undefined}
+        subtitle={wide ? (back ? subtitle : settingsSubtitle) : undefined}
         tools={inlineTools ? tools : undefined}
         action={action}
         more={more}
@@ -108,7 +113,7 @@ export function OwnerPage({
         back={back}
         compact={compactTitle && !wide}
       />
-      {tabs ?? (inSettings ? <SettingsTabs /> : null)}
+      {tabs ?? null}
       {!inlineTools && tools ? <View style={styles.tools}>{tools}</View> : null}
     </View>
   );
@@ -120,6 +125,7 @@ export function OwnerPage({
         styles.page,
         wide && aside ? { paddingLeft: gutter, paddingRight: tokens.space[4] } : frame,
         wide && styles.pageWide,
+        hasSettingsRail && styles.pageSettingsPane,
       ]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -191,6 +197,8 @@ const styles = StyleSheet.create({
   // Wide: 40 px above the title, 20 px from the tabs to the content (Clarke, 1 Dec 2026: the gap
   // under the tabs was too large), 32 px between sections.
   pageWide: { paddingTop: tokens.owner.controls.pagePadding, gap: tokens.space[5] },
+  // Beside the Settings side-panel, align content cleanly to the divider and align headers across.
+  pageSettingsPane: { alignSelf: 'flex-start', paddingTop: tokens.space[8] },
   // The tabs belong to the title, so they sit close under it.
   top: { gap: tokens.space[3] },
   tools: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },

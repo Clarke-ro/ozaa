@@ -123,3 +123,46 @@ test('the folded sidebar stays folded on the next page', SERVER, async ({ page }
   await expect(page.getByRole('button', { name: 'Expand sidebar', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
 });
+
+test('Settings shows its dedicated secondary side-panel beside the main sidebar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInAsOwner(page, true);
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await waitLoaded(page);
+
+  const settingsNav = page.getByRole('tablist', { name: 'Settings', exact: true });
+  await expect(settingsNav).toBeVisible();
+  await expect(settingsNav.getByRole('tab', { name: 'Business', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'Business and locations' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/settings-side-panel-business.png' });
+
+  // Jump straight to Services & Wi-Fi and Social links from the Settings side-panel.
+  await settingsNav.getByRole('tab', { name: 'Services & Wi-Fi', exact: true }).click();
+  await waitLoaded(page);
+  await expect(page).toHaveURL(/\/owner\/services$/);
+  await expect(
+    settingsNav.getByRole('tab', { name: 'Services & Wi-Fi', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+
+  await settingsNav.getByRole('tab', { name: 'Social links', exact: true }).click();
+  await waitLoaded(page);
+  await expect(page).toHaveURL(/\/owner\/socials$/);
+
+  // Opening a nested integration detail keeps the Settings side-panel docked with Integrations active.
+  await settingsNav.getByRole('tab', { name: 'Integrations', exact: true }).click();
+  await waitLoaded(page);
+  await page.screenshot({ path: 'test-results/settings-side-panel-integrations.png' });
+  await page.goto('/owner/integrations/paystack', { waitUntil: 'domcontentloaded' });
+  await waitLoaded(page);
+  await expect(settingsNav).toBeVisible();
+  await expect(settingsNav.getByRole('tab', { name: 'Integrations', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'Paystack' })).toBeVisible();
+});

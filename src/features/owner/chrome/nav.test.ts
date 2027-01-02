@@ -11,7 +11,10 @@ import {
   navGroups,
   settingsGroups,
   settingsHome,
+  settingsSidebarGroups,
+  settingsSidebarItemId,
   settingsTabId,
+  shouldShowSettingsSidebar,
   sidebarGroups,
   tabsFor,
 } from './nav';
@@ -251,12 +254,70 @@ describe('settings', () => {
 
   test('each role sees only its own settings pages, and Settings opens the first', () => {
     expect(settingsHome('owner')).toBe('/owner/business');
-    expect(settingsHome('manager')).toBe('/owner/business');
+    // Managers do not edit business details/locations, so Settings opens Services & Wi-Fi directly.
+    expect(settingsHome('manager')).toBe('/owner/services');
     // A waiter only has their own profile.
     expect(settingsGroups('waiter').flatMap((entry) => entry.items.map((i) => i.id))).toEqual([
       'settings',
     ]);
     expect(settingsHome('waiter')).toBe('/owner/settings');
+  });
+
+  test('Settings secondary side-panel groups venue, team, money, and personal cleanly by role', () => {
+    const ownerGroups = settingsSidebarGroups('owner').map((entry) => [
+      entry.group,
+      entry.items.map((item) => item.id),
+    ]);
+    expect(ownerGroups).toEqual([
+      ['venue', ['business', 'services', 'socials']],
+      ['team', ['staff', 'devices']],
+      ['money', ['integrations', 'billing']],
+      ['personal', ['settings']],
+    ]);
+
+    const managerGroups = settingsSidebarGroups('manager').map((entry) => [
+      entry.group,
+      entry.items.map((item) => item.id),
+    ]);
+    expect(managerGroups).toEqual([
+      ['venue', ['services', 'socials']],
+      ['team', ['devices']],
+      ['personal', ['settings']],
+    ]);
+
+    for (const role of ['waiter', 'kitchen', 'viewer', 'staff_scanner'] as const) {
+      expect(settingsSidebarGroups(role).map((e) => [e.group, e.items.map((i) => i.id)])).toEqual([
+        ['personal', ['settings']],
+      ]);
+    }
+  });
+
+  test('maps top-level and nested settings routes to the exact Settings side-panel item', () => {
+    expect(settingsSidebarItemId('/owner/business')).toBe('business');
+    expect(settingsSidebarItemId('/owner/services')).toBe('services');
+    expect(settingsSidebarItemId('/owner/socials')).toBe('socials');
+    expect(settingsSidebarItemId('/owner/staff')).toBe('staff');
+    expect(settingsSidebarItemId('/owner/staff/stf_1')).toBe('staff');
+    expect(settingsSidebarItemId('/owner/devices')).toBe('devices');
+    expect(settingsSidebarItemId('/owner/integrations')).toBe('integrations');
+    expect(settingsSidebarItemId('/owner/integrations/paystack')).toBe('integrations');
+    expect(settingsSidebarItemId('/owner/billing')).toBe('billing');
+    expect(settingsSidebarItemId('/owner/settings')).toBe('settings');
+    expect(settingsSidebarItemId('/owner/reservations')).toBeNull();
+    expect(settingsSidebarItemId('/owner/menu')).toBeNull();
+  });
+
+  test('shows the Settings side-panel only on settings routes for roles with multiple settings pages', () => {
+    expect(shouldShowSettingsSidebar('owner', '/owner/business')).toBe(true);
+    expect(shouldShowSettingsSidebar('owner', '/owner/integrations/paystack')).toBe(true);
+    expect(shouldShowSettingsSidebar('owner', '/owner/settings')).toBe(true);
+    expect(shouldShowSettingsSidebar('manager', '/owner/services')).toBe(true);
+    expect(shouldShowSettingsSidebar('owner', '/owner/menu')).toBe(false);
+    expect(shouldShowSettingsSidebar('owner', '/owner/help')).toBe(false);
+    // Waiters, kitchen, viewers and scanners only have Profile, so they do not get a 1-item rail.
+    for (const role of ['waiter', 'kitchen', 'viewer', 'staff_scanner'] as const) {
+      expect(shouldShowSettingsSidebar(role, '/owner/settings')).toBe(false);
+    }
   });
 
   test('knows which pages are settings pages, nested ones too', () => {

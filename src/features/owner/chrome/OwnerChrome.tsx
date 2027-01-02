@@ -13,8 +13,17 @@ import { useArrivalChime } from '../data/useArrivalChime';
 import { SHELL, useOwnerLayout } from './layout';
 import { NavRow, useGoTo } from './NavRow';
 import { SetupPill } from './SetupPill';
+import { SettingsSidebar } from './SettingsSidebar';
 import { Sidebar } from './Sidebar';
-import { canOpen, homeHrefForRole, isCurrent, isDisabledNavPath, isFocused, tabsFor } from './nav';
+import {
+  canOpen,
+  homeHrefForRole,
+  isCurrent,
+  isDisabledNavPath,
+  isFocused,
+  shouldShowSettingsSidebar,
+  tabsFor,
+} from './nav';
 import { useNavCounts } from './useNavCounts';
 
 /** Wide screens get the sidebar; phones and small tablets get a tab bar so the page keeps its width. */
@@ -34,7 +43,9 @@ export function OwnerChrome({ children }: { children: ReactNode }) {
       : tokens.owner.tabBar + Math.max(insets.bottom, tokens.space[2]) + tokens.space[3];
 
   const sheet = wide && !focused;
+  const showSettingsRail = sheet && shouldShowSettingsSidebar(role, path);
   if (isDisabledNavPath(path)) return <Redirect href={homeHrefForRole(role) as Href} />;
+  const content = canOpen(role, path) ? children : <Blocked />;
   return (
     <View
       style={[
@@ -48,14 +59,22 @@ export function OwnerChrome({ children }: { children: ReactNode }) {
     >
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {sheet ? <Sidebar /> : null}
-      {/* Wide: the page is one rounded sheet beside the sidebar (draft B). */}
+      {/* Wide: the page is one rounded sheet beside the sidebar (draft B). On Settings pages, a
+          dedicated secondary left panel sits inside the sheet beside the active settings screen. */}
       <View
         style={[
           styles.main,
           sheet && [styles.sheet, { backgroundColor: theme.bg, borderColor: theme.line }],
         ]}
       >
-        {canOpen(role, path) ? children : <Blocked />}
+        {showSettingsRail ? (
+          <View style={styles.settingsShell}>
+            <SettingsSidebar />
+            <View style={styles.settingsPane}>{content}</View>
+          </View>
+        ) : (
+          content
+        )}
         {sheet ? <SetupPill /> : null}
       </View>
       {wide || focused ? null : <TabBar />}
@@ -133,6 +152,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
+  settingsShell: { flex: 1, flexDirection: 'row', minHeight: 0 },
+  settingsPane: { flex: 1, minWidth: 0 },
   bar: {
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
