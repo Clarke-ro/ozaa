@@ -16,4 +16,18 @@ describe('English copy is split between guests and owners', () => {
     expect(keys.length).toBeGreaterThan(30);
     expect(keys.every((key) => key.startsWith('owner'))).toBe(true);
   });
+
+  test('neither locale mentions the removed call-a-waiter feature', () => {
+    const banned = /call\s+(?:a\s+)?waiter|waiter\s+calls?/i;
+    const collect = (node: unknown, path = ''): string[] => {
+      if (typeof node === 'string') return banned.test(node) ? [`${path}: ${node}`] : [];
+      if (!node || typeof node !== 'object') return [];
+      return Object.entries(node).flatMap(([k, v]) => collect(v, path ? `${path}.${k}` : k));
+    };
+    expect(collect(en)).toEqual([]);
+    expect(collect(enOwner)).toEqual([]);
+    expect('waiter' in en.services).toBe(false);
+    expect('waiterCalls' in enOwner.owner).toBe(false);
+    expect('calls' in enOwner.owner).toBe(false);
+  });
 });

@@ -2,7 +2,7 @@
 
 This folder is the marketing site. It is separate from the guest and owner app.
 
-The site is for restaurant owners anywhere; Africa is the first launch. It covers table service only (menu, ordering, waiter calls, the bill request, loyalty and feedback). Taking money comes in a later build, so the site doesn't describe it, and a test keeps it that way.
+The site is for restaurant owners anywhere; Africa is the first launch. It covers table service only (menu, ordering, live order tracking, Wi-Fi, loyalty and feedback). Taking money comes in a later build, so the site doesn't describe it, and a test keeps it that way.
 
 ## Run it
 
@@ -19,29 +19,29 @@ npm run dev
 
 ## Pages
 
-| Route | What it is |
-| --- | --- |
-| `/` | Home |
-| `/features` | Every feature |
-| `/demo` | Live sample menus |
-| `/pricing` | Plans (placeholder prices) |
-| `/blog`, `/blog/<slug>` | Blog index and posts; `/blog/page/<n>` once there are more than 12 posts |
-| `/contact` | Contact form |
-| `/terms`, `/privacy`, `/cookies` | Legal pages |
-| `/login`, `/get-started` | Hand over to the owner sign-in in the app |
-| `/sitemap.xml`, `/rss.xml` | Built from the pages and posts |
-| anything else | The 404 page, served with a 404 status |
+| Route                            | What it is                                                               |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `/`                              | Home                                                                     |
+| `/features`                      | Every feature                                                            |
+| `/demo`                          | Live sample menus                                                        |
+| `/pricing`                       | Plans (placeholder prices)                                               |
+| `/blog`, `/blog/<slug>`          | Blog index and posts; `/blog/page/<n>` once there are more than 12 posts |
+| `/contact`                       | Contact form                                                             |
+| `/terms`, `/privacy`, `/cookies` | Legal pages                                                              |
+| `/login`, `/get-started`         | Hand over to the owner sign-in in the app                                |
+| `/sitemap.xml`, `/rss.xml`       | Built from the pages and posts                                           |
+| anything else                    | The 404 page, served with a 404 status                                   |
 
 Pages swap through Astro's client router with link prefetching, and no transition animation.
 
 ## Settings (env variables at build time)
 
-| Variable | What it does | Until it's set |
-| --- | --- | --- |
-| `PUBLIC_APP_URL` | Where Log in and Get started go: the real Cravins app | http://localhost:8081, so run `npm run web` in the app folder |
-| `PUBLIC_DEMO_URL` | Where Try it, the sample menus and the QR card go: the demo build with sample restaurants | `PUBLIC_APP_URL` |
-| `PUBLIC_CONTACT_ENDPOINT` | The form service URL the contact form posts to (for example a Formspree or Web3Forms form). These URLs are public, so no secret key is involved | The form says sending isn't set up yet and sends nothing |
-| `SITE_URL` | The public domain, for canonical links, share images, the sitemap and RSS | http://localhost:4321 |
+| Variable                  | What it does                                                                                                                                    | Until it's set                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `PUBLIC_APP_URL`          | Where Log in and Get started go: the real Cravins app                                                                                           | http://localhost:8081, so run `npm run web` in the app folder |
+| `PUBLIC_DEMO_URL`         | Where Try it, the sample menus and the QR card go: the demo build with sample restaurants                                                       | `PUBLIC_APP_URL`                                              |
+| `PUBLIC_CONTACT_ENDPOINT` | The form service URL the contact form posts to (for example a Formspree or Web3Forms form). These URLs are public, so no secret key is involved | The form says sending isn't set up yet and sends nothing      |
+| `SITE_URL`                | The public domain, for canonical links, share images, the sitemap and RSS                                                                       | http://localhost:4321                                         |
 
 ```
 PUBLIC_APP_URL=https://app.example.com PUBLIC_CONTACT_ENDPOINT=https://formspree.io/f/xxxx SITE_URL=https://example.com npm run build

@@ -1,5 +1,5 @@
 ---
-title: "Terms of service"
+title: 'Terms of service'
 updated: 2026-11-03
 placeholder: true
 ---
@@ -8,7 +8,7 @@ These terms are a placeholder. Replace this file with your real terms before lau
 
 ## 1. Who we are
 
-Cravins provides a table QR service for restaurants: a menu guests open on their phone, table ordering, waiter calls, loyalty and feedback.
+Cravins provides a table QR service for restaurants: a menu guests open on their phone, table ordering, live order tracking, loyalty and feedback.
 
 ## 2. Using Cravins
 

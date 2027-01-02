@@ -24,7 +24,7 @@ export function useOnline(): boolean {
 /**
  * A quiet line when the phone is offline, saying how old the saved data is
  * ("You're offline. Showing what we saved 2 minutes ago."). On a screen that sends something
- * (basket, call waiter), `sending` says that instead. Hidden when online.
+ * (like the basket), `sending` says that instead. Hidden when online.
  */
 export function OfflineNote({ savedAt, sending }: { savedAt?: number; sending?: boolean }) {
   const { t } = useTranslation();

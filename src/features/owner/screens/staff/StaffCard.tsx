@@ -13,7 +13,7 @@ import { ToneTag, useRowCard } from '../../kit';
 /**
  * One person on the team as one clean row (de-clustered): initials with a green dot when on shift,
  * name / role / masked phone stacked cleanly (never "Role · phone"), a crisp shift badge, and
- * today's orders, calls and pick-up time on the right. Tapping opens their details.
+ * today's orders on the right. Tapping opens their details.
  */
 export function StaffCard({
   member,

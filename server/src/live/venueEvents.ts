@@ -34,7 +34,7 @@ type Listener = {
 
 /**
  * In-memory live-update hub for one dyno (BUILD.md 9.7b). Listeners subscribe per venue and get
- * lightweight `{ kind, at }` nudges whenever orders, waiter calls or notifications change — never
+ * lightweight `{ kind, at }` nudges whenever orders or notifications change — never
  * order data or personal details. Moving to multiple dynos later swaps only this hub to Postgres
  * LISTEN/NOTIFY or Redis pub/sub.
  */

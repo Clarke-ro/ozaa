@@ -12,7 +12,7 @@ import { findOrder, nextId, publicVenue, venueById, venueBySlug } from './world'
 import { etag, fresh, linkExtras, mockCheckoutUrl, sessionOf } from './mockRules';
 import type { MockContext } from './mockContext';
 
-/** Mock calls: what a guest does at the table: menu, order, bill, pay, call a waiter. */
+/** Mock calls: what a guest does at the table: menu, order, bill, pay. */
 export function mockGuestCalls(ctx: MockContext) {
   const { world, tokens, now, fast, gate, placeOrder, remember, settle } = ctx;
   return {

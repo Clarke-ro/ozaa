@@ -30,10 +30,6 @@
       "title": "Menu",
       "body": "Food and drinks, order from your table"
     },
-    "waiter": {
-      "title": "Call waiter",
-      "body": "Water, the bill or a hand"
-    },
     "status": {
       "title": "Order status",
       "body": "See where your food is"

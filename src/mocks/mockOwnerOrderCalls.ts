@@ -16,7 +16,7 @@ const handler = (staff: { phone: string; firstName: string; role: StaffRole }) =
   role: staff.role,
 });
 
-/** Mock calls: staff run service: orders, marking paid, payment settings, waiter calls, the floor. */
+/** Mock calls: staff run service: orders, marking paid, payment settings, the floor. */
 export function mockOwnerOrderCalls(ctx: MockContext) {
   const { world, tokens, now, fast, gate, placeOrder, remember } = ctx;
   return {

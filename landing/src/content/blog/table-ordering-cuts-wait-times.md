@@ -1,9 +1,9 @@
 ---
-title: "How table ordering cuts wait times"
+title: 'How table ordering cuts wait times'
 description: "Most waiting in a restaurant isn't for the food. It's for attention. Table ordering removes the gaps between sitting down and eating."
 date: 2026-10-27
-cover: "/blog/wait-times.svg"
-coverAlt: "A clock beside a stack of order tickets."
+cover: '/blog/wait-times.svg'
+coverAlt: 'A clock beside a stack of order tickets.'
 ---
 
 Ask a guest what took long, and they rarely say the cooking. They say they waited for a menu, waited to order, then waited to get someone's attention again. Those gaps add up, and they are the easiest ones to remove.
@@ -28,9 +28,9 @@ Table ordering doesn't push guests out the door. It gives them control. A table 
 
 Your staff still bring the food, top up drinks and welcome regulars. They just spend that time with guests instead of carrying tickets.
 
-## Waiter calls, without the waving
+## Live updates, without the wondering
 
-Guests often need small things: water, cutlery, the bill. With a call button, they pick what they need and it goes straight to staff phones, with the table number. The guest sees when someone is on the way, so there's no waving and no wondering.
+Once an order goes in, guests see each stage right on their phone — received, cooking, ready — so nobody has to flag down staff just to ask where their food is.
 
 ## Where to start
 

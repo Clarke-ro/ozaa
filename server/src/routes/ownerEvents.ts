@@ -19,7 +19,7 @@ export type OwnerEventsDeps = OwnerDeps & {
 /**
  * Live updates stream (api/openapi.yaml ownerWatchVenue, BUILD.md 9.7b).
  * Sends an immediate `ready` event, then lightweight `{ kind, at }` nudges filtered by the
- * caller's role whenever orders, waiter calls or notifications change. Never carries PII.
+ * caller's role whenever orders or notifications change. Never carries PII.
  */
 export function ownerEventsRoutes(deps: OwnerEventsDeps) {
   const app = new Hono();
