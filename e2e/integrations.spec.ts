@@ -43,3 +43,31 @@ test('passing fees: picking a share on its page turns it on', SERVER, async ({ p
   await expect(page).toHaveURL(/\/owner\/integrations$/, { timeout: 15_000 });
   await expect(page.getByRole('switch', { name: 'Pass fees to customers' })).toBeChecked();
 });
+
+test('upcoming delivery, messaging, and listing integrations show Coming soon and block direct setup links', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInAsKojo(page);
+
+  for (const name of [
+    'Chowdeck',
+    'Glovo',
+    'Bolt Food',
+    'Uber Eats',
+    'Google Business Profile',
+    'Tripadvisor',
+    'WhatsApp Business',
+  ]) {
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByRole('switch', { name, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: `Open ${name} settings` })).toHaveCount(0);
+  }
+  await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(7);
+  await page.screenshot({ path: 'test-results/integrations-coming-soon.png' });
+
+  for (const id of ['chowdeck', 'glovo', 'bolt-food', 'uber-eats', 'whatsapp']) {
+    await page.goto(`/owner/integrations/${id}`, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/owner\/integrations$/);
+  }
+});

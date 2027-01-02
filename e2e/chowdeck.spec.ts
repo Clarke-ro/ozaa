@@ -12,7 +12,10 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${project ? `${project}-` : ''}${name}.png` });
 }
 
-test('connect Chowdeck, switch it on, set a price rule and publish the menu', async ({ page }) => {
+// Preserved for when DELIVERY_APPS_ENABLED is turned back on.
+test.skip('connect Chowdeck, switch it on, set a price rule and publish the menu', async ({
+  page,
+}) => {
   await signIn(page, 'Ama', { wide: (page.viewportSize()?.width ?? 0) >= 1024 });
   await page.evaluate(() => {
     window.history.pushState({}, '', '/owner/integrations');

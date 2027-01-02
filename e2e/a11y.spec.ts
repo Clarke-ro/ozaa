@@ -48,7 +48,7 @@ const OWNER = [
   '/owner/integrations',
   '/owner/integrations/paystack',
   '/owner/integrations/bank',
-  '/owner/integrations/chowdeck',
+  // /owner/integrations/chowdeck and other delivery apps are flagged off and redirect (integrations.spec.ts).
   '/owner/payments',
   '/owner/staff',
   '/owner/devices',
