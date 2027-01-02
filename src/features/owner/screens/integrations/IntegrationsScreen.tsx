@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import { DELIVERY_APPS_ENABLED } from '@/lib/features';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -23,10 +24,9 @@ const CARD_GAP = tokens.space[5];
 const GROUP_GAP = tokens.space[12];
 
 /**
- * Integrations (design canvas) as a list of cards; each integration's settings open on their own
- * page (/owner/integrations/[id]). On a desktop: Payments in two columns of three (online first:
- * Paystack, fees, cash; then card machine, bank transfer, MoMo), then Delivery apps beside
- * Messages, then Reviews and listings. Phones and tablets show one column.
+ * Integrations (design canvas) as grouped cards; active payment integrations open on their own
+ * page (/owner/integrations/[id]). Upcoming platforms (Delivery apps, Reviews & listings, Messages)
+ * render uniformly as informational "Coming soon" cards until enabled.
  */
 export function IntegrationsScreen() {
   const { t } = useTranslation();
@@ -40,6 +40,9 @@ export function IntegrationsScreen() {
     enabled: Boolean(venueId),
   });
   const data = settings.data;
+  const deliveryLink = (id: 'glovo' | 'bolt-food' | 'uber-eats') =>
+    DELIVERY_APPS_ENABLED ? () => router.push(`/owner/integrations/${id}`) : undefined;
+
   return (
     <OwnerPage width="wide" title={t('owner.integrations')}>
       <DeskWait
@@ -60,36 +63,33 @@ export function IntegrationsScreen() {
                 <MomoCard venueId={venueId} settings={data} />
               </Columns>
             </Group>
-            <Columns columns={columns}>
-              <Group title={t('ownerPay.deliveryTitle')}>
+            <Group title={t('ownerPay.deliveryTitle')}>
+              <Columns columns={columns}>
                 <ChowdeckCard venueId={venueId} />
                 <IntegrationCard
                   logo={<GlovoLogo />}
                   title={t('ownerPay.glovo')}
                   subtitle={t('ownerPay.glovoSub')}
                   badge={t('ownerPay.soon')}
-                  onOpen={() => router.push('/owner/integrations/glovo')}
+                  onOpen={deliveryLink('glovo')}
                 />
                 <IntegrationCard
                   logo={<BoltFoodLogo />}
                   title={t('ownerPay.boltFood')}
                   subtitle={t('ownerPay.boltFoodSub')}
                   badge={t('ownerPay.soon')}
-                  onOpen={() => router.push('/owner/integrations/bolt-food')}
+                  onOpen={deliveryLink('bolt-food')}
                 />
                 <IntegrationCard
                   logo={<UberEatsLogo />}
                   title={t('ownerPay.uberEats')}
                   subtitle={t('ownerPay.uberEatsSub')}
                   badge={t('ownerPay.soon')}
-                  onOpen={() => router.push('/owner/integrations/uber-eats')}
+                  onOpen={deliveryLink('uber-eats')}
                 />
-              </Group>
-              <Group title={t('ownerPay.messagesTitle')}>
-                <WhatsAppIntegration venueId={venueId} />
-              </Group>
-            </Columns>
-            {/* Not in the API contract yet, so shown as coming soon rather than as switches that do nothing. */}
+              </Columns>
+            </Group>
+            {/* Upcoming channels render as quiet informational cards rather than broken switches. */}
             <Group title={t('ownerPay.listingsTitle')}>
               <Columns columns={columns}>
                 <IntegrationCard
@@ -104,6 +104,11 @@ export function IntegrationsScreen() {
                   subtitle={t('ownerPay.tripadvisorSub')}
                   badge={t('ownerPay.soon')}
                 />
+              </Columns>
+            </Group>
+            <Group title={t('ownerPay.messagesTitle')}>
+              <Columns columns={columns}>
+                <WhatsAppIntegration venueId={venueId} />
               </Columns>
             </Group>
           </View>

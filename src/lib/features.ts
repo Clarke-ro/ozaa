@@ -30,3 +30,10 @@ export const RESERVATIONS_ENABLED = false;
  * Off until events launch; underlying route and service data stay in the repo.
  */
 export const EVENTS_ENABLED = false;
+
+/**
+ * Third-party delivery app connectors (Chowdeck, Glovo, Bolt Food, Uber Eats).
+ * Off: Integrations shows all four as informational "Coming soon" cards and blocks direct setup
+ * sub-routes while keeping all Chowdeck code, hooks and tests intact until delivery apps launch.
+ */
+export const DELIVERY_APPS_ENABLED = false;

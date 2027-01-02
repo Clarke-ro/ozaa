@@ -68,6 +68,18 @@ export function WhatsAppLogo() {
   );
 }
 
+/** Chowdeck: signature forest-green tile with crisp white bowl/cloche mark. */
+export function ChowdeckLogo() {
+  return (
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24" accessibilityElementsHidden>
+      <Rect width="24" height="24" rx="6" fill="#0B5E43" />
+      <Circle cx="12" cy="7.5" r="1.4" fill="#FFFFFF" />
+      <Path d="M6.5 14.5a5.5 5.5 0 0 1 11 0H6.5z" fill="#FFFFFF" />
+      <Rect x="5.5" y="15.8" width="13" height="2" rx="1" fill="#FFC244" />
+    </Svg>
+  );
+}
+
 /** Glovo: golden pin on green base. */
 export function GlovoLogo() {
   return (

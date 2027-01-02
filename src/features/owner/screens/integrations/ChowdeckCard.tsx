@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Bike } from 'lucide-react-native';
+import { DELIVERY_APPS_ENABLED } from '@/lib/features';
+import { ChowdeckLogo } from './BrandLogos';
 import type { ChowdeckState } from './chowdeck';
 import { IntegrationCard } from './IntegrationCard';
 import { useChowdeck } from './useChowdeck';
@@ -34,11 +35,26 @@ export function useChowdeckWords() {
 }
 
 /**
- * Chowdeck on Integrations > Delivery apps (docs/connectors-plan.md). Without keys the switch and
- * the card open its page to connect; with keys the switch turns the channel on or off, and the
- * card opens its settings (price rule, dishes left off, Publish). Development only: test keys.
+ * Chowdeck on Integrations > Delivery apps (docs/connectors-plan.md). Shows as "Coming soon" while
+ * DELIVERY_APPS_ENABLED is off; once enabled, switches to LiveChowdeckCard with toggle & settings.
  */
 export function ChowdeckCard({ venueId }: { venueId: string }) {
+  return DELIVERY_APPS_ENABLED ? <LiveChowdeckCard venueId={venueId} /> : <SoonChowdeckCard />;
+}
+
+function SoonChowdeckCard() {
+  const { t } = useTranslation();
+  return (
+    <IntegrationCard
+      logo={<ChowdeckLogo />}
+      title={t('ownerChannels.chowdeck')}
+      subtitle={t('ownerChannels.chowdeckSub')}
+      badge={t('ownerPay.soon')}
+    />
+  );
+}
+
+function LiveChowdeckCard({ venueId }: { venueId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const chowdeck = useChowdeck(venueId);
@@ -47,7 +63,7 @@ export function ChowdeckCard({ venueId }: { venueId: string }) {
   const open = () => router.push('/owner/integrations/chowdeck');
   return (
     <IntegrationCard
-      icon={Bike}
+      logo={<ChowdeckLogo />}
       title={t('ownerChannels.chowdeck')}
       subtitle={t('ownerChannels.chowdeckSub')}
       on={channel.chowdeck ? channel.enabled : false}
