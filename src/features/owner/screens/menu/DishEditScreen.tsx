@@ -55,7 +55,14 @@ export function DishEditScreen({ dishId, sectionId }: { dishId: string; sectionI
         ) : undefined
       }
     >
-      <DeskWait loading={loading} error={desk.menu.isError} onRetry={() => void desk.refresh()}>
+      <DeskWait
+        loading={loading}
+        error={desk.menu.isError || desk.venue.isError}
+        onRetry={() => {
+          void desk.venue.refetch();
+          void desk.menu.refetch();
+        }}
+      >
         {fresh || item ? (
           <DishBody
             key={item?.id ?? 'new'}

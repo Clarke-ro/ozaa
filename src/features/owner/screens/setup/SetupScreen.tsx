@@ -206,9 +206,23 @@ export function SetupScreen() {
       }))}
     >
       <DeskWait
-        loading={venue.isPending}
-        error={venue.isError}
-        onRetry={() => void venue.refetch()}
+        loading={
+          venue.isPending ||
+          menu.isPending ||
+          tables.isPending ||
+          business.isPending ||
+          payment.isPending
+        }
+        error={
+          venue.isError || menu.isError || tables.isError || business.isError || payment.isError
+        }
+        onRetry={() => {
+          void venue.refetch();
+          void menu.refetch();
+          void tables.refetch();
+          void business.refetch();
+          void payment.refetch();
+        }}
       >
         {showWelcome(progress.done, started) ? (
           <SetupWelcome onStart={() => setStarted(true)} />

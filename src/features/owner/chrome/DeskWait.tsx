@@ -56,6 +56,22 @@ export function DeskWait({
       </View>
     );
   }
+  // Check error before loading: when an upstream query (e.g. venue) fails, dependent disabled
+  // queries (e.g. menu) stay isPending=true forever, which used to trap screens on a skeleton.
+  if (error) {
+    return (
+      <View
+        style={[styles.error, { borderColor: theme.line, backgroundColor: theme.surface }]}
+        accessibilityRole="alert"
+      >
+        <CloudOff size={28} color={theme.muted} />
+        <Text variant="body" style={styles.center}>
+          {t('ownerKit.loadFailed')}
+        </Text>
+        <Button label={t('ownerKit.tryAgain')} onPress={onRetry} tone="secondary" size="md" />
+      </View>
+    );
+  }
   if (loading) {
     return (
       <View
@@ -70,20 +86,6 @@ export function DeskWait({
             <SkeletonBlock />
           </>
         )}
-      </View>
-    );
-  }
-  if (error) {
-    return (
-      <View
-        style={[styles.error, { borderColor: theme.line, backgroundColor: theme.surface }]}
-        accessibilityRole="alert"
-      >
-        <CloudOff size={28} color={theme.muted} />
-        <Text variant="body" style={styles.center}>
-          {t('ownerKit.loadFailed')}
-        </Text>
-        <Button label={t('ownerKit.tryAgain')} onPress={onRetry} tone="secondary" size="md" />
       </View>
     );
   }

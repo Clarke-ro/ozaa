@@ -7,6 +7,7 @@ import { Layers, RotateCw } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { OfflineNote } from '@/ui/OfflineNote';
 import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
@@ -73,7 +74,11 @@ export function KitchenScreen() {
     <View
       style={[
         styles.page,
-        { backgroundColor: theme.bg, paddingTop: insets.top + tokens.space[4] },
+        {
+          backgroundColor: theme.bg,
+          paddingTop: insets.top + tokens.space[4],
+          paddingBottom: Math.max(insets.bottom, tokens.space[4]),
+        },
         !wide && styles.pagePhone,
       ]}
     >
@@ -103,6 +108,8 @@ export function KitchenScreen() {
           onPress={exit}
         />
       </View>
+
+      <OfflineNote savedAt={orders.dataUpdatedAt} />
 
       <View style={[styles.tools, !wide && styles.toolsPhone]}>
         <View style={styles.flex}>

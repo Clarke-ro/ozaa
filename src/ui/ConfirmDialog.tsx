@@ -34,15 +34,19 @@ export function ConfirmDialog({
   const { t } = useTranslation();
 
   if (!visible) return null;
+  const dismiss = () => {
+    if (!loading) onCancel();
+  };
 
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={dismiss}>
       <View style={[styles.backdrop, { backgroundColor: theme.scrim }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
+          disabled={loading}
           style={StyleSheet.absoluteFill}
-          onPress={onCancel}
+          onPress={dismiss}
         />
 
         <View
