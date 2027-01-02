@@ -11,7 +11,6 @@ import { StatusBar } from 'expo-status-bar';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import { applyTextDirection, textDirection } from '@/i18n/direction';
-import { applySavedLanguage } from '@/features/venue';
 import { watchUncaughtErrors } from '@/lib/monitor';
 import { rememberPath } from '@/ui/chunkError';
 import { pausePollingInBackground } from '@/lib/queryLifecycle';
@@ -52,12 +51,7 @@ function DirectionFrame({ children }: { children: ReactNode }) {
   const dir = textDirection(current.language);
   useEffect(() => {
     applyTextDirection(current.language);
-    const sync = (code: string) => applyTextDirection(code);
-    current.on('languageChanged', sync);
-    return () => {
-      current.off('languageChanged', sync);
-    };
-  }, [current]);
+  }, [current.language]);
   return <View style={{ flex: 1, direction: dir }}>{children}</View>;
 }
 
@@ -66,9 +60,6 @@ export default function RootLayout() {
   // Where the person is, so a page that fails to load while offline can be reopened (chunkError.ts).
   const pathname = usePathname();
   useEffect(() => rememberPath(pathname), [pathname]);
-  useEffect(() => {
-    void applySavedLanguage();
-  }, []);
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [fontsReady]);

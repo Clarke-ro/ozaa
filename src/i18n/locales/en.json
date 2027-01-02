@@ -9,8 +9,6 @@
     "sample": "Sample videos",
     "powered": "Powered by Cravins",
     "table": "Table {{code}}",
-    "language": "English",
-    "chooseLanguage": "Language",
     "comingSoon": "Coming soon",
     "share": "Share",
     "linkCopied": "Link copied",
@@ -605,7 +603,6 @@
     "minimumOrder": "Minimum order",
     "orderInfo": "Order info",
     "more": "More",
-    "language": "Language",
     "shareMenu": "Share this menu",
     "scanPhone": "Scan to open on phone",
     "scanPhoneHint": "Same menu on your phone"

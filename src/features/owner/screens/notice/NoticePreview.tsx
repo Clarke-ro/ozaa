@@ -8,7 +8,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { guestFont, ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
 import { MenuTemplatePreview, presetSpec } from '@/features/menu';
-import { languageByCode, VenueHomeBody } from '@/features/venue';
+import { VenueHomeBody } from '@/features/venue';
 import type { NoticeDraft } from '../../desk/noticeForm';
 import { Segmented } from '../../kit';
 import { PhoneFrame } from '../menu/live/PhoneFrame';
@@ -31,7 +31,7 @@ export function NoticePreview({
   popup: NoticeDraft;
 }) {
   const theme = useTheme();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [channel, setChannel] = useState<'website' | 'table'>('website');
   const style = menuStyleOf(venue.menuStyle);
   const dark = style.colorScheme === 'dark';
@@ -93,7 +93,6 @@ export function NoticePreview({
                   venue={venue}
                   tableCode="12"
                   topInset={showBanner ? tokens.space[1] : 34}
-                  languageLabel={languageByCode(i18n.language).label}
                   onOpen={() => undefined}
                 />
               )}

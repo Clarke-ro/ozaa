@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import { Bell, Globe, Share2 } from 'lucide-react-native';
+import { Bell, Share2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import type { VenuePublic } from '@/lib/api/types';
 import { hoursBox } from '@/lib/time';
@@ -22,9 +22,9 @@ const BELL = 40;
 
 /**
  * Everything a guest sees on the venue home, with no data loading of its own: the banner with
- * share and language, then a white sheet with the logo, name, bell and info boxes, a thin grey
- * gap, the service cards and the footer. The guest page and the owner's previews all draw this,
- * so a preview is exactly the guest layout.
+ * share, then a white sheet with the logo, name, bell and info boxes, a thin grey gap, the
+ * service cards and the footer. The guest page and the owner's previews all draw this, so a
+ * preview is exactly the guest layout.
  *
  * `scrollY` is the page's scroll offset. The banner moves down by exactly that much, so it stays
  * still while the sheet scrolls up over it. Previews don't scroll and leave it out.
@@ -33,9 +33,7 @@ export function VenueHomeBody({
   venue,
   tableCode,
   topInset,
-  languageLabel,
   onShare,
-  onLanguage,
   onNotices,
   notices = 0,
   onOpen,
@@ -47,9 +45,7 @@ export function VenueHomeBody({
   venue: VenuePublic;
   tableCode: string | null;
   topInset: number;
-  languageLabel: string;
   onShare?: () => void;
-  onLanguage?: () => void;
   /** Opens the guest's notifications; the bell shows `notices` new ones. */
   onNotices?: () => void;
   notices?: number;
@@ -90,17 +86,6 @@ export function VenueHomeBody({
           style={[fab, styles.share]}
         >
           <Share2 color={theme.black} size={18} strokeWidth={2} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.chooseLanguage')}
-          onPress={onLanguage}
-          style={[fab, styles.lang]}
-        >
-          <Globe color={theme.black} size={16} strokeWidth={2} />
-          <Text variant="caption" style={styles.strong}>
-            {languageLabel}
-          </Text>
         </Pressable>
         {bannerNote}
       </Animated.View>
@@ -193,13 +178,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   share: { start: tokens.space[4], width: 40 },
-  lang: {
-    end: tokens.space[4],
-    flexDirection: 'row',
-    gap: tokens.space[1] + 2,
-    paddingHorizontal: tokens.space[3],
-  },
-  strong: { fontFamily: guestFont.strong },
   sheet: {
     flexGrow: 1,
     marginTop: -OVERLAP,

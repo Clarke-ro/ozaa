@@ -17,7 +17,7 @@ import {
   presetSpec,
   type MenuCardLayout,
 } from '@/features/menu';
-import { languageByCode, VenueHomeBody } from '@/features/venue';
+import { VenueHomeBody } from '@/features/venue';
 import { menuStyleOf, type FullMenuStyle } from '@/lib/menuStyle';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -64,7 +64,7 @@ export function MenuStudioPreview({
   onSections: () => void;
   onPrintMenu?: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const owner = useTheme();
   const client = useQueryClient();
 
@@ -202,7 +202,6 @@ export function MenuStudioPreview({
                   venue={liveVenue}
                   tableCode="12"
                   topInset={34}
-                  languageLabel={languageByCode(i18n.language).label}
                   onOpen={(id) => {
                     if (id === 'menu') setTableStep('menu');
                   }}

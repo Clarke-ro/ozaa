@@ -1194,7 +1194,6 @@
     "profile": "Your profile",
     "location": "Location",
     "preferences": "Preferences",
-    "language": "Language",
     "appearanceNote": "Light or dark follows your phone setting.",
     "soon": "Coming soon",
     "account": "Account",
@@ -3052,12 +3051,11 @@
   },
   "ownerProfile": {
     "title": "Your profile",
-    "lead": "Your name, phone and language",
+    "lead": "Your name and phone",
     "changePhoto": "Change photo",
     "details": "Details",
     "name": "Name",
     "phoneHint": "We text a code to confirm a new number",
-    "moreLanguages": "More languages are coming.",
     "deleteBody": "Deletes your venues, menus and staff. Paid orders stay on record for tax for 6 years.",
     "emailHint": "Your email is the one you sign in with. To change it, sign in with the new email."
   },
