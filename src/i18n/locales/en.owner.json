@@ -1230,7 +1230,8 @@
     "editProfile": "Edit profile",
     "doneEditing": "Done",
     "devicesCount_one": "{{count}} phone",
-    "devicesCount_other": "{{count}} phones"
+    "devicesCount_other": "{{count}} phones",
+    "phoneNotSet": "Add phone number"
   },
   "ownerFloor": {
     "tableName": "Table {{name}}",
@@ -1291,7 +1292,9 @@
       },
       "needsYou": "Needs you",
       "people_one": "{{count}} person",
-      "people_other": "{{count}} people"
+      "people_other": "{{count}} people",
+      "emptyDine": "No tables seated right now",
+      "emptyDineBody": "Tables with active guests or orders appear here."
     }
   },
   "ownerShell": {
@@ -1531,7 +1534,9 @@
     "closedAllDay": "Closed all day",
     "ownHours": "Open with its own hours",
     "hoursRange": "{{opens}} to {{closes}}",
-    "hoursError": "Pick a closing time after the opening time."
+    "hoursError": "Pick a closing time after the opening time.",
+    "removeClosedTitle": "Remove {{date}}?",
+    "removeClosedBody": "This day will go back to your normal weekly hours."
   },
   "ownerServices": {
     "wifi": "Wi-Fi for guests",
@@ -1644,7 +1649,11 @@
     "seeCustomers": "See customers",
     "busiestTip": "Most guests arrive around {{hour}}.",
     "scanNote": "Every scan of a table or menu code",
-    "improveMenu": "Improve menu"
+    "improveMenu": "Improve menu",
+    "customEmptyTitle": "Pick a date range",
+    "customEmptyBody": "Enter both From and To dates in YYYY-MM-DD format.",
+    "customFormatError": "Use YYYY-MM-DD format, like 2026-11-01.",
+    "customOrderError": "From date must be on or before To date."
   },
   "ownerLoyaltyResults": {
     "members": "Members",
@@ -1775,7 +1784,8 @@
       "new": "No new orders",
       "cooking": "Nothing in the kitchen",
       "ready": "Nothing waiting to go out",
-      "open": "Nothing in the kitchen"
+      "open": "Nothing in the kitchen",
+      "match": "No orders match"
     },
     "emptyBody": "Orders from the tables show here as soon as guests send them.",
     "waited": "{{count}} min",
@@ -1986,7 +1996,9 @@
       "emptySearch": "No orders match",
       "emptyBody": "Served and rejected orders show here. Try a longer period.",
       "rowLabel": "{{where}}, #{{number}}, {{status}}, {{total}}"
-    }
+    },
+    "emptyMatchBody": "Try another search or show all channels.",
+    "clearFilters": "Clear filters"
   },
   "ownerStaff": {
     "invite": "Invite",
@@ -2054,7 +2066,17 @@
       "notJoined": "They haven't joined yet. You can remove the invite.",
       "phoneUnverified": "That number is on a Cravins account that hasn't confirmed it. Check the number, or ask Cravins support.",
       "alreadyStaff": "They are already on your team."
-    }
+    },
+    "emptyShow": {
+      "all": "No staff yet",
+      "onShift": "Nobody on shift right now",
+      "invited": "No invites waiting"
+    },
+    "emptyFilterBody": "Switch back to Everyone to see the full team.",
+    "resetPinTitle": "Reset {{name}}'s PIN?",
+    "resetPinBody": "Their current PIN stops working straight away. They will set a new one next time they sign in.",
+    "endShiftTitle": "End {{name}}'s shift?",
+    "endShiftBody": "This signs them out on every device straight away."
   },
   "ownerInvites": {
     "title": "Invites",
@@ -2508,7 +2530,8 @@
     "suggestMood": "Sum up how guests feel overall",
     "placeholder": "Ask about guest feedback, food or service",
     "ask": "Ask",
-    "failed": "That didn't go through. Check the connection and try again."
+    "failed": "That didn't go through. Check the connection and try again.",
+    "thinking": "Thinking..."
   },
   "ownerChrome": {
     "collapse": "Collapse sidebar",
@@ -2980,8 +3003,14 @@
       "code": "3 to 20 letters or numbers",
       "startTime": "Use times like 16:00 for both",
       "minSpend": "Enter an amount, like 100",
-      "codeTaken": "Another promo already uses this code"
-    }
+      "codeTaken": "Another promo already uses this code",
+      "endTime": "Use times like 18:00 for both"
+    },
+    "deleted": "Promo deleted",
+    "emptyFilter": "No promos in this tab",
+    "emptyFilterBody": "Switch back to All to see your other promos.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "Guests will no longer be able to use this promo."
   },
   "ownerHelp": {
     "lead": "Answers to common questions",
@@ -3346,7 +3375,9 @@
       "left_other": "{{count}} portions left",
       "runsOut": "{{name}} runs out first. At 0 this dish shows Sold out on its own.",
       "noIngredients": "Add ingredients on the Stock page first.",
-      "errAmount": "Give each ingredient an amount above 0."
+      "errAmount": "Give each ingredient an amount above 0.",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "This dish will no longer track this ingredient."
     },
     "lowAtShort": "low at {{amount}}"
   },
@@ -3587,6 +3618,13 @@
       "counter": "Counter / POS",
       "online": "Online orders",
       "delivery_apps": "Delivery apps"
+    },
+    "errors": {
+      "names": "Add both your restaurant name and business name (at least 2 letters).",
+      "phone": "Enter a valid Ghana phone number, like 024 123 4567.",
+      "area": "Add your area and city.",
+      "slug": "Choose a valid menu link (lowercase letters, numbers and dashes).",
+      "channels": "Pick at least one way you take orders."
     }
   },
   "ownerShiftReport": {

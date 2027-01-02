@@ -46,3 +46,23 @@ test('FilterChipBar supports radio role for channel filters', async () => {
   expect(onChange).toHaveBeenCalledWith('table');
   view.unmount();
 });
+
+test('FilterChipBar renders optional counts and exposes them in accessibilityLabel', async () => {
+  const onChange = jest.fn();
+  const view = await render(
+    <FilterChipBar
+      label="Filter promos"
+      value="all"
+      onChange={onChange}
+      options={[
+        { id: 'all', label: 'All', count: 3 },
+        { id: 'running', label: 'Running', count: 2 },
+      ]}
+    />,
+  );
+
+  expect(screen.getByRole('tab', { name: 'All, 3', selected: true })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Running, 2' }));
+  expect(onChange).toHaveBeenCalledWith('running');
+  view.unmount();
+});

@@ -12,7 +12,7 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { DeskWait } from '../../../chrome/OwnerPage';
-import { Chips, EmptyCard, ListCard, SearchBox } from '../../../kit';
+import { EmptyCard, FilterChipBar, ListCard, SearchBox } from '../../../kit';
 import {
   HISTORY_FILTERS,
   groupByDay,
@@ -110,15 +110,15 @@ export function OrderHistory({
           label={t('ownerOrders.history.search')}
           fixed={wide}
         />
-        <Chips<HistoryFilter>
+        <FilterChipBar<HistoryFilter>
+          role="radio"
           label={t('ownerOrders.history.filtersLabel')}
-          single
+          value={filter}
+          onChange={setFilter}
           options={HISTORY_FILTERS.map((id) => ({
             id,
             label: t(`ownerOrders.history.filters.${id}`),
           }))}
-          selected={[filter]}
-          onChange={(next) => setFilter(next[0] ?? 'all')}
         />
         {wide && items.length > 0 ? (
           <Text style={[styles.summary, { color: theme.muted }]}>

@@ -9,19 +9,20 @@ import { useTheme } from '@/ui/theme';
 import { Field, ModalSheet, Segmented } from '../../kit';
 import { MAX_BATCH, planTables, type AddMode } from './planTables';
 
-export function AddTablesSheet({
-  visible,
-  onClose,
-  onAdd,
-  loading,
-  existing,
-}: {
+type AddTablesProps = {
   visible: boolean;
   onClose: () => void;
   onAdd: (codes: string[]) => void;
   loading: boolean;
   existing: readonly string[];
-}) {
+};
+
+export function AddTablesSheet(props: AddTablesProps) {
+  if (!props.visible) return null;
+  return <AddTablesSheetBody {...props} />;
+}
+
+function AddTablesSheetBody({ visible, onClose, onAdd, loading, existing }: AddTablesProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [mode, setMode] = useState<AddMode>('range');

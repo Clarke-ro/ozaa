@@ -8,10 +8,22 @@ export type AnalyticsTab = 'sales' | 'guests';
 
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
+/** Why a custom date range isn't ready yet, or null when Analytics can query it. */
+export type PeriodError = 'incomplete' | 'format' | 'order';
+
 /** A named period is always ready; picked dates need two real days, the first not after the last. */
 export function periodReady(p: Period): boolean {
-  if (p.range !== 'custom') return true;
-  return isDay(p.from) && isDay(p.to) && p.from <= p.to;
+  return periodError(p) === null;
+}
+
+export function periodError(p: Period): PeriodError | null {
+  if (p.range !== 'custom') return null;
+  const from = p.from.trim();
+  const to = p.to.trim();
+  if (!from || !to) return 'incomplete';
+  if (!isDay(from) || !isDay(to)) return 'format';
+  if (from > to) return 'order';
+  return null;
 }
 
 /** The tab a link asks for (`?tab=guests`). Anything else opens Sales. */

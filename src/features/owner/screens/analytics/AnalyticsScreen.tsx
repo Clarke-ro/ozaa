@@ -14,13 +14,13 @@ import { useOwnerLayout } from '../../chrome/layout';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { SALES_RANGES, type SalesRangeId } from '../../desk/salesRange';
-import { downloadCsv, Field, PeriodSelect, StatusPill } from '../../kit';
+import { downloadCsv, EmptyCard, Field, PeriodSelect, StatusPill } from '../../kit';
 import { GuestsTab } from '../insights/GuestsTab';
 import { insightsQuery } from '../insights/insightsQuery';
 import { SalesTab } from '../sales/SalesTab';
 import { salesCsv } from '../sales/salesCsv';
 import { salesQuery } from '../sales/salesQuery';
-import { analyticsTab, type AnalyticsTab, type Period } from './period';
+import { analyticsTab, periodError, type AnalyticsTab, type Period } from './period';
 
 // Only a safety net while the venue loads; every venue has a zone in its opening hours.
 const FALLBACK_ZONE = 'Africa/Accra';
@@ -56,6 +56,13 @@ export function AnalyticsScreen() {
   const r = sales.data;
   const cell = wide ? styles.cell : undefined;
   const props = { venueId, zone, openedAt, period, wide };
+  const customError = periodError(period);
+  const dateErrorText =
+    customError === 'format'
+      ? t('ownerInsights.customFormatError')
+      : customError === 'order'
+        ? t('ownerInsights.customOrderError')
+        : undefined;
 
   return (
     <OwnerPage
@@ -122,6 +129,7 @@ export function AnalyticsScreen() {
               placeholder="2026-11-01"
               value={period.from}
               onChangeText={(from) => setPeriod((p) => ({ ...p, from }))}
+              error={period.from.trim() ? dateErrorText : undefined}
             />
           </View>
           <View style={cell}>
@@ -131,11 +139,22 @@ export function AnalyticsScreen() {
               placeholder="2026-11-12"
               value={period.to}
               onChangeText={(to) => setPeriod((p) => ({ ...p, to }))}
+              error={period.to.trim() && customError === 'format' ? dateErrorText : undefined}
             />
           </View>
         </View>
       ) : null}
-      {tab === 'sales' ? <SalesTab {...props} /> : <GuestsTab {...props} />}
+      {customError ? (
+        <EmptyCard
+          icon={CalendarDays}
+          title={t('ownerInsights.customEmptyTitle')}
+          description={dateErrorText ?? t('ownerInsights.customEmptyBody')}
+        />
+      ) : tab === 'sales' ? (
+        <SalesTab {...props} />
+      ) : (
+        <GuestsTab {...props} />
+      )}
     </OwnerPage>
   );
 }

@@ -21,6 +21,7 @@ export function useProfile() {
     mutationFn: (body: StaffProfilePatch) => api.updateMyProfile(body),
     onSuccess: (user) => {
       client.setQueryData(ownerKeys.me(), user);
+      toast.success(t('ownerKit.saved'));
     },
     onError: () => toast.error(t('ownerKit.saveFailed')),
   });

@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import type { Promo } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
+import { useTheme } from '@/ui/theme';
 import { Chips, Field, ModalSheet, Segmented, SwitchRow } from '../../kit';
 import { ownerKeys } from '../../data/keys';
 import { draftFrom, EMPTY_DRAFT, toInput, type PromoDraft } from './promoForm';
@@ -31,6 +33,7 @@ export function PromoSheet({
   onSave: (input: ReturnType<typeof toInput> & { ok: true }) => void;
   onDelete?: () => void;
 }) {
+  const theme = useTheme();
   const { t } = useTranslation();
   const [draft, setDraft] = useState<PromoDraft>(promo ? draftFrom(promo) : EMPTY_DRAFT);
   const [bad, setBad] = useState<keyof PromoDraft | null>(null);
@@ -102,15 +105,22 @@ export function PromoSheet({
             error={err('amount')}
           />
         ) : (
-          <Chips
-            label={t('ownerPromos.freeItem')}
-            single
-            selected={draft.freeItemId ? [draft.freeItemId] : []}
-            onChange={(ids) => set({ freeItemId: ids[0] ?? null })}
-            options={(menu.data?.items ?? [])
-              .filter((item) => !item.hidden)
-              .map((item) => ({ id: item.id, label: item.name.en ?? '' }))}
-          />
+          <View style={styles.freeWrap}>
+            <Chips
+              label={t('ownerPromos.freeItem')}
+              single
+              selected={draft.freeItemId ? [draft.freeItemId] : []}
+              onChange={(ids) => set({ freeItemId: ids[0] ?? null })}
+              options={(menu.data?.items ?? [])
+                .filter((item) => !item.hidden)
+                .map((item) => ({ id: item.id, label: item.name.en ?? '' }))}
+            />
+            {err('freeItemId') ? (
+              <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+                {err('freeItemId')}
+              </Text>
+            ) : null}
+          </View>
         )}
         <Segmented
           label={t('ownerPromos.channel')}
@@ -142,6 +152,7 @@ export function PromoSheet({
             placeholder="18:00"
             value={draft.endTime}
             onChangeText={(endTime) => set({ endTime })}
+            error={err('endTime')}
           />
         </View>
         <View style={styles.row}>
@@ -175,7 +186,8 @@ export function PromoSheet({
 
 const styles = StyleSheet.create({
   stack: { gap: tokens.space[4] },
+  freeWrap: { gap: tokens.space[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[3] },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
+  foot: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: tokens.space[2] },
   grow: { flex: 1 },
 });

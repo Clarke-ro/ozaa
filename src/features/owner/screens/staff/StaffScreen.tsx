@@ -10,9 +10,8 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
-import { PageTabs } from '../../chrome/PageTabs';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { CardGrid, EmptyCard, FigureRow, ListCard, cardStyle } from '../../kit';
+import { CardGrid, EmptyCard, FigureRow, FilterChipBar, ListCard, cardStyle } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { StaffCard } from './StaffCard';
 import { InviteSheet } from './InviteSheet';
@@ -96,26 +95,37 @@ export function StaffScreen() {
               ]}
             />
             <View style={styles.people}>
-              <PageTabs<Show>
+              <FilterChipBar<Show>
                 label={t('ownerFloor.filter.label')}
                 value={show}
                 onChange={setShow}
-                tabs={(['all', 'onShift', 'invited'] as const).map((id) => ({
+                options={(['all', 'onShift', 'invited'] as const).map((id) => ({
                   id,
                   label: t(`ownerStaff.show.${id}`),
+                  count: counts[id],
                 }))}
               />
-              <ListCard>
-                {shown.map((m) => (
-                  <StaffCard
-                    key={m.id}
-                    member={m}
-                    now={now}
-                    wide={wide}
-                    onPress={() => router.push(`/owner/staff/${m.id}`)}
-                  />
-                ))}
-              </ListCard>
+              {shown.length === 0 ? (
+                <EmptyCard
+                  icon={Users}
+                  title={t(`ownerStaff.emptyShow.${show}`)}
+                  description={t('ownerStaff.emptyFilterBody')}
+                  actionLabel={t('ownerStaff.show.all')}
+                  onAction={() => setShow('all')}
+                />
+              ) : (
+                <ListCard>
+                  {shown.map((m) => (
+                    <StaffCard
+                      key={m.id}
+                      member={m}
+                      now={now}
+                      wide={wide}
+                      onPress={() => router.push(`/owner/staff/${m.id}`)}
+                    />
+                  ))}
+                </ListCard>
+              )}
             </View>
             <View style={styles.people}>
               <Text variant="title" accessibilityRole="header">

@@ -11,15 +11,18 @@ import { Field, ModalSheet, toast } from '../../kit';
 // The phrase the server expects; typing it makes deletion a deliberate act (Act 843 erasure request).
 const PHRASE = 'DELETE MY ACCOUNT';
 
-export function DeleteAccountSheet({
-  visible,
-  onClose,
-  onDeleted,
-}: {
+type DeleteAccountProps = {
   visible: boolean;
   onClose: () => void;
   onDeleted: () => void;
-}) {
+};
+
+export function DeleteAccountSheet(props: DeleteAccountProps) {
+  if (!props.visible) return null;
+  return <DeleteAccountSheetBody {...props} />;
+}
+
+function DeleteAccountSheetBody({ visible, onClose, onDeleted }: DeleteAccountProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');

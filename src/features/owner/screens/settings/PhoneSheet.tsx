@@ -13,6 +13,11 @@ import { Field, ModalSheet, toast } from '../../kit';
 
 /** Change the sign-in phone in Clerk: a code goes to the new number, and only the right code changes it. */
 export function PhoneSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  if (!visible) return null;
+  return <PhoneSheetBody visible={visible} onClose={onClose} />;
+}
+
+function PhoneSheetBody({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const client = useQueryClient();

@@ -33,20 +33,27 @@ export function ProfileScreen() {
   const [sheet, setSheet] = useState<'phone' | 'delete' | null>(null);
   const u = me.data;
   const fullName = u ? [u.firstName, u.lastName].filter(Boolean).join(' ') : '';
-  const changed = name !== null;
+  const trimmedName = (name ?? fullName).trim();
+  const changed = name !== null && trimmedName !== fullName.trim();
+  const maskedPhone = u?.phone
+    ? `${u.phone.slice(0, 4)} *** ${u.phone.slice(-4)}`
+    : t('ownerSettings.phoneNotSet');
 
   const submit = () => {
-    if (!changed) return;
-    const parts = name !== null ? splitName(name) : null;
-    if (parts && !parts.firstName) return;
-    save.mutate({ ...(parts ?? {}) }, { onSuccess: () => setName(null) });
+    if (!changed || !trimmedName) return;
+    const parts = splitName(trimmedName);
+    if (!parts.firstName) return;
+    save.mutate({ ...parts }, { onSuccess: () => setName(null) });
   };
 
   return (
     <OwnerPage
       title={t('ownerProfile.title')}
       subtitle={t('ownerProfile.lead')}
-      back={{ label: t('owner.settings'), onPress: () => router.push('/owner/settings') }}
+      back={{
+        label: t('owner.settings'),
+        onPress: () => (router.canGoBack() ? router.back() : router.replace('/owner/settings')),
+      }}
     >
       <DeskWait loading={me.isPending} error={me.isError} onRetry={() => void me.refetch()}>
         {u ? (
@@ -83,7 +90,9 @@ export function ProfileScreen() {
                   >
                     <Phone size={17} color={theme.meta} strokeWidth={2} />
                     {/* Masked: a phone number never shows in full on screen (Act 843). */}
-                    <Text variant="body">{`${u.phone.slice(0, 4)} *** ${u.phone.slice(-4)}`}</Text>
+                    <Text variant="body" style={!u.phone ? { color: theme.meta } : undefined}>
+                      {maskedPhone}
+                    </Text>
                   </Pressable>
                   <Text variant="caption" style={{ color: theme.muted }}>
                     {t('ownerProfile.phoneHint')}
@@ -117,6 +126,7 @@ export function ProfileScreen() {
             <View style={styles.end}>
               <Button
                 label={t('ownerSettings.saveProfile')}
+                disabled={!changed || !trimmedName}
                 loading={save.isPending}
                 onPress={submit}
                 style={styles.short}

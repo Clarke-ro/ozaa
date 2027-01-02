@@ -7,9 +7,8 @@ import { Star } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
-import { EmptyCard, toast } from '../../kit';
+import { EmptyCard, FilterChipBar, toast } from '../../kit';
 import { useOwnerLayout } from '../../chrome/layout';
 import { RatingSummary } from './RatingSummary';
 import { ReviewCard } from './ReviewCard';
@@ -67,21 +66,24 @@ export function ReviewsScreen() {
         <View style={styles.stack}>
           {all.length > 0 ? <RatingSummary reviews={all} wide={wide} /> : null}
           <View style={styles.list}>
-            <FilterChips<Filter>
+            <FilterChipBar<Filter>
               label={t('ownerReviews.show')}
               value={filter}
               onChange={setFilter}
-              items={FILTERS.map((id) => ({
+              options={FILTERS.map((id) => ({
                 id,
                 label: t(`ownerReviews.filter.${id}`),
                 count: counts[id],
-                tone: id === 'reply' && counts.reply > 0 ? 'order' : undefined,
               }))}
             />
             {shown.length === 0 ? (
               <EmptyCard
                 icon={Star}
-                title={filter === 'reply' ? t('ownerReviews.allAnswered') : t('ownerReviews.empty')}
+                title={
+                  all.length > 0 && filter === 'reply'
+                    ? t('ownerReviews.allAnswered')
+                    : t('ownerReviews.empty')
+                }
                 description={t('ownerReviews.emptyBody')}
               />
             ) : (
