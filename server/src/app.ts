@@ -266,7 +266,7 @@ export function createApp(deps: {
     }
   });
 
-  // A staff change or live venue nudge (new order, waiter call, payment) clears the shared home
+  // A staff change or live venue nudge (new order, payment) clears the shared home
   // page so SSE-triggered refetches and sidebar badges see fresh counts at once instead of reading
   // a 4-second cached answer and waiting for the next fallback poll.
   const dashboardCache = deps.owner ? dashboardMemo(deps.owner.now) : null;
@@ -277,7 +277,7 @@ export function createApp(deps: {
     });
   }
 
-  // Live updates hub (BUILD.md 9.7b): nudges open owner/kitchen streams when orders, calls or
+  // Live updates hub (BUILD.md 9.7b): nudges open owner/kitchen streams when orders or
   // notifications change. One in-memory hub per dyno.
   const events = createVenueEventHub(deps.owner?.now ?? now);
   const nudge: typeof events.nudge = (venueId, kind) => {

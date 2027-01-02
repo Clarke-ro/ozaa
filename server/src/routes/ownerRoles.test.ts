@@ -5,7 +5,7 @@ import { gridSetup, ownerOperations, ROLE_ORDER } from './ownerGridSetup.ts';
 
 // BUILD.md 5.2: every owner call × every staff role, and every owner call from another venue.
 // The contract says: owner everything; manager everything except payment settings and staff;
-// waiter orders and waiter calls; kitchen order status. The app's menu (owner/chrome/nav.ts)
+// waiter orders and floor; kitchen order status. The app's menu (owner/chrome/nav.ts)
 // fills in the rest. Who may do what is written out here on purpose, so changing it is a
 // visible edit to this table, not a side effect.
 

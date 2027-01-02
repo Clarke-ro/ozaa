@@ -4,7 +4,7 @@ import type { World } from './worldTypes';
  * Demo builds only. The mock keeps everything in memory, so an owner's changes (Paystack keys,
  * online ordering, menu edits…) used to vanish on reload. This keeps the owner's settings on the
  * device (web: localStorage; phones: AsyncStorage), so what they switch on stays on.
- * Live data (orders, calls, sign-ins) is not kept. It is per device: another phone or browser
+ * Live data (orders, sign-ins) is not kept. It is per device: another phone or browser
  * starts from the samples. The real server (Phase 5) replaces all of this.
  */
 

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 /**
- * Roadmap previews (Stock, AI waiter, Marketing, Register) show sample data, not the venue's.
+ * Roadmap previews (Stock, Cravins AI, Marketing, Register) show sample data, not the venue's.
  * Off unless PREVIEWS_ENABLED=true at start-up; app.config.ts copies it into `extra`.
  */
 export const PREVIEWS_ENABLED: boolean = Constants.expoConfig?.extra?.previewsEnabled === true;

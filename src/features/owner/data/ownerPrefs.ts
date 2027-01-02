@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 type OwnerPrefs = {
-  /** Play a chime when a new order or waiter call comes in. On by default: a busy floor can't watch a screen. */
+  /** Play a chime when a new order comes in. On by default: a busy floor can't watch a screen. */
   chime: boolean;
   setChime: (on: boolean) => void;
   /** The sidebar folded to icons. Kept so every page, and the next visit, opens the same way. */

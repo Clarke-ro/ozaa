@@ -13,6 +13,7 @@ const list = async (dir: string) => readdir(new URL(dir, import.meta.url));
 const banned: readonly RegExp[] = [
   /TakeOrder/i,
   /ScanChop/i,
+  /call\s+(?:a\s+)?waiter|waiter\s+calls?/i,
   /Ghana/i,
   /Accra/i,
   /\bTwi\b/,

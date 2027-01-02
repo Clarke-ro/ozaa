@@ -31,7 +31,7 @@ const moreItems = [
   ['Billing', 'owner-billing'],
   ['Analytics', 'owner-analytics'],
   // Reservations is hidden while RESERVATIONS_ENABLED is false.
-  // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
+  // The roadmap previews (Stock, Cravins AI, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
 // On wide screens these live inside Settings: the sidebar's Settings row, then a tab (short name).

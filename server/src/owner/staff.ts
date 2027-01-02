@@ -190,7 +190,7 @@ export async function meOf(
 
 /**
  * What each role may do (StaffRole in the contract): the owner everything, including payment
- * settings and staff; a manager everything else; waiters orders and waiter calls; kitchen moves
+ * settings and staff; a manager everything else; waiters take and manage orders; kitchen moves
  * orders along. Checked on every /owner call against the venue in the request.
  */
 export const ROLES = {
