@@ -14,7 +14,7 @@ import { SHELL, useOwnerLayout } from './layout';
 import { NavRow, useGoTo } from './NavRow';
 import { SetupPill } from './SetupPill';
 import { Sidebar } from './Sidebar';
-import { canOpen, isCurrent, isFocused, tabsFor } from './nav';
+import { canOpen, homeHrefForRole, isCurrent, isFocused, tabsFor } from './nav';
 import { useNavCounts } from './useNavCounts';
 
 /** Wide screens get the sidebar; phones and small tablets get a tab bar so the page keeps its width. */
@@ -107,14 +107,16 @@ function TabBar() {
 function Blocked() {
   const { t } = useTranslation();
   const goTo = useGoTo();
+  const role = useOwnerSession((state) => state.role) ?? 'waiter';
+  const home = homeHrefForRole(role);
   return (
     <View style={styles.blocked}>
       <EmptyCard
         icon={Lock}
         title={t('ownerKit.blockedTitle')}
         description={t('ownerKit.blockedBody')}
-        actionLabel={t('ownerKit.goToday')}
-        onAction={() => goTo('/owner')}
+        actionLabel={home === '/owner' ? t('ownerKit.goToday') : t('ownerKit.goHome')}
+        onAction={() => goTo(home)}
       />
     </View>
   );

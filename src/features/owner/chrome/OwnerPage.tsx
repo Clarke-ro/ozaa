@@ -7,7 +7,7 @@ import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useOwnerSession } from '@/features/session';
 import { useOwnerLayout } from './layout';
-import { isSettingsPage, navFor } from './nav';
+import { isSettingsDetailPage, isSettingsPage, navFor } from './nav';
 import { PageHeader } from './PageHeader';
 import { PhoneBar } from './PhoneBar';
 import { SettingsTabs } from './SettingsTabs';
@@ -26,8 +26,8 @@ export function useGutter() {
  * opened from another one, where it says which one. Slim tabs sit close under the header, then
  * the content, in one centred column. Wide screens have no bar above it and no bell: the sidebar's
  * Notifications row does that job. Phones get a slim bar only when it holds a location switcher or
- * bell, and their tools sit under the tabs. Every settings page is titled just "Settings", with
- * tabs for the settings pages under it.
+ * bell, and their tools sit under the tabs. Every top-level settings page is titled "Settings",
+ * with tabs for the settings pages under it; nested detail pages keep their own title.
  * `width="form"` keeps settings and Overview at a readable width; `wide` is for long lists.
  */
 export function OwnerPage({
@@ -74,7 +74,7 @@ export function OwnerPage({
   width?: 'form' | 'mid' | 'wide';
   /** Show the bell in the phone bar. Wide screens use the sidebar's Notifications row instead. */
   bell?: boolean;
-  /** For a page opened from another page: a Back link above the title on wide screens. */
+  /** For a page opened from another page: a Back link above the title on wide screens and in PhoneBar on phones. */
   back?: { label: string; onPress: () => void };
   /** Phones: what sits at the left of the top bar on a tab, e.g. Today's location switcher. */
   barStart?: ReactNode;
@@ -88,8 +88,8 @@ export function OwnerPage({
   const mayNotify = navFor(role).some((item) => item.id === 'activity');
   const { t } = useTranslation();
   const path = usePathname();
-  const inSettings = wide && isSettingsPage(path);
-  // Ten settings tabs need the 1000 px column to fit one row.
+  // Nested settings detail pages (e.g. Paystack, Staff member) keep their own title & Back link.
+  const inSettings = wide && isSettingsPage(path) && !back && !isSettingsDetailPage(path);
   const column = inSettings && width === 'form' ? 'mid' : width;
   const frame = { maxWidth: tokens.owner.page[column] + gutter * 2, paddingHorizontal: gutter };
   const inlineTools = wide && !toolsBelow;
@@ -145,7 +145,7 @@ export function OwnerPage({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.fill, { backgroundColor: theme.bg }]}
     >
-      {wide ? null : <PhoneBar bell={mayNotify && Boolean(bell)} start={barStart} />}
+      {wide ? null : <PhoneBar bell={mayNotify && Boolean(bell)} start={barStart} back={back} />}
       {wide && fixed ? (
         fixedWorkspace
       ) : wide && aside ? (

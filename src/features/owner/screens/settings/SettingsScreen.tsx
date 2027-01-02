@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, CircleHelp, LogOut, Smartphone, Trash2, Users } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useOwnerSession } from '@/features/session';
+import { canOpen } from '../../chrome/nav';
 import { useOwnerLayout } from '../../chrome/layout';
 import { OwnerPage } from '../../chrome/OwnerPage';
 import { useSignOut } from '../../chrome/useSignOut';
@@ -32,17 +33,19 @@ export function SettingsScreen() {
     queryFn: () => api.ownerGetBusiness(),
   });
   const location = business.data?.locations.find((l) => l.id === venueId);
-  const desk = role === 'owner' || role === 'manager';
+  const canBusiness = role === 'owner';
+  const canStaff = canOpen(role, '/owner/staff');
+  const canDevices = canOpen(role, '/owner/devices');
   // The counts beside Staff and Scanner devices (canvas): "3 people", "1 phone".
   const staff = useQuery({
     queryKey: ownerKeys.staff(venueId ?? ''),
     queryFn: () => api.ownerListStaff(venueId ?? ''),
-    enabled: Boolean(venueId) && desk,
+    enabled: Boolean(venueId) && canStaff,
   });
   const devices = useQuery({
     queryKey: ownerKeys.devices(venueId ?? ''),
     queryFn: () => api.ownerListScannerDevices(venueId ?? ''),
-    enabled: Boolean(venueId) && desk,
+    enabled: Boolean(venueId) && canDevices,
   });
   const staffCount = (staff.data?.items ?? []).filter((m) => m.status !== 'removed').length;
   const deviceCount = devices.data?.items.length ?? 0;
@@ -77,36 +80,39 @@ export function SettingsScreen() {
     </>
   );
 
-  const mainSections = (
+  const hasVenueLinks = canBusiness || canStaff || canDevices;
+  const mainSections = hasVenueLinks ? (
     <>
       <Section title={t('ownerSettings.venue')}>
-        <LinkRow
-          icon={Building2}
-          label={t('ownerSettings.location')}
-          value={location?.name}
-          onPress={() => router.push('/owner/business')}
-        />
-        {desk ? (
-          <>
-            <LinkRow
-              icon={Users}
-              label={t('owner.staff')}
-              value={staff.data ? t('ownerStaff.team', { count: staffCount }) : undefined}
-              onPress={() => router.push('/owner/staff')}
-            />
-            <LinkRow
-              icon={Smartphone}
-              label={t('owner.devices')}
-              value={
-                devices.data ? t('ownerSettings.devicesCount', { count: deviceCount }) : undefined
-              }
-              onPress={() => router.push('/owner/devices')}
-            />
-          </>
+        {canBusiness ? (
+          <LinkRow
+            icon={Building2}
+            label={t('ownerSettings.location')}
+            value={location?.name}
+            onPress={() => router.push('/owner/business')}
+          />
+        ) : null}
+        {canStaff ? (
+          <LinkRow
+            icon={Users}
+            label={t('owner.staff')}
+            value={staff.data ? t('ownerStaff.team', { count: staffCount }) : undefined}
+            onPress={() => router.push('/owner/staff')}
+          />
+        ) : null}
+        {canDevices ? (
+          <LinkRow
+            icon={Smartphone}
+            label={t('owner.devices')}
+            value={
+              devices.data ? t('ownerSettings.devicesCount', { count: deviceCount }) : undefined
+            }
+            onPress={() => router.push('/owner/devices')}
+          />
         ) : null}
       </Section>
     </>
-  );
+  ) : null;
 
   return (
     // Wide screens: the settings tabs already list the venue pages, so this page is just

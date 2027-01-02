@@ -8,6 +8,7 @@ import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { useOwnerSession } from '@/features/session';
 import { useSetupProgress } from '../data/useSetupProgress';
+import { useSaveBarTrack } from '../kit/saveBarTrack';
 
 /**
  * "Complete your setup · 4 of 5", floating at the bottom right of every owner page on a wide
@@ -21,6 +22,7 @@ export function SetupPill() {
   const path = usePathname();
   const role = useOwnerSession((state) => state.role);
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
+  const hasSaveBar = useSaveBarTrack((state) => state.openCount > 0);
   const progress = useSetupProgress(role === 'owner' ? venueId : '');
   if (!progress || progress.done >= progress.total || path === '/owner') return null;
   const label = t('ownerChrome.setupPill', { done: progress.done, total: progress.total });
@@ -29,7 +31,7 @@ export function SetupPill() {
       accessibilityRole="link"
       accessibilityLabel={label}
       onPress={() => router.push('/owner/setup')}
-      style={[styles.pill, { backgroundColor: theme.tint }]}
+      style={[styles.pill, { backgroundColor: theme.tint }, hasSaveBar && styles.pillAboveSaveBar]}
     >
       <Text style={[styles.label, { color: theme.ink }]}>{label}</Text>
       <ChevronRight size={18} color={theme.ink} strokeWidth={2.4} />
@@ -50,6 +52,9 @@ const styles = StyleSheet.create({
     paddingRight: tokens.space[4],
     borderRadius: tokens.owner.controls.radius,
     boxShadow: '0 6px 20px rgba(17, 17, 17, 0.12)',
+  },
+  pillAboveSaveBar: {
+    bottom: tokens.space[16] + tokens.space[6],
   },
   label: { fontSize: 15, lineHeight: 20, fontFamily: fontFamily.strong },
 });

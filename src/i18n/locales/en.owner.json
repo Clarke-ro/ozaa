@@ -241,6 +241,9 @@
     "codeLeadEmail": "Enter the 6-digit code we sent to your email.",
     "changeNumber": "Change number",
     "changeEmail": "Change email",
+    "resend": "Resend code",
+    "resendWait": "Resend in {{seconds}}s",
+    "resent": "New code sent.",
     "categories": "Categories",
     "notice": "Store notice",
     "customers": "Customers",
@@ -253,6 +256,8 @@
       "unreachable": "Can't reach Cravins. Check your connection and try again.",
       "notStaff": "That email isn't linked to a Cravins venue. Check the spelling, or ask the owner to add you.",
       "unavailable": "Sign-in isn't answering right now. Try again in a minute.",
+      "badEmail": "Enter a valid email address.",
+      "badPhone": "Enter a valid Ghana phone number (e.g. 024 123 4567).",
       "ref": "Reference: {{ref}}"
     },
     "analytics": "Analytics",
@@ -268,6 +273,7 @@
     "blockedTitle": "This page is not part of your role",
     "blockedBody": "Ask the owner if you need it.",
     "goToday": "Go to Today",
+    "goHome": "Go back",
     "loadFailed": "This did not load. Check the connection and try again.",
     "offlineWait": "You're offline. This page loads as soon as you're back online.",
     "saved": "Saved",
@@ -700,6 +706,7 @@
       "layoutGrid": "Grid",
       "color": "Color",
       "font": "Font",
+      "brand": "Brand",
       "customize": "Customize",
       "modeLight": "Light",
       "modeDark": "Dark",
@@ -1419,6 +1426,12 @@
   },
   "ownerBusiness": {
     "business": "Business",
+    "tabs": {
+      "label": "Business sections",
+      "details": "Details & hours",
+      "services": "Services & Wi-Fi",
+      "socials": "Socials"
+    },
     "nameNote": "Shown on receipts.",
     "locations_one": "1 location",
     "locations_other": "{{count}} locations",

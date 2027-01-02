@@ -9,9 +9,11 @@ import type { CustomerTag } from '@/lib/api/types';
 import { Search, Users, X } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { fontFamily, useTheme } from '@/ui/theme';
+import { canOpen } from '../../chrome/nav';
 import { DeskWait } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
 import { EmptyCard, FilterChipBar, ListCard } from '../../kit';
@@ -42,6 +44,8 @@ export function CustomerList({
   const { ring, focusProps } = useFocusRing();
   const { t } = useTranslation();
   const router = useRouter();
+  const role = useOwnerSession((state) => state.role) ?? 'waiter';
+  const canOpenCustomer = canOpen(role, '/owner/customers');
   const [ownSearch, setSearch] = useState('');
   const [ownTag, setTag] = useState<TagFilter>('all');
   const outer = outerSearch !== undefined;
@@ -167,7 +171,9 @@ export function CustomerList({
                 customer={customer}
                 now={now}
                 stampsRequired={program.data?.stampsRequired}
-                onOpen={() => router.push(`/owner/customers/${customer.id}`)}
+                onOpen={
+                  canOpenCustomer ? () => router.push(`/owner/customers/${customer.id}`) : undefined
+                }
               />
             ))}
           </ListCard>

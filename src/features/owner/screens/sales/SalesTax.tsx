@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Receipt } from 'lucide-react-native';
+import { useOwnerSession } from '@/features/session';
 import type { SalesReport } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
@@ -21,6 +22,7 @@ export function SalesTax({ report: r }: { report: SalesReport }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const role = useOwnerSession((state) => state.role);
   const money = (amount: number) => formatMoney(pesewas(amount), r.currency);
   return (
     <Panel title={t('ownerSales.taxTitle')}>
@@ -56,12 +58,14 @@ export function SalesTax({ report: r }: { report: SalesReport }) {
             <Text style={styles.taxTitle}>{t('ownerSales.taxOffTitle')}</Text>
             <Text style={[styles.taxSub, { color: theme.meta }]}>{t('ownerSales.taxOffBody')}</Text>
           </View>
-          <Button
-            label={t('ownerSales.taxSetUp')}
-            tone="secondary"
-            onPress={() => router.push('/owner/business')}
-            style={styles.short}
-          />
+          {role === 'owner' ? (
+            <Button
+              label={t('ownerSales.taxSetUp')}
+              tone="secondary"
+              onPress={() => router.push('/owner/business')}
+              style={styles.short}
+            />
+          ) : null}
         </View>
       )}
     </Panel>

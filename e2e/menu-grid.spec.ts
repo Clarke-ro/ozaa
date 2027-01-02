@@ -86,9 +86,12 @@ test('right-hand Customize dock expands inline Reorder & Templates while collaps
   await expect(page.getByTestId('owner-menu-grid')).toHaveCount(0);
   await expect(page.getByTestId('menu-studio-pane-reorder')).toBeVisible();
 
-  // Switching to Template inside the expanded dock shows full template controls.
+  // Switching to Template and Brand inside the expanded dock shows full studio controls.
   await dock.getByRole('tab', { name: 'Template', exact: true }).click();
   await expect(page.getByTestId('menu-studio-pane-template')).toBeVisible();
+
+  await dock.getByRole('tab', { name: 'Brand', exact: true }).click();
+  await expect(page.getByTestId('menu-studio-pane-brand')).toBeVisible();
 
   // Clicking Show dishes on the collapsed left rail restores the dish grid cleanly.
   await page.getByRole('button', { name: 'Show dishes', exact: true }).click();

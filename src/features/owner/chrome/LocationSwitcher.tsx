@@ -58,6 +58,7 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
   const { t } = useTranslation();
   const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId);
+  const role = useOwnerSession((state) => state.role);
   const switchVenue = useOwnerSession((state) => state.switchVenue);
   const [open, setOpen] = useState(false);
   const anchor = useRef<HostInstance>(null);
@@ -181,38 +182,42 @@ export function LocationSwitcher({ variant }: { variant: 'chip' | 'pill' }) {
               </Pressable>
             );
           })}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => go('/owner/business?add=1')}
-            style={({ pressed }) => [
-              styles.option,
-              {
-                backgroundColor: pressed ? theme.wash : theme.surface,
-                borderColor: theme.line,
-              },
-            ]}
-          >
-            <Plus size={16} color={theme.ink} />
-            <Text variant="body-strong" style={[styles.optionCopy, { color: theme.ink }]}>
-              {t('ownerBusiness.addLocation')}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => go('/owner/business')}
-            style={({ pressed }) => [
-              styles.option,
-              {
-                backgroundColor: pressed ? theme.wash : theme.surface,
-                borderColor: theme.line,
-              },
-            ]}
-          >
-            <Text variant="body" style={[styles.optionCopy, { color: theme.muted }]}>
-              {t('ownerKit.manageLocations')}
-            </Text>
-            <ChevronRight size={18} color={theme.meta} />
-          </Pressable>
+          {role === 'owner' ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => go('/owner/business?add=1')}
+                style={({ pressed }) => [
+                  styles.option,
+                  {
+                    backgroundColor: pressed ? theme.wash : theme.surface,
+                    borderColor: theme.line,
+                  },
+                ]}
+              >
+                <Plus size={16} color={theme.ink} />
+                <Text variant="body-strong" style={[styles.optionCopy, { color: theme.ink }]}>
+                  {t('ownerBusiness.addLocation')}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => go('/owner/business')}
+                style={({ pressed }) => [
+                  styles.option,
+                  {
+                    backgroundColor: pressed ? theme.wash : theme.surface,
+                    borderColor: theme.line,
+                  },
+                ]}
+              >
+                <Text variant="body" style={[styles.optionCopy, { color: theme.muted }]}>
+                  {t('ownerKit.manageLocations')}
+                </Text>
+                <ChevronRight size={18} color={theme.meta} />
+              </Pressable>
+            </>
+          ) : null}
         </View>
       </Modal>
     </>

@@ -114,14 +114,9 @@ export function NeedsYou() {
       <ListCard>
         {waiting.slice(0, MAX).map((item) => {
           const when = agoLabel(t, item.createdAt, now);
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="link"
-              accessibilityLabel={`${item.title}, ${when}`}
-              onPress={() => router.push(item.href as Href)}
-              style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.wash }]}
-            >
+          const allowed = canOpen(role, item.href);
+          const body = (
+            <>
               <View style={[styles.dot, { backgroundColor: dotColor(item.kind, theme) }]} />
               <Text
                 style={[styles.title, { color: theme.text, fontFamily: theme.fonts.regular }]}
@@ -132,7 +127,25 @@ export function NeedsYou() {
               <Text style={[styles.when, { color: theme.meta }]} numberOfLines={1}>
                 {when}
               </Text>
-              <ChevronRight size={18} color={theme.meta} />
+              {allowed ? <ChevronRight size={18} color={theme.meta} /> : null}
+            </>
+          );
+          if (!allowed) {
+            return (
+              <View key={item.id} style={styles.row}>
+                {body}
+              </View>
+            );
+          }
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${item.title}, ${when}`}
+              onPress={() => router.push(item.href as Href)}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.wash }]}
+            >
+              {body}
             </Pressable>
           );
         })}

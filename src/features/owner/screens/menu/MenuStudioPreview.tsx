@@ -25,6 +25,7 @@ import { ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/th
 import { ownerKeys } from '../../data/keys';
 import { Segmented, toast } from '../../kit';
 import { PhoneFrame } from './live/PhoneFrame';
+import type { BrandPreviewPatch } from './MenuStudioBrandPane';
 import { MenuStudioCustomizePane } from './MenuStudioCustomizePane';
 import { MenuStudioDock } from './MenuStudioDock';
 import type { StudioTool } from './menuStudioLayout';
@@ -38,7 +39,7 @@ type TableStep = 'home' | 'menu';
  *   Customize bar above it, and the narrow right-hand vertical icon dock card on its right.
  * - Expanded (`customizing = true`): the dish grid collapses to the left edge, the iPhone preview
  *   shifts left, and the right-hand dock expands into the full Customize Studio (Templates, Layout,
- *   Color, Font, and inline live Reorder dishes).
+ *   Color, Font, Brand, and inline live Reorder dishes).
  */
 export function MenuStudioPreview({
   venue,
@@ -51,7 +52,6 @@ export function MenuStudioPreview({
   onReorderDishes,
   onSections,
   onPrintMenu,
-  onFullBranding,
 }: {
   venue: VenueSettings;
   categories: readonly MenuCategory[];
@@ -63,7 +63,6 @@ export function MenuStudioPreview({
   onReorderDishes: (sectionDishes: MenuItem[], orderedIds: string[]) => void;
   onSections: () => void;
   onPrintMenu?: () => void;
-  onFullBranding: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const owner = useTheme();
@@ -72,11 +71,13 @@ export function MenuStudioPreview({
   const savedStyle = menuStyleOf(venue.menuStyle);
   const [channel, setChannel] = useState<Channel>('website');
   const [tableStep, setTableStep] = useState<TableStep>('home');
+  const [brandPreview, setBrandPreview] = useState<BrandPreviewPatch | null>(null);
   const [override, setOverride] = useState<{
     accent?: string;
     font?: FontPair;
     menuStyle?: Partial<MenuStyle>;
   }>({});
+  const liveVenue: VenueSettings = brandPreview ? { ...venue, ...brandPreview } : venue;
 
   const accent = override.accent ?? venue.theme.accent ?? tokens.color.primary.hex;
   const font = (override.font ?? venue.theme.fontPair ?? 'cravins') as FontPair;
@@ -198,7 +199,7 @@ export function MenuStudioPreview({
             >
               {showingTableHome ? (
                 <VenueHomeBody
-                  venue={venue}
+                  venue={liveVenue}
                   tableCode="12"
                   topInset={34}
                   languageLabel={languageByCode(i18n.language).label}
@@ -208,7 +209,7 @@ export function MenuStudioPreview({
                 />
               ) : (
                 <MenuTemplatePreview
-                  venue={venue}
+                  venue={liveVenue}
                   categories={categories}
                   dishes={dishes}
                   preset={preset}
@@ -237,10 +238,10 @@ export function MenuStudioPreview({
             onPickTool={onPickTool}
             onSections={onSections}
             onPrintMenu={onPrintMenu}
-            onFullBranding={onFullBranding}
           />
           <MenuStudioCustomizePane
             tool={activeTool}
+            venue={venue}
             preset={preset}
             layout={layout}
             itemSort={itemSort}
@@ -259,6 +260,7 @@ export function MenuStudioPreview({
               applyPatch({ menuStyle: { colorScheme: isDark ? 'dark' : 'light' } })
             }
             onFont={(next) => applyPatch({ font: next })}
+            onBrandPreview={setBrandPreview}
             onReorderDishes={onReorderDishes}
           />
         </View>
@@ -272,7 +274,6 @@ export function MenuStudioPreview({
             onPickTool={onPickTool}
             onSections={onSections}
             onPrintMenu={onPrintMenu}
-            onFullBranding={onFullBranding}
           />
         </View>
       )}

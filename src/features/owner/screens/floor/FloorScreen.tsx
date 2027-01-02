@@ -229,8 +229,9 @@ export function FloorScreen() {
           onAddItems={
             canPos
               ? () => {
+                  const code = table.code;
                   setPicked(null);
-                  router.push('/owner/pos' as Href);
+                  router.push(`/owner/pos?table=${encodeURIComponent(code)}` as Href);
                 }
               : undefined
           }

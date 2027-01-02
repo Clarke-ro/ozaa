@@ -1,6 +1,8 @@
 import {
   canOpen,
+  homeHrefForRole,
   isFocused,
+  isSettingsDetailPage,
   isSettingsPage,
   isTabRoot,
   moreGroups,
@@ -8,6 +10,7 @@ import {
   navGroups,
   settingsGroups,
   settingsHome,
+  settingsTabId,
   sidebarGroups,
   tabsFor,
 } from './nav';
@@ -187,19 +190,13 @@ describe('sidebar groups', () => {
     );
     // Register (POS, Phase 7) is no longer a preview: it sits after Orders (canvas, 2 Dec 2026).
     expect(byGroup.main).toEqual(['dashboard', 'activity', 'orders', 'pos', 'menu']);
-    // The kitchen display (Phase 9), then Stock (Phase 8), sit after Floor.
-    expect(byGroup.service).toEqual(['floor', 'kitchen', 'stock', 'scan', 'tables']);
+    // Ordering sits in Service next to Tables & QR so owners reach pickup/delivery toggles in one tap.
+    expect(byGroup.service).toEqual(['floor', 'kitchen', 'stock', 'scan', 'tables', 'ordering']);
     // Sales and Insights are one Analytics page with two tabs (Clarke, 8 Dec 2026).
     expect(byGroup.growth).toEqual(['analytics', 'promos', 'links', 'notice']);
     expect(byGroup.guests).toEqual(['customers', 'loyalty', 'feedback', 'reviews']);
-    expect(byGroup.venue).toEqual([
-      'business',
-      'branding',
-      'services',
-      'ordering',
-      'reservations',
-      'socials',
-    ]);
+    // Branding moved into Menu Studio; Services & Wi-Fi and Socials live as tabs inside Business.
+    expect(byGroup.venue).toEqual(['business', 'reservations']);
     expect(byGroup.account).toEqual(['staff', 'devices', 'integrations', 'billing']);
   });
 
@@ -227,8 +224,7 @@ describe('sidebar groups', () => {
   });
 });
 
-// Settings (Clarke, 30 Nov 2026, as Chowdeck): the venue and account pages leave the sidebar for
-// one Settings row; inside, tabs list them with your own profile last.
+// Settings (Clarke, 30 Nov 2026, updated Stage 2): trimmed venue and account tabs with profile last.
 describe('settings', () => {
   test('the sidebar keeps the daily pages and ends on one Settings row', () => {
     expect(sidebarGroups('owner').map((entry) => entry.group)).toEqual([
@@ -245,7 +241,7 @@ describe('settings', () => {
       entry.items.map((item) => item.id),
     ]);
     expect(groups).toEqual([
-      ['venue', ['business', 'branding', 'services', 'ordering', 'reservations', 'socials']],
+      ['venue', ['business', 'reservations']],
       ['account', ['staff', 'devices', 'integrations', 'billing']],
       ['personal', ['settings']],
     ]);
@@ -253,7 +249,7 @@ describe('settings', () => {
 
   test('each role sees only its own settings pages, and Settings opens the first', () => {
     expect(settingsHome('owner')).toBe('/owner/business');
-    expect(settingsHome('manager')).toBe('/owner/branding');
+    expect(settingsHome('manager')).toBe('/owner/business');
     // A waiter only has their own profile.
     expect(settingsGroups('waiter').flatMap((entry) => entry.items.map((i) => i.id))).toEqual([
       'settings',
@@ -265,8 +261,58 @@ describe('settings', () => {
     expect(isSettingsPage('/owner/staff')).toBe(true);
     expect(isSettingsPage('/owner/integrations/paystack')).toBe(true);
     expect(isSettingsPage('/owner/settings')).toBe(true);
+    expect(isSettingsPage('/owner/services')).toBe(true);
+    expect(isSettingsPage('/owner/socials')).toBe(true);
+    expect(isSettingsPage('/owner/branding')).toBe(false);
     expect(isSettingsPage('/owner/menu')).toBe(false);
     expect(isSettingsPage('/owner')).toBe(false);
+  });
+
+  test('distinguishes nested settings detail pages from top-level settings tabs', () => {
+    expect(isSettingsDetailPage('/owner/integrations/paystack')).toBe(true);
+    expect(isSettingsDetailPage('/owner/staff/stf_1')).toBe(true);
+    expect(isSettingsDetailPage('/owner/integrations')).toBe(false);
+    expect(isSettingsDetailPage('/owner/business')).toBe(false);
+    expect(isSettingsDetailPage('/owner/services')).toBe(false);
+    expect(isSettingsDetailPage('/owner/orders/ord_1')).toBe(false);
+  });
+
+  test('maps consolidated business sub-routes back to the business settings tab', () => {
+    expect(settingsTabId('/owner/business')).toBe('business');
+    expect(settingsTabId('/owner/services')).toBe('business');
+    expect(settingsTabId('/owner/socials')).toBe('business');
+    expect(settingsTabId('/owner/integrations/paystack')).toBe('integrations');
+    expect(settingsTabId('/owner/menu')).toBeNull();
+  });
+
+  test('unlisted routes (branding, services, socials) still open directly for desk staff', () => {
+    for (const path of ['/owner/branding', '/owner/services', '/owner/socials']) {
+      expect(canOpen('owner', path)).toBe(true);
+      expect(canOpen('manager', path)).toBe(true);
+      expect(canOpen('waiter', path)).toBe(false);
+    }
+  });
+});
+
+describe('homeHrefForRole', () => {
+  test('every role lands on a home page it is allowed to open', () => {
+    expect(homeHrefForRole('owner')).toBe('/owner');
+    expect(homeHrefForRole('manager')).toBe('/owner');
+    expect(homeHrefForRole('waiter')).toBe('/owner');
+    expect(homeHrefForRole('viewer')).toBe('/owner');
+    expect(homeHrefForRole('kitchen')).toBe('/owner/kitchen');
+    expect(homeHrefForRole('staff_scanner')).toBe('/owner/scan');
+
+    for (const role of [
+      'owner',
+      'manager',
+      'waiter',
+      'kitchen',
+      'viewer',
+      'staff_scanner',
+    ] as const) {
+      expect(canOpen(role, homeHrefForRole(role))).toBe(true);
+    }
   });
 });
 

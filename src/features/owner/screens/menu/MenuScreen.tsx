@@ -126,6 +126,7 @@ export function MenuScreen() {
               onPrintMenu={printAction}
               onSections={() => setSheet('sections')}
               onReorder={() => setSheet('reorder')}
+              onBranding={() => router.push('/owner/branding')}
             />
           ) : null}
         </View>
@@ -214,7 +215,6 @@ export function MenuScreen() {
                 }
                 onSections={() => setSheet('sections')}
                 onPrintMenu={printAction}
-                onFullBranding={() => router.push('/owner/branding')}
               />
             </View>
           ) : null}

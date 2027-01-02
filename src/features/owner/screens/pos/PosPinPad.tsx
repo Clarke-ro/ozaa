@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Delete, Phone } from 'lucide-react-native';
 import { api, ownerAuth, setAccessToken } from '@/lib/api';
@@ -10,6 +10,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { canOpen, homeHrefForRole } from '../../chrome/nav';
 import { CravinsMark, Field, toast } from '../../kit';
 import { getPosDeviceId } from '../../pos/deviceId';
 import { isPinComplete, PIN_LENGTH, pressPinKey, type PinPadKey } from '../../pos/pinPad';
@@ -91,6 +92,9 @@ export function PosPinPad({
       toast.success(t('ownerPos.switchedTo', { name: me.firstName }));
       setPin('');
       onDone();
+      if (!canOpen(target.role, '/owner/pos')) {
+        router.replace(homeHrefForRole(target.role) as Href);
+      }
     } catch {
       setError(mode === 'setup' ? t('ownerPos.pinSaveFailed') : t('ownerPos.pinWrong'));
       setPin('');

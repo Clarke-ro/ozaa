@@ -24,7 +24,7 @@ export function CustomerCard({
   /** Stamps on a full card, for "7 of 8 stamps"; missing while the programme loads. */
   stampsRequired?: number;
   now: number;
-  onOpen: () => void;
+  onOpen?: () => void;
 }) {
   const theme = useTheme();
   const card = useRowCard();
@@ -35,18 +35,8 @@ export function CustomerCard({
     ? t('ownerMembers.stampsOf', { count: customer.stamps, total: stampsRequired })
     : t('ownerMembers.stamps', { count: customer.stamps });
   const last = customer.lastVisitAt ?? customer.lastStampAt;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={name}
-      accessibilityHint={t('ownerMembers.openHint')}
-      onPress={onOpen}
-      style={({ pressed, hovered }) => [
-        card,
-        styles.row,
-        (pressed || hovered) && { backgroundColor: theme.wash },
-      ]}
-    >
+  const content = (
+    <>
       <View style={[styles.avatar, { backgroundColor: theme.wash }]}>
         <Text style={styles.initials}>{initialsOf(customer)}</Text>
       </View>
@@ -71,7 +61,25 @@ export function CustomerCard({
             : t('ownerMembers.visits', { count: customer.visitCount ?? 0 })}
         </Text>
       </View>
-      <ChevronRight size={18} color={theme.meta} />
+      {onOpen ? <ChevronRight size={18} color={theme.meta} /> : null}
+    </>
+  );
+  if (!onOpen) {
+    return <View style={[card, styles.row]}>{content}</View>;
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      accessibilityHint={t('ownerMembers.openHint')}
+      onPress={onOpen}
+      style={({ pressed, hovered }) => [
+        card,
+        styles.row,
+        (pressed || hovered) && { backgroundColor: theme.wash },
+      ]}
+    >
+      {content}
     </Pressable>
   );
 }

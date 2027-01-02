@@ -34,6 +34,7 @@ describe('studio customize dock state machine', () => {
   it('picking another tool while expanded switches tools while staying expanded', () => {
     const open = pickStudioTool(INITIAL_STUDIO_STATE, 'color');
     expect(pickStudioTool(open, 'font')).toEqual({ customizing: true, activeTool: 'font' });
+    expect(pickStudioTool(open, 'brand')).toEqual({ customizing: true, activeTool: 'brand' });
   });
 
   it('toggleCustomize flips between collapsed dock and expanded customize workspace', () => {

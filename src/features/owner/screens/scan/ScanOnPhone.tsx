@@ -3,10 +3,12 @@ import { Button } from '@/ui/Button';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Smartphone } from 'lucide-react-native';
+import { useOwnerSession } from '@/features/session';
 import { env } from '@/lib/env';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
+import { canOpen } from '../../chrome/nav';
 import { cardStyle } from '../../kit';
 import { QrImage } from '../tables/QrImage';
 
@@ -20,6 +22,8 @@ export function ScanOnPhone() {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const role = useOwnerSession((state) => state.role) ?? 'waiter';
+  const canPair = canOpen(role, '/owner/devices');
   return (
     <View style={[cardStyle(theme), styles.card]}>
       <View style={[styles.qr, { borderColor: theme.line }]}>
@@ -35,13 +39,15 @@ export function ScanOnPhone() {
         <Text variant="caption" style={{ color: theme.muted }}>
           {t('ownerScan.phoneBody')}
         </Text>
-        {/* Canvas: a white pill, not a link. */}
-        <Button
-          label={t('ownerScan.pair')}
-          tone="secondary"
-          onPress={() => router.push('/owner/devices')}
-          style={styles.pair}
-        />
+        {canPair ? (
+          /* Canvas: a white pill, not a link. */
+          <Button
+            label={t('ownerScan.pair')}
+            tone="secondary"
+            onPress={() => router.push('/owner/devices')}
+            style={styles.pair}
+          />
+        ) : null}
       </View>
     </View>
   );

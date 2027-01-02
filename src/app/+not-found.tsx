@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { guestHomeHref, useGuestSession } from '@/features/session';
+import { guestHomeHref, useGuestSession, useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { makeStyles } from '@/ui/makeStyles';
@@ -14,9 +14,12 @@ export default function NotFoundScreen() {
   const styles = useStyles();
   const slug = useGuestSession((state) => state.slug);
   const tableCode = useGuestSession((state) => state.tableCode);
+  const ownerRole = useOwnerSession((state) => state.role);
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else if (slug) router.replace(guestHomeHref(slug, tableCode));
+    else if (ownerRole === 'kitchen') router.replace('/owner/kitchen');
+    else if (ownerRole === 'staff_scanner') router.replace('/owner/scan');
     else router.replace('/owner');
   };
   return (
