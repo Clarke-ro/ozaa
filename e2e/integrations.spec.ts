@@ -35,20 +35,36 @@ test(
   },
 );
 
-test('passing fees: picking a share on its page turns it on', SERVER, async ({ page }) => {
-  await signInAsKojo(page);
-  await page.getByRole('button', { name: 'Open Pass fees to customers settings' }).click();
-  await expect(page).toHaveURL(/\/owner\/integrations\/fees$/);
-  await page.getByRole('radio', { name: '50%' }).click();
-  await expect(page).toHaveURL(/\/owner\/integrations$/, { timeout: 15_000 });
-  await expect(page.getByRole('switch', { name: 'Pass fees to customers' })).toBeChecked();
-});
+test(
+  'passing fees: picking a share on its page turns it on and the inline toggle turns it off',
+  SERVER,
+  async ({ page }) => {
+    await signInAsKojo(page);
+    await page.getByRole('button', { name: 'Open Pass fees to customers settings' }).click();
+    await expect(page).toHaveURL(/\/owner\/integrations\/fees$/);
+    await page.getByRole('radio', { name: '50%' }).click();
+    await expect(page).toHaveURL(/\/owner\/integrations$/, { timeout: 15_000 });
+    await expect(page.getByRole('switch', { name: 'Pass fees to customers' })).toBeChecked();
 
-test('upcoming delivery, messaging, and listing integrations show Coming soon and block direct setup links', async ({
+    await page.getByRole('button', { name: 'Open Pass fees to customers settings' }).click();
+    await expect(page).toHaveURL(/\/owner\/integrations\/fees$/);
+    await expect(page.getByRole('switch', { name: 'Pass fees to customers' })).toBeChecked();
+    await page.getByRole('switch', { name: 'Pass fees to customers' }).click();
+    await expect(page.getByRole('switch', { name: 'Pass fees to customers' })).not.toBeChecked();
+  },
+);
+
+test('manual MoMo is removed and upcoming integrations show Coming soon with blocked direct links', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsKojo(page);
+
+  await expect(page.getByText('MoMo to your number')).toHaveCount(0);
+  await expect(page.getByText('Paystack', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cash', { exact: true })).toBeVisible();
+  await expect(page.getByText('Card machine at the counter', { exact: true })).toBeVisible();
+  await expect(page.getByText('Bank transfer', { exact: true })).toBeVisible();
 
   for (const name of [
     'Chowdeck',
@@ -64,9 +80,9 @@ test('upcoming delivery, messaging, and listing integrations show Coming soon an
     await expect(page.getByRole('button', { name: `Open ${name} settings` })).toHaveCount(0);
   }
   await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(7);
-  await page.screenshot({ path: 'test-results/integrations-coming-soon.png' });
+  await page.screenshot({ path: 'test-results/integrations-payments-cleanup.png' });
 
-  for (const id of ['chowdeck', 'glovo', 'bolt-food', 'uber-eats', 'whatsapp']) {
+  for (const id of ['momo', 'chowdeck', 'glovo', 'bolt-food', 'uber-eats', 'whatsapp']) {
     await page.goto(`/owner/integrations/${id}`, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/owner\/integrations$/);
   }

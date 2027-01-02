@@ -37,3 +37,16 @@ export const EVENTS_ENABLED = false;
  * sub-routes while keeping all Chowdeck code, hooks and tests intact until delivery apps launch.
  */
 export const DELIVERY_APPS_ENABLED = false;
+
+/**
+ * Standalone manual "MoMo to your number" (momo_merchant). Off: Paystack handles all Mobile Money
+ * networks (MTN MoMo, Telecel Cash, AT Money), so manual MoMo is hidden from Integrations, Mark
+ * paid and POS while keeping historical sales reporting and OpenAPI types intact.
+ */
+export const MANUAL_MOMO_ENABLED = false;
+
+/**
+ * In-app guest card checkout box. Off: card payments are accepted through an external physical
+ * card machine at the counter (card_machine) rather than inside the guest ordering flow.
+ */
+export const IN_APP_CARD_ENABLED = false;

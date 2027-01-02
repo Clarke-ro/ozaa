@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Banknote, CreditCard, Landmark, Smartphone, type LucideIcon } from 'lucide-react-native';
 import { api } from '@/lib/api';
 import { toMessageKey } from '@/lib/api/errors';
-import type { GuestPayMethods, ManualPaymentMethod, Order } from '@/lib/api/types';
+import type { ManualPaymentMethod, Order } from '@/lib/api/types';
 import { pesewas } from '@/lib/brand';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
@@ -15,21 +15,14 @@ import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
 import { ModalSheet, toast } from '../../kit';
 
+export { inPersonMethods } from './inPersonMethods';
+
 const ICONS: Record<ManualPaymentMethod, LucideIcon> = {
   cash: Banknote,
   card_machine: CreditCard,
   bank_transfer: Landmark,
   momo_merchant: Smartphone,
 };
-
-/** The in-person methods this venue takes. Cash is always offered: staff can always take cash. */
-export function inPersonMethods(methods: GuestPayMethods | undefined): ManualPaymentMethod[] {
-  const list: ManualPaymentMethod[] = ['cash'];
-  if (methods?.cardMachine) list.push('card_machine');
-  if (methods?.bankTransfer) list.push('bank_transfer');
-  if (methods?.momo) list.push('momo_merchant');
-  return list;
-}
 
 /** "How did they pay?" One tap marks the whole order paid by that method. */
 export function MarkPaidSheet({

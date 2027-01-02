@@ -70,7 +70,8 @@ test('a guest who leaves the payment page can pay later from the Pay page', asyn
   await page.screenshot({ path: 'test-results/pay-online-retry-paid.png', fullPage: true });
 });
 
-// Order at Bean There and pay by card on the order page.
+// In-app guest card checkout is gated behind IN_APP_CARD_ENABLED = false (card payments use an
+// external physical terminal at the counter). Keep these tests for when/if in-app card is enabled.
 async function payByCard(page: import('@playwright/test').Page) {
   await page.goto('/bean-there/t/7?k=demo', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^Menu/ }).first().click();
@@ -83,7 +84,7 @@ async function payByCard(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Place order', exact: true }).click();
 }
 
-test('guest pays by card: the card page sends them back and the app shows it paid', async ({
+test.skip('guest pays by card: the card page sends them back and the app shows it paid', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -100,7 +101,9 @@ test('guest pays by card: the card page sends them back and the app shows it pai
   expect(errors).toEqual([]);
 });
 
-test('guest cancels on the card page: Not paid, nothing taken, Try again', async ({ page }) => {
+test.skip('guest cancels on the card page: Not paid, nothing taken, Try again', async ({
+  page,
+}) => {
   await payByCard(page);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Not paid', exact: true })).toBeVisible({

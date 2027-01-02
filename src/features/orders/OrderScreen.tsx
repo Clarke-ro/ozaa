@@ -201,7 +201,6 @@ export function OrderScreen({ slug }: { slug: string }) {
                 methods={methods}
                 dishes={dishes}
                 table={!online}
-                delivery={delivery}
                 summary={summary}
                 venueName={place}
                 currency={currency}

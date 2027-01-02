@@ -261,19 +261,11 @@ export function PayScreen({ slug }: { slug: string }) {
               <Text variant="title" accessibilityRole="header">
                 {t('pay.with')}
               </Text>
-              <MethodBoxes
-                methods={methods}
-                value={chosen}
-                onChange={setPick}
-                delivery={order.data.source === 'delivery'}
-              />
+              <MethodBoxes methods={methods} value={chosen} onChange={setPick} />
             </View>
 
             {later ? (
-              <Button
-                label={t(order.data.tableCode ? 'payment.requestBill' : 'payment.confirmDelivery')}
-                onPress={defer}
-              />
+              <Button label={t('payment.requestBill')} onPress={defer} />
             ) : (
               <>
                 <PaySummary

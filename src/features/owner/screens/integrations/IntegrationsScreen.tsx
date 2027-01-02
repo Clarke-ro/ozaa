@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
-import { DELIVERY_APPS_ENABLED } from '@/lib/features';
+import { DELIVERY_APPS_ENABLED, MANUAL_MOMO_ENABLED } from '@/lib/features';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -60,7 +60,7 @@ export function IntegrationsScreen() {
                 <CashCard venueId={venueId} settings={data} />
                 <CardMachineCard venueId={venueId} settings={data} />
                 <BankCard venueId={venueId} settings={data} />
-                <MomoCard venueId={venueId} settings={data} />
+                {MANUAL_MOMO_ENABLED ? <MomoCard venueId={venueId} settings={data} /> : null}
               </Columns>
             </Group>
             <Group title={t('ownerPay.deliveryTitle')}>
