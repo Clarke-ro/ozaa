@@ -3,6 +3,7 @@ export { useOffers, useVenue, useWifi } from './useVenue';
 export { formatWifiQrString, type WifiSecurity } from './wifiQr';
 export { mapsLink } from './mapsLink';
 export { NOT_BUILT } from './ServiceGrid';
+export { isServiceFlaggedOff } from './serviceFlags';
 export { ratingBox, VenueHomeBody } from './VenueHomeBody';
 export { TableEntryScreen } from './TableEntryScreen';
 export { HOME_SECTIONS, orderSections, type HomeSection } from './sectionOrder';

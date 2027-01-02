@@ -8,6 +8,7 @@ import type { StaffRole } from '@/features/orders';
 import { useOwnerSession } from '@/features/session';
 import { api } from '@/lib/api';
 import type { FloorTable, Order } from '@/lib/api/types';
+import { RESERVATIONS_ENABLED } from '@/lib/features';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { countryForVenue } from '@/lib/phone';
 import { reservationSettingsOf } from '@/lib/reservations';
@@ -76,7 +77,11 @@ export function FloorScreen() {
   });
 
   // Number order everywhere, so area tabs and the plan read 1, 2, 3… like the room.
-  const items = roomOrder(floor.data?.items ?? []);
+  // While reservations are feature-flagged off, hide booking badges and "Reserved" table states.
+  const rawItems = roomOrder(floor.data?.items ?? []);
+  const items = RESERVATIONS_ENABLED
+    ? rawItems
+    : rawItems.map((item) => (item.nextBooking ? { ...item, nextBooking: null } : item));
   const table = items.find((item) => item.id === picked || item.code === picked) ?? null;
   // The sheet asks for this table's order only, once the table is open.
   const billQuery = useQuery({
@@ -101,6 +106,7 @@ export function FloorScreen() {
   });
 
   const openAddBooking = () => {
+    if (!RESERVATIONS_ENABLED) return;
     if (!wide && half !== 'list') setHalf('list');
     setAddingBooking(true);
   };
@@ -173,7 +179,9 @@ export function FloorScreen() {
       action={
         items.length > 0 ? (
           wide ? (
-            <Button label={t('ownerBookings.add')} size="md" onPress={openAddBooking} />
+            RESERVATIONS_ENABLED ? (
+              <Button label={t('ownerBookings.add')} size="md" onPress={openAddBooking} />
+            ) : undefined
           ) : (
             <View style={styles.phoneHeaderActions}>
               <Segmented<View_>
@@ -185,7 +193,9 @@ export function FloorScreen() {
                   { id: 'plan', label: t('ownerFloor.plan.planTab') },
                 ]}
               />
-              <HeaderAdd label={t('ownerBookings.add')} onPress={openAddBooking} />
+              {RESERVATIONS_ENABLED ? (
+                <HeaderAdd label={t('ownerBookings.add')} onPress={openAddBooking} />
+              ) : null}
             </View>
           )
         ) : undefined

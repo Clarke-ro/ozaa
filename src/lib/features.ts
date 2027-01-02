@@ -18,3 +18,15 @@ export const LIVE_PAYMENTS_ENABLED = false;
  * can send WhatsApp messages (Phase 5) and Clarke picks a WhatsApp provider (BUILD.md section 17).
  */
 export const WHATSAPP_ALERTS_ENABLED = false;
+
+/**
+ * Table reservations UI (Settings > Reservations, Floor bookings tab, guest /reserve).
+ * Off until reservations launch; underlying screens, forms, hooks and tests stay in the repo.
+ */
+export const RESERVATIONS_ENABLED = false;
+
+/**
+ * Venue events UI (Business > Services & Wi-Fi row, guest /events).
+ * Off until events launch; underlying route and service data stay in the repo.
+ */
+export const EVENTS_ENABLED = false;

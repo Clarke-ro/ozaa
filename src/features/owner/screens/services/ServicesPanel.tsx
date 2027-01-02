@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import type { ServiceSettings } from '@/lib/api/types';
-import { NOT_BUILT, type WifiSecurity } from '@/features/venue';
+import { isServiceFlaggedOff, NOT_BUILT, type WifiSecurity } from '@/features/venue';
 import { canPayOnline } from '@/lib/payments';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
@@ -95,9 +95,12 @@ export function useServicesPanel(
           <View style={styles.stack}>
             {SECTIONS.map((section) => {
               // Pay in the app needs the venue's own Paystack, so its switch only shows then.
+              // Flagged-off services (reserve, events) stay hidden until launch.
               const items = s.services.filter(
                 (item) =>
-                  item.section === section && (item.id !== 'pay' || canPayOnline(venue.data)),
+                  item.section === section &&
+                  !isServiceFlaggedOff(item.id) &&
+                  (item.id !== 'pay' || canPayOnline(venue.data)),
               );
               if (!items.length && section !== 'fun') return null;
               return (

@@ -1,5 +1,5 @@
 import type { StaffRole } from '@/features/orders';
-import { PREVIEWS_ENABLED } from '@/lib/features';
+import { PREVIEWS_ENABLED, RESERVATIONS_ENABLED } from '@/lib/features';
 
 export type OwnerNavId =
   | 'dashboard'
@@ -52,6 +52,8 @@ export type OwnerNavItem = {
   preview?: true;
   /** May be opened (from a link) but isn't listed: Setup is reached from "Complete your setup". */
   unlisted?: true;
+  /** Feature-flagged off: hidden from every nav list and redirected away if entered directly. */
+  disabled?: boolean;
 };
 
 const FRONT: readonly StaffRole[] = ['owner', 'manager', 'waiter'];
@@ -124,8 +126,14 @@ export const OWNER_NAV: readonly OwnerNavItem[] = [
   // Services & Wi-Fi and Socials now live as sub-tabs inside Business; direct links stay open.
   { id: 'services', href: '/owner/services', roles: DESK, group: 'venue', unlisted: true },
   { id: 'socials', href: '/owner/socials', roles: DESK, group: 'venue', unlisted: true },
-  // Booking length, hold time and deposits (BUILD.md 9b.2). Bookings themselves live on Floor.
-  { id: 'reservations', href: '/owner/reservations', roles: DESK, group: 'venue' },
+  // Booking length, hold time and deposits (BUILD.md 9b.2). Hidden while RESERVATIONS_ENABLED is off.
+  {
+    id: 'reservations',
+    href: '/owner/reservations',
+    roles: DESK,
+    group: 'venue',
+    disabled: !RESERVATIONS_ENABLED,
+  },
   { id: 'staff', href: '/owner/staff', roles: ['owner'], group: 'account' },
   { id: 'devices', href: '/owner/devices', roles: DESK, group: 'account' },
   { id: 'integrations', href: '/owner/integrations', roles: ['owner'], group: 'account' },
@@ -162,7 +170,8 @@ const TABS: Record<StaffRole, readonly OwnerNavId[]> = {
 /** Every listed page this person may open. Unlisted pages still open from links (see canOpen). */
 export function navFor(role: StaffRole, previews: boolean = PREVIEWS_ENABLED): OwnerNavItem[] {
   return OWNER_NAV.filter(
-    (item) => item.roles.includes(role) && !item.unlisted && (previews || !item.preview),
+    (item) =>
+      !item.disabled && item.roles.includes(role) && !item.unlisted && (previews || !item.preview),
   );
 }
 
@@ -226,7 +235,8 @@ export function homeHrefForRole(role: StaffRole): string {
 
 export function isSettingsPage(pathname: string): boolean {
   return OWNER_NAV.some(
-    (item) => SETTINGS_GROUPS.includes(item.group) && matches(pathname, item.href),
+    (item) =>
+      !item.disabled && SETTINGS_GROUPS.includes(item.group) && matches(pathname, item.href),
   );
 }
 
@@ -236,18 +246,27 @@ export function isSettingsPage(pathname: string): boolean {
  */
 export function isSettingsDetailPage(pathname: string): boolean {
   return OWNER_NAV.some(
-    (item) => SETTINGS_GROUPS.includes(item.group) && pathname.startsWith(`${item.href}/`),
+    (item) =>
+      !item.disabled &&
+      SETTINGS_GROUPS.includes(item.group) &&
+      pathname.startsWith(`${item.href}/`),
   );
 }
 
 /** Which top-level settings tab owns this route (services & socials roll up under business). */
 export function settingsTabId(pathname: string): OwnerNavId | null {
   const item = OWNER_NAV.find(
-    (entry) => SETTINGS_GROUPS.includes(entry.group) && matches(pathname, entry.href),
+    (entry) =>
+      !entry.disabled && SETTINGS_GROUPS.includes(entry.group) && matches(pathname, entry.href),
   );
   if (!item) return null;
   if (item.id === 'services' || item.id === 'socials') return 'business';
   return item.id;
+}
+
+/** True when a route is intentionally turned off by a feature flag and should redirect home. */
+export function isDisabledNavPath(pathname: string): boolean {
+  return OWNER_NAV.some((item) => Boolean(item.disabled) && matches(pathname, item.href));
 }
 
 function matches(pathname: string, href: string): boolean {
@@ -289,8 +308,8 @@ export function canOpen(role: StaffRole, pathname: string): boolean {
   if (moved) return canOpen(role, moved);
   if (OPEN_TO_ALL.includes(pathname)) return true;
   const item = OWNER_NAV.find((entry) => matches(pathname, entry.href));
-  // A page missing from OWNER_NAV stays closed until someone decides who may see it.
-  if (!item) return false;
+  // A page missing from OWNER_NAV, or turned off by a feature flag, stays closed.
+  if (!item || item.disabled) return false;
   return item.roles.includes(role);
 }
 

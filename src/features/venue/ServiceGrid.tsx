@@ -5,7 +5,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { ServiceList } from './ServiceList';
 import { orderSections } from './sectionOrder';
-
+import { isServiceFlaggedOff } from './serviceFlags';
 
 /** Services the API knows about but the guest app has no screen for yet. Never shown as a dead end. */
 export const NOT_BUILT: readonly string[] = ['reserve', 'events'];
@@ -37,6 +37,7 @@ export function ServiceGrid({
             service.enabled &&
             service.section === section &&
             !NOT_BUILT.includes(service.id) &&
+            !isServiceFlaggedOff(service.id) &&
             (service.id !== 'pay' || payOnline),
         );
         if (items.length === 0) return null;

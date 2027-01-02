@@ -29,15 +29,14 @@ const moreItems = [
   ['Promos and coupons', 'owner-promos'],
   ['Integrations', 'owner-integrations'],
   ['Billing', 'owner-billing'],
-  ['Reservations', 'owner-reservations'],
   ['Analytics', 'owner-analytics'],
+  // Reservations is hidden while RESERVATIONS_ENABLED is false.
   // The roadmap previews (Stock, AI waiter, Marketing) are off unless PREVIEWS_ENABLED=true.
 ] as const;
 
 // On wide screens these live inside Settings: the sidebar's Settings row, then a tab (short name).
 const settingsTabs: Record<string, string> = {
   'Business and locations': 'Business',
-  Reservations: 'Reservations',
   Staff: 'Staff',
   'Scanner devices': 'Devices',
   Integrations: 'Integrations',

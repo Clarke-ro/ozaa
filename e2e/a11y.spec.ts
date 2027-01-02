@@ -17,8 +17,7 @@ const GUEST = [
   '/mamas-kitchen/offers',
   '/mamas-kitchen/about',
   '/mamas-kitchen/feedback',
-  '/mamas-kitchen/reserve',
-  '/mamas-kitchen/events',
+  // /reserve and /events are feature-flagged off and redirect home (checked in reservations.spec.ts).
   '/mamas-kitchen/notifications',
   '/owner/login',
 ];
@@ -44,7 +43,7 @@ const OWNER = [
   '/owner/branding',
   '/owner/services',
   '/owner/ordering',
-  '/owner/reservations',
+  // /owner/reservations is feature-flagged off and redirects home (checked in reservations.spec.ts).
   '/owner/socials',
   '/owner/integrations',
   '/owner/integrations/paystack',

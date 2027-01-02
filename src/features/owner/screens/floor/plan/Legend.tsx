@@ -1,15 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Bell } from 'lucide-react-native';
+import { RESERVATIONS_ENABLED } from '@/lib/features';
 import { PLAN_TONES, STATUS_TONES, type PlanTone } from '@/theme/palette';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 
-const LOOKS: readonly PlanTone[] = ['available', 'reserved', 'onDine'];
+const LOOKS: readonly PlanTone[] = RESERVATIONS_ENABLED
+  ? ['available', 'reserved', 'onDine']
+  : ['available', 'onDine'];
 
 /**
  * The picture's legend (a dot and a word per colour), plus what the bell badge means. Phones
- * (Clarke, 9 Dec 2026): all four on one line, in smaller words.
+ * (Clarke, 9 Dec 2026): all items on one line, in smaller words.
  */
 export function Legend({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();

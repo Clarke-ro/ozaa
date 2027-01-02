@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FloorTable, Reservation } from '@/lib/api/types';
+import { RESERVATIONS_ENABLED } from '@/lib/features';
 import { venueDay } from '@/lib/reservations';
 import { tokens } from '@/theme/tokens';
 import { FilterChips } from '@/ui/FilterChips';
@@ -24,9 +25,9 @@ export type BookingVenue = {
 };
 
 /**
- * The list beside the floor plan: All, Reservation, and On Dine filter chips with counts, then
- * a card per table or the day's bookings. "+ Add reservation" now lives cleanly in the Floor page
- * header, leaving this column focused on live tables and arrivals.
+ * The list beside the floor plan: All, Reservation (when enabled), and On Dine filter chips with
+ * counts, then a card per table or the day's bookings. "+ Add reservation" lives in the Floor page
+ * header when RESERVATIONS_ENABLED is true.
  */
 export function SeatingColumn({
   tables,
@@ -66,9 +67,13 @@ export function SeatingColumn({
     venue.venueId,
     date,
     closeSheet,
-    tab === 'reservation' || addingBooking,
+    RESERVATIONS_ENABLED && (tab === 'reservation' || addingBooking),
   );
   const bookings = list.data?.items ?? [];
+  const visibleTabs = RESERVATIONS_ENABLED
+    ? SEATING_TABS
+    : SEATING_TABS.filter((id) => id !== 'reservation');
+  const activeTab: SeatingTab = !RESERVATIONS_ENABLED && tab === 'reservation' ? 'all' : tab;
   // The Reservation count shows once its list has loaded; before that the tab has no number.
   const counts: Record<SeatingTab, number | undefined> = {
     ...seatingCounts(tables, holdMinutes, now),
@@ -78,21 +83,21 @@ export function SeatingColumn({
     const table = tables.find((item) => item.id === id);
     return table ? name(table) : null;
   };
-  const sheetOpen = addingBooking || editing !== null;
+  const sheetOpen = RESERVATIONS_ENABLED && (addingBooking || editing !== null);
 
   return (
     <View style={styles.stack}>
       <FilterChips
         label={t('ownerFloor.filter.label')}
-        value={tab}
+        value={activeTab}
         onChange={setTab}
-        items={SEATING_TABS.map((id) => ({
+        items={visibleTabs.map((id) => ({
           id,
           label: t(`ownerFloor.plan.tab.${id}`),
           count: counts[id],
         }))}
       />
-      {tab === 'reservation' ? (
+      {RESERVATIONS_ENABLED && activeTab === 'reservation' ? (
         <BookingList
           date={date}
           onDate={setDate}
@@ -110,7 +115,7 @@ export function SeatingColumn({
         />
       ) : (
         <View style={styles.list}>
-          {seatingList(tables, tab, holdMinutes, now).map((table) => {
+          {seatingList(tables, activeTab, holdMinutes, now).map((table) => {
             const look = roomLook(table, holdMinutes, now);
             return (
               <SeatingCard

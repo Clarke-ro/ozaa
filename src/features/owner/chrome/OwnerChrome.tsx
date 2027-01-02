@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { usePathname } from 'expo-router';
+import { Redirect, usePathname, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react-native';
@@ -14,7 +14,7 @@ import { SHELL, useOwnerLayout } from './layout';
 import { NavRow, useGoTo } from './NavRow';
 import { SetupPill } from './SetupPill';
 import { Sidebar } from './Sidebar';
-import { canOpen, homeHrefForRole, isCurrent, isFocused, tabsFor } from './nav';
+import { canOpen, homeHrefForRole, isCurrent, isDisabledNavPath, isFocused, tabsFor } from './nav';
 import { useNavCounts } from './useNavCounts';
 
 /** Wide screens get the sidebar; phones and small tablets get a tab bar so the page keeps its width. */
@@ -34,6 +34,7 @@ export function OwnerChrome({ children }: { children: ReactNode }) {
       : tokens.owner.tabBar + Math.max(insets.bottom, tokens.space[2]) + tokens.space[3];
 
   const sheet = wide && !focused;
+  if (isDisabledNavPath(path)) return <Redirect href={homeHrefForRole(role) as Href} />;
   return (
     <View
       style={[
