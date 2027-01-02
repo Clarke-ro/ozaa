@@ -232,6 +232,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
       <ConfirmDialog
         visible={cancelling}
+        destructive
+        loading={cancel.isPending}
         title={t('ownerOrders.detail.cancelTitle')}
         message={t('ownerOrders.detail.cancelBody')}
         confirmLabel={t('ownerOrders.detail.cancel')}

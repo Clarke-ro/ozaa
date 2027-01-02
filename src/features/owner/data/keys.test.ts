@@ -15,3 +15,8 @@ test('no owner key is ever saved to the device', () => {
     expect([name, shouldPersistQuery(make('v1'), 'success')]).toEqual([name, false]);
   }
 });
+
+test('shiftReport uses the owner- prefix so sign-out purges Z-report cash figures', () => {
+  expect(isOwnerQuery(ownerKeys.shiftReport('v1'))).toBe(true);
+  expect(shouldPersistQuery(ownerKeys.shiftReport('v1'), 'success')).toBe(false);
+});

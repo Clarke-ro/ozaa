@@ -323,7 +323,10 @@ export function PosScreen() {
       <DeskWait
         loading={data.venue.isPending || data.menu.isPending}
         error={data.venue.isError || data.menu.isError}
-        onRetry={() => void data.menu.refetch()}
+        onRetry={() => {
+          void data.venue.refetch();
+          void data.menu.refetch();
+        }}
       >
         {splitPane ? (
           <View style={styles.workspace}>

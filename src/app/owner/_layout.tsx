@@ -1,7 +1,7 @@
 import '@/i18n/owner';
 import { useEffect, type ReactNode } from 'react';
 import { Redirect, Stack, usePathname, type Href } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFreshOwnerToken, useOwnerSession } from '@/features/session';
 import { homeHrefForRole, OwnerChrome, useOwnerPrefs, useVenueLive } from '@/features/owner';
@@ -50,7 +50,7 @@ function OwnerArea() {
   const dark = appearance === 'system' ? device === 'dark' : appearance === 'dark';
   const theme = dark ? cravinsOwnerDarkTheme : cravinsOwnerTheme;
   const login = path === '/owner/login';
-  if (!hydrated) return null;
+  if (!hydrated) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
   if (!token && !login) return <Redirect href="/owner/login" />;
   // Already signed in: skip the form and land where sign-in (or onboarding) sent them.
   if (token && login) {

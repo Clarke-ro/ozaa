@@ -11,6 +11,7 @@ import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
 import { DeskWait } from '../../chrome/OwnerPage';
+import { ownerKeys } from '../../data/keys';
 import { ModalSheet, cardStyle } from '../../kit';
 import { cashVariance, formatShiftReportText } from '../../pos/shiftSummaryText';
 
@@ -35,7 +36,7 @@ export function ShiftReportSheet({
   const [sharedNote, setSharedNote] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: ['owner', 'shift-report', venueId],
+    queryKey: ownerKeys.shiftReport(venueId),
     queryFn: () => api.ownerGetShiftReport(venueId),
     enabled: Boolean(venueId),
     staleTime: 0,

@@ -53,7 +53,11 @@ export function StockScreen() {
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.ownerDeleteIngredient(venueId, id),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ownerKeys.stock(venueId) }),
+    onSuccess: () => {
+      setDeleting(null);
+      toast.success(t('ownerKit.saved'));
+      void client.invalidateQueries({ queryKey: ownerKeys.stock(venueId) });
+    },
     onError: (error) => toast.error(t(toMessageKey(error))),
   });
 
@@ -149,12 +153,12 @@ export function StockScreen() {
       <ConfirmDialog
         visible={deleting !== null}
         destructive
+        loading={remove.isPending}
         title={t('ownerStock.confirmDelete', { name: deleting?.name ?? '' })}
         message={t('ownerStock.confirmDeleteBody')}
         confirmLabel={t('ownerStock.delete')}
         onConfirm={() => {
           if (deleting) remove.mutate(deleting.id);
-          setDeleting(null);
         }}
         onCancel={() => setDeleting(null)}
       />

@@ -224,10 +224,11 @@ export function FloorScreen() {
           </View>
         )}
       </DeskWait>
-      {table && (!table.orderId || bill || billQuery.isError) ? (
+      {table ? (
         <TableDetail
           table={table}
           bill={bill}
+          billLoading={Boolean(table.orderId) && billQuery.isPending && !bill}
           currency={currency}
           role={role}
           actions={actions}

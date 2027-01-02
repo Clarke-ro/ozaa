@@ -45,6 +45,8 @@ export function OnlineOrderingScreen() {
     setShowErrors(false);
     draft.reset();
   });
+  // Separate mutation so saving the GPS pin refreshes the venue without wiping unsaved form edits.
+  const savePin = useSaveVenue(venueId);
   const f = draft.value;
   const check = checkOrdering(f);
   const error = (field: string) =>
@@ -65,7 +67,7 @@ export function OnlineOrderingScreen() {
       toast.error(t(`linkOrder.locate.${here.reason}`));
       return;
     }
-    save.mutate({ location: { label: v.location.label, ...here.point } });
+    savePin.mutate({ location: { label: v.location.label, ...here.point } });
   };
 
   const submit = () => {
@@ -99,7 +101,7 @@ export function OnlineOrderingScreen() {
         {v ? (
           <TableOrdersSection venueId={venueId} saved={v.tableOrdersToKitchen ?? false} />
         ) : null}
-        <Section title={t('ownerOrdering.linkOrders')} note={error('method')}>
+        <Section title={t('ownerOrdering.linkOrders')}>
           <SwitchRow
             icon={ShoppingBag}
             label={t('ownerOrdering.main')}
@@ -107,6 +109,13 @@ export function OnlineOrderingScreen() {
             value={f.enabled}
             onChange={(on) => draft.set('enabled', on)}
           />
+          {error('method') ? (
+            <SectionBody>
+              <Text variant="caption" accessibilityRole="alert" style={{ color: theme.error }}>
+                {error('method')}
+              </Text>
+            </SectionBody>
+          ) : null}
           {f.enabled ? (
             <SectionBody>
               <SettingRow

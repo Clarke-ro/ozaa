@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +61,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
   });
   const stamp = useMutation({
     mutationFn: () =>
-      api.ownerStampLoyaltyCustomer(venueId, customerId, { idempotencyKey: crypto.randomUUID() }),
+      api.ownerStampLoyaltyCustomer(venueId, customerId, { idempotencyKey: Crypto.randomUUID() }),
     onSuccess: (result) => {
       if (result.cooldownViolated) toast.error(t('ownerMembers.cooldown'));
       else toast.success(t('ownerMembers.stamped'));

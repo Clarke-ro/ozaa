@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import * as Crypto from 'expo-crypto';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
@@ -60,7 +61,7 @@ export function ScanStampScreen() {
   };
   const stampById = useMutation({
     mutationFn: (customerId: string) =>
-      api.ownerStampLoyaltyCustomer(venueId, customerId, { idempotencyKey: crypto.randomUUID() }),
+      api.ownerStampLoyaltyCustomer(venueId, customerId, { idempotencyKey: Crypto.randomUUID() }),
     onSuccess: (data) => {
       setResult(data);
       setProblem(null);

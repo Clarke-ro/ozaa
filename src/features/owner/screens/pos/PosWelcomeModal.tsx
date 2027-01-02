@@ -47,9 +47,9 @@ export function PosWelcomeModal({
     <Modal
       visible={visible}
       animationType="fade"
+      // Hardware Back can step back from PIN entry to the lock screen, never bypass the lock.
       onRequestClose={() => {
-        setShowPin(false);
-        onOpenRegister();
+        if (showPin) setShowPin(false);
       }}
     >
       <View style={[styles.root, { backgroundColor: theme.surface }]}>
