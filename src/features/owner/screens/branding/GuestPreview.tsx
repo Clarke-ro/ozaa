@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuDesignPreset, MenuItem, VenuePublic } from '@/lib/api/types';
 import type { FullMenuStyle } from '@/lib/menuStyle';
 import { MenuTemplatePreview, presetSpec, type MenuCardLayout } from '@/features/menu';
-import { languageByCode, VenueHomeBody } from '@/features/venue';
+import { VenueHomeBody } from '@/features/venue';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { ThemeProvider, themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
@@ -41,7 +41,7 @@ export function GuestPreview({
   dishes?: readonly MenuItem[];
 }) {
   const owner = useTheme();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [channel, setChannel] = useState<PreviewChannel>('website');
   const [tableStep, setTableStep] = useState<TableStep>('home');
   const guest = themeFromAccent(accent, font, dark ? 'dark' : 'light');
@@ -61,7 +61,6 @@ export function GuestPreview({
       venue={venue}
       tableCode="12"
       topInset={34}
-      languageLabel={languageByCode(i18n.language).label}
       onOpen={(id) => {
         if (id === 'menu') setTableStep('menu');
       }}

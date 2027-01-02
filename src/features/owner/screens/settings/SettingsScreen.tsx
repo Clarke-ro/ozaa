@@ -16,7 +16,6 @@ import { DeleteAccountSheet } from './DeleteAccountSheet';
 import { PendingInvites } from './PendingInvites';
 import { PrefsSection } from './PrefsSection';
 import { ProfileSection } from './ProfileSection';
-import { LanguageSheet } from './LanguageSheet';
 
 /** Who is signed in, the venue's people and devices, preferences, and the account. */
 export function SettingsScreen() {
@@ -49,7 +48,7 @@ export function SettingsScreen() {
   });
   const staffCount = (staff.data?.items ?? []).filter((m) => m.status !== 'removed').length;
   const deviceCount = devices.data?.items.length ?? 0;
-  const [sheet, setSheet] = useState<'language' | 'signOut' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'signOut' | 'delete' | null>(null);
 
   const signOut = () => {
     setSheet(null);
@@ -129,10 +128,9 @@ export function SettingsScreen() {
         onDeclined={() => void me.refetch()}
       />
       {wide ? null : mainSections}
-      <PrefsSection onLanguage={() => setSheet('language')} />
+      <PrefsSection />
       {accountSections}
 
-      <LanguageSheet visible={sheet === 'language'} onClose={() => setSheet(null)} />
       <ConfirmDialog
         visible={sheet === 'signOut'}
         title={t('ownerSettings.signOutTitle')}

@@ -1,21 +1,14 @@
-import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, Globe, Info, ReceiptText, Share2, X } from 'lucide-react-native';
+import { Bell, Info, ReceiptText, Share2, X } from 'lucide-react-native';
 import type { VenuePublic } from '@/lib/api/types';
 import { describeHours } from '@/lib/time';
 import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { guestFont, useTheme } from '@/ui/theme';
 import { useGuestNotes } from '@/features/notices';
-import {
-  chooseLanguage,
-  languageByCode,
-  LanguagePicker,
-  VenueLogo,
-  type LanguageCode,
-} from '@/features/venue';
+import { VenueLogo } from '@/features/venue';
 import { SheetRow, type SheetRowData } from './SheetRow';
 import { useShareVenue } from './useShareVenue';
 import { useVenueFacts } from './useVenueFacts';
@@ -23,7 +16,7 @@ import { useVenueFacts } from './useVenueFacts';
 /**
  * The ☰ side menu on the online page (design canvas, Clarke 30 Nov 2026): the venue with an open
  * or closed line, then one list in three short groups: Order info (pickup, delivery, hours,
- * call), Your visit (orders, notifications) and More (language, share, about).
+ * call), Your visit (orders, notifications) and More (share, about).
  */
 export function OnlineMenuSheet({
   venue,
@@ -34,14 +27,12 @@ export function OnlineMenuSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const notes = useGuestNotes(venue.slug);
   const share = useShareVenue(venue);
   const facts = useVenueFacts(venue);
-  const [languageOpen, setLanguageOpen] = useState(false);
-  const language = languageByCode(i18n.language);
   const hours = describeHours(venue.hours, new Date());
   const go = (path: string) => {
     onClose();
@@ -73,14 +64,6 @@ export function OnlineMenuSheet({
       key: 'more',
       title: t('online.more'),
       rows: [
-        {
-          key: 'language',
-          icon: Globe,
-          label: t('online.language'),
-          value: language.label,
-          a11y: t('home.chooseLanguage'),
-          onPress: () => setLanguageOpen(true),
-        },
         {
           key: 'share',
           icon: Share2,
@@ -152,14 +135,6 @@ export function OnlineMenuSheet({
           </View>
         </View>
       </View>
-      <LanguagePicker
-        open={languageOpen}
-        selected={language.code}
-        onChoose={(code: LanguageCode) => {
-          void chooseLanguage(code);
-        }}
-        onClose={() => setLanguageOpen(false)}
-      />
     </Modal>
   );
 }

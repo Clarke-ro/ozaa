@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Mail, Phone, User } from 'lucide-react-native';
-import { languageByCode } from '@/features/venue';
 import { useOwnerSession } from '@/features/session';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -13,26 +12,25 @@ import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { useSignOut } from '../../chrome/useSignOut';
 import { Field, TitledSection } from '../../kit';
 import { DeleteAccountSheet } from '../settings/DeleteAccountSheet';
-import { LanguageSheet } from '../settings/LanguageSheet';
 import { PhoneSheet } from '../settings/PhoneSheet';
 import { useProfile } from '../settings/useProfile';
 import { ProfilePhoto } from './ProfilePhoto';
 import { splitName } from './splitName';
 
 /**
- * Your profile (canvas): photo, details, language and delete account. The contract keeps first
- * and last name apart; the canvas shows one Name field, so it is split at the first space.
+ * Your profile (canvas): photo, details and delete account. The contract keeps first and last
+ * name apart; the canvas shows one Name field, so it is split at the first space.
  * The phone changes only with a texted code, so its field opens that sheet.
  */
 export function ProfileScreen() {
   const theme = useTheme();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const endSession = useSignOut();
   const { me, save } = useProfile();
   const [name, setName] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'phone' | 'language' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'phone' | 'delete' | null>(null);
   const u = me.data;
   const fullName = u ? [u.firstName, u.lastName].filter(Boolean).join(' ') : '';
   const changed = name !== null;
@@ -102,18 +100,6 @@ export function ProfileScreen() {
                 hint={t('ownerProfile.emailHint')}
               />
             </TitledSection>
-            <TitledSection title={t('ownerSettings.language')} cardStyle={styles.bare}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setSheet('language')}
-                style={[styles.card, styles.tight]}
-              >
-                <Text variant="body">{languageByCode(i18n.language).label}</Text>
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {t('ownerProfile.moreLanguages')}
-                </Text>
-              </Pressable>
-            </TitledSection>
             <TitledSection title={t('ownerSettings.delete')} cardStyle={styles.bare}>
               <View style={[styles.card, styles.deleteRow]}>
                 <Text variant="body" style={styles.flex}>
@@ -140,7 +126,6 @@ export function ProfileScreen() {
         ) : null}
       </DeskWait>
       <PhoneSheet visible={sheet === 'phone'} onClose={() => setSheet(null)} />
-      <LanguageSheet visible={sheet === 'language'} onClose={() => setSheet(null)} />
       <DeleteAccountSheet
         visible={sheet === 'delete'}
         onClose={() => setSheet(null)}
@@ -156,7 +141,6 @@ export function ProfileScreen() {
 const styles = StyleSheet.create({
   stack: { gap: tokens.owner.controls.sectionGap },
   card: { padding: tokens.owner.controls.cardPadding, gap: tokens.space[4] },
-  tight: { gap: 2 },
   bare: { padding: 0 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space[3] },
   half: { flexGrow: 1, flexBasis: 240, gap: tokens.space[2] },

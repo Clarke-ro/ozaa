@@ -1,19 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { SunMoon, Volume2 } from 'lucide-react-native';
 import { tokens } from '@/theme/tokens';
 import { useOwnerPrefs } from '../../data/ownerPrefs';
-import { Globe, SunMoon, Volume2 } from 'lucide-react-native';
-import { languageByCode } from '@/features/venue';
-import { LinkRow, Section, Segmented, Toggle } from '../../kit';
+import { Section, Segmented, Toggle } from '../../kit';
 import { InlineRow } from './InlineRow';
 import { useProfile } from './useProfile';
 
 /**
- * Personal preferences card: language, appearance, and new-order sound.
- * Appearance and sound also live on this device so the app feels right before profile loads.
+ * Personal preferences card: appearance and new-order sound.
+ * Both also live on this device so the app feels right before profile loads.
  */
-export function PrefsSection({ onLanguage }: { onLanguage: () => void }) {
-  const { t, i18n } = useTranslation();
+export function PrefsSection() {
+  const { t } = useTranslation();
   const { prefs, save } = useProfile();
   const appearance = useOwnerPrefs((state) => state.appearance);
   const setAppearance = useOwnerPrefs((state) => state.setAppearance);
@@ -22,12 +21,6 @@ export function PrefsSection({ onLanguage }: { onLanguage: () => void }) {
   return (
     <View style={{ gap: tokens.space[4] }}>
       <Section title={t('ownerSettings.preferences')}>
-        <LinkRow
-          icon={Globe}
-          label={t('ownerSettings.language')}
-          value={languageByCode(i18n.language).label}
-          onPress={onLanguage}
-        />
         <InlineRow icon={SunMoon} label={t('ownerSettings.appearance')}>
           <Segmented
             label={t('ownerSettings.appearance')}

@@ -8,8 +8,6 @@ import { SafeScreen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/ui/theme';
-import { LanguagePicker } from './LanguagePicker';
-import { languageByCode, chooseLanguage, type LanguageCode } from './languages';
 import { shareVenueLink } from './shareVenue';
 import { VenueHomeBody } from './VenueHomeBody';
 import { useVenue } from './useVenue';
@@ -24,10 +22,9 @@ import {
 } from '@/features/notices';
 
 export function HomeScreen({ slug }: { slug: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [languageOpen, setLanguageOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   // The scroll offset drives the banner, so it stays still while the page slides over it.
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -37,7 +34,6 @@ export function HomeScreen({ slug }: { slug: string }) {
     const id = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(id);
   }, [copied]);
-  const language = languageByCode(i18n.language);
   const router = useRouter();
   const venue = useVenue(slug);
   const notices = useGuestNotes(slug);
@@ -69,14 +65,12 @@ export function HomeScreen({ slug }: { slug: string }) {
           venue={place}
           tableCode={tableCode}
           topInset={storeNotice.banner ? 0 : insets.top}
-          languageLabel={language.label}
           onShare={() => {
             void shareVenueLink(pageLink, place.name).then((result) => {
               if (result !== 'copied') return;
               setCopied(true);
             });
           }}
-          onLanguage={() => setLanguageOpen(true)}
           onNotices={() => router.push(`/${slug}/notifications`)}
           notices={notices.unseen}
           onOpen={(id) => router.push(serviceHref(slug, id))}
@@ -94,14 +88,6 @@ export function HomeScreen({ slug }: { slug: string }) {
           <OfflineNote savedAt={venue.dataUpdatedAt} />
         </VenueHomeBody>
       </Animated.ScrollView>
-      <LanguagePicker
-        open={languageOpen}
-        selected={language.code}
-        onChoose={(code: LanguageCode) => {
-          void chooseLanguage(code);
-        }}
-        onClose={() => setLanguageOpen(false)}
-      />
     </SafeScreen>
   );
 }

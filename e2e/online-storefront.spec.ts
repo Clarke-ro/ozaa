@@ -31,6 +31,7 @@ test('the page opens on the dishes; the side menu has the facts; checkout picks 
   await expect(page.getByText('20 min', { exact: true })).toBeVisible();
   await expect(page.getByText('Minimum order', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: "About Mama's Kitchen" })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Language' })).toHaveCount(0);
   await shot(page, 'side-menu');
   await page.getByRole('button', { name: 'Close the menu' }).last().click();
 
