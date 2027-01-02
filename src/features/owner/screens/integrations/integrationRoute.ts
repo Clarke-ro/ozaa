@@ -1,4 +1,8 @@
-import { DELIVERY_APPS_ENABLED, WHATSAPP_ALERTS_ENABLED } from '@/lib/features';
+import {
+  DELIVERY_APPS_ENABLED,
+  MANUAL_MOMO_ENABLED,
+  WHATSAPP_ALERTS_ENABLED,
+} from '@/lib/features';
 
 const DELIVERY_IDS: ReadonlySet<string> = new Set(['chowdeck', 'glovo', 'bolt-food', 'uber-eats']);
 
@@ -8,12 +12,14 @@ const DELIVERY_IDS: ReadonlySet<string> = new Set(['chowdeck', 'glovo', 'bolt-fo
  */
 export function isIntegrationRouteDisabled(
   id: string,
-  flags: { deliveryApps: boolean; whatsapp: boolean } = {
+  flags: { deliveryApps: boolean; whatsapp: boolean; manualMomo: boolean } = {
     deliveryApps: DELIVERY_APPS_ENABLED,
     whatsapp: WHATSAPP_ALERTS_ENABLED,
+    manualMomo: MANUAL_MOMO_ENABLED,
   },
 ): boolean {
   if (!flags.deliveryApps && DELIVERY_IDS.has(id)) return true;
   if (!flags.whatsapp && id === 'whatsapp') return true;
+  if (!flags.manualMomo && id === 'momo') return true;
   return false;
 }

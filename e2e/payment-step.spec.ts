@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PAYMENT_PAGE, SERVER } from './tags';
 
-// The order and its payment are one page (Clarke, 2026-11-23): MoMo, Cash or Card, then Place
-// order. MoMo and card open Paystack's page (the mock's stand-in here); Cash at a table asks the
-// waiter for the bill. A pickup order is paid in the app, so it has no Cash (Clarke, 2026-11-16).
+// The order and its payment are one page (Clarke, 2026-11-23): MoMo (Paystack) and Cash at
+// tables; online pickup and delivery are paid in the app via Paystack MoMo only (no Cash, no
+// in-app Card — card payments use an external terminal at the counter).
 
 async function basket(page: Page) {
   await page
@@ -13,7 +13,7 @@ async function basket(page: Page) {
   await page.getByRole('button', { name: /View order/ }).click();
 }
 
-test('table: the order page has the payment choices, and MoMo opens the payment page', async ({
+test('table: the order page has MoMo and Cash only, and MoMo opens the payment page', async ({
   page,
 }) => {
   await page.goto('/mamas-kitchen/t/12?k=demo', { waitUntil: 'domcontentloaded' });
@@ -21,7 +21,7 @@ test('table: the order page has the payment choices, and MoMo opens the payment 
   await basket(page);
   await expect(page.getByRole('radio', { name: /^MoMo/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /^Cash/ })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /^Card/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Card/ })).toHaveCount(0);
   // Whole bill and no tip to start (Clarke, 2026-11-23).
   await expect(page.getByRole('radio', { name: 'Whole bill' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'No tip' })).toBeChecked();
@@ -45,17 +45,28 @@ test('table: Cash places an unpaid order and lands on status', SERVER, async ({ 
   await expect(page).toHaveURL(/\/mamas-kitchen\/status$/, { timeout: 15_000 });
 });
 
-test('online pickup: paid in the app, so no Cash and no split', async ({ page }) => {
+test('online pickup: paid in the app, so no Cash, no Card, and no split', async ({ page }) => {
   await page.goto('/bean-there', { waitUntil: 'domcontentloaded' });
   await basket(page);
   await page.getByRole('textbox', { name: 'Your name' }).fill('Ama');
   await page.getByRole('textbox', { name: 'Phone number' }).fill('024 123 4567');
-  await expect(page.getByRole('radio', { name: /^MoMo/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^MoMo/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /^Cash/ })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /^Card/ })).toHaveCount(0);
   await expect(page.getByText(/Split equally/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Place order', exact: true }).click();
   // The mock's stand-in page, or Paystack's real test page against the real server.
   await expect(page).toHaveURL(PAYMENT_PAGE, { timeout: 15_000 });
+});
+
+test('online delivery: paid in the app via MoMo only, never Cash', async ({ page }) => {
+  await page.goto('/mamas-kitchen', { waitUntil: 'domcontentloaded' });
+  await basket(page);
+  await page.getByRole('radio', { name: 'Delivery' }).click();
+  await expect(page.getByRole('radio', { name: /^MoMo/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^Cash/ })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /^Card/ })).toHaveCount(0);
+  await expect(page.getByText(/Split equally/)).toHaveCount(0);
 });
 
 test(

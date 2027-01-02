@@ -13,20 +13,17 @@ const BOX: Record<PayPick, { icon: LucideIcon; title: string; sub: string }> = {
 };
 
 /**
- * MoMo, Cash and Card as square boxes in a row (design canvas, Clarke 2026-11-23). MoMo covers
+ * Guest payment method boxes in a row (design canvas, Clarke 2026-11-23). MoMo covers
  * MTN, Telecel and AT: the guest picks the network on Paystack's page.
  */
 export function MethodBoxes({
   methods,
   value,
   onChange,
-  delivery,
 }: {
   methods: PayPick[];
   value: PayPick;
   onChange: (pick: PayPick) => void;
-  /** Cash is paid to the rider, not at the table. */
-  delivery: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -36,7 +33,7 @@ export function MethodBoxes({
         const box = BOX[id];
         const on = id === value;
         const Icon = box.icon;
-        const sub = id === 'cash' && delivery ? 'payment.cashDelivery' : box.sub;
+        const sub = box.sub;
         return (
           <Pressable
             key={id}

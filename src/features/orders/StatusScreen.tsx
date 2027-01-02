@@ -197,9 +197,8 @@ export function StatusScreen({
         </View>
 
         <View style={styles.actions}>
-          {/* In-app Pay is for a table's bill; pickup and delivery pay on collection. */}
-          {/* A table pays its bill here; a pickup order must be paid in the app before collection. */}
-          {payOnline && unpaid && (!fromLink || o.source === 'pickup') ? (
+          {/* Table orders can pay here; online pickup and delivery orders are paid in the app. */}
+          {payOnline && unpaid ? (
             <Button
               label={fromLink ? t('payment.payNow') : t('status.pay')}
               onPress={() => router.push(`/${slug}/pay`)}

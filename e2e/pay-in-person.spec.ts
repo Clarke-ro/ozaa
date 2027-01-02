@@ -7,7 +7,8 @@ import { watchPageErrors } from './watchErrors';
 // A venue without Paystack (Auntie Akos in the samples): guests pay in person and staff mark the
 // bill paid. Nothing a guest or
 // an owner can reach should offer the old in-app payment or payout screens.
-const PAY_WORDS = /Pay & split bill|MoMo or card|Mark paid in cash|Payouts?\b|Refund/;
+const PAY_WORDS =
+  /Pay & split bill|MoMo or card|Mobile Money, split any way|Mark paid in cash|Payouts?\b|Refund/;
 
 async function noPayWords(page: Page) {
   await expect(page.getByText(PAY_WORDS)).toHaveCount(0);

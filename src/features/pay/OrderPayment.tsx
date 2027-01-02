@@ -21,7 +21,6 @@ export function OrderPayment({
   methods,
   dishes,
   table,
-  delivery,
   summary,
   venueName,
   currency,
@@ -33,7 +32,6 @@ export function OrderPayment({
   /** The basket, for My items. */
   dishes: SplitDish[];
   table: boolean;
-  delivery: boolean;
   summary: { share: number; tip: number; fee: number; due: number };
   venueName: string;
   currency: string;
@@ -67,7 +65,6 @@ export function OrderPayment({
           methods={methods}
           value={input.pick}
           onChange={(pick) => onInput({ ...input, pick })}
-          delivery={delivery}
         />
       </View>
       <PaySummary {...summary} currency={currency} />
