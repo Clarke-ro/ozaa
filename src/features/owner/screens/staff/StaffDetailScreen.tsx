@@ -39,7 +39,7 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
     queryFn: () => api.ownerGetVenue(venueId),
     enabled: Boolean(venueId),
   });
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<'remove' | 'endShift' | null>(null);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/owner/staff'));
   const m = staff.data?.items.find((x) => x.id === memberId && x.status !== 'removed');
   const name = m ? [m.firstName, m.lastName].filter(Boolean).join(' ') : '';
@@ -98,7 +98,7 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
                     label={t('ownerStaff.endShift')}
                     tone="secondary"
                     loading={actions.endShift.isPending}
-                    onPress={() => actions.endShift.mutate()}
+                    onPress={() => setConfirm('endShift')}
                     style={styles.short}
                   />
                 ) : null}
@@ -132,7 +132,7 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
                 label={t('ownerStaff.removeFromStaff')}
                 tone="secondary"
                 labelColor={theme.error}
-                onPress={() => setConfirm(true)}
+                onPress={() => setConfirm('remove')}
                 style={styles.start}
               />
             )}
@@ -148,19 +148,33 @@ export function StaffDetailScreen({ memberId }: { memberId: string }) {
         )}
       </DeskWait>
       <ConfirmDialog
-        visible={confirm && m != null}
+        visible={confirm === 'remove' && m != null}
         destructive
         title={t('ownerStaff.removeTitle', { name: m?.firstName ?? '' })}
         message={t('ownerStaff.removeBody')}
         confirmLabel={t('ownerStaff.removeConfirm')}
         loading={actions.remove.isPending}
-        onCancel={() => setConfirm(false)}
+        onCancel={() => setConfirm(null)}
         onConfirm={() =>
           actions.remove.mutate(undefined, {
             onSuccess: () => {
-              setConfirm(false);
+              setConfirm(null);
               router.replace('/owner/staff');
             },
+          })
+        }
+      />
+      <ConfirmDialog
+        visible={confirm === 'endShift' && m != null}
+        destructive
+        title={t('ownerStaff.endShiftTitle', { name: m?.firstName ?? '' })}
+        message={t('ownerStaff.endShiftBody')}
+        confirmLabel={t('ownerStaff.endShift')}
+        loading={actions.endShift.isPending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() =>
+          actions.endShift.mutate(undefined, {
+            onSuccess: () => setConfirm(null),
           })
         }
       />

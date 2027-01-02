@@ -11,9 +11,9 @@ import type { FullMenuStyle } from '@/lib/menuStyle';
 import { MENU_PRESETS, type MenuCardLayout } from '@/features/menu';
 import { VENUE_SWATCHES } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { themeFromAccent, useTheme, type FontPair } from '@/ui/theme';
+import { FilterChipBar } from '../../kit';
 import { DragList } from '../../kit/DragList';
 import { buttonLook } from '../branding/look';
 import { PresetSketch, TEMPLATE_STAGE } from '../branding/PresetSketch';
@@ -297,11 +297,11 @@ export function MenuStudioCustomizePane({
 
       {tool === 'reorder' ? (
         <View style={styles.sectionStack}>
-          <FilterChips<string>
+          <FilterChipBar<string>
             label={t('ownerMenu.sections')}
             value={activeSection}
             onChange={setPickedSection}
-            items={categories.map((c) => ({ id: c.id, label: c.name.en }))}
+            options={categories.map((c) => ({ id: c.id, label: c.name.en }))}
           />
           <DragList
             key={activeSection}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { UtensilsCrossed } from 'lucide-react-native';
 import type { FloorTable, Reservation } from '@/lib/api/types';
 import { RESERVATIONS_ENABLED } from '@/lib/features';
 import { venueDay } from '@/lib/reservations';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
+import { EmptyCard, FilterChipBar } from '../../kit';
 import { BookingList } from './bookings/BookingList';
 import { BookingSheet } from './bookings/BookingSheet';
 import { bookingCount } from './bookings/bookingSearch';
@@ -84,14 +85,15 @@ export function SeatingColumn({
     return table ? name(table) : null;
   };
   const sheetOpen = RESERVATIONS_ENABLED && (addingBooking || editing !== null);
+  const visibleTables = seatingList(tables, activeTab, holdMinutes, now);
 
   return (
     <View style={styles.stack}>
-      <FilterChips
+      <FilterChipBar
         label={t('ownerFloor.filter.label')}
         value={activeTab}
         onChange={setTab}
-        items={visibleTabs.map((id) => ({
+        options={visibleTabs.map((id) => ({
           id,
           label: t(`ownerFloor.plan.tab.${id}`),
           count: counts[id],
@@ -113,9 +115,17 @@ export function SeatingColumn({
             change.mutate({ kind: 'seat', id: booking.id, tableId: booking.tableId ?? undefined })
           }
         />
+      ) : visibleTables.length === 0 ? (
+        <EmptyCard
+          icon={UtensilsCrossed}
+          title={t('ownerFloor.plan.emptyDine')}
+          description={t('ownerFloor.plan.emptyDineBody')}
+          actionLabel={activeTab === 'all' ? undefined : t('ownerFloor.plan.tab.all')}
+          onAction={activeTab === 'all' ? undefined : () => setTab('all')}
+        />
       ) : (
         <View style={styles.list}>
-          {seatingList(tables, activeTab, holdMinutes, now).map((table) => {
+          {visibleTables.map((table) => {
             const look = roomLook(table, holdMinutes, now);
             return (
               <SeatingCard

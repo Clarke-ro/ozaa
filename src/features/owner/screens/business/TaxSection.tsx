@@ -19,6 +19,7 @@ export function TaxSection({ venue, tin }: { venue: VenueSettings; tin: string |
   const save = useMutation({
     mutationFn: (next: TaxSetup) => api.ownerUpdateVenue(venue.id, { tax: next }),
     onSuccess: () => {
+      toast.success(t('ownerKit.saved'));
       void client.invalidateQueries({ queryKey: ownerKeys.venue(venue.id) });
       void client.invalidateQueries({ queryKey: ownerKeys.sales(venue.id) });
     },

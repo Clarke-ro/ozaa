@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { FloorTable } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
 import { useTheme } from '@/ui/theme';
+import { FilterChipBar } from '../../../kit';
 import { NO_AREA, areaTabsOf, inArea } from './areaTabs';
 import { partyOf, seatsToDraw, tableShape } from './chairLayout';
 import { useOwnerLayout } from '../../../chrome/layout';
@@ -57,11 +57,11 @@ export function FloorPlan({
       {/* The area chips lead, with no heading before them (Clarke, 9 Dec 2026): the page title
           already says Floor. */}
       {tabs.length > 1 && area ? (
-        <FilterChips
+        <FilterChipBar
           label={t('ownerFloor.plan.areas')}
           value={area}
           onChange={setChosen}
-          items={tabs.map((id) => ({
+          options={tabs.map((id) => ({
             id,
             label: id === NO_AREA ? t('ownerFloor.plan.noArea') : id,
           }))}

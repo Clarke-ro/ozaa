@@ -10,7 +10,7 @@ import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
-import { DeskCard, IconTile } from '../../kit';
+import { DeskCard, IconTile, toast } from '../../kit';
 
 // Starter questions, by their en.json keys under ownerAi.
 const SUGGESTIONS = ['suggestLoved', 'suggestRepeat', 'suggestSpeed', 'suggestMood'] as const;
@@ -27,6 +27,7 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [question, setQuestion] = useState('');
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -39,6 +40,7 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
   const askMutation = useMutation({
     mutationFn: (q: string) => api.ownerAskFeedbackAi(venueId, { question: q }),
     onSuccess: (data, q) => {
+      setPendingQuestion(null);
       setMessages((curr) => [
         ...curr,
         {
@@ -55,11 +57,17 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
       ]);
       setQuestion('');
     },
+    onError: () => {
+      setPendingQuestion(null);
+      toast.error(t('ownerAi.failed'));
+    },
   });
 
   const handleSend = (qToSend?: string) => {
     const q = (qToSend ?? question).trim();
     if (!q || askMutation.isPending) return;
+    setPendingQuestion(q);
+    if (!qToSend) setQuestion('');
     askMutation.mutate(q);
   };
 
@@ -109,10 +117,12 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
                         key={s}
                         accessibilityRole="button"
                         accessibilityLabel={s}
+                        disabled={askMutation.isPending}
                         onPress={() => handleSend(s)}
                         style={[
                           styles.suggestChip,
                           { borderColor: theme.line, backgroundColor: theme.surface },
+                          askMutation.isPending && { opacity: 0.5 },
                         ]}
                       >
                         <Text variant="caption" style={{ color: theme.fill, fontWeight: '600' }}>
@@ -125,6 +135,30 @@ export function AskCravinsAiScreen({ venueId }: { venueId: string }) {
               </View>
             );
           })}
+          {pendingQuestion ? (
+            <View style={[styles.msgRow, styles.msgRight]}>
+              <View style={[styles.bubble, styles.bubbleUser, { backgroundColor: theme.fill }]}>
+                <Text variant="body" style={{ color: theme.onFill, lineHeight: 22 }}>
+                  {pendingQuestion}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+          {askMutation.isPending ? (
+            <View style={[styles.msgRow, styles.msgLeft]}>
+              <View
+                style={[
+                  styles.bubble,
+                  styles.bubbleAi,
+                  { backgroundColor: theme.wash, borderColor: theme.line },
+                ]}
+              >
+                <Text variant="caption" style={{ color: theme.muted }}>
+                  {t('ownerAi.thinking')}
+                </Text>
+              </View>
+            </View>
+          ) : null}
         </ScrollView>
 
         {/* Input Bar */}

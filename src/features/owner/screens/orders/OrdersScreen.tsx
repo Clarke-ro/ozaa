@@ -223,6 +223,17 @@ export function OrdersScreen() {
                 title={t('ownerOrders.empty.open')}
                 description={t('ownerOrders.emptyBody')}
               />
+            ) : liveFiltered.length === 0 ? (
+              <EmptyCard
+                icon={ClipboardList}
+                title={t('ownerOrders.empty.match')}
+                description={t('ownerOrders.emptyMatchBody')}
+                actionLabel={t('ownerOrders.clearFilters')}
+                onAction={() => {
+                  setQuery('');
+                  setChannel('all');
+                }}
+              />
             ) : (
               <OrderBoard orders={liveFiltered} side renderCard={desk.card} />
             )

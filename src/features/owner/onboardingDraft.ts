@@ -91,31 +91,48 @@ export function defaultOnboardingDraft(): OnboardingDraft {
   };
 }
 
+/** Returns the i18n error key for an incomplete onboarding sub-step, or null when valid. */
+export function stepErrorKey(
+  draft: OnboardingDraft,
+  taskId: OnboardingTaskId,
+  subStep: number,
+): string | null {
+  if (taskId === 'profile') {
+    if (subStep === 0) {
+      return draft.venueName.trim().length >= 2 && draft.businessName.trim().length >= 2
+        ? null
+        : 'ownerOnboarding.errors.names';
+    }
+    if (subStep === 1) {
+      return parseGhanaPhone(draft.phone) ? null : 'ownerOnboarding.errors.phone';
+    }
+    return null;
+  }
+  if (taskId === 'location') {
+    if (subStep === 0) {
+      return draft.area.trim().length >= 2 ? null : 'ownerOnboarding.errors.area';
+    }
+    if (subStep === 1) {
+      return isValidSlug(draft.slug) ? null : 'ownerOnboarding.errors.slug';
+    }
+    return null;
+  }
+  if (taskId === 'ops') {
+    if (subStep === 1) {
+      return draft.orderChannels.length > 0 ? null : 'ownerOnboarding.errors.channels';
+    }
+    return null;
+  }
+  return null;
+}
+
 /** Validates one sub-step inside a checklist modal before enabling Next or Save. */
 export function isStepValid(
   draft: OnboardingDraft,
   taskId: OnboardingTaskId,
   subStep: number,
 ): boolean {
-  if (taskId === 'profile') {
-    if (subStep === 0) {
-      return draft.venueName.trim().length >= 2 && draft.businessName.trim().length >= 2;
-    }
-    if (subStep === 1) {
-      return Boolean(parseGhanaPhone(draft.phone));
-    }
-    return true;
-  }
-  if (taskId === 'location') {
-    if (subStep === 0) return draft.area.trim().length >= 2;
-    if (subStep === 1) return isValidSlug(draft.slug);
-    return true;
-  }
-  if (taskId === 'ops') {
-    if (subStep === 1) return draft.orderChannels.length > 0;
-    return true;
-  }
-  return true;
+  return stepErrorKey(draft, taskId, subStep) === null;
 }
 
 export function isDraftReadyToLaunch(draft: OnboardingDraft): boolean {

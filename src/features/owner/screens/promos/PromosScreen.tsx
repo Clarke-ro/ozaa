@@ -10,12 +10,20 @@ import { useOwnerSession } from '@/features/session';
 import { type StatusTone } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { DeskWait, OwnerPage } from '../../chrome/OwnerPage';
 import { ownerKeys } from '../../data/keys';
-import { EmptyCard, ListCard, StatusPill, Toggle, ToneTag, toast } from '../../kit';
+import {
+  ConfirmDialog,
+  EmptyCard,
+  FilterChipBar,
+  ListCard,
+  StatusPill,
+  Toggle,
+  ToneTag,
+  toast,
+} from '../../kit';
 import { PromoSheet } from './PromoSheet';
 
 type Filter = 'all' | Promo['state'];
@@ -39,6 +47,7 @@ export function PromosScreen() {
   const venueId = useOwnerSession((state) => state.venueId) ?? '';
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Promo | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Promo | null>(null);
   const venue = useQuery({
     queryKey: ownerKeys.venue(venueId),
     queryFn: () => api.ownerGetVenue(venueId),
@@ -61,6 +70,7 @@ export function PromosScreen() {
       id ? api.ownerUpdatePromo(venueId, id, input) : api.ownerCreatePromo(venueId, input),
     onSuccess: () => {
       setEditing(null);
+      toast.success(t('ownerKit.saved'));
       refresh();
     },
     onError: failed,
@@ -68,7 +78,9 @@ export function PromosScreen() {
   const remove = useMutation({
     mutationFn: (id: string) => api.ownerDeletePromo(venueId, id),
     onSuccess: () => {
+      setDeleting(null);
       setEditing(null);
+      toast.success(t('ownerPromos.deleted'));
       refresh();
     },
     onError: failed,
@@ -126,95 +138,101 @@ export function PromosScreen() {
           />
         ) : (
           <View style={styles.stack}>
-            <FilterChips<Filter>
+            <FilterChipBar<Filter>
               label={t('ownerPromos.filter')}
               value={filter}
               onChange={setFilter}
-              items={[
+              options={[
                 { id: 'all', label: t('ownerPromos.states.all'), count: items.length },
-                ...(['running', 'scheduled', 'ended', 'off'] as const).map((id) => {
-                  const tone = STATE_TONE[id];
-                  return {
-                    id,
-                    label: t(`ownerPromos.states.${id}`),
-                    count: items.filter((p) => p.state === id).length,
-                    tone: tone === 'neutral' ? undefined : tone,
-                  };
-                }),
+                ...(['running', 'scheduled', 'ended', 'off'] as const).map((id) => ({
+                  id,
+                  label: t(`ownerPromos.states.${id}`),
+                  count: items.filter((p) => p.state === id).length,
+                })),
               ]}
             />
-            {GROUPS.filter((state) => filter === 'all' || filter === state).map((state) => {
-              const group = shown.filter((p) => p.state === state);
-              if (group.length === 0) return null;
-              return (
-                <View key={state} style={styles.group}>
-                  <Text variant="title" accessibilityRole="header">
-                    {t(`ownerPromos.states.${state}`)}
-                  </Text>
-                  <ListCard>
-                    {group.map((promo) => {
-                      // Canvas icons: a gift for a free dish, a clock for a timed deal, a ticket for a code.
-                      const Icon =
-                        promo.kind === 'free_item'
-                          ? Gift
-                          : promo.startTime
-                            ? Clock
-                            : promo.code
-                              ? Ticket
-                              : Percent;
-                      return (
-                        <View key={promo.id} style={styles.card}>
-                          <Icon size={22} color={theme.text} />
-                          <View style={styles.copy}>
-                            <View style={styles.titleRow}>
-                              <Text variant="body-strong" numberOfLines={1} style={styles.shrink}>
-                                {promo.name}
+            {shown.length === 0 ? (
+              <EmptyCard
+                icon={Ticket}
+                title={t('ownerPromos.emptyFilter')}
+                description={t('ownerPromos.emptyFilterBody')}
+                actionLabel={t('ownerPromos.states.all')}
+                onAction={() => setFilter('all')}
+              />
+            ) : (
+              GROUPS.filter((state) => filter === 'all' || filter === state).map((state) => {
+                const group = shown.filter((p) => p.state === state);
+                if (group.length === 0) return null;
+                return (
+                  <View key={state} style={styles.group}>
+                    <Text variant="title" accessibilityRole="header">
+                      {t(`ownerPromos.states.${state}`)}
+                    </Text>
+                    <ListCard>
+                      {group.map((promo) => {
+                        // Canvas icons: a gift for a free dish, a clock for a timed deal, a ticket for a code.
+                        const Icon =
+                          promo.kind === 'free_item'
+                            ? Gift
+                            : promo.startTime
+                              ? Clock
+                              : promo.code
+                                ? Ticket
+                                : Percent;
+                        return (
+                          <View key={promo.id} style={styles.card}>
+                            <Icon size={22} color={theme.text} />
+                            <View style={styles.copy}>
+                              <View style={styles.titleRow}>
+                                <Text variant="body-strong" numberOfLines={1} style={styles.shrink}>
+                                  {promo.name}
+                                </Text>
+                                {STATE_TONE[promo.state] === 'neutral' ? (
+                                  <StatusPill
+                                    label={t(`ownerPromos.states.${promo.state}`)}
+                                    tone="neutral"
+                                    boxed
+                                  />
+                                ) : (
+                                  <ToneTag
+                                    label={t(`ownerPromos.states.${promo.state}`)}
+                                    tone={STATE_TONE[promo.state] as StatusTone}
+                                  />
+                                )}
+                              </View>
+                              <Text
+                                variant="caption"
+                                numberOfLines={2}
+                                style={{ color: theme.muted }}
+                              >
+                                {summary(promo)}
                               </Text>
-                              {STATE_TONE[promo.state] === 'neutral' ? (
-                                <StatusPill
-                                  label={t(`ownerPromos.states.${promo.state}`)}
-                                  tone="neutral"
-                                  boxed
-                                />
-                              ) : (
-                                <ToneTag
-                                  label={t(`ownerPromos.states.${promo.state}`)}
-                                  tone={STATE_TONE[promo.state] as StatusTone}
-                                />
-                              )}
                             </View>
-                            <Text
-                              variant="caption"
-                              numberOfLines={2}
-                              style={{ color: theme.muted }}
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={t('ownerPromos.editA11y', { name: promo.name })}
+                              onPress={() => setEditing(promo)}
+                              style={({ pressed }) => [
+                                styles.icon,
+                                pressed && { backgroundColor: theme.wash },
+                              ]}
                             >
-                              {summary(promo)}
-                            </Text>
+                              <Pencil size={18} color={theme.muted} />
+                            </Pressable>
+                            <Toggle
+                              label={t('ownerPromos.onA11y', { name: promo.name })}
+                              value={promo.enabled}
+                              disabled={flip.isPending}
+                              onChange={() => flip.mutate(promo)}
+                            />
                           </View>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('ownerPromos.editA11y', { name: promo.name })}
-                            onPress={() => setEditing(promo)}
-                            style={({ pressed }) => [
-                              styles.icon,
-                              pressed && { backgroundColor: theme.wash },
-                            ]}
-                          >
-                            <Pencil size={18} color={theme.muted} />
-                          </Pressable>
-                          <Toggle
-                            label={t('ownerPromos.onA11y', { name: promo.name })}
-                            value={promo.enabled}
-                            disabled={flip.isPending}
-                            onChange={() => flip.mutate(promo)}
-                          />
-                        </View>
-                      );
-                    })}
-                  </ListCard>
-                </View>
-              );
-            })}
+                        );
+                      })}
+                    </ListCard>
+                  </View>
+                );
+              })
+            )}
             <Text variant="caption" style={{ color: theme.muted }}>
               {t('ownerPromos.note')}
             </Text>
@@ -231,9 +249,19 @@ export function PromosScreen() {
           onSave={(result) =>
             save.mutate({ id: editing === 'new' ? null : editing.id, input: result.input })
           }
-          onDelete={editing === 'new' ? undefined : () => remove.mutate(editing.id)}
+          onDelete={editing === 'new' ? undefined : () => setDeleting(editing)}
         />
       ) : null}
+      <ConfirmDialog
+        visible={deleting !== null}
+        destructive
+        title={t('ownerPromos.deleteTitle', { name: deleting?.name ?? '' })}
+        message={t('ownerPromos.deleteBody')}
+        confirmLabel={t('ownerPromos.delete')}
+        loading={remove.isPending}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+      />
     </OwnerPage>
   );
 }

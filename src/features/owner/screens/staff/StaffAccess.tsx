@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,12 +9,12 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { Chips, Segmented, TitledSection } from '../../kit';
+import { Chips, ConfirmDialog, TitledSection } from '../../kit';
 import type { useStaffActions } from './useStaffActions';
 
 type Editable = Exclude<StaffRole, 'owner'>;
-// The roles the canvas offers. Nobody is made owner here; the owner's own role is shown, not edited.
-const ROLES: Editable[] = ['manager', 'waiter', 'kitchen'];
+// Every non-owner role supported on invite; nobody is promoted to owner here.
+const ROLES: Editable[] = ['manager', 'waiter', 'kitchen', 'viewer', 'staff_scanner'];
 
 /** Role, the tables they look after, and their sign-in PIN (canvas). Each change saves at once. */
 export function StaffAccess({
@@ -27,6 +28,7 @@ export function StaffAccess({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const [confirmReset, setConfirmReset] = useState(false);
   const tables = useQuery({
     queryKey: ownerKeys.tables(venueId),
     queryFn: () => api.ownerListTables(venueId),
@@ -40,11 +42,14 @@ export function StaffAccess({
         {owner ? (
           <Text variant="body-strong">{t('ownerSettings.roles.owner')}</Text>
         ) : (
-          <Segmented<Editable>
-            equal
+          <Chips<Editable>
+            single
             label={t('ownerStaff.role')}
-            value={member.role as Editable}
-            onChange={(role) => actions.update.mutate({ role })}
+            selected={[member.role as Editable]}
+            onChange={(ids) => {
+              const role = ids[0];
+              if (role && role !== member.role) actions.update.mutate({ role });
+            }}
             options={ROLES.map((id) => ({ id, label: t(`ownerSettings.roles.${id}`) }))}
           />
         )}
@@ -84,13 +89,25 @@ export function StaffAccess({
                 label={t('ownerStaff.resetPin')}
                 tone="secondary"
                 loading={actions.resetPin.isPending}
-                onPress={() => actions.resetPin.mutate()}
+                onPress={() => setConfirmReset(true)}
                 style={styles.short}
               />
             ) : null}
           </View>
         </TitledSection>
       )}
+      <ConfirmDialog
+        visible={confirmReset}
+        destructive
+        title={t('ownerStaff.resetPinTitle', { name: member.firstName })}
+        message={t('ownerStaff.resetPinBody')}
+        confirmLabel={t('ownerStaff.resetPin')}
+        loading={actions.resetPin.isPending}
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() =>
+          actions.resetPin.mutate(undefined, { onSuccess: () => setConfirmReset(false) })
+        }
+      />
     </View>
   );
 }

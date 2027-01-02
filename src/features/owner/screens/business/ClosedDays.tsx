@@ -9,7 +9,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { AddDashed, TitledSection, toast } from '../../kit';
+import { AddDashed, ConfirmDialog, TitledSection, toast } from '../../kit';
 import { ClosedDaySheet, type ClosedDayPick } from './ClosedDaySheet';
 import { addClosedDay } from './hoursForm';
 
@@ -22,6 +22,7 @@ export function ClosedDays({ venue }: { venue: VenueSettings }) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ date: string; title: string } | null>(null);
   const [bad, setBad] = useState(false);
   const list = venue.hours.exceptions ?? [];
   const save = useMutation({
@@ -29,6 +30,8 @@ export function ClosedDays({ venue }: { venue: VenueSettings }) {
       api.ownerUpdateVenue(venue.id, { hours: { ...venue.hours, exceptions } }),
     onSuccess: () => {
       setAdding(false);
+      setRemoving(null);
+      toast.success(t('ownerKit.saved'));
       void client.invalidateQueries({ queryKey: ownerKeys.venue(venue.id) });
     },
     onError: () => toast.error(t('ownerKit.saveFailed')),
@@ -59,36 +62,37 @@ export function ClosedDays({ venue }: { venue: VenueSettings }) {
             {t('ownerBusiness.noClosedDays')}
           </Text>
         ) : null}
-        {list.map((c, i) => (
-          <View
-            key={c.date}
-            style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: theme.line }]}
-          >
-            <View style={styles.flex}>
-              <Text variant="body">{c.name || label(c.date)}</Text>
-              {c.name ? (
-                <Text variant="caption" style={{ color: theme.muted }}>
-                  {label(c.date)}
-                </Text>
-              ) : null}
-            </View>
-            <Text variant="body" style={{ color: c.closed ? theme.muted : theme.text }}>
-              {c.closed || !c.opens || !c.closes
-                ? t('ownerBusiness.closed')
-                : t('ownerBusiness.hoursRange', { opens: c.opens, closes: c.closes })}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ownerBusiness.removeClosed', {
-                date: c.name || label(c.date),
-              })}
-              onPress={() => save.mutate(list.filter((x) => x.date !== c.date))}
-              style={styles.xHit}
+        {list.map((c, i) => {
+          const title = c.name || label(c.date);
+          return (
+            <View
+              key={c.date}
+              style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: theme.line }]}
             >
-              <X size={16} color={theme.meta} />
-            </Pressable>
-          </View>
-        ))}
+              <View style={styles.flex}>
+                <Text variant="body">{title}</Text>
+                {c.name ? (
+                  <Text variant="caption" style={{ color: theme.muted }}>
+                    {label(c.date)}
+                  </Text>
+                ) : null}
+              </View>
+              <Text variant="body" style={{ color: c.closed ? theme.muted : theme.text }}>
+                {c.closed || !c.opens || !c.closes
+                  ? t('ownerBusiness.closed')
+                  : t('ownerBusiness.hoursRange', { opens: c.opens, closes: c.closes })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ownerBusiness.removeClosed', { date: title })}
+                onPress={() => setRemoving({ date: c.date, title })}
+                style={styles.xHit}
+              >
+                <X size={16} color={theme.meta} />
+              </Pressable>
+            </View>
+          );
+        })}
       </TitledSection>
       <AddDashed label={t('ownerBusiness.addClosed')} onPress={() => setAdding(true)} />
       {adding ? (
@@ -100,14 +104,29 @@ export function ClosedDays({ venue }: { venue: VenueSettings }) {
           onAdd={add}
         />
       ) : null}
+      <ConfirmDialog
+        visible={removing !== null}
+        destructive
+        title={t('ownerBusiness.removeClosedTitle', { date: removing?.title ?? '' })}
+        message={t('ownerBusiness.removeClosedBody')}
+        confirmLabel={t('ownerStaff.removeConfirm')}
+        loading={save.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => removing && save.mutate(list.filter((x) => x.date !== removing.date))}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // A 16 px icon in a 32 px tap area; the negative margin keeps the row's layout unchanged. Web
-  // ignores hitSlop, so the box itself has to be big enough.
-  xHit: { width: 32, height: 32, margin: -8, alignItems: 'center', justifyContent: 'center' },
+  // A 16 px icon in a 44 px tap target (design/brand.md §4); negative margin keeps row height tidy.
+  xHit: {
+    width: tokens.touchTarget,
+    height: tokens.touchTarget,
+    margin: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stack: { gap: tokens.owner.controls.listGap },
   card: { paddingVertical: 2, paddingHorizontal: tokens.owner.controls.cardPadding },
   row: { flexDirection: 'row', alignItems: 'center', gap: tokens.space[3], minHeight: 60 },

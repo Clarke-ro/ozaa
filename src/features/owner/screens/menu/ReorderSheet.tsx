@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { MenuCategory, MenuItem } from '@/lib/api/types';
 import { tokens } from '@/theme/tokens';
-import { FilterChips } from '@/ui/FilterChips';
-import { ModalSheet } from '../../kit';
+import { FilterChipBar, ModalSheet } from '../../kit';
 import { DragList } from '../../kit/DragList';
 
 /**
@@ -40,11 +39,11 @@ export function ReorderSheet({
       subtitle={t('ownerMenu.live.reorderLead')}
     >
       <View style={styles.stack}>
-        <FilterChips<string>
+        <FilterChipBar<string>
           label={t('ownerMenu.sections')}
           value={picked}
           onChange={setPicked}
-          items={sections.map((s) => ({ id: s.id, label: s.name.en }))}
+          options={sections.map((s) => ({ id: s.id, label: s.name.en }))}
         />
         <DragList
           key={picked}

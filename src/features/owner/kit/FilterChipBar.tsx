@@ -8,14 +8,15 @@ import { useTheme } from '@/ui/theme';
 export type FilterChipOption<T extends string> = {
   id: T;
   label: string;
+  count?: number;
   icon?: LucideIcon;
 };
 
 /**
  * Shared horizontal filter chip bar used across Owner screens (Orders, Customers, Loyalty,
- * Stock, Feedback): crisp 8 px corners, solid high-contrast active chip, bordered surface
- * inactive chips, and optional Lucide icon. Defaults to `tab` semantics so screens keep
- * accessible tablists; pass `role="radio"` for radiogroup filters like Order channels.
+ * Stock, Feedback, Reviews, Promos, Floor, Staff): crisp 8 px corners, solid high-contrast active
+ * chip, bordered surface inactive chips, optional Lucide icon and optional count. Defaults to `tab`
+ * semantics so screens keep accessible tablists; pass `role="radio"` for radiogroup filters.
  */
 export function FilterChipBar<T extends string>({
   label,
@@ -45,6 +46,9 @@ export function FilterChipBar<T extends string>({
         const active = value === option.id;
         const Icon = option.icon;
         const ink = active ? theme.surface : theme.text;
+        const countInk = active ? theme.surface : theme.meta;
+        const a11yLabel =
+          option.count !== undefined ? `${option.label}, ${option.count}` : option.label;
         return (
           <PressableScale
             key={option.id}
@@ -52,7 +56,7 @@ export function FilterChipBar<T extends string>({
             aria-checked={isRadio ? active : undefined}
             aria-selected={!isRadio ? active : undefined}
             accessibilityState={isRadio ? { checked: active } : { selected: active }}
-            accessibilityLabel={option.label}
+            accessibilityLabel={a11yLabel}
             onPress={() => onChange(option.id)}
             style={({ pressed }) => [
               styles.chip,
@@ -64,7 +68,7 @@ export function FilterChipBar<T extends string>({
             ]}
           >
             {Icon ? <Icon size={14} color={ink} strokeWidth={2} /> : null}
-            <View>
+            <View style={styles.textRow}>
               <Text
                 style={[
                   styles.label,
@@ -76,6 +80,20 @@ export function FilterChipBar<T extends string>({
               >
                 {option.label}
               </Text>
+              {option.count !== undefined ? (
+                <Text
+                  style={[
+                    styles.count,
+                    {
+                      color: countInk,
+                      fontFamily: theme.fonts.strong,
+                      opacity: active ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  {option.count}
+                </Text>
+              ) : null}
             </View>
           </PressableScale>
         );
@@ -101,8 +119,18 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: 1,
   },
+  textRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   label: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  count: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
   },
 });

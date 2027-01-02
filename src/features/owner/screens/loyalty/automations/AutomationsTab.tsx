@@ -9,13 +9,12 @@ import { pesewas } from '@/lib/brand';
 import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 import { Card } from '@/ui/Card';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { DeskWait } from '../../../chrome/OwnerPage';
 import { useOwnerLayout } from '../../../chrome/layout';
 import { ownerKeys } from '../../../data/keys';
-import { ToneTag, toast } from '../../../kit';
+import { FilterChipBar, ToneTag, toast } from '../../../kit';
 import { GuardrailsSection } from './GuardrailsSection';
 import { OutreachQueue } from './OutreachQueue';
 import { PlaybooksList } from './PlaybooksList';
@@ -161,11 +160,11 @@ export function AutomationsTab({
             </Card>
           </View>
 
-          <FilterChips<Section>
+          <FilterChipBar<Section>
             label={t('ownerLoyalty.tabs.automations')}
             value={section}
             onChange={setSection}
-            items={[
+            options={[
               {
                 id: 'queue',
                 label: t('ownerLoyaltyAutomations.sections.queue'),

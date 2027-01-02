@@ -1,4 +1,13 @@
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SHADOW_INK } from '@/theme/palette';
 import { tokens } from '@/theme/tokens';
@@ -8,7 +17,7 @@ import { useTheme } from '@/ui/theme';
 import { OnboardingProfileSteps } from './OnboardingProfileSteps';
 import { OnboardingSetupSteps } from './OnboardingSetupSteps';
 import {
-  isStepValid,
+  stepErrorKey,
   TASK_STEP_COUNTS,
   type OnboardingDraft,
   type OnboardingTaskId,
@@ -38,110 +47,142 @@ export function OnboardingStepModal({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const [triedStep, setTriedStep] = useState<string | null>(null);
 
   if (!taskId) return null;
 
+  const stepKey = `${taskId}:${subStep}`;
+  const tried = triedStep === stepKey;
   const totalSteps = TASK_STEP_COUNTS[taskId];
   const isFirst = subStep === 0;
   const isLast = subStep >= totalSteps - 1;
-  const valid = isStepValid(draft, taskId, subStep);
+  const errorKey = stepErrorKey(draft, taskId, subStep);
   const title = t(`ownerOnboarding.steps.${taskId}.${subStep}`);
   const wide = taskId === 'profile' && subStep <= 1;
 
+  const patchDraft = (patch: Partial<OnboardingDraft>) => {
+    if (tried) setTriedStep(null);
+    onPatch(patch);
+  };
+
+  const advance = () => {
+    if (errorKey) {
+      setTriedStep(stepKey);
+      return;
+    }
+    setTriedStep(null);
+    onNext();
+  };
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.scrim, { backgroundColor: theme.scrim }]}
-        onPress={onClose}
-        accessibilityRole="none"
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboard}
       >
         <Pressable
+          style={[styles.scrim, { backgroundColor: theme.scrim }]}
+          onPress={onClose}
           accessibilityRole="none"
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.card,
-            wide && styles.cardWide,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.line,
-              shadowOpacity: theme.scheme === 'light' ? 0.18 : 0,
-            },
-          ]}
         >
-          {/* Fixed Header */}
-          <View style={[styles.header, { borderBottomColor: theme.line }]}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: theme.text, fontFamily: theme.fonts.strong }]}
-            >
-              {title}
-            </Text>
-            <Text style={[styles.counter, { color: theme.meta }]}>
-              {t('ownerOnboarding.stepCount', { current: subStep + 1, total: totalSteps })}
-            </Text>
-          </View>
-
-          {/* Dynamic Scrollable Step Body */}
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.body}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+          <Pressable
+            accessibilityRole="none"
+            onPress={(e) => e.stopPropagation()}
+            style={[
+              styles.card,
+              wide && styles.cardWide,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.line,
+                shadowOpacity: theme.scheme === 'light' ? 0.18 : 0,
+              },
+            ]}
           >
-            {taskId === 'profile' || taskId === 'location' ? (
-              <OnboardingProfileSteps
-                taskId={taskId}
-                subStep={subStep}
-                draft={draft}
-                onPatch={onPatch}
-              />
-            ) : (
-              <OnboardingSetupSteps
-                taskId={taskId}
-                subStep={subStep}
-                draft={draft}
-                onPatch={onPatch}
-              />
-            )}
-          </ScrollView>
-
-          {/* Fixed Footer: Cancel/Back left, Next/Save right */}
-          <View style={[styles.footer, { borderTopColor: theme.line }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(isFirst ? 'ownerOnboarding.cancel' : 'ownerOnboarding.back')}
-              onPress={onBack}
-              style={({ pressed }) => [
-                styles.cancelBtn,
-                { backgroundColor: pressed ? theme.line : theme.wash },
-              ]}
-            >
+            {/* Fixed Header */}
+            <View style={[styles.header, { borderBottomColor: theme.line }]}>
               <Text
-                style={[styles.cancelText, { color: theme.text, fontFamily: theme.fonts.strong }]}
+                accessibilityRole="header"
+                style={[styles.title, { color: theme.text, fontFamily: theme.fonts.strong }]}
               >
-                {t(isFirst ? 'ownerOnboarding.cancel' : 'ownerOnboarding.back')}
+                {title}
               </Text>
-            </Pressable>
-            <Button
-              label={t(isLast ? 'ownerOnboarding.save' : 'ownerOnboarding.next')}
-              size="md"
-              disabled={!valid}
-              onPress={onNext}
-            />
-          </View>
+              <Text style={[styles.counter, { color: theme.meta }]}>
+                {t('ownerOnboarding.stepCount', { current: subStep + 1, total: totalSteps })}
+              </Text>
+            </View>
+
+            {/* Dynamic Scrollable Step Body */}
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.body}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {taskId === 'profile' || taskId === 'location' ? (
+                <OnboardingProfileSteps
+                  taskId={taskId}
+                  subStep={subStep}
+                  draft={draft}
+                  onPatch={patchDraft}
+                />
+              ) : (
+                <OnboardingSetupSteps
+                  taskId={taskId}
+                  subStep={subStep}
+                  draft={draft}
+                  onPatch={patchDraft}
+                />
+              )}
+              {tried && errorKey ? (
+                <Text
+                  variant="caption"
+                  accessibilityRole="alert"
+                  style={[styles.error, { color: theme.error }]}
+                >
+                  {t(errorKey)}
+                </Text>
+              ) : null}
+            </ScrollView>
+
+            {/* Fixed Footer: Cancel/Back left, Next/Save right */}
+            <View style={[styles.footer, { borderTopColor: theme.line }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(isFirst ? 'ownerOnboarding.cancel' : 'ownerOnboarding.back')}
+                onPress={onBack}
+                style={({ pressed }) => [
+                  styles.cancelBtn,
+                  { backgroundColor: pressed ? theme.line : theme.wash },
+                ]}
+              >
+                <Text
+                  style={[styles.cancelText, { color: theme.text, fontFamily: theme.fonts.strong }]}
+                >
+                  {t(isFirst ? 'ownerOnboarding.cancel' : 'ownerOnboarding.back')}
+                </Text>
+              </Pressable>
+              <Button
+                label={t(isLast ? 'ownerOnboarding.save' : 'ownerOnboarding.next')}
+                size="md"
+                onPress={advance}
+              />
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  keyboard: { flex: 1 },
   scrim: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: tokens.space[4],
   },
+  error: { marginTop: tokens.space[3] },
   card: {
     width: '100%',
     maxWidth: 440,

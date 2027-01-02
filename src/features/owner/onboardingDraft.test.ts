@@ -3,6 +3,7 @@ import {
   defaultOnboardingDraft,
   isDraftReadyToLaunch,
   isStepValid,
+  stepErrorKey,
   type OnboardingDraft,
 } from './onboardingDraft';
 
@@ -43,6 +44,19 @@ describe('onboardingDraft validation and payload builder', () => {
     expect(isStepValid(ready, 'location', 0)).toBe(true);
     expect(isStepValid(ready, 'location', 1)).toBe(true);
     expect(isStepValid(filledDraft({ slug: 'owner' }), 'location', 1)).toBe(false);
+  });
+
+  it('returns a clear error key when a required onboarding sub-step is incomplete', () => {
+    const empty = defaultOnboardingDraft();
+    expect(stepErrorKey(empty, 'profile', 0)).toBe('ownerOnboarding.errors.names');
+    expect(stepErrorKey(empty, 'profile', 1)).toBe('ownerOnboarding.errors.phone');
+    expect(stepErrorKey(empty, 'location', 0)).toBe('ownerOnboarding.errors.area');
+    expect(stepErrorKey(empty, 'location', 1)).toBe('ownerOnboarding.errors.slug');
+    expect(stepErrorKey(filledDraft({ orderChannels: [] }), 'ops', 1)).toBe(
+      'ownerOnboarding.errors.channels',
+    );
+    expect(stepErrorKey(filledDraft(), 'profile', 0)).toBeNull();
+    expect(stepErrorKey(filledDraft(), 'location', 1)).toBeNull();
   });
 
   it('requires all 4 checklist items completed and valid before launch', () => {

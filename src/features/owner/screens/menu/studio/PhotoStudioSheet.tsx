@@ -13,11 +13,10 @@ import type {
 import { filterItemsForAction, photoBadgeOf } from '@/lib/menuImport/photoStudioRules';
 import { tokens } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { FilterChips } from '@/ui/FilterChips';
 import { Text } from '@/ui/Text';
 import { fontFamily, useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../../data/keys';
-import { ModalSheet, SwitchRow, toast } from '../../../kit';
+import { FilterChipBar, ModalSheet, SwitchRow, toast } from '../../../kit';
 import { BeforeAfterPreview } from './BeforeAfterPreview';
 import { StudioDishRow } from './StudioDishRow';
 import {
@@ -193,11 +192,11 @@ export function PhotoStudioSheet({
           />
         ) : null}
 
-        <FilterChips
+        <FilterChipBar
           label={t('ownerMenu.studio.filterLabel')}
           value={filter}
           onChange={setFilter}
-          items={[
+          options={[
             { id: 'all', label: t('ownerMenu.studio.filterAll', { count: counts.all }) },
             {
               id: 'needs_cutout',

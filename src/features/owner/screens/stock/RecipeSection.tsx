@@ -10,7 +10,7 @@ import { tokens } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/ui/theme';
 import { ownerKeys } from '../../data/keys';
-import { ModalSheet, cardStyle, toast } from '../../kit';
+import { ConfirmDialog, ModalSheet, cardStyle, toast } from '../../kit';
 import { amountText, parseAmount } from '../../stock/amount';
 import { useStockWords } from './useStockWords';
 
@@ -43,9 +43,13 @@ export function RecipeSection({
     queryFn: () => api.ownerListIngredients(venueId),
   });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [removing, setRemoving] = useState<{ line: RecipeLine; name: string } | null>(null);
   const save = useMutation({
     mutationFn: (lines: RecipeLine[]) => api.ownerSetRecipe(venueId, menuItemId, { lines }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ownerKeys.stock(venueId) }),
+    onSuccess: () => {
+      setRemoving(null);
+      void client.invalidateQueries({ queryKey: ownerKeys.stock(venueId) });
+    },
     onError: () => toast.error(t('ownerStock.changeSheet.failed')),
   });
 
@@ -121,7 +125,7 @@ export function RecipeSection({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('ownerStock.recipe.remove', { name })}
-                  onPress={() => save.mutate(lines.filter((l) => l !== line))}
+                  onPress={() => setRemoving({ line, name })}
                   style={[styles.remove, { borderColor: theme.line }]}
                 >
                   <X size={16} color={theme.text} />
@@ -174,6 +178,16 @@ export function RecipeSection({
           )}
         </ModalSheet>
       ) : null}
+      <ConfirmDialog
+        visible={removing !== null}
+        destructive
+        title={t('ownerStock.recipe.removeTitle', { name: removing?.name ?? '' })}
+        message={t('ownerStock.recipe.removeBody')}
+        confirmLabel={t('ownerStaff.removeConfirm')}
+        loading={save.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => removing && save.mutate(lines.filter((l) => l !== removing.line))}
+      />
     </View>
   );
 }
